@@ -139,6 +139,9 @@ func TestRewriter(t *testing.T) {
 }
 
 func TestFixtureBuildsHostFacts(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fixture paths and the git environment are POSIX forms")
+	}
 	f := &fake{}
 	setup := FixtureSetup(f.deps(), "/s/p", "/s/h", []string{"HOME=/s/h"})
 	env, cleanup, err := setup(context.Background(), eval.Case{Context: map[string]string{

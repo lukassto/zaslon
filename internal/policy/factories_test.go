@@ -3,6 +3,7 @@ package policy
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -140,7 +141,13 @@ func TestOSFS(t *testing.T) {
 		t.Fatal(err)
 	}
 	var f FileSystem = OSFS{}
-	if got, err := f.EvalSymlinks(link); err != nil || filepath.Base(got) != "target.txt" {
+	got, err := f.EvalSymlinks(link)
+	switch {
+	case runtime.GOOS == "windows":
+		if err == nil { // links are not resolved on Windows, see docs/reference/platforms.md
+			t.Errorf("EvalSymlinks = %q, want an error on Windows", got)
+		}
+	case err != nil || filepath.Base(got) != "target.txt":
 		t.Errorf("EvalSymlinks = %q, %v", got, err)
 	}
 	if b, err := f.ReadFile(target); err != nil || string(b) != "data" {

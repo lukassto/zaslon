@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -88,6 +89,9 @@ func newFake(none, z int) *fakeClaude {
 }
 
 func TestPilotPassesThenContinues(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	f := newFake(1000, 1100)
 	d, out := deps(t, f, 50)
@@ -113,6 +117,9 @@ func TestPilotPassesThenContinues(t *testing.T) {
 }
 
 func TestPilotStopsWhenSubjectIsWorse(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	f := newFake(1000, 2000)
 	d, out := deps(t, f, 50)
@@ -140,6 +147,9 @@ func TestBudgetRefusesBeforeStarting(t *testing.T) {
 }
 
 func TestTimeoutIsRecordedAsFailure(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	f := newFake(1, 1)
 	f.timeout = true
@@ -151,6 +161,9 @@ func TestTimeoutIsRecordedAsFailure(t *testing.T) {
 }
 
 func TestPromptGoesThroughStdinNotArgs(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	f := newFake(1, 1)
 	d, _ := deps(t, f, 50)
@@ -165,6 +178,9 @@ func TestPromptGoesThroughStdinNotArgs(t *testing.T) {
 }
 
 func TestPilotResultRecordsTheBuild(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	d, _ := deps(t, newFake(1000, 1100), 50)
 	d.Source = build.Source{Commit: "abc123", Dirty: true}

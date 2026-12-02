@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -25,6 +26,9 @@ func input(t *testing.T, g spec.Guard) Input {
 }
 
 func TestBuildBuiltin(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	in := input(t, spec.Guard{ID: "b", Kind: spec.KindBuiltin, Builtin: spec.BuiltinBaseline, Spec: "x.yaml"})
 	l, err := Build(context.Background(), in)
@@ -53,6 +57,9 @@ func TestBuildBuiltin(t *testing.T) {
 }
 
 func TestBuildCommandGuardHooks(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	g := spec.Guard{ID: "z", Kind: spec.KindCommand, Binary: "bin/z", Hooks: []spec.Hook{
 		{Event: "PreToolUse", Matcher: "*", Args: []string{"hook", "pre"}, Timeout: 10, Log: true},

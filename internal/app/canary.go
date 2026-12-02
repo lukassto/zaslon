@@ -1,12 +1,14 @@
 package app
 
 import (
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
 
 	"github.com/lukassto/zaslon/internal/canary"
 	"github.com/lukassto/zaslon/internal/policy"
+	"github.com/lukassto/zaslon/internal/slashpath"
 )
 
 // CanarySnapshot is one view of the decoy registry. [canary.Snapshot]
@@ -82,7 +84,7 @@ func (c *Canary) Check(abs string) (string, bool) {
 	if c.snap == nil {
 		return "", false
 	}
-	k, ok := c.snap.Check(abs)
+	k, ok := c.snap.Check(hostPath(runtime.GOOS, abs))
 	if !ok {
 		return "", false
 	}
@@ -170,4 +172,14 @@ func hitRefs(hits []canary.Hit) []string {
 // same shape as the placeholders of the secret redaction.
 func redactMarker(refs []string) string {
 	return "[REDACTED:" + strings.Join(refs, ",") + "]"
+}
+
+// hostPath turns the slash form the policy works in ("/c/Users/me") into the
+// path the registry stores. Only Windows needs the change: there the slash
+// form is not absolute and the registry holds drive letter paths.
+func hostPath(goos, p string) string {
+	if goos == "windows" {
+		return slashpath.Native(p)
+	}
+	return p
 }
