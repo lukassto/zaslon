@@ -67,7 +67,7 @@ func generatedDefaults() Config {
 			SafeCommands: []string{"pwd", "true", "false", "date", "whoami", "hostname", "uname", "sleep", "clear", "exit"},
 		},
 		Context: ctxfacts.Settings{
-			TimeoutMS:         250,
+			TimeoutMS:         1000,
 			ProtectedBranches: []string{"main", "master", "trunk", "develop", "release/*", "releases/*", "production", "stable"},
 			DirtyCap:          50,
 			CapMark:           "+",

@@ -188,7 +188,7 @@ The command shape matches first. Only then does the engine ask for the facts, on
 
 The data is the `context:` section of the engine defaults (`internal/policy/data/defaults.yaml`) and can be overridden like any default.
 
-An unknown fact is one that could not be found: git failed, the probe ran out of its `timeout_ms` (250 ms for all probes of one call together; a plain `git status` takes about 10 ms), the file was unreadable. A rule then leans to the stricter verdict. An escalating rule counts an unknown fact as holding. A relaxing rule counts it as not holding.
+An unknown fact is one that could not be found: git failed, the probe ran out of its `timeout_ms` (1000 ms for all probes of one call together; a plain `git status` takes about 10 ms on a warm Linux or macOS machine and several times that on Windows), the file was unreadable. A rule then leans to the stricter verdict. An escalating rule counts an unknown fact as holding. A relaxing rule counts it as not holding.
 
 `escalate_to` moves a verdict one step: `allow` to `ask`, or `ask` to `deny`. A rule with `verdict: allow` and `escalate_to` fires only when the conditions hold, because an allow that does not escalate says nothing. A rule with `verdict: ask` and `escalate_to: deny` keeps its ask when the conditions do not hold, unless `context_only` is set. `relax_to: allow` is for an `ask` rule only. It applies when every condition is known and holds, so a clean throwaway context can skip a prompt. It is refused for a `locked` rule, for the packs `selfprotect`, `selfdisable`, `canary` and `failclosed` (the `relax_forbidden` list), and a project policy cannot use it at all. [Taint](../explanation/untrusted-content.md) still escalates a relaxed verdict.
 

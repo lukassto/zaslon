@@ -93,12 +93,14 @@ quick_reject:
 # Context facts for rules with a context: map. A probe runs only when a rule
 # whose command shape matched asks for it. All probes of one call share
 # timeout_ms, a probe that fails or runs out of time is unknown, and a rule
-# leans to the stricter verdict then. A plain git status takes about 10 ms, but
-# a cold cache or a busy machine can triple that, and a budget that is too
-# tight turns load into false asks (a real agent run showed exactly that), so
-# the limit is generous. It only costs time for calls that match a context rule.
+# leans to the stricter verdict then. A plain git status takes about 10 ms on a
+# warm Linux or macOS machine, but a cold cache, a busy machine or the process
+# start on Windows can multiply that. A budget that is too tight turns load into
+# false asks (a real agent run showed that, and a Windows runner did too), so
+# the limit is generous. It only costs time for calls that match a context rule,
+# and those are asked about or checked by a person anyway.
 context:
-  timeout_ms: 250
+  timeout_ms: 1000
   # The default branch of the repository is protected as well.
   protected_branches: [main, master, trunk, develop, "release/*", "releases/*", production, stable]
   dirty_cap: 50
