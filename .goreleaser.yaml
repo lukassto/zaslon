@@ -64,11 +64,9 @@ archives:
 
 checksum:
   name_template: checksums.txt
-  # The installer script is added by a later change. A glob that matches
-  # nothing is skipped without an error, so this line is inert until
-  # scripts/install.sh exists and then puts the script into checksums.txt
-  # (and with it under the signature and the build provenance attestation).
-  # The verification workflow checks whatever checksums.txt lists.
+  # The installer script goes into checksums.txt, and with it under the
+  # signature and the build provenance attestation. The verification workflow
+  # checks whatever checksums.txt lists.
   extra_files:
     - glob: scripts/install.sh
     # The rules bundle and its cosign bundle come from the release workflow
@@ -109,15 +107,11 @@ signs:
 changelog:
   disable: true
 
-# GoReleaser never talks to the GitHub release. release-please already created
-# it as a draft (see release-please-config.json), and GoReleaser cannot find
-# that draft: the tag lookup (GET releases/tags/<tag>) leaves out drafts, and
-# use_existing_draft searches the REST release list, which did not list the
-# v0.1.0 draft at all (0 entries for an admin token while the draft existed).
-# Both paths ended in a second, empty-bodied draft. The release workflow
-# uploads every file named in dist/checksums.txt plus its signature with
-# `gh release upload`, which finds a draft by its tag through GraphQL.
-# Disabled also means a manual `goreleaser release` cannot open a stray draft,
-# and the build needs no GitHub token.
+# GoReleaser never talks to the GitHub release. release-please creates it as a
+# draft (see release-please-config.json), and GoReleaser cannot find drafts: the
+# tag lookup leaves them out, and use_existing_draft did not see the v0.1.0
+# draft, so both paths opened a second draft. The release workflow uploads the
+# assets with `gh release upload`, which finds the draft by its tag. Disabled
+# also means the build needs no GitHub token.
 release:
   disable: true

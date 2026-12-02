@@ -1,6 +1,6 @@
 GO_TOOL := go tool -modfile=tools/go.mod
 
-.PHONY: check test lint fmt fuzz vuln docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs
+.PHONY: check test lint fmt fuzz vuln docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs release-rehearsal
 
 # Everything CI checks, in one command.
 check: fmt generate-check lint test docs
@@ -36,6 +36,11 @@ docs-docker:
 # Offline link and anchor check with the flags CI uses.
 links-docker:
 	docker run --rm -v "$(CURDIR):/work:ro" -w /work $(LYCHEE_IMAGE) --offline --no-progress --include-fragments README.md docs
+
+# Builds the release of HEAD twice in the pinned GoReleaser image (root and
+# uid 1001) and compares the hashes, see scripts/release-rehearsal.sh.
+release-rehearsal:
+	bash scripts/release-rehearsal.sh
 
 # End to end tests of init, doctor and uninstall in a throwaway Linux container.
 e2e-docker:

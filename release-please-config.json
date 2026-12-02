@@ -4,7 +4,6 @@
     ".": {
       "release-type": "go",
       "initial-version": "0.1.0",
-      "release-as": "0.1.1",
       "package-name": "zaslon",
       "include-component-in-tag": false,
       "draft": true,

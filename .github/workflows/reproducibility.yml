@@ -62,6 +62,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The comparison and the bundle build come from scripts/release-assets.sh
+      # of the default branch, not of the tag: older tags do not have it, and
+      # the check itself should be the current one.
+      - name: Keep the release scripts of the default branch
+        if: env.NO_RELEASE != 'true'
+        run: cp scripts/release-assets.sh "$RUNNER_TEMP/release-assets.sh"
+
       # The checkout is the default branch with all tags, so move to the
       # release tag explicitly. Detached HEAD at the tag is what GoReleaser
       # needs to derive the same version as the release build.
@@ -133,7 +140,7 @@ jobs:
         if: env.NO_RELEASE != 'true'
         run: |
           set -euo pipefail
-          go run ./scripts/mkrules -version "${TAG#v}" -mtime "$(git log -1 --format=%ct)" -out build
+          bash "$RUNNER_TEMP/release-assets.sh" rules "${TAG#v}"
 
       # Same GoReleaser configuration as the release. Publishing, signing and
       # SBOMs are skipped: they need credentials and do not change the archives.
@@ -147,50 +154,4 @@ jobs:
 
       - name: Compare the rebuilt archives with the release
         if: env.NO_RELEASE != 'true'
-        run: |
-          set -euo pipefail
-          released="$RUNNER_TEMP/released"
-          status=0
-          compared=0
-          while read -r want name; do
-            [ -n "$name" ] || continue
-            case "$name" in
-              *.tar.gz|*.zip) ;;
-              *) continue ;;
-            esac
-            compared=$((compared + 1))
-            built="dist/$name"
-            [ -f "$built" ] || built="build/$name"
-            if [ ! -f "$built" ]; then
-              echo "::error::The release lists $name but the rebuild did not produce it"
-              status=1
-              continue
-            fi
-            got="$(sha256sum "$built" | cut -d' ' -f1)"
-            if [ "$got" = "$want" ]; then
-              echo "same    $name  $got"
-              continue
-            fi
-            echo "::error::DIFFERENT $name: released $want, rebuilt $got"
-            status=1
-            rel="$(mktemp -d)"
-            new="$(mktemp -d)"
-            case "$name" in
-              *.zip) unzip -q "$released/$name" -d "$rel"; unzip -q "$built" -d "$new" ;;
-              *) tar -xzf "$released/$name" -C "$rel"; tar -xzf "$built" -C "$new" ;;
-            esac
-            for bin in zaslon zaslon.exe; do
-              [ -f "$rel/$bin" ] || continue
-              echo "--- sha256 of $bin: released / rebuilt"
-              sha256sum "$rel/$bin" "$new/$bin"
-              echo "--- go version -m diff (released vs rebuilt) for $name"
-              diff <(go version -m "$rel/$bin") <(go version -m "$new/$bin") || true
-            done
-          done < "$released/checksums.txt"
-          # An empty or unexpected checksums.txt must not pass as "nothing differs".
-          if [ "$compared" -eq 0 ]; then
-            echo "::error::checksums.txt of $TAG lists no archive, nothing was compared"
-            exit 1
-          fi
-          echo "Compared $compared archives"
-          exit "$status"
+        run: bash "$RUNNER_TEMP/release-assets.sh" compare "$RUNNER_TEMP/released"
