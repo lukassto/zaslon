@@ -1,0 +1,165 @@
+# Built-in defaults of the update command. Nothing in the code is hardcoded:
+# the composition root may override any of these values in a typed Config.
+
+# The GitHub repository the releases come from, as owner/name.
+repository: lukassto/zaslon
+
+# The GitHub REST API. TLS only.
+api_base_url: https://api.github.com
+# Paths below are joined to api_base_url. {repository} and {tag} are filled in.
+latest_path: /repos/{repository}/releases/latest
+tag_path: /repos/{repository}/releases/tags/{tag}
+accept: application/vnd.github+json
+api_version: "2022-11-28"
+# Sent as User-Agent. {version} is the running version, nothing else is added.
+user_agent: zaslon-update/{version}
+# Environment variable with an optional GitHub token. It only raises the rate
+# limit and is sent to the API host only, never to a download host.
+token_env: GITHUB_TOKEN
+
+# Every request and every redirect must stay on one of these hosts, over TLS.
+allowed_hosts:
+  - api.github.com
+  - github.com
+  - objects.githubusercontent.com
+  - release-assets.githubusercontent.com
+
+# The update refuses to run while one of these variables is set and non-empty,
+# because an agent session must never replace its own guard.
+refuse_env:
+  - CLAUDECODE
+  - CLAUDE_CODE_ENTRYPOINT
+
+limits:
+  # Largest accepted API answer in bytes.
+  api_bytes: 4194304
+  # Largest accepted checksums file.
+  checksums_bytes: 262144
+  # Largest accepted archive download.
+  archive_bytes: 134217728
+  # Largest accepted rules bundle, see `zaslon rules`.
+  rules_bytes: 8388608
+  # Largest accepted binary after extraction, and the budget of all
+  # decompressed bytes read from an archive.
+  binary_bytes: 268435456
+  # Most entries an archive may hold.
+  archive_entries: 256
+  # Release notes are cut at this size before they are shown.
+  notes_bytes: 16384
+  # Output of external commands (gh, the new binary) that is kept.
+  command_output_bytes: 65536
+  # Redirects followed per request.
+  max_redirects: 5
+
+timeouts:
+  # One API request.
+  request: 30s
+  # One download.
+  download: 5m
+  # The cosign signature verification.
+  signature: 1m
+  # The attestation verification.
+  attestation: 2m
+  # The version check of a new binary.
+  version_check: 10s
+
+assets:
+  # Names follow name_template and the archive formats of .goreleaser.yaml.
+  project: zaslon
+  # Placeholders: {project}, {version} (no tag prefix), {os}, {arch}.
+  archive_name: "{project}_{version}_{os}_{arch}"
+  # Archive format per GOOS. "default" applies to all others. tar.gz or zip.
+  archive_formats:
+    default: tar.gz
+    windows: zip
+  checksums_name: checksums.txt
+  # The signed rules bundle of a release. Placeholder: {version} (no tag prefix).
+  rules_name: "{project}-rules_{version}.tar.gz"
+  binary_name: zaslon
+  # Added to binary_name per GOOS.
+  binary_suffix:
+    windows: .exe
+  tag_prefix: v
+
+# The platforms the release builds for, as goos/goarch.
+platforms:
+  - linux/amd64
+  - linux/arm64
+  - darwin/amd64
+  - darwin/arm64
+  - windows/amd64
+  - windows/arm64
+
+# Check 1: cosign verifies the keyless signature of checksums.txt. The flags and
+# the identity are the same as in scripts/install.sh and docs/explanation/supply-chain.md.
+signature:
+  command: cosign
+  # Placeholders: {file}, {bundle}, {identity}, {issuer}.
+  args:
+    - verify-blob
+    - "{file}"
+    - --bundle
+    - "{bundle}"
+    - --certificate-identity
+    - "{identity}"
+    - --certificate-oidc-issuer
+    - "{issuer}"
+  version_args: [version]
+  min_major: 3
+  # The release workflow on the main branch of the repository.
+  identity: "https://github.com/{repository}/.github/workflows/release-please.yml@refs/heads/main"
+  issuer: https://token.actions.githubusercontent.com
+  bundle_suffix: .sigstore.json
+
+# Check 3: the GitHub CLI verifies the build provenance attestation of the
+# archive, when gh is installed and logged in.
+attestation:
+  command: gh
+  auth_args: [auth, status]
+  # Placeholders: {file}, {repository}. The signer workflow is the release
+  # workflow that attests the archives listed in checksums.txt.
+  args:
+    - attestation
+    - verify
+    - "{file}"
+    - --repo
+    - "{repository}"
+    - --signer-workflow
+    - "{repository}/.github/workflows/release-please.yml"
+    - --source-ref
+    - refs/heads/main
+    - --deny-self-hosted-runners
+
+version_check:
+  # Arguments that make the new binary print its version.
+  args: [version]
+
+install:
+  # The old binary is kept next to the new one under this suffix.
+  backup_suffix: .bak
+  # Created next to the target while an update runs.
+  lock_suffix: .update.lock
+  # A lock older than this is a leftover of a crashed update.
+  lock_stale: 15m
+  # Private directory next to the target for downloads and the staged binary.
+  stage_pattern: .zaslon-update-*
+  # On these systems a running binary cannot be overwritten, but it can be
+  # renamed. The old binary is renamed aside instead of copied.
+  rename_aside_goos: [windows]
+
+confirm:
+  # Answers that count as yes, compared in lower case.
+  yes_answers: [y, yes]
+
+post_install:
+  # After the replacement the new binary's doctor runs. When it reports a
+  # failure that the previous binary did not have, the previous binary is put
+  # back. A warning is only printed. Set to false to skip the check.
+  enabled: true
+  # Arguments that make the binary print its doctor report as JSON.
+  args: [doctor, --json]
+  # How long one doctor run may take.
+  timeout: 30s
+  # Doctor exit codes: failures, and warnings only.
+  failure_exit_code: 2
+  warning_exit_code: 1

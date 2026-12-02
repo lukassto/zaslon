@@ -1,0 +1,18 @@
+extends: existence
+message: "Calibrate the claim: say what Zaslon checks or reduces, not that it guarantees or prevents everything ('%s')."
+level: error
+ignorecase: true
+scope: text
+tokens:
+  - guarantee
+  - guarantees
+  - guaranteed
+  - unbreakable
+  - impenetrable
+  - bulletproof
+  - foolproof
+  - prevents all
+  - completely safe
+  - fully secure
+  - 100% secure
+  - military-grade

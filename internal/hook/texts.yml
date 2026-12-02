@@ -1,0 +1,34 @@
+# Text of the hook adapter that is not part of the agent facing message
+# format (that format is documented in docs/agents/denials.md and lives in
+# reason.go). {name} marks a parameter. Values arrive already sanitised.
+
+input.read: "reading hook input"
+input.empty: "hook input is empty"
+input.null: "hook input is null, not an object"
+input.not_object: "hook input is not a JSON object"
+input.trailing: "hook input has data after the JSON object"
+input.field: 'hook input field "{field}"'
+input.no_event: "hook input has no hook_event_name"
+
+fail.unknown_event: "unknown hook event {event}"
+fail.panic: "the evaluator panicked ({type})"
+fail.input: "the hook input could not be read: {error}"
+fail.too_large: "the hook input is larger than the {limit} limit"
+fail.mismatch: "the hook input is for {got} but the hook was started for {want}"
+fail.verdict: "the evaluator returned the invalid verdict {verdict}"
+fail.timeout: "the check took longer than {timeout}"
+fail.encode: "the response could not be encoded"
+
+diag.write: "zaslon: cannot write the hook response: {error}"
+diag.encode: "zaslon: hook failure: {error}"
+diag.timeout_warning: "zaslon: warning: {error}, using {default}"
+
+env.invalid: "{name}={value} is neither a duration nor whole seconds"
+env.range: "{name}={value} is out of range (0 to {max})"
+
+denial.label_fix: "Fix: "
+denial.label_alternative: "Allowed instead: "
+denial.label_blast: "Blast radius: "
+denial.no_fix: "No allowed alternative. Ask the human."
+
+verdict.unknown: "unknown verdict {verdict}"

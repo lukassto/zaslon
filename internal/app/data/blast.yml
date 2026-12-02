@@ -1,0 +1,34 @@
+# How the blast radius line reads a command. Which rules measure at all is the
+# blast field of the rule, see internal/policy. Numbers and wording are not
+# here: limits are the blast.* config keys, wording is the blast.* catalog keys.
+
+# Commands whose operands are measured as a file tree.
+tree_commands:
+  rm: {message: blast.tree.delete, recursive_letters: rR, recursive_long: [--recursive]}
+  srm: {message: blast.tree.delete, recursive_letters: rR, recursive_long: [--recursive]}
+  shred: {message: blast.tree.delete}
+  unlink: {message: blast.tree.delete}
+  mv: {message: blast.tree.move, always_tree: true, drop_last: true}
+  truncate: {message: blast.tree.truncate, value_flags: [-s, --size, -r, --reference, -o, --io-blocks]}
+  chmod: {message: blast.tree.touch, skip_operands: 1, recursive_letters: R, recursive_long: [--recursive]}
+  chown: {message: blast.tree.touch, skip_operands: 1, recursive_letters: R, recursive_long: [--recursive]}
+  chgrp: {message: blast.tree.touch, skip_operands: 1, recursive_letters: R, recursive_long: [--recursive]}
+
+git:
+  command: git
+  # Options before the verb that take a value.
+  value_flags: [-C, -c, --git-dir, --work-tree, --namespace, --exec-path, --super-prefix, --config-env]
+  dir_flag: -C
+  git_dir_flag: --git-dir
+  work_tree_flag: --work-tree
+  # Verbs of the dirty kind that remove untracked files, with their message.
+  clean_verbs: [clean]
+  clean_message: blast.dirty.clean
+  discard_message: blast.dirty.discard
+  push_verb: push
+  # Options of push that take a value.
+  push_value_flags: [--repo, -o, --push-option, --receive-pack, --exec, --signed, --recurse-submodules]
+  heads_prefix: refs/heads/
+
+# Redirection operators that write a file.
+write_redirects: [">", ">>", ">|", "&>", "&>>"]

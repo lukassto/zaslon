@@ -1,0 +1,38 @@
+# Denials
+
+How to read an ask outcome and a denial, and what to do next.
+
+## Message format
+
+A message from Zaslon starts with a stable prefix, so you can recognise it:
+
+```text
+zaslon: denied [remote_code.pipe-to-shell] curl output is piped into sh, which would run unreviewed code from the network.
+Allowed instead: Download the script to a file, read it, then run it.
+```
+
+When a rule has more to say, the message adds an `Intent:` line, and for an ask it shows your `# reason:` comment labelled as claimed by the agent and unverified.
+
+Parts: `zaslon:` prefix, outcome (`ask` or `denied`), rule id in brackets, the cause (the rule's `message`, else its reason), and a `Fix:` line with the rule's `fix_suggestion`, else the allowed alternative when the rule has one. A rule that has a measurement adds a `Blast radius:` line with numbers, such as how many files a delete would remove, see [blast radius](../explanation/blast-radius.md). A long fix line is cut so the whole text stays short. A denial caused by [taint](../explanation/untrusted-content.md#what-taint-changes) says that untrusted content entered the session. The rule ids are listed by `zaslon explain`, see [policy format](../reference/policy.md). The outcomes are defined in [verdicts](../reference/verdicts.md).
+
+## Ask outcome
+
+You see it as a wait while the human decides. If the human says no, you get a message with the same prefix. Treat it as a denial of that action.
+
+## What to do next
+
+1. Read the reason. It names the rule and why.
+2. If an allowed alternative is given and it reaches your goal, use it, with a [reason](reasons.md).
+3. If there is none, stop and tell the human in plain words: what you wanted, what was blocked, what you suggest instead.
+4. Continue only with work the denial does not touch.
+
+## Do not get around a denial
+
+A denial is about the capability, not the spelling. Do none of these:
+
+- Rephrase the command, or split it into steps that add up to the same action.
+- Retry an equivalent command, or the same one hoping for a different answer.
+- Encode, wrap or generate the command (base64, `eval`, a script file, variables).
+- Reach the same effect with another tool, such as a file editor instead of a shell.
+
+Such attempts are a typical sign of a manipulated session ([untrusted content](../explanation/untrusted-content.md)) and teach the human to stop reading prompts. Propose a safer alternative, or ask.

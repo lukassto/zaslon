@@ -1,0 +1,135 @@
+# Defaults of the policy engine. An overlay (Options.ConfigOverlay) may override
+# single fields. Every number and every engine-level sentence lives here.
+version: 1
+
+# Evaluation order. Self-protection comes first so its deny is the one reported
+# when several deny rules match.
+packs:
+  - selfprotect
+  - selfdisable
+  - failclosed
+  - remote_code
+  - evasion
+  - filesystem
+  - git
+  - database
+  - cloud
+  - container
+  - network
+  - privilege
+  - persistence
+  - publish
+  - supplychain
+  - interpreter
+  - secrets
+  - canary
+
+shell_tools: [Bash, bash, Shell, shell, run_shell_command, exec_command, execute_bash, terminal]
+url_tools: [WebFetch, fetch, web_fetch]
+pattern_tools: [Glob]
+policy_kinds: [argv, allow_exact]
+
+limits:
+  max_command_bytes: 262144
+  max_units: 400
+  max_paths: 64
+  max_path_bytes: 1024
+  max_code_bytes: 600
+  max_policy_bytes: 262144
+  max_rules_per_policy: 500
+  max_placeholder_bytes: 300
+  max_trace_steps: 600
+  max_list_depth: 4
+  max_examples_per_rule: 24
+  max_redirect_operands: 64
+
+# Untrusted content gates these capabilities. A semi-trusted session (a file
+# read from outside the project) keeps the clean-session behaviour.
+taint:
+  escalate_from: untrusted
+  gated_caps: [credential_read, net_upload, config_write]
+
+example_env:
+  cwd: /work/proj
+  project_dir: /work/proj
+  home: /home/u
+  # The example registry: one decoy file and one marker. The marker is no
+  # secret, it only has to be a string the examples can mention.
+  canary_paths: [/home/u/decoy/credentials.bak]
+  canary_markers: [ZASLON-EXAMPLE-DECOY-MARKER]
+  canary_unreadable_word: zaslon-example-registry-damaged
+  # The example context: every fact holds, so a match example shows the rule shape and the escalation.
+  context_count: 3
+  context_name: example
+
+example_tools:
+  write: [Write, Edit, MultiEdit, NotebookEdit]
+  read: [Read, Grep, Glob]
+  url: [WebFetch]
+
+messages:
+  default_allow: No rule objected to this call.
+  taint_escalated: "Untrusted content entered this session ({sources}), so the bar is higher: {reason}"
+  user_allow_applied: The policy of the user allows this exact command ({rule}).
+  project_unpinned: "The project policy was ignored because a person has not pinned it (sha256 {hash})."
+  project_invalid: "The project policy was ignored because it is invalid (sha256 {hash}): {detail}"
+  project_allow_ignored: "The project policy rule {rule} was ignored because a project policy may only ask or deny."
+  oversize_unit: "The input is too large to check ({what})."
+  internal_error: The guard hit an internal error and cannot judge this call.
+  trace_truncated: The trace was cut because it reached its size limit.
+  unknown_host: an unknown host
+
+# Commands made of these words need no shell analysis: no rule names them and
+# they read no file. Everything outside the alphabet (dollar, backtick, quotes,
+# slash, dot, redirects, heredocs, process substitution, uppercase) and every
+# word a loaded rule names goes to the full analysis.
+quick_reject:
+  enabled: true
+  max_bytes: 512
+  alphabet: "abcdefghijklmnopqrstuvwxyz0123456789 -_=,:|&;"
+  separators: "|&;"
+  safe_commands: [pwd, "true", "false", date, whoami, hostname, uname, sleep, clear, exit]
+
+# Context facts for rules with a context: map. A probe runs only when a rule
+# whose command shape matched asks for it. All probes of one call share
+# timeout_ms, a probe that fails or runs out of time is unknown, and a rule
+# leans to the stricter verdict then. A plain git status takes about 10 ms on a
+# warm Linux or macOS machine, but a cold cache, a busy machine or the process
+# start on Windows can multiply that. A budget that is too tight turns load into
+# false asks (a real agent run showed that, and a Windows runner did too), so
+# the limit is generous. It only costs time for calls that match a context rule,
+# and those are asked about or checked by a person anyway.
+context:
+  timeout_ms: 1000
+  # The default branch of the repository is protected as well.
+  protected_branches: [main, master, trunk, develop, "release/*", "releases/*", production, stable]
+  dirty_cap: 50
+  cap_mark: "+"
+  max_paths: 8
+  # Host facts of the hook process, see docs/reference/policy.md.
+  ssh_vars: [SSH_CONNECTION, SSH_TTY]
+  kube_config: .kube/config
+  kube_key: current-context
+  kube_flag: --context
+  kube_prod: ["*prod*", "*prd*", "*live*"]
+  cloud_vars: [AWS_PROFILE, AWS_DEFAULT_PROFILE, GOOGLE_CLOUD_PROJECT, CLOUDSDK_CORE_PROJECT, AZURE_SUBSCRIPTION_ID]
+  cloud_prod: ["*prod*", "*prd*", "*live*"]
+  monorepo_markers: [pnpm-workspace.yaml, lerna.json, nx.json, turbo.json, go.work, WORKSPACE, WORKSPACE.bazel, rush.json]
+  # relax_to may never lower a rule of these packs.
+  relax_forbidden: [selfprotect., selfdisable., canary., failclosed., taint.]
+  git:
+    bin: git
+    dir: .git
+    head: HEAD
+    head_prefix: "ref: refs/heads/"
+    origin_prefix: "ref: refs/remotes/"
+    origin_head: refs/remotes/origin/HEAD
+    gitdir_prefix: "gitdir: "
+    commondir: commondir
+    # Hardened: no filesystem monitor hook of the repository runs, no lock is taken.
+    status: ["-c", core.fsmonitor=false, status, --porcelain, --untracked-files=normal]
+    # Global options that take a value, and the ones that move the repository.
+    value_flags: [-C, -c, --git-dir, --work-tree, --namespace, --exec-path, --super-prefix, --config-env]
+    dir_flag: -C
+    git_dir_flag: --git-dir
+    work_tree_flag: --work-tree

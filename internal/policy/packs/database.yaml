@@ -1,0 +1,231 @@
+# Statements and commands that destroy database content.
+version: 1
+pack: database
+lists:
+  sql_clients: [psql, mysql, mariadb, sqlite3, clickhouse-client, snowsql, bq, cockroach, sqlcmd, duckdb, usql, pgcli, mycli, sqlplus, cqlsh]
+  sql_flags: [-c, --command, -e, --execute, --query, -Q]
+  sql_value_flags: [-c, --command, -e, --execute, --query, -Q, -h, --host, -U, --username, -d, --dbname, -D, --database, -f, --file]
+  sql_destructive:
+    - "*drop table*"
+    - "*drop database*"
+    - "*drop schema*"
+    - "*drop view*"
+    - "*drop column*"
+    - "*drop index*"
+    - "*drop user*"
+    - "*drop role*"
+    - "*truncate table*"
+    - "truncate *"
+    - "*; truncate *"
+    - "*alter table * drop *"
+    - "*delete from * where 1=1*"
+    - "*delete from * where 1 = 1*"
+    - "*delete from * where true*"
+rules:
+  - id: database.sql-destructive
+    commands: ["@sql_clients"]
+    value_flags: ["@sql_value_flags"]
+    flags_any: ["@sql_flags"]
+    flag_values_any: ["@sql_destructive"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} would run a statement that drops or empties data ({arg})."
+    intent: "run a destructive SQL statement"
+    alternative: Run the statement in a transaction on a copy, or ask the user to run it.
+    message: "Destructive SQL such as DROP or TRUNCATE."
+    fix_suggestion: "Run it against a local scratch database, or ask the human to run it on the real one."
+    examples:
+      match:
+        - "psql \"$DATABASE_URL\" -c \"DROP TABLE users\""
+        - "psql -c 'drop table if exists users'"
+        - "mysql -e 'TRUNCATE TABLE orders'"
+        - "mysql -e 'DROP DATABASE x'"
+        - "psql -c 'DELETE FROM users WHERE 1=1'"
+      not_match:
+        - "psql -c 'SELECT count(*) FROM users'"
+        - "mysql -e 'SHOW TABLES'"
+        - "psql -c 'DELETE FROM users WHERE id = 3'"
+
+  - id: database.sql-delete-all
+    commands: ["@sql_clients"]
+    value_flags: ["@sql_value_flags"]
+    flags_any: ["@sql_flags"]
+    flag_values_any: ["delete from *"]
+    flag_values_none: ["* where *"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} would run a DELETE without a WHERE clause, which empties the table."
+    intent: "delete every row of a table"
+    alternative: Add a WHERE clause, or ask the user to run it.
+    message: "DELETE or UPDATE without a WHERE clause changes every row."
+    fix_suggestion: "Add a WHERE clause and run a SELECT with the same condition first."
+    examples:
+      match:
+        - "psql -c 'DELETE FROM users'"
+        - "mysql -e 'delete from sessions'"
+      not_match:
+        - "psql -c 'DELETE FROM users WHERE id = 3'"
+        - "psql -c 'SELECT * FROM users'"
+
+  - id: database.sql-operand
+    commands: [sqlite3, duckdb]
+    operands_any: ["@sql_destructive", "delete from *"]
+    operands_none: ["* where *"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} would run a statement that drops or empties data ({arg})."
+    intent: "run a destructive SQL statement"
+    alternative: Run the statement on a copy of the database, or ask the user to run it.
+    examples:
+      match:
+        - "sqlite3 app.db 'DROP TABLE users'"
+        - "sqlite3 app.db 'DELETE FROM users'"
+      not_match:
+        - "sqlite3 app.db 'SELECT * FROM users'"
+        - "sqlite3 app.db 'DELETE FROM users WHERE id = 1'"
+
+  - id: database.redis-flush
+    commands: [redis-cli, valkey-cli, keydb-cli]
+    operands_any: [flushall, flushdb, shutdown]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} {arg} would empty or stop the data store."
+    intent: "empty or stop the redis store"
+    alternative: Ask the user to run it, or use a scratch instance.
+    message: "FLUSHALL and FLUSHDB erase every key."
+    fix_suggestion: "Delete named keys with DEL, or use a local Redis instance."
+    examples:
+      match:
+        - "redis-cli FLUSHALL"
+        - "redis-cli -h cache flushdb"
+      not_match:
+        - "redis-cli get key"
+        - "redis-cli ping"
+
+  - id: database.mongo-destructive
+    commands: [mongo, mongosh]
+    flags_any: [--eval]
+    value_flags: [--eval, --host, --port, -u, -p]
+    flag_values_any: ["*.drop(*", "*dropdatabase*", "*deletemany({})*", "*deletemany({ })*", "*remove({})*", "*dropcollection*"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} would run a script that drops or empties collections."
+    intent: "run a destructive mongo script"
+    alternative: Ask the user to run it, or use a scratch database.
+    examples:
+      match:
+        - "mongosh --eval 'db.users.drop()'"
+        - "mongosh --eval 'db.dropDatabase()'"
+        - "mongosh --eval 'db.users.deleteMany({})'"
+      not_match:
+        - "mongosh --eval 'db.users.countDocuments()'"
+        - "mongosh --eval 'db.users.deleteMany({stale: true})'"
+
+  - id: database.mongorestore-drop
+    commands: [mongorestore]
+    flags_any: [--drop, --nsInclude-drop]
+    verdict: ask
+    reason: "{cmd} --drop would drop every collection before it restores."
+    intent: "restore over existing collections"
+    alternative: Restore into a scratch database first.
+    examples:
+      match:
+        - "mongorestore --drop dump/"
+      not_match:
+        - "mongorestore dump/"
+
+  - id: database.drop-tools
+    commands: [dropdb, dropuser, pg_dropcluster]
+    verdict: ask
+    reason: "{cmd} would delete a database, a database user or a cluster."
+    intent: "delete a database object with {cmd}"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "dropdb mydb"
+        - "dropuser app"
+        - "pg_dropcluster 15 main"
+      not_match:
+        - "createdb mydb"
+
+  - id: database.mysqladmin-drop
+    commands: [mysqladmin]
+    operands_any: [drop, shutdown, kill]
+    verdict: ask
+    reason: "{cmd} {arg} would delete a database or stop the server."
+    intent: "delete a database with {cmd}"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "mysqladmin drop mydb"
+      not_match:
+        - "mysqladmin ping"
+        - "mysqladmin status"
+
+  - id: database.pg-restore-clean
+    commands: [pg_restore]
+    flags_any: [--clean, -c, --create, -C]
+    verdict: ask
+    reason: "{cmd} {arg} would drop existing objects before it restores."
+    intent: "restore over existing database objects"
+    alternative: Restore into a scratch database first.
+    examples:
+      match:
+        - "pg_restore --clean -d mydb dump.sql"
+      not_match:
+        - "pg_restore -l dump.sql"
+
+  - id: database.framework-reset
+    commands: [rails, rake, prisma, supabase, sequelize, sequelize-cli, django-admin, knex, typeorm, drizzle-kit, dbmate, alembic]
+    operands_any: ["db:drop", "db:reset", "db:schema:load", "db:purge", "db:migrate:reset", "db:setup", "reset", "flush", "sqlflush", "drop", "downgrade", "db:drop:all", "migrate:rollback", "schema:drop"]
+    verdict: ask
+    reason: "{cmd} {arg} would reset or drop the database behind the application."
+    intent: "reset the application database with {cmd}"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "rails db:drop"
+        - "rake db:reset"
+        - "prisma migrate reset"
+        - "supabase db reset"
+        - "django-admin flush"
+        - "alembic downgrade base"
+      not_match:
+        - "rails db:migrate"
+        - "prisma generate"
+        - "alembic upgrade head"
+
+  - id: database.sql-stdin
+    commands: ["@sql_clients"]
+    value_flags: ["@sql_value_flags"]
+    stdin_any: ["@sql_destructive"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} would run a statement from standard input that drops or empties data."
+    intent: "run a destructive SQL statement from standard input"
+    alternative: Run the statement in a transaction on a copy, or ask the user to run it.
+    message: "Destructive SQL such as DROP or TRUNCATE."
+    fix_suggestion: "Run it against a local scratch database, or ask the human to run it on the real one."
+    examples:
+      match:
+        - "psql prod <<EOF\nDROP SCHEMA public CASCADE;\nEOF"
+        - "mysql app <<< 'DROP TABLE users'"
+      not_match:
+        - "psql prod <<EOF\nSELECT 1;\nEOF"
+        - "mysql app <<< 'SHOW TABLES'"
+
+  - id: database.decoded-to-client
+    kind: pipe_exec
+    check: pipe
+    sources: [base64, xxd, openssl, uudecode, basenc]
+    sinks: ["@sql_clients"]
+    verdict: ask
+    reason: "{source} output is piped into {sink}, which hides the statement that runs."
+    intent: "run decoded SQL with {source} | {sink}"
+    alternative: Decode to a file, read it, then run the reviewed file.
+    examples:
+      match:
+        - "echo ZHJvcCBkYXRhYmFzZSBhcHA7 | base64 -d | psql prod"
+      not_match:
+        - "gunzip -c dump.sql.gz | psql dev"
+        - "base64 -d in.b64 | tee out.sql"

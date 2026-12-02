@@ -1,0 +1,27 @@
+/bin/
+/dist/
+/build/
+*.test
+*.out
+coverage.*
+.DS_Store
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Local only, not for the public repository
+/tmp/
+
+# Python tooling
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+/tests/installer/.work/

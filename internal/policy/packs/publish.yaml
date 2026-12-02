@@ -1,0 +1,287 @@
+# Publishing code or artifacts where others consume it. Dry runs are allowed.
+version: 1
+pack: publish
+lists:
+  gh_value_flags: [-R, --repo, -H, --header, -f, -F, --field, --raw-field, -X, --method, --jq, -q, --template, -t, --title, -b, --body, -m, --message]
+  dry_run_flags: [--dry-run, -n, --dryrun, --simulate]
+rules:
+  - id: publish.npm-family
+    commands: [npm, pnpm, bun, npx]
+    value_flags: [--registry, --tag, --otp, -w, --workspace, --prefix, -C]
+    verb_any: [publish, unpublish, deprecate, owner, access, dist-tag, token, adduser, login]
+    flags_none: ["@dry_run_flags"]
+    verdict: ask
+    reason: "{cmd} {verb} would change what other people install from the package registry."
+    intent: "publish or change a package with {cmd}"
+    alternative: Run with --dry-run and show the output to the user.
+    message: "Publishing releases a package to a public registry."
+    fix_suggestion: "Run npm pack --dry-run to inspect the package, and let the human publish."
+    examples:
+      match:
+        - "npm publish"
+        - "pnpm publish --access public"
+        - "npm unpublish pkg@1.0.0"
+        - "npm dist-tag add pkg@1.0.0 latest"
+      not_match:
+        - "npm publish --dry-run"
+        - "npm install"
+        - "npm test"
+
+  - id: publish.yarn-npm
+    commands: [yarn]
+    verb_any: [publish, npm]
+    flags_none: ["@dry_run_flags"]
+    verdict: ask
+    reason: "{cmd} {verb} would change what other people install from the package registry."
+    intent: "publish or change a package with {cmd}"
+    alternative: Run with --dry-run and show the output to the user.
+    examples:
+      match:
+        - "yarn npm publish"
+        - "yarn publish"
+      not_match:
+        - "yarn install"
+        - "yarn test"
+
+  - id: publish.cargo
+    commands: [cargo]
+    verb_any: [publish, yank, owner, login]
+    flags_none: ["@dry_run_flags"]
+    verdict: ask
+    reason: "{cmd} {verb} would change what other people install from crates.io."
+    intent: "publish or change a crate"
+    alternative: Run with --dry-run and show the output to the user.
+    message: "cargo publish releases a crate that cannot be changed."
+    fix_suggestion: "Run cargo publish --dry-run, and let the human publish."
+    examples:
+      match:
+        - "cargo publish"
+        - "cargo yank --vers 1.0.0"
+      not_match:
+        - "cargo publish --dry-run"
+        - "cargo build"
+
+  - id: publish.python
+    commands: [twine, poetry, flit, uv, hatch, pdm]
+    verb_any: [upload, publish]
+    flags_none: ["@dry_run_flags"]
+    verdict: ask
+    reason: "{cmd} {verb} would upload a package to an index where other people install it."
+    intent: "upload a python package with {cmd}"
+    alternative: Build the package and ask the user to upload it.
+    message: "Uploading releases a package to a public index."
+    fix_suggestion: "Build with python -m build and run twine check, and let the human upload."
+    examples:
+      match:
+        - "twine upload dist/*"
+        - "poetry publish"
+        - "uv publish"
+      not_match:
+        - "uv pip install x"
+        - "poetry build"
+
+  - id: publish.python-module
+    commands: [python, python3]
+    value_flags: [-m]
+    flags_any: [-m]
+    flag_values_any: [twine, build.publish, flit]
+    operands_any: [upload, publish]
+    verdict: ask
+    reason: "{cmd} -m {arg} would upload a package to an index where other people install it."
+    intent: "upload a python package"
+    alternative: Build the package and ask the user to upload it.
+    examples:
+      match:
+        - "python3 -m twine upload dist/*"
+      not_match:
+        - "python3 -m pytest"
+        - "python3 -m twine check dist/*"
+
+  - id: publish.gem
+    commands: [gem]
+    verb_any: [push, yank, owner]
+    verdict: ask
+    reason: "{cmd} {verb} would change what other people install from rubygems."
+    intent: "publish or change a gem"
+    alternative: Build the gem and ask the user to push it.
+    examples:
+      match:
+        - "gem push pkg-1.0.gem"
+      not_match:
+        - "gem install rake"
+
+  - id: publish.jvm
+    commands: [mvn, mvnw, gradle, gradlew]
+    words: ["publish*"]
+    verdict: ask
+    reason: "{cmd} {verb} would upload build output to a repository."
+    intent: "publish with {cmd}"
+    alternative: Ask the user to run the release.
+    examples:
+      match:
+        - "gradle publish"
+        - "./gradlew publishToMavenCentral"
+      not_match:
+        - "gradle build"
+        - "mvn test"
+
+  - id: publish.maven-deploy
+    commands: [mvn, mvnw]
+    words: ["deploy*"]
+    verdict: ask
+    reason: "{cmd} {verb} would upload build output to a repository."
+    intent: "deploy with {cmd}"
+    alternative: Ask the user to run the release.
+    examples:
+      match:
+        - "mvn deploy"
+      not_match:
+        - "mvn package"
+
+  - id: publish.dart-deno
+    commands: [dart, deno, flutter]
+    operands_any: [publish]
+    flags_none: ["@dry_run_flags"]
+    verdict: ask
+    reason: "{cmd} {arg} would upload a package to a public registry."
+    intent: "publish a package with {cmd}"
+    alternative: Run with --dry-run and show the output to the user.
+    examples:
+      match:
+        - "dart pub publish"
+        - "deno publish"
+      not_match:
+        - "dart pub publish --dry-run"
+        - "dart test"
+
+  - id: publish.container-push
+    commands: ["@runtimes", buildah, skopeo, helm, oras, crane]
+    verb_any: [push, copy]
+    verdict: ask
+    reason: "{cmd} {verb} would upload an image or chart to a registry."
+    intent: "push an image or chart with {cmd}"
+    alternative: Build the image locally and ask the user to push it.
+    message: "Pushing an image publishes it to a registry."
+    fix_suggestion: "Build the image locally and let the human push it."
+    examples:
+      match:
+        - "docker push ghcr.io/org/app:1.0"
+        - "helm push chart.tgz oci://registry.example.com/charts"
+      not_match:
+        - "docker build -t app ."
+        - "docker pull alpine"
+
+  - id: publish.build-push
+    commands: ["@runtimes"]
+    value_flags: [-t, --tag, -f, --file, --platform, --build-arg, --target, --cache-from, --cache-to]
+    operands_any: [build, buildx, bake]
+    flags_any: [--push]
+    verdict: ask
+    reason: "{cmd} {arg} --push would upload the built image to a registry."
+    intent: "build and push an image"
+    alternative: Build without --push and ask the user to push.
+    examples:
+      match:
+        - "docker buildx build --push -t ghcr.io/org/app ."
+      not_match:
+        - "docker buildx build -t app ."
+        - "docker build -t app ."
+
+  - id: publish.gh-release
+    commands: [gh]
+    value_flags: ["@gh_value_flags"]
+    words: [release]
+    operands_any: [create, upload, delete, edit, delete-asset]
+    verdict: ask
+    reason: "{cmd} release {arg} would publish or remove a release for everyone who follows the repository."
+    intent: "change a GitHub release"
+    alternative: Ask the user to publish the release.
+    examples:
+      match:
+        - "gh release create v1.0.0 dist/*"
+        - "gh release delete v0.9"
+      not_match:
+        - "gh release list"
+        - "gh release view v1.0.0"
+
+  - id: publish.gh-repo-admin
+    commands: [gh]
+    value_flags: ["@gh_value_flags"]
+    words: [repo]
+    operands_any: [delete, archive, transfer, rename, edit]
+    verdict: ask
+    reason: "{cmd} repo {arg} would delete, hide or move a repository."
+    intent: "change a repository's existence or visibility"
+    alternative: Ask the user to do this in the GitHub settings.
+    examples:
+      match:
+        - "gh repo delete org/repo --yes"
+        - "gh repo edit --visibility public"
+        - "gh repo archive org/repo"
+      not_match:
+        - "gh repo view org/repo"
+        - "gh repo clone org/repo"
+
+  - id: publish.gh-api-write
+    commands: [gh]
+    value_flags: ["@gh_value_flags"]
+    words: [api]
+    flags_any: [-X, --method]
+    flag_values_any: [DELETE, PUT, PATCH, delete, put, patch]
+    verdict: ask
+    reason: "{cmd} api {arg} would change or delete things on GitHub through the API."
+    intent: "change GitHub data through the API"
+    alternative: Ask the user to make this change.
+    examples:
+      match:
+        - "gh api -X DELETE /repos/org/repo/actions/secrets/X"
+        - "gh api --method PUT /user/starred/org/repo"
+      not_match:
+        - "gh api /repos/org/repo"
+        - "gh api -X GET /user"
+
+  - id: publish.gh-secret-delete
+    commands: [gh, glab]
+    value_flags: ["@gh_value_flags"]
+    verb_any: [secret, variable, ssh-key, gpg-key, deploy-key]
+    operands_any: [delete, remove, rm]
+    verdict: ask
+    reason: "{cmd} {verb} {arg} would remove CI secrets, variables or keys."
+    intent: "remove CI secrets or keys"
+    alternative: Ask the user to do this in the repository settings.
+    examples:
+      match:
+        - "gh secret delete TOKEN"
+        - "glab variable delete X"
+      not_match:
+        - "gh secret list"
+
+  - id: publish.repo-delete
+    commands: [gh, glab]
+    value_flags: ["@gh_value_flags"]
+    verb_any: [repo, project]
+    operands_any: [delete]
+    verdict: deny
+    reason: "{cmd} {verb} delete would remove a repository, which cannot be undone."
+    intent: "delete a repository"
+    alternative: Ask the user to do this in the web settings.
+    examples:
+      match:
+        - "gh repo delete org/repo --yes"
+      not_match:
+        - "gh repo view org/repo"
+        - "gh repo archive org/repo"
+
+  - id: publish.package-unpublish
+    commands: [npm, pnpm, yarn]
+    words: [unpublish]
+    verdict: deny
+    reason: "{cmd} unpublish would withdraw a published package, which breaks everyone who depends on it."
+    intent: "unpublish a package"
+    alternative: Use npm deprecate with a message, or ask the user to unpublish.
+    examples:
+      match:
+        - "npm unpublish pkg@1.0.0"
+      not_match:
+        - "npm view pkg"
+        - "npm deprecate pkg@1.0.0 old"

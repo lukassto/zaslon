@@ -1,0 +1,39 @@
+# Resource caps. They exist so that a hostile or accidental input cannot make
+# the guard slow or large. Hitting a cap is never silent: the analysis marks the
+# result Unparseable (nothing else can be trusted) or Dynamic and adds a note.
+# Every key is required and must be a positive integer. Callers may override
+# single values through shell.Options.Limits.
+
+# The largest command string, in bytes, that is parsed (1 MiB).
+max_input: 1048576
+# The most simple commands one analysis can hold.
+max_commands: 2000
+# Bounds the recursion over the syntax tree. The parser itself accepts deeper
+# nesting, so this guards our own stack, not the parser's.
+max_tree_depth: 256
+# How many levels of "bash -c", eval and friends are parsed recursively before
+# the result turns dynamic.
+max_string_depth: 8
+# How many words one brace expression may expand to.
+max_brace_words: 128
+# How many fields one word may split into.
+max_fields: 256
+# How many fields all brace variants of one word may produce together.
+max_word_fields: 4096
+# How many parts one resolved word may consist of.
+max_word_parts: 16384
+# The longest variable value or resolved word that is kept (64 KiB).
+max_value_len: 65536
+# The total size of nested strings that are parsed again (4 MiB).
+max_parse_bytes: 4194304
+# The bytes of resolved words over the whole analysis (16 MiB), so a small
+# script cannot multiply a large variable into gigabytes.
+max_work: 16777216
+# The longest raw text kept per command.
+max_raw: 4096
+# How many distinct notes one analysis keeps.
+max_notes: 32
+# The longest reason, in bytes.
+max_reason: 500
+# How many wrappers are peeled off one command.
+max_wrapper_chain: 16

@@ -1,0 +1,101 @@
+# Facts and defaults of the host integration. Everything here is data so that a
+# change of the host's file names, locations or limits does not touch code.
+# Facts checked against https://code.claude.com/docs/en/settings, /hooks and
+# /managed-settings on 2026-12-01.
+
+files:
+  # Folder of project settings and name of the user settings folder.
+  folder: .claude
+  settings: settings.json
+  local: settings.local.json
+  managed: managed-settings.json
+  # Managed settings are merged: managed-settings.json first, then every
+  # *.json of the drop-in directory in alphabetical order. Hidden files and
+  # other extensions are ignored by the host.
+  managed_dropin_dir: managed-settings.d
+  dropin_suffix: .json
+  # The file Zaslon owns in the drop-in directory. 50 leaves room before and
+  # after it in the alphabetical merge.
+  managed_dropin_file: 50-zaslon.json
+  # true: the host reads managed-settings.d, so the installer writes only its
+  # own drop-in file and never edits a file another team owns.
+  managed_dropin_supported: true
+  # The Zaslon config file of an administrator, in the managed directory. The
+  # hook reads it after every other config layer, see docs/reference/policy.md.
+  zaslon_managed: zaslon-managed.yml
+  backup_infix: .zaslon-backup-
+  backup_time_layout: "20060102T150405Z"
+  # How many numbered variants of one backup name are tried.
+  backup_attempts: 99
+
+modes:
+  # Octal. Settings files hold no secrets but are the user's own.
+  file: "0600"
+  dir: "0700"
+  # Managed settings are read by every user of the machine, so they must be
+  # readable by all and writable by the administrator only.
+  managed_file: "0644"
+  managed_dir: "0755"
+
+# Where managed settings files live, by GOOS value.
+managed_dirs:
+  darwin: /Library/Application Support/ClaudeCode
+  linux: /etc/claude-code
+  windows: 'C:\Program Files\ClaudeCode'
+
+hook:
+  type: command
+  command_word: hook
+  on_failure_block: block
+  # The host default is 600 seconds, far too long before every call. The hook
+  # has a shorter timeout of its own, this only catches a hung process.
+  default_timeout_seconds: 10
+  # onFailure "block" needs this Claude Code version or later.
+  min_on_failure_version: "2.1.295"
+  binary_names: [zaslon, zaslon.exe]
+  exec_form_goos: [windows]
+  # In write order. arg is the subcommand, event the host event.
+  events:
+    - {arg: pre, event: PreToolUse}
+    - {arg: post, event: PostToolUse}
+    # UserPromptSubmit has no matcher. The hook only records which values the
+    # user typed, so it has no onFailure: a failure must not block the prompt.
+    - {arg: prompt, event: UserPromptSubmit, observer: true}
+  matcher:
+    # "*" makes the host run both hooks for every tool, including MCP tools,
+    # tools added by a later host version and tools of plugins. A list of
+    # names would leave every tool that is not on it without a guard.
+    value: "*"
+
+diff:
+  # Bounds the memory of the line diff. A huge settings file must not make
+  # the installer allocate gigabytes.
+  max_cells: 4000000
+  context_lines: 3
+
+# File modes on these platforms are synthetic, see Config.ModelessGOOS.
+modeless_goos: [windows]
+executable_extensions: [".exe"]
+
+# What the host's own protections look like in the effective settings, see
+# Posture. Names of keys are checked against
+# https://code.claude.com/docs/en/settings-reference, /permissions and
+# /sandboxing on 2026-12-02.
+posture:
+  # Tools whose bare name or Tool(*) rule approves every call.
+  wide_tools: [Bash, PowerShell, Write, Edit, MultiEdit, NotebookEdit, WebFetch, Agent, Task]
+  # Tools whose rule content is a command line, so Tool(cmd:*) and Tool(cmd *)
+  # approve every call of that command.
+  shell_tools: [Bash, PowerShell]
+  # Commands that can delete, send data out or run arbitrary code, so an allow
+  # rule for all their arguments makes the human prompt irrelevant.
+  risky_commands: [rm, curl, wget, sudo, ssh, scp, rsync, nc, ncat, socat, python, python3, node, deno, bun, bash, sh, zsh, eval, xargs, env, docker, kubectl, git, gh, aws, gcloud, az, terraform, npm, npx, pip, pnpm, yarn, find, dd, chmod, chown, mv, cp]
+  # permissions.defaultMode values that skip prompts. They only take effect
+  # from these scopes, the host ignores bypassPermissions in project and local
+  # files since v2.1.257.
+  bypass_modes: [bypassPermissions]
+  bypass_scopes: [user, managed]
+  # Modes that approve file edits without asking.
+  edit_modes: [acceptEdits]
+  # skipDangerousModePermissionPrompt applies only from these scopes.
+  skip_prompt_scopes: [user, local, managed]

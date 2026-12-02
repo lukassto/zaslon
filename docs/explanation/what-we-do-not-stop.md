@@ -1,0 +1,31 @@
+# What Zaslon does not stop
+
+The honest list of gaps. It is kept in sync with the `known_gap` entries of the bypass corpus.
+
+Zaslon reduces risk. It is not a security boundary against a determined attacker. If something is not on this list and Zaslon misses it, that is a bug: please file a [bypass report](../../.github/ISSUE_TEMPLATE/bypass.yml).
+
+## Gaps by design
+
+| Gap | Why |
+|---|---|
+| Backdoors that live only in code the agent writes and a human then runs | The guard sees tool calls, not intent. Review what the agent changed. |
+| Exfiltration through channels you allowed, for example `git push` to a repository the agent may write to | Allowed means allowed. Scope credentials narrowly. |
+| Anything the hooks never see, such as `@file` content inlined by the host and text you paste | No tool call happens, so no hook runs. Redaction in tool output cannot reach it either. |
+| Telemetry copies of tool output | A redactor replaces what the agent sees. The host may record the original before the hook runs. As of December 2026 Claude Code documents this for its tracing and analytics. |
+| Social engineering of the human who answers the prompt | A clear prompt helps, but a person can still click yes. |
+| The first call in a hostile repository, before any taint state exists | Taint starts when untrusted content enters the session, and some content (the repository itself) is there from the start. |
+| Encodings beyond the decoders, nesting deeper than two layers, reversed text that is also encoded, ciphers such as ROT13, and spans beyond the decode size caps | The decoders are bounded and only undo common forms, see [redaction](redaction.md#what-is-not-decoded). |
+| A secret the agent read, split over several calls or transformed before it is sent | The session fingerprints match exact values and their common encodings, see [session secret fingerprints](session-secret-fingerprints.md#what-it-does-not-stop). |
+| A tool description that changes after you trusted an MCP server, and tool names that lie about what they do | The hook sees tool names and inputs, not descriptions or schemas. Pins notice a new tool or a new input field only when it is called, and the read, write or danger class comes from the name. See [MCP and agent tool checks](../reference/mcp.md#what-the-hook-can-see). |
+| An MCP server that is added by a shell command Zaslon cannot read, or a config file written through the shell | The install checks look at `claude mcp add` and at edits of known config files, not at every way to write a file. |
+| Adaptive attackers who read the public rules | The rules and corpus are public on purpose. The defence is rules over resolved structure and the human prompt, not secrecy. |
+| Tools that do not run through the host's hooks | Some host tool paths bypass hooks. Codex documents hooks as a guardrail, not a complete enforcement boundary. |
+| Processes the agent starts that outlive the call | A background process can act after the hook returned. A sandbox contains this better. |
+| Other variables in the `env` block of a settings file, such as `HOME`, `XDG_STATE_HOME` or `PATH` | The hook ignores `ZASLON_*` variables, see [environment variables and the hook](threat-model.md#environment-variables-and-the-hook), but it cannot judge every variable. `HOME` and `XDG_STATE_HOME` move where the hook finds its default state. `zaslon doctor` warns when an `env` block sets them. Review the `env` block of a repository before you trust it. |
+| A host that fails open | If the host ignores a hook failure, the call proceeds. See [how it works](how-it-works.md#fail-closed-to-the-human). |
+
+What Zaslon does not replace (sandbox, narrow credentials, review, backups) is in [how Zaslon differs](comparison.md#what-zaslon-does-not-replace).
+
+## Verified on
+
+2026-12-01: <https://code.claude.com/docs/en/hooks> (tool output replacement happens after the tool ran; telemetry captures the original output) and the Codex hooks documentation at <https://learn.chatgpt.com/docs/hooks> (hooks are "a useful guardrail, not a complete enforcement boundary"; hosted tools such as web search are not covered).

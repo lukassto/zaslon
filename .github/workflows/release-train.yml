@@ -1,0 +1,34 @@
+name: release-train
+
+# The weekly departure. release-please keeps one release PR up to date all week.
+# Every Monday this workflow labels that PR and pings the maintainer. A human
+# reviews the changelog and merges it; merging cuts the tag, the GitHub release
+# and the signed binaries. Nothing is released automatically.
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  departure:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Label and ping the release PR
+        run: |
+          pr=$(gh pr list --label "autorelease: pending" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No release PR open: the train stays in the station."
+            exit 0
+          fi
+          gh label create release-train --color B923FF --description "Departs on the weekly release train" --force
+          gh pr edit "$pr" --add-label release-train
+          gh pr comment "$pr" --body "Release train departs today. Review the changelog and merge to release, or leave it open to ride the next train. Security fixes are released off-train: see docs/adr/0004-release-train.md."

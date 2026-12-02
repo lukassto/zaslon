@@ -1,0 +1,186 @@
+package cli
+
+import (
+	"errors"
+	"path/filepath"
+
+	"github.com/lukassto/zaslon/internal/app"
+	"github.com/lukassto/zaslon/internal/audit"
+	"github.com/lukassto/zaslon/internal/blast"
+	"github.com/lukassto/zaslon/internal/config"
+	"github.com/lukassto/zaslon/internal/taint"
+	"github.com/lukassto/zaslon/internal/taint/provenance"
+	"github.com/lukassto/zaslon/internal/trust"
+	"github.com/lukassto/zaslon/internal/version"
+)
+
+// engine builds the policy engine for a configuration.
+func (s shared) engine(c config.Config, checkExamples bool) (app.Judge, error) {
+	return s.engineWith(c, checkExamples, s.openCanary(c))
+}
+
+// engineWith is engine with the decoy registry of the call, so that the hook
+// can hand the same registry to the policy and to the evaluator.
+func (s shared) engineWith(c config.Config, checkExamples bool, registry *app.Canary) (app.Judge, error) {
+	in, err := s.engineInputFor(c, checkExamples)
+	if err != nil {
+		return nil, err
+	}
+	if registry != nil {
+		in.Canary = registry // not assigned when nil: a nil pointer in the interface is not nil
+	}
+	return s.Engine(in)
+}
+
+// engineInputFor collects what the engine factory needs for a configuration.
+func (s shared) engineInputFor(c config.Config, checkExamples bool) (EngineInput, error) {
+	if s.Engine == nil {
+		return EngineInput{}, errors.New("no policy engine is built into this binary")
+	}
+	trustPath, err := s.trustPath(c)
+	if err != nil {
+		return EngineInput{}, err
+	}
+	bundle, notes := s.installedRules(c)
+	return EngineInput{
+		Bundle:         bundle,
+		Notes:          notes,
+		BundleFallback: s.Msg.Text("cli.rules.note_fallback"),
+		Config:         c,
+		Home:           s.Platform.Home,
+		UserPolicy:     s.userPolicy(c),
+		ProjectPolicy:  filepath.Join(s.projectDir(), c.Policy.ProjectFile),
+		Trust:          trust.Open(s.FS, trustPath),
+		ProtectedPaths: []string{s.configPath(), trustPath},
+		CheckExamples:  checkExamples,
+	}, nil
+}
+
+// newEvaluator wires the app layer for one hook process. A trust state that
+// cannot be opened degrades to "everything is tainted" and an audit log that
+// cannot be opened is skipped with a note on stderr: neither may lower the
+// verdict, and only a missing engine stops the setup.
+func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
+	c := res.Config
+	registry := s.openCanary(c)
+	judge, err := s.engineWith(c, false, registry)
+	if err != nil {
+		return nil, err
+	}
+	mon, err := monitorFor(res, judge)
+	if err != nil {
+		return nil, err
+	}
+	redirect, err := s.redirectSetting(c)
+	if err != nil {
+		return nil, err
+	}
+	store := s.openTaint(c)
+	deps := app.Deps{
+		Redirect:  redirect,
+		Monitor:   mon,
+		Canary:    registry,
+		Judge:     judge,
+		Taint:     store,
+		Msg:       s.Msg,
+		OnError:   func(err error) { s.printf(s.Err, "cli.hook.warning", "error", s.errText(err)) },
+		Call:      app.CallContext{Home: s.Platform.Home, ProjectDir: s.Getenv(envProjectDir)},
+		Version:   version.Version,
+		Approvals: s.hookApprovals(c),
+	}
+	deps.Blast = s.newBlast(c)
+	deps.Provenance = &lazyProvenance{open: func() app.Provenance { return s.openProvenance(c) }}
+	if c.Audit.Enabled {
+		deps.Audit = &lazyAudit{open: func() app.AuditSink { return s.openAudit(c) }}
+	}
+	deps.Notify = s.notifier(c)
+	deps.Fingerprints = s.openFingerprints(store)
+	if deps.MCP, err = s.openMCP(c); err != nil {
+		return nil, err
+	}
+	return app.New(deps)
+}
+
+// openFingerprints builds the session secret fingerprints on top of the taint
+// store. Without a usable store, or without a random source, there are none, and
+// the note on stderr says so: the rest of the guard does not depend on them.
+func (s shared) openFingerprints(store app.TaintStore) *app.Fingerprints {
+	files, ok := store.(app.SessionFiles)
+	if !ok || s.Canary.Rand == nil {
+		return nil
+	}
+	f, err := app.NewFingerprints(files, s.Canary.Rand)
+	if err != nil {
+		s.printf(s.Err, "cli.hook.warning", "error", s.errText(err))
+		return nil
+	}
+	return f
+}
+
+func (s shared) openTaint(c config.Config) app.TaintStore {
+	dir, err := s.stateDir(c)
+	if err == nil {
+		var store *taint.Store
+		if store, err = taint.Open(dir); err == nil {
+			return store
+		}
+	}
+	return unavailableTaint{err: err}
+}
+
+// openProvenance returns the value tracker for the state directory, or nil
+// (feature off) when it cannot be opened. The taint store is unavailable in
+// that case too and every session counts as tainted, which is the stricter side.
+func (s shared) openProvenance(c config.Config) app.Provenance {
+	dir, err := s.stateDir(c)
+	if err != nil {
+		return nil
+	}
+	tr, err := provenance.Open(dir)
+	if err != nil {
+		s.printf(s.Err, "cli.hook.warning", "error", s.errText(err))
+		return nil
+	}
+	return tr
+}
+
+// openAudit returns the audit log, or nil with a note when it cannot be opened.
+func (s shared) openAudit(c config.Config) app.AuditSink {
+	path, err := s.auditPath(c)
+	if err == nil {
+		var log *audit.Log
+		if log, err = audit.Open(path); err == nil {
+			return log
+		}
+	}
+	s.printf(s.Err, "cli.hook.warning", "error", s.errText(err))
+	return nil
+}
+
+// unavailableTaint is the trust state of a process that cannot reach its state
+// directory: every session counts as tainted by untrusted content, which is
+// what the taint package itself returns for damaged state.
+type unavailableTaint struct{ err error }
+
+func (u unavailableTaint) Get(string) (taint.State, error) {
+	return taint.State{Tainted: true, Tier: taint.TierUntrusted}, u.err
+}
+
+func (u unavailableTaint) Mark(string, taint.Source) error { return u.err }
+
+// newBlast builds the blast radius line from the config. It is nil when the
+// feature is off or the composition root gave no file system, so a test or a
+// host without one measures nothing.
+func (s shared) newBlast(c config.Config) *app.Blast {
+	if !c.Blast.Enabled || s.BlastFS == nil {
+		return nil
+	}
+	m := blast.Measurer{
+		FS: s.BlastFS, Git: s.BlastGit, Now: s.Now,
+		Limits: blast.Limits{
+			MaxEntries: c.Blast.MaxEntries, MaxDepth: c.Blast.MaxDepth,
+			MaxGitBytes: c.Blast.MaxGitBytes, GitCap: c.Blast.GitCap,
+		},
+	}
+	return app.NewBlast(m, c.BlastBudget(), s.Msg)
+}

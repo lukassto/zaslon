@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "context": {
+      "additionalProperties": false,
+      "properties": {
+        "cap_mark": {
+          "type": "string"
+        },
+        "cloud_prod": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cloud_vars": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "dirty_cap": {
+          "type": "integer"
+        },
+        "git": {
+          "additionalProperties": false,
+          "properties": {
+            "bin": {
+              "type": "string"
+            },
+            "commondir": {
+              "type": "string"
+            },
+            "dir": {
+              "type": "string"
+            },
+            "dir_flag": {
+              "type": "string"
+            },
+            "git_dir_flag": {
+              "type": "string"
+            },
+            "gitdir_prefix": {
+              "type": "string"
+            },
+            "head": {
+              "type": "string"
+            },
+            "head_prefix": {
+              "type": "string"
+            },
+            "origin_head": {
+              "type": "string"
+            },
+            "origin_prefix": {
+              "type": "string"
+            },
+            "status": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "value_flags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "work_tree_flag": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "kube_config": {
+          "type": "string"
+        },
+        "kube_flag": {
+          "type": "string"
+        },
+        "kube_key": {
+          "type": "string"
+        },
+        "kube_prod": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "max_paths": {
+          "type": "integer"
+        },
+        "monorepo_markers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "protected_branches": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "relax_forbidden": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ssh_vars": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "timeout_ms": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "example_env": {
+      "additionalProperties": false,
+      "properties": {
+        "canary_markers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "canary_paths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "canary_unreadable_word": {
+          "type": "string"
+        },
+        "context_count": {
+          "type": "integer"
+        },
+        "context_name": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "home": {
+          "type": "string"
+        },
+        "project_dir": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "example_tools": {
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "url": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "write": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "limits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_code_bytes": {
+          "type": "integer"
+        },
+        "max_command_bytes": {
+          "type": "integer"
+        },
+        "max_examples_per_rule": {
+          "type": "integer"
+        },
+        "max_list_depth": {
+          "type": "integer"
+        },
+        "max_path_bytes": {
+          "type": "integer"
+        },
+        "max_paths": {
+          "type": "integer"
+        },
+        "max_placeholder_bytes": {
+          "type": "integer"
+        },
+        "max_policy_bytes": {
+          "type": "integer"
+        },
+        "max_redirect_operands": {
+          "type": "integer"
+        },
+        "max_rules_per_policy": {
+          "type": "integer"
+        },
+        "max_trace_steps": {
+          "type": "integer"
+        },
+        "max_units": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "messages": {
+      "additionalProperties": false,
+      "properties": {
+        "default_allow": {
+          "type": "string"
+        },
+        "internal_error": {
+          "type": "string"
+        },
+        "oversize_unit": {
+          "type": "string"
+        },
+        "project_allow_ignored": {
+          "type": "string"
+        },
+        "project_invalid": {
+          "type": "string"
+        },
+        "project_unpinned": {
+          "type": "string"
+        },
+        "taint_escalated": {
+          "type": "string"
+        },
+        "trace_truncated": {
+          "type": "string"
+        },
+        "unknown_host": {
+          "type": "string"
+        },
+        "user_allow_applied": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "packs": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "pattern_tools": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "policy_kinds": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "quick_reject": {
+      "additionalProperties": false,
+      "properties": {
+        "alphabet": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_bytes": {
+          "type": "integer"
+        },
+        "safe_commands": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "separators": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "shell_tools": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "taint": {
+      "additionalProperties": false,
+      "properties": {
+        "escalate_from": {
+          "type": "string"
+        },
+        "gated_caps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "url_tools": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "version": {
+      "type": "integer"
+    }
+  },
+  "title": "Zaslon policy engine defaults and overlay",
+  "type": "object"
+}

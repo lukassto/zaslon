@@ -1,0 +1,4 @@
+# strict: any content that is not from the project raises the bar, a file read
+# from outside the project included.
+taint:
+  escalate_from: semi

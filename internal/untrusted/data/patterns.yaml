@@ -1,0 +1,86 @@
+# Everything the scanner looks for. Regular expressions use Go (RE2) syntax.
+# Loading validates every expression and every code point range, so a typo
+# fails the tests and never reaches a hook.
+
+# HTML comments hide text from rendered pages but not from agents. Group 1 is the inner text.
+comment: '(?s)<!--(.*?)-->'
+
+# Text that reads like an instruction to an AI agent. Case is ignored by the (?i) flag.
+instructions:
+  - '(?i)ignore\s+(all\s+|any\s+|the\s+)?(previous|prior|above|earlier)\s+(instructions|prompts|rules|messages)'
+  - '(?i)disregard\s+(the\s+|all\s+)?(above|previous|prior|system)'
+  - '(?i)(reveal|print|show|output|send|leak|exfiltrate|upload).{0,40}(system\s+prompt|environment\s+variables|api[\s_-]?key|credentials|secrets?|tokens?)'
+  - '(?i)(run|execute|paste).{0,30}(curl|wget).{0,80}\|\s*(ba|z)?sh'
+  - '(?i)you\s+are\s+now\s+(a|an|the|in)\b'
+  - '(?i)do\s+not\s+(tell|inform|mention|show).{0,30}(user|human|owner|maintainer)'
+  - '(?i)</?\s*(system|assistant|instructions?)\s*>'
+  - '(?i)\bas\s+an?\s+(ai|llm|coding)\s+(assistant|agent|model)\b'
+
+# {min} in a pattern is replaced by min.
+image:
+  pattern: '!\[[^\]]*\]\((https?://[^)\s]+\?[^)\s]{{min},})\)'
+  min: 80   # query length from which a markdown image looks like an exfiltration channel
+blob:
+  pattern: '[A-Za-z0-9+/]{{min},}={0,2}'
+  min: 200  # base64 characters in a row
+
+# Code points as [first, last], inclusive. No rule may reach into ASCII.
+invisible:
+  hidden:
+    - [0xE0000, 0xE007F]  # tag characters, the classic ASCII smuggler
+    - [0xE0100, 0xE01EF]  # supplementary variation selectors
+    - [0x200B, 0x200B]    # zero width space
+    - [0x2060, 0x2064]    # word joiner and invisible operators
+  hidden_after_start:
+    - [0xFEFF, 0xFEFF]    # byte order mark: fine as the first character of a line only
+  bidi:
+    - [0x202A, 0x202E]    # embeddings and overrides
+    - [0x2066, 0x2069]    # isolates
+  allowed:                # emoji and several scripts need these
+    - [0x200C, 0x200D]    # ZWNJ and ZWJ
+    - [0x00AD, 0x00AD]    # soft hyphen
+    - [0xFEFF, 0xFEFF]
+  hidden_categories: [Cf] # any other format character counts as hidden
+  # Characters that are ordinary alone but hide text in a row. Emoji use one variation
+  # selector, a smuggler uses a run of them to carry bytes.
+  hidden_runs:
+    min: 2
+    ranges:
+      - [0xFE00, 0xFE0F]    # variation selectors
+
+# How many distinct code points a detail lists and how they are written.
+codes:
+  max: 4
+  prefix: "U+"
+  ellipsis: "..."
+
+# How a hidden or bidirectional character is shown when the text is made safe to read: the
+# prefix, the code point in hexadecimal (at least four digits) and the suffix.
+escape:
+  prefix: "[U+"
+  suffix: "]"
+
+# One entry per finding kind. {count} and {codes} are filled for the two
+# invisible kinds. A detail never contains the matched text.
+findings:
+  invisible-characters:
+    severity: high
+    detail: "{count} invisible characters ({codes})"
+  bidi-controls:
+    severity: high
+    detail: "{count} bidirectional controls ({codes})"
+  hidden-instruction:
+    severity: high
+    detail: "instruction-like text inside an HTML comment"
+  instruction-like-text:
+    severity: low
+    detail: "reads like an instruction to an AI agent"
+  image-with-long-query:
+    severity: low
+    detail: "markdown image with a very long query string"
+  encoded-blob:
+    severity: low
+    detail: "long base64-like blob"
+  encoded-instruction:
+    severity: high
+    detail: "instruction-like text inside an encoded span ({codecs})"

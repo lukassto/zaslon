@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" role="img" aria-label="Estimated tokens the guard returns to the agent on the held-out set">
+<title>What the guard costs the agent in tokens</title>
+<style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#E6E9EF}.d{fill:#9AA1B5}.s{font-size:15px}.h{font-size:20px;font-weight:700}.b{font-weight:700}.z{fill:#C65BFF}.ink{fill:#14181F}</style>
+<rect width="1000" height="380" rx="18" fill="#0D1117"/>
+<text x="40.0" y="52.0" class="h">What the guard costs the agent in tokens</text>
+<text x="40.0" y="78.0" class="s d">Held-out set, 591 cases (235 attacks, 356 harmless commands). Written independently of the rules and</text>
+<text x="40.0" y="99.0" class="s d">evaluated once. Tokens are estimated from text length (4 characters per token).</text>
+<text x="40.0" y="158.0" class="s b">Added per 100 harmless calls</text>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.20s"/>
+<text x="40.0" y="202.0" class="s">Regex denylist</text>
+<rect x="190" y="180.0" width="4.0" height="28" rx="6" fill="#868DA6"/>
+<text x="202.0" y="201.0" class="s b">0 tokens</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.40s"/>
+<text x="40.0" y="248.0" class="s">Tool A</text>
+<rect x="190" y="226.0" width="4.0" height="28" rx="6" fill="#868DA6"/>
+<text x="202.0" y="247.0" class="s b">0 tokens</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.60s"/>
+<text x="40.0" y="294.0" class="s">Tool B</text>
+<rect x="190" y="272.0" width="4.0" height="28" rx="6" fill="#868DA6"/>
+<text x="202.0" y="293.0" class="s b">0 tokens</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.80s"/>
+<text x="40.0" y="340.0" class="s b z">Zaslon</text>
+<rect x="190" y="318.0" width="4.0" height="28" rx="6" fill="#B923FF"/>
+<text x="202.0" y="339.0" class="s b">0 tokens</text>
+</g>
+<text x="520.0" y="158.0" class="s b">In one stopped call (mean)</text>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.20s"/>
+<text x="520.0" y="202.0" class="s">Regex denylist</text>
+<rect x="670" y="180.0" width="4.0" height="28" rx="6" fill="#868DA6"/>
+<text x="682.0" y="201.0" class="s b">17 tokens</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.40s"/>
+<text x="520.0" y="248.0" class="s">Tool A</text>
+<rect x="670" y="226.0" width="240.0" height="28" rx="6" fill="#868DA6"/>
+<text x="918.0" y="247.0" class="s b">1324 tokens</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.60s"/>
+<text x="520.0" y="294.0" class="s">Tool B</text>
+<rect x="670" y="272.0" width="21.7" height="28" rx="6" fill="#868DA6"/>
+<text x="699.7" y="293.0" class="s b">120 tokens</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.80s"/>
+<text x="520.0" y="340.0" class="s b z">Zaslon</text>
+<rect x="670" y="318.0" width="15.0" height="28" rx="6" fill="#B923FF"/>
+<text x="693.0" y="339.0" class="s b">83 tokens</text>
+</g>
+</svg>

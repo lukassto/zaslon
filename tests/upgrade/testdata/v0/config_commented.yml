@@ -1,0 +1,17 @@
+# Zaslon settings of a person who edited the file by hand before versioning.
+preset: guardrails # fewer questions while I try it
+
+hook:
+  # my machine is slow
+  timeout: 4s
+
+audit:
+  retention_days: 30
+
+notify:
+  bell: true
+agent:
+  env_vars:
+    - CLAUDECODE
+    - CLAUDE_CODE_ENTRYPOINT
+    - MY_AGENT

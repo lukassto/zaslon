@@ -1,0 +1,45 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - godot # comments are code: full sentences, kept tidy
+    - gosec
+    - misspell
+    - nolintlint
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    revive:
+      rules:
+        - name: exported
+          disabled: false
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      # The strict profile enables rules this one does not, so a directive can be unused here.
+      allow-unused: true
+  exclusions:
+    # The "comments" preset is deliberately not used: missing or stale doc comments must fail.
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters: [gosec, unparam]
+
+formatters:
+  enable: [gofumpt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [github.com/lukassto/zaslon]
+    gofumpt:
+      module-path: github.com/lukassto/zaslon
+      extra:
+        group-params: true
+        clothe-returns: true

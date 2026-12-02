@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"zaslon: ask [hook.failure.input] the hook input could not be read: hook input is not a JSON object: unexpected EOF. Zaslon could not check this call, so a human has to decide."}}

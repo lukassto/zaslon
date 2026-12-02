@@ -1,0 +1,45 @@
+# Limits, locations, timing and rotation of the audit log. Loading validates
+# every value, see validate.go.
+
+limits:
+  max_field: 256          # bytes of every free text field
+  max_preview: 200        # bytes of the caller supplied preview
+  # The longest line Append can produce (about 13 KB with the worst case JSON
+  # escaping) and the longest line Verify accepts. Bounding it lets the tail
+  # reader find the last line from a small window.
+  max_line: 16384
+  tail_window: 4096       # first read size when looking for the last line
+  session_hash_bytes: 16  # leading bytes of the session id's SHA-256 that are stored
+
+# "prev" of the first entry of a chain: length copies of fill. It must be as
+# long as a hex SHA-256, so that it passes the same checks as a real hash.
+genesis:
+  fill: "0"
+  length: 64
+
+time_layout: "2006-01-02T15:04:05.999999999Z07:00"  # RFC 3339 with nanoseconds, always UTC
+
+files:
+  default_name: audit.jsonl  # inside the taint state directory
+  lock_suffix: ".lock"
+  new_suffix: ".new"
+  dir_mode: 0o700
+  file_mode: 0o600
+
+env:
+  file_var: ZASLON_AUDIT_FILE  # overrides the log location
+
+# A hook must never hang the agent, so a stuck lock holder becomes an error.
+locks:
+  wait: 5s
+  backoff_start: 100us
+  backoff_max: 5ms
+  stale_after: 10s   # portable fallback only
+  poll: 5ms          # portable fallback only
+
+rotation:
+  max_bytes: 10485760   # used by RotateDefault
+  event: rotate         # event of the first entry of the new file
+  reason: size
+  stamp_layout: "20060102T150405Z"  # suffix of the file that is kept aside, UTC
+  max_collisions: 100               # tries when rotations collide within one second

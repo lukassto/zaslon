@@ -1,0 +1,50 @@
+# Compatibility
+
+What stays the same between versions, what may change before 1.0, how a change is announced, and how to go back.
+
+## What is stable
+
+These change only in a major version, or before 1.0 after the announcement described below.
+
+- Command names and their exit codes, see the [CLI reference](cli.md).
+- Config keys, their meaning and their environment variable names.
+- The policy file format version, and the field names of version 1.
+- Rule ids. User and project policy refer to them, so renaming one is a breaking change.
+- The verdict words `allow`, `ask`, `deny` and `defer`.
+- The audit log: a line written by any version keeps verifying.
+
+## What may change before 1.0
+
+- The wording of messages and reasons.
+- The set of built-in rules and which command they match. A rule can start to ask where it allowed before. Removing a rule id is a breaking change.
+- Flags that no page of this documentation lists.
+
+## How a change is announced
+
+- Every breaking change appears in the changelog under its release, with the commit type `!`.
+- A change to a file format ships with a migration step. Older files keep working without any action, see below.
+- A config key, flag or rule id that goes away stays for at least one minor release first. `zaslon doctor` warns while a deprecated name is in use.
+
+## Formats and versions
+
+Files carry their own format version, separate from the version of the binary: a binary release can leave a format at the same version for a long time.
+
+| File | Version field | Current |
+|---|---|---|
+| `config.yml` | `version` | 1 |
+| Policy files (user and project) | `version` | 1 |
+| Trust store (`trust.json`) | `v` | 1 |
+| Audit log (`audit.jsonl`), per line | `v` | 1 |
+| Rules bundle (`manifest.json`) | `schema` | 1 |
+
+- A file without a version field in `config.yml` is version 0, the shape before versioning. Policy files, the trust store and the audit log have been at version 1 from the start.
+- A binary reads every older version through a chain of small steps, in memory. The hook never writes a user file.
+- A file with a newer version than the binary knows is refused. The hook answers ask and names the file, its version and the version the binary reads. Commands print the same message and fail.
+- `zaslon migrate` writes the upgrade to disk: it shows a diff, keeps a timestamped backup next to the file and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade, `--dry-run` only shows the diff. Only a person can run it, and it asks on the terminal.
+- The audit log is never rewritten, because every line is part of a hash chain. A new line format needs a reader for the old one.
+
+## Roll back
+
+`zaslon update` keeps the previous binary next to the new one as `zaslon.bak`. When the new binary's doctor reports a failure the old one did not have, the update puts the old binary back by itself.
+
+Formats move forward only. To go back to an older binary after `zaslon migrate`, restore the file from the backup `migrate` wrote (`config.yml.bak-<timestamp>`) and put the old binary back. An older binary refuses a file of a newer format, so the two must match.

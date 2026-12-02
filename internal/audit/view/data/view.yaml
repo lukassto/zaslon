@@ -1,0 +1,14 @@
+# Settings of the audit viewer. Loading validates every value.
+
+default_limit: 50      # entries `audit show` prints when --limit is not given
+follow_poll: 1s        # how often --follow looks at the log
+bucket_layout: "2006-01-02"  # day bucket of the ask rate in `audit stats`
+csv_header: [time, event, session, tool, verdict, rule, monitored, reason, input_sha256, hash]
+otlp:
+  scope: zaslon.audit
+  service: zaslon
+  severity:             # verdict to OTLP severity number and text
+    allow: {number: 9, text: INFO}
+    ask:   {number: 13, text: WARN}
+    deny:  {number: 17, text: ERROR}
+    other: {number: 9, text: INFO}

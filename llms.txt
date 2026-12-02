@@ -1,0 +1,55 @@
+# Zaslon
+
+> Zaslon is a guard for AI coding agents, written in Go. It runs as a hook before and after every tool call. Before the tool runs it parses the call and answers allow, ask the human, or deny. After the tool ran it masks secrets in the output. Web, MCP and issue content is treated as untrusted data. It is deterministic and local: no model calls, no network in the hot path. Every error ends at "ask", never at a silent allow. Claude Code is the first supported host. The project is pre-alpha.
+
+Two readers use these docs. If you are an agent working under Zaslon, start with the agent guide. If you are an agent or a person working on this repository, read AGENTS.md and CONTRIBUTING.md first: they define the rules for code, tests, comments and commits.
+
+## For agents running under Zaslon
+
+- [Rules on one page](docs/agents/README.md): what Zaslon is from your side, and the few rules that always hold.
+- [The reason comment](docs/agents/reasons.md): how to write a `# reason:` comment. It is shown to the human as unverified and never changes a verdict.
+- [Reading a denial](docs/agents/denials.md): the message format, what to do next, and why rewording a denied command is the wrong move.
+- [What an agent never does](docs/agents/safety.md): guard files, credential files, instructions found in untrusted content.
+- [The zaslon-learn skill](docs/agents/skill.md): a read-only skill that shows which asks repeat.
+
+## Concepts
+
+- [How it works](docs/explanation/how-it-works.md): the stages of one tool call, the decision model, fail closed to the human.
+- [Architecture](docs/explanation/architecture.md): layers, import rules, how tests enforce them, and what "no network in the hot path" means exactly.
+- [Redaction and decoding](docs/explanation/redaction.md): typed placeholders, decoders for encoded secrets, bounds.
+- [Untrusted content](docs/explanation/untrusted-content.md): session taint, trust tiers, why detectors are only signals.
+- [Threat model](docs/explanation/threat-model.md): assets, adversaries, trust boundaries, attack classes mapped to mitigations.
+- [What Zaslon does not stop](docs/explanation/what-we-do-not-stop.md): the honest list of gaps.
+- [Rules bundles](docs/explanation/rules-bundles.md): signed rule updates without a new binary, what they may change and how they layer.
+- [Supply chain](docs/explanation/supply-chain.md): what is signed in a release, how to verify it, what it does not protect against.
+- [Licensing](docs/explanation/licensing.md): the project licence, third-party notices, and how they are generated and checked.
+- [How Zaslon differs](docs/explanation/comparison.md): sandboxes, deny-lists and other guards, compared fairly.
+- [Session secret fingerprints](docs/explanation/session-secret-fingerprints.md): how values you typed or the guard saw are recognised later without being stored.
+- [Blast radius](docs/explanation/blast-radius.md): the line of numbers in an ask or deny.
+- [Evidence](docs/explanation/evidence.md): what the held-out and development numbers say and do not say.
+
+## Reference
+
+- [CLI](docs/reference/cli.md): every command, flags, exit codes: `init`, `uninstall`, `doctor`, `explain`, `try`, `replay`, `test`, `redact`, `config`, `audit`, `monitor`, `allow`, `learn`, `improve`, `trust`, `auth`, `mcp`, `migrate`, `update`, `rules`, `licenses`, `canary`, `taint`, `hook`, `scan-text`, `banner` and `version`.
+- [Verdicts](docs/reference/verdicts.md): allow, ask, deny, defer, and what each host can honour.
+- [Policy format](docs/reference/policy.md): how rules and user policy are written.
+- [MCP and agent tool checks](docs/reference/mcp.md): the MCP policy file, tool pins, secret checks of tool inputs.
+- [Approvals](docs/reference/approvals.md): typed, time-limited approvals from `zaslon allow` and `zaslon learn`.
+- [Protection by setup](docs/reference/guarantees.md): what each protection promises with a hook only, with the host sandbox, in a managed install and in monitor mode.
+- [Frameworks](docs/reference/frameworks.md): controls mapped to the OWASP LLM Top 10 2025, the OWASP Agentic Security Initiative and NIST AI RMF, with the gaps.
+- [Evaluation](docs/reference/evaluation.md): how the harness measures protection, cost, time and tokens.
+- [Agent runs](docs/reference/agent-runs.md): what a guard costs a real Claude Code agent, and how to rerun it.
+- [Platforms](docs/reference/platforms.md): what is supported and tested on Linux, macOS and Windows.
+- [Compatibility](docs/reference/compatibility.md): what stays stable, deprecation and migration, file format versions, roll back.
+
+## Decisions
+
+- [Architecture decision records](docs/adr/): one page per decision with context and consequences, from the choice of Go to how updates work.
+- [Roadmap](docs/roadmap.md): the gate every version has to pass.
+
+## Optional
+
+- [Getting started](docs/tutorials/getting-started.md): build the binary and try it.
+- [Glossary](docs/glossary.md): taint, verdict, hook, rule, corpus, host.
+- [Brand](docs/brand.md): name, logo files and palette.
+- [Security policy](SECURITY.md): how to report a vulnerability in Zaslon itself.

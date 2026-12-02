@@ -1,0 +1,43 @@
+[files]
+extend-exclude = [
+  "tmp/",
+  "LICENSE",
+  "assets/",
+  "go.sum",
+  "tools/go.sum",
+  # Fuzz seeds and fixtures contain deliberately odd text.
+  "**/testdata/**",
+  # Vendored and generated data.
+  "internal/secrets/third_party/",
+  "internal/secrets/data/rules_gen.json",
+]
+
+[default.extend-words]
+# A deliberately misspelled key in a loader test.
+comands = "comands"
+# Typosquatting examples in the policy reference: names that imitate popular packages.
+lodahs = "lodahs"
+requets = "requets"
+# Project and product names that look like typos.
+Zaslon = "Zaslon"
+zaslon = "zaslon"
+Betterleaks = "Betterleaks"
+Diataxis = "Diataxis"
+# Our term for input a shell parser cannot parse. The code, the docs and the API use it.
+unparseable = "unparseable"
+Unparseable = "Unparseable"
+# Regex alternation "(ba|z)?sh" for bash and zsh in the injection scanner.
+ba = "ba"
+
+# Deliberate strings in tests and data that look like typos: ordering fixtures (abd, acd), a
+# truncated word on purpose (ecret), a domain (loca.lt), a tool name (mke2fs), a variable (PN),
+# a non-ASCII test word (caf) and an identifier for the packages that reach the network.
+abd = "abd"
+acd = "acd"
+ecret = "ecret"
+loca = "loca"
+mke = "mke"
+PN = "PN"
+caf = "caf"
+Reachers = "Reachers"
+reachers = "reachers"

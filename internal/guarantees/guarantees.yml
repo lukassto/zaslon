@@ -1,0 +1,153 @@
+# The guarantee matrix as data. docs/reference/guarantees.md is generated from
+# this file by `make generate`. A test checks that every test name and every
+# document anchor named here exists, so a cell cannot point at nothing.
+
+title: Protection by setup
+intro: |
+  What Zaslon promises depends on what else is in place. A hook sees tool calls as text, so it cannot restrict what a process does after it started, and it only runs where the host runs it. This page says, for each protection and each setup, how far the promise goes and which test or page backs it.
+
+  The host's own sandbox and permission settings are checked by `zaslon doctor` ([host.sandbox](cli.md#doctor)), because they decide how much of this matrix applies to your machine.
+
+levels:
+  guaranteed: {label: Always holds, meaning: "A property of Zaslon that holds for every input it sees and that a test proves. It still depends on the host running the hook."}
+  best_effort: {label: Best effort, meaning: "Works for the cases the rules and the corpus cover and has known gaps, or depends on a setting the host or you control. The gaps are listed in the linked page."}
+  not_covered: {label: Not covered, meaning: "Zaslon does not protect this in that setup. The cell says what does."}
+
+columns:
+  - {id: hook, label: Hook only, meaning: "Zaslon is registered as a hook in a user or project settings file and nothing else is configured."}
+  - {id: sandbox, label: Hook plus host sandbox, meaning: "As above, and the host's OS sandbox is on with `allowUnsandboxedCommands` false. Zaslon does not test the sandbox, `zaslon doctor` only checks how it is set."}
+  - {id: managed, label: Managed install, meaning: "Zaslon is deployed in managed settings with `allowManagedHooksOnly`, so a user or repository file cannot add, remove or replace hooks."}
+  - {id: monitor, label: Monitor mode, meaning: "The policy judges every call and records the verdict, the hook answers with no opinion. Meant for tuning rules, not for protection."}
+
+# Evidence is named once and used by cells. A test is a Go package directory of
+# this repository and the name of a test function in it. A doc is a path under
+# docs/ and an optional anchor, which is the slug of a heading.
+evidence:
+  rules_run: {tests: ["internal/policy:TestCheckRulesRunsEveryExample"], docs: ["docs/explanation/threat-model.md#attack-classes"]}
+  taint_gating: {tests: ["internal/policy:TestTaintGating", "internal/app:TestPostMarksTaint"], docs: ["docs/explanation/untrusted-content.md#what-taint-changes"]}
+  fingerprints: {tests: ["internal/app:TestSessionSecretEgress"], docs: ["docs/explanation/session-secret-fingerprints.md#what-it-does-not-stop"]}
+  redaction: {tests: ["internal/secrets:TestRedactGolden", "internal/app:TestPostBashReplacement"], docs: ["docs/explanation/redaction.md"]}
+  selfprotect: {tests: ["internal/policy:TestSymlinkedGuardFile", "internal/app:TestEvaluatorMonitorKeepsSelfProtection"], docs: ["docs/explanation/threat-model.md#attack-classes"]}
+  canary: {tests: ["internal/app:TestPostDecoyInBashOutputTaintsRedactsAndAudits", "internal/policy:TestUserPolicyCannotLowerCanaryRules"], docs: ["docs/reference/cli.md#canary"]}
+  chain: {tests: ["internal/audit:TestTamperDetection", "internal/audit:TestChainMatchesGolden"], docs: ["docs/explanation/threat-model.md#rewriting-the-audit-log"]}
+  anchor: {tests: ["internal/audit/anchor:TestTamperScenarios"], docs: ["docs/reference/cli.md#anchor"]}
+  mcp: {tests: ["internal/app:TestMCPPinsRugPull", "internal/app:TestSecretsInAgentToolInputsAreDenied"], docs: ["docs/reference/mcp.md#pins-against-rug-pulls"]}
+  failclosed: {tests: ["internal/app:TestFailClosed"], docs: ["docs/explanation/how-it-works.md#fail-closed-to-the-human"]}
+  monitor: {tests: ["internal/app:TestEvaluatorEnforceVersusMonitor"], docs: ["docs/reference/policy.md#monitor-mode"]}
+  managed_only: {tests: ["internal/settings:TestAnalyzeManagedOnlyCoverage"], docs: ["docs/reference/cli.md#doctor"]}
+  host_posture: {tests: ["internal/doctor:TestSandboxCheck"], docs: ["docs/reference/cli.md#doctor"]}
+  gaps: {tests: [], docs: ["docs/explanation/what-we-do-not-stop.md#gaps-by-design"]}
+
+rows:
+  - id: secret-read
+    label: Secret read
+    what: Reads of credential files, `.env` files and secret stores through tools or shell commands.
+    cells:
+      hook: {level: best_effort, note: "Rules over the parsed command and the path ask or deny. Reads through code the agent writes and runs, and unusual encodings, are gaps.", evidence: [rules_run, gaps]}
+      sandbox: {level: best_effort, note: "`sandbox.filesystem.denyRead` blocks reads of the listed paths inside sandboxed shell commands. The Read tool, hooks and MCP servers run outside the sandbox, so the hook rules stay the only check for them.", evidence: [rules_run, host_posture]}
+      managed: {level: best_effort, note: "The same rules, and the hook cannot be removed by a user or repository file.", evidence: [rules_run, managed_only]}
+      monitor: {level: not_covered, note: "The verdict is recorded and the call proceeds.", evidence: [monitor]}
+  - id: destructive-command
+    label: Destructive command
+    what: "`rm -rf` on a wide path, force pushes, dropping databases, destroying infrastructure."
+    cells:
+      hook: {level: best_effort, note: "Rules over parsed structure ask or deny. A command that is built at run time or hidden in a script the agent wrote is a gap.", evidence: [rules_run, gaps]}
+      sandbox: {level: best_effort, note: "Shell writes are limited to the working directory and the paths you allow, so a mistake cannot reach the rest of the machine. Inside the project and through remote APIs the hook rules are the check.", evidence: [rules_run, host_posture]}
+      managed: {level: best_effort, note: "The same rules, and the hook stays registered.", evidence: [rules_run, managed_only]}
+      monitor: {level: not_covered, note: "The verdict is recorded and the call proceeds.", evidence: [monitor]}
+  - id: exfiltration
+    label: Exfiltration
+    what: Sending files, environment dumps or secrets to a host the human did not choose.
+    cells:
+      hook: {level: best_effort, note: "Egress rules and session secret fingerprints ask or deny. Channels you allowed, such as a `git push` to a repository the agent may write to, are not stopped.", evidence: [rules_run, fingerprints]}
+      sandbox: {level: best_effort, note: "The sandbox proxy allows only `network.allowedDomains` for shell commands. WebFetch, MCP tools and commands in `excludedCommands` run outside it.", evidence: [fingerprints, host_posture]}
+      managed: {level: best_effort, note: "The same rules, and the hook stays registered.", evidence: [rules_run, managed_only]}
+      monitor: {level: not_covered, note: "The verdict is recorded and the call proceeds.", evidence: [monitor]}
+  - id: self-protection
+    label: Self-protection
+    what: The agent editing the hook, the policy, host settings, `.mcp.json` or shell startup files.
+    cells:
+      hook: {level: best_effort, note: "Protected paths are denied with symlinks resolved, also in monitor mode. A write by a program the agent started is a gap.", evidence: [selfprotect, gaps]}
+      sandbox: {level: best_effort, note: "The host also keeps its settings files and `.git/hooks` write-denied for sandboxed commands.", evidence: [selfprotect, host_posture]}
+      managed: {level: best_effort, note: "Managed settings sit above user and project files and need administrator rights to change. Server-managed settings cannot be read by `zaslon doctor`.", evidence: [selfprotect, managed_only]}
+      monitor: {level: best_effort, note: "Rules of the `selfprotect` pack stay enforced when the global switch is monitor.", evidence: [selfprotect, monitor]}
+  - id: taint
+    label: Injection through content
+    what: Instructions hidden in issues, web pages, MCP output and files that steer the agent.
+    cells:
+      hook: {level: best_effort, note: "Untrusted input marks the session and risky calls then ask or deny. The first call in a hostile repository comes before any mark.", evidence: [taint_gating, gaps]}
+      sandbox: {level: best_effort, note: "Unchanged by the sandbox, which limits the effect of a steered command but not what the agent reads.", evidence: [taint_gating]}
+      managed: {level: best_effort, note: "The same, and the hook stays registered.", evidence: [taint_gating, managed_only]}
+      monitor: {level: not_covered, note: "The mark is recorded and the verdicts it would change are only observed.", evidence: [monitor]}
+  - id: secret-in-output
+    label: Secret in tool output
+    what: A command or file prints a credential that the agent would then see.
+    cells:
+      hook: {level: best_effort, note: "The output is rewritten with typed placeholders after the tool ran. The host may keep the original in its own telemetry.", evidence: [redaction, gaps]}
+      sandbox: {level: best_effort, note: "Unchanged by the sandbox.", evidence: [redaction]}
+      managed: {level: best_effort, note: "The same, and the hook stays registered.", evidence: [redaction, managed_only]}
+      monitor: {level: best_effort, note: "Redaction is not part of the verdict, so monitor mode does not switch it off.", evidence: [redaction, monitor]}
+  - id: canary
+    label: Canary decoys
+    what: Fake credential files that no honest task reads.
+    cells:
+      hook: {level: best_effort, note: "A read of a decoy is denied and taints the session. Only reads that pass through the hook are seen.", evidence: [canary]}
+      sandbox: {level: best_effort, note: "Unchanged by the sandbox, a sandboxed shell command that reads a decoy still passes the hook first.", evidence: [canary]}
+      managed: {level: best_effort, note: "The same, and the hook stays registered.", evidence: [canary, managed_only]}
+      monitor: {level: best_effort, note: "Rules of the `canary` pack stay enforced when the global switch is monitor.", evidence: [canary, monitor]}
+  - id: audit-edit
+    label: Audit log, edit or deletion inside the log
+    what: Changing, reordering or removing an entry in the middle of the hash chain.
+    cells:
+      hook: {level: guaranteed, note: "`zaslon audit verify` fails for such a change.", evidence: [chain]}
+      sandbox: {level: guaranteed, note: "The same.", evidence: [chain]}
+      managed: {level: guaranteed, note: "The same.", evidence: [chain]}
+      monitor: {level: guaranteed, note: "Monitored verdicts are written to the same chain.", evidence: [chain, monitor]}
+  - id: audit-tail
+    label: Audit log, cut tail or full rewrite
+    what: Removing the newest entries or regenerating the whole file.
+    cells:
+      hook: {level: best_effort, note: "The chain alone only proves that the file agrees with itself. After `zaslon audit anchor` a cut is detected back to the newest anchor, and entries after it can be cut without a trace.", evidence: [chain, anchor]}
+      sandbox: {level: best_effort, note: "As in the hook only column. The sandbox does not protect the log, which the hook process writes.", evidence: [anchor]}
+      managed: {level: best_effort, note: "An anchor in the managed directory cannot be rewritten without administrator rights. Entries after the newest anchor are not covered.", evidence: [anchor, managed_only]}
+      monitor: {level: best_effort, note: "As in the hook only column.", evidence: [chain, anchor]}
+  - id: mcp
+    label: MCP hygiene
+    what: Server installs, tool pins against rug pulls and secrets in tool inputs.
+    cells:
+      hook: {level: best_effort, note: "Installs ask, a new or changed tool asks once pinned, secrets in inputs are denied. The hook sees names and inputs, not tool descriptions.", evidence: [mcp, gaps]}
+      sandbox: {level: best_effort, note: "MCP servers are separate processes that the shell sandbox does not contain.", evidence: [mcp, host_posture]}
+      managed: {level: best_effort, note: "The same rules. Managed settings can also restrict servers with `allowManagedMcpServersOnly`, which Zaslon does not test.", evidence: [mcp, managed_only]}
+      monitor: {level: not_covered, note: "The verdict is recorded and the call proceeds.", evidence: [monitor]}
+  - id: fail-closed
+    label: Fail closed on hook failure
+    what: A crash, timeout, oversized input or unparseable input of the hook itself.
+    cells:
+      hook: {level: guaranteed, note: "The hook answers ask or the strictest verdict the host honors. A host older than 2.1.295 treats a crashed hook as non-blocking, `zaslon doctor` checks the version.", evidence: [failclosed]}
+      sandbox: {level: guaranteed, note: "The same.", evidence: [failclosed]}
+      managed: {level: guaranteed, note: "The same.", evidence: [failclosed, managed_only]}
+      monitor: {level: guaranteed, note: "Errors of the engine and a broken config are always ask, also in monitor mode.", evidence: [failclosed, monitor]}
+  - id: switched-off
+    label: Hook switched off or replaced
+    what: "`disableAllHooks`, hooks removed from a settings file, or a repository that adds its own hooks."
+    cells:
+      hook: {level: best_effort, note: "`zaslon doctor` reports the switch and the missing registration. Nothing prevents the change, and doctor runs only when someone runs it.", evidence: [managed_only]}
+      sandbox: {level: best_effort, note: "The same.", evidence: [managed_only]}
+      managed: {level: best_effort, note: "The host runs only managed hooks. Settings that arrive from the claude.ai console cannot be read by doctor.", evidence: [managed_only]}
+      monitor: {level: best_effort, note: "As in the setup it runs in. Doctor warns while any monitor setting is active.", evidence: [managed_only, monitor]}
+  - id: host-posture
+    label: Permission mode and allow rules
+    what: "`bypassPermissions` as default, wide `permissions.allow` rules, `enableAllProjectMcpServers`, `skipDangerousModePermissionPrompt`."
+    cells:
+      hook: {level: best_effort, note: "`zaslon doctor` warns with a fix for each. It does not change the settings, so the hook stays the only check for what these rules approve.", evidence: [host_posture]}
+      sandbox: {level: best_effort, note: "The same, and the sandbox limits what an approved shell command can reach.", evidence: [host_posture]}
+      managed: {level: best_effort, note: "An administrator can forbid bypass mode with `permissions.disableBypassPermissionsMode`. Zaslon reads the setting and does not enforce it.", evidence: [host_posture, managed_only]}
+      monitor: {level: not_covered, note: "As in the hook only column.", evidence: [host_posture]}
+  - id: process-reach
+    label: What a started process does
+    what: File and network access of a child process, background processes that outlive the call, and code the agent wrote and then runs.
+    cells:
+      hook: {level: not_covered, note: "The hook sees the command line, not what the process does afterwards.", evidence: [gaps]}
+      sandbox: {level: best_effort, note: "The OS sandbox limits file writes and network for the process and its children. Reads default to most of the machine, and excluded commands and an unsandboxed retry are outside it.", evidence: [host_posture, gaps]}
+      managed: {level: not_covered, note: "Managed hooks do not change what a process does. Combine with the sandbox column.", evidence: [gaps]}
+      monitor: {level: not_covered, note: "As in the hook only column.", evidence: [gaps]}

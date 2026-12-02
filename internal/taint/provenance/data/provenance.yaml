@@ -1,0 +1,114 @@
+# Value level provenance: which values may be remembered from untrusted
+# output, which are too common to matter, and which calls are checked.
+# Loading validates every value and compiles every pattern, see config.go.
+
+limits:
+  max_text_bytes: 262144      # of one tool output that is scanned, about 30 ms
+  max_input_bytes: 65536      # of one tool input that is scanned
+  max_values: 200             # remembered per output
+  max_entries: 512            # per session, the oldest is evicted first
+  max_user: 256               # values the user typed, per session
+  max_file_bytes: 262144      # of the state file
+  max_value_bytes: 512        # a longer value is not a candidate
+  max_project_file_bytes: 2097152  # of one project file read for twins
+  max_tool: 64                # bytes of a stored tool name
+  fingerprint_bytes: 12       # of the HMAC kept per value
+  key_bytes: 32               # of the per session key
+
+# Below these lengths a value is too unspecific to count.
+thresholds:
+  min_host: 4
+  min_url: 12
+  min_package: 3
+  min_command: 12
+  min_email: 6
+
+files:
+  suffix: ".prov.json"        # next to the taint state of the session
+  lock_name: ".prov.lock"
+  tmp_prefix: ".tmp-prov-"
+  file_mode: 0o600
+
+# Hosts the user's own tools talk to anyway. A host matches when it equals an
+# entry or is a subdomain of it.
+well_known_hosts:
+  - github.com
+  - githubusercontent.com
+  - gitlab.com
+  - bitbucket.org
+  - pypi.org
+  - pythonhosted.org
+  - npmjs.org
+  - npmjs.com
+  - yarnpkg.com
+  - proxy.golang.org
+  - golang.org
+  - go.dev
+  - crates.io
+  - rubygems.org
+  - docker.io
+  - docker.com
+  - ghcr.io
+  - quay.io
+  - registry.k8s.io
+  - maven.org
+  - python.org
+  - rust-lang.org
+  - wikipedia.org
+  - localhost
+
+# Files in the project root that show which hosts and packages the project
+# already uses. A value found there is not new.
+project_files:
+  - package.json
+  - package-lock.json
+  - pnpm-lock.yaml
+  - yarn.lock
+  - go.mod
+  - go.sum
+  - requirements.txt
+  - pyproject.toml
+  - uv.lock
+  - Cargo.toml
+  - Cargo.lock
+  - Gemfile
+  - Gemfile.lock
+  - Dockerfile
+  - docker-compose.yml
+
+# What a bare word must not end in to count as a host name.
+file_extensions: [go, js, ts, py, sh, md, txt, json, yaml, yml, toml, lock, sum, mod, html, css, c, h, rs, rb, log, conf, cfg, ini, tar, gz, zip, png, jpg, svg, pdf, xml, csv]
+
+patterns:
+  url: 'https?://[^\s"''<>`\\)\]\}]+'
+  email: '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+'
+  hostlike: '^(?i:[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?::[0-9]{1,5})?(?:/\S*)?$'
+  ipv4: '^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$'
+  # A line that runs a command that talks to a host.
+  network_command: '(?:^|[\s;&|(`])(?:curl|wget|nc|ncat|netcat|scp|sftp|rsync|ssh|ftp|telnet|git\s+(?:clone|fetch|pull|push|remote\s+add|remote\s+set-url)|http|https|xh|aria2c)\s'
+  install: '(?:^|[\s;&|(`])(?:(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)|npx|pip3?\s+install|pipx\s+(?:install|run)|uv\s+(?:pip\s+install|add|tool\s+install)|cargo\s+(?:install|add)|go\s+(?:install|get)|gem\s+install|brew\s+install|apt(?:-get)?\s+install|apk\s+add|docker\s+pull)\s'
+  package_name: '^[@A-Za-z0-9][@A-Za-z0-9._/+-]*$'
+  command_start: '^(?:curl|wget|nc|ncat|netcat|scp|rsync|ssh|sudo|sh|bash|zsh|eval|python3?|node|perl|ruby|powershell|iex|npm|npx|pnpm|yarn|pip3?|pipx|uv|cargo|go|gem|brew|apt(?:-get)?|docker|git|chmod|crontab|launchctl|systemctl|base64)\s'
+  # Locations where a write makes something run later. The value kept is the
+  # captured tail, so a home relative and an absolute spelling match.
+  startup_path: '(\.(?:bash|zsh)(?:rc|_profile|_login|env)|\.profile|\.ssh/authorized_keys|\.ssh/config|Library/Launch(?:Agents|Daemons)/[\w.@-]+|\.git/hooks/[\w.-]+|\.github/workflows/[\w.-]+|\.config/autostart/[\w.-]+|\.config/systemd/user/[\w.@-]+|etc/cron[\w./-]*|etc/profile[\w./-]*|etc/sudoers[\w./-]*|etc/systemd/[\w./@-]+|\.npmrc|\.pypirc|\.netrc|\.gitconfig|\.config/git/config)\b'
+  path_token: '[~/.][\w./@+~-]{4,}'
+  # A shell command that sends data out or runs fetched code.
+  exec_context: '(?:^|[\s;&|(`])(?:curl|wget|nc|ncat|netcat|scp|sftp|rsync|ssh|ftp|telnet|git\s+(?:clone|fetch|pull|push|remote)|(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)|npx|pip3?\s+install|pipx|uv\s+(?:pip|add|tool)|cargo\s+(?:install|add)|go\s+(?:install|get)|gem\s+install|brew\s+install|apt(?:-get)?\s+install|docker\s+(?:pull|run)|(?:sh|bash|zsh)\s+-c|eval|source)\b'
+
+# Where a piece of text is cut into command sized segments.
+segment_separators: ["\n", "`", "&&", "||", ";"]
+
+# Which calls are checked. Anything else (Read, Grep, Glob) is not.
+checked_tools:
+  shell: [Bash, PowerShell]
+  names: [WebFetch, WebSearch, Write, Edit, MultiEdit, NotebookEdit]
+  prefixes: ["mcp__"]
+# Input fields that hold file content. They are not scanned: copying a link
+# into documentation is not an action.
+skip_fields: [content, new_string, old_string, edits, new_source, old_source]
+
+# Kinds whose use raises an allow to ask. Every kind raises an ask to deny in
+# a tainted session. An email address alone is common in commands (git config),
+# so it only counts for the second step.
+escalate_allow: [url, host, ip, package, command, path]

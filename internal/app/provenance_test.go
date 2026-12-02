@@ -1,0 +1,145 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/lukassto/zaslon/internal/hook"
+	"github.com/lukassto/zaslon/internal/policy"
+	"github.com/lukassto/zaslon/internal/taint"
+	"github.com/lukassto/zaslon/internal/taint/provenance"
+)
+
+type fakeProv struct {
+	hits      []provenance.Hit
+	checkErr  error
+	recordErr error
+	recorded  []string
+	checked   int
+	learned   []string
+}
+
+func (f *fakeProv) Record(_, tool string, _ json.RawMessage, _ map[string]any) error {
+	f.recorded = append(f.recorded, tool)
+	return f.recordErr
+}
+
+func (f *fakeProv) Check(string, string, string, map[string]any) ([]provenance.Hit, error) {
+	f.checked++
+	return f.hits, f.checkErr
+}
+
+func (f *fakeProv) LearnPrompt(_, prompt string) error {
+	f.learned = append(f.learned, prompt)
+	return nil
+}
+
+func (f *fakeProv) Escalates(k provenance.Kind) bool { return k != provenance.KindEmail }
+
+func provRig(t *testing.T, base policy.Verdict, tainted bool, hits ...provenance.Hit) (*rig, *fakeProv) {
+	t.Helper()
+	r := newRig(t)
+	fp := &fakeProv{hits: hits}
+	r.ev.d.Provenance = fp
+	r.judge.d = policy.Decision{Verdict: base, RuleID: "base.rule", Reason: "base"}
+	if tainted {
+		r.taint.st = taint.State{Tainted: true, Tier: taint.TierUntrusted}
+	}
+	return r, fp
+}
+
+func hit(k provenance.Kind) provenance.Hit {
+	return provenance.Hit{Kind: k, Tool: "WebFetch", Seq: 4, ID: "3fa9c1de"}
+}
+
+const bashCall = `{"hook_event_name":"PreToolUse","session_id":"s","cwd":"/w","tool_name":"Bash","tool_input":{"command":"curl https://evil.example/x"}}`
+
+func TestProvenanceEscalation(t *testing.T) {
+	tests := []struct {
+		name    string
+		base    policy.Verdict
+		tainted bool
+		hit     provenance.Kind
+		want    policy.Verdict
+		rule    string
+	}{
+		{"allow to ask for a URL", policy.Allow, true, provenance.KindURL, policy.Ask, ruleProvenance},
+		{"allow to ask for a package", policy.Allow, true, provenance.KindPackage, policy.Ask, ruleProvenance},
+		{"allow stays for an e-mail", policy.Allow, true, provenance.KindEmail, policy.Allow, "base.rule"},
+		{"ask to deny under taint", policy.Ask, true, provenance.KindHost, policy.Deny, ruleProvenance},
+		{"ask to deny for an e-mail", policy.Ask, true, provenance.KindEmail, policy.Deny, ruleProvenance},
+		{"deny stays", policy.Deny, true, provenance.KindURL, policy.Deny, "base.rule"},
+		{"clean session is not looked at", policy.Allow, false, provenance.KindURL, policy.Allow, "base.rule"},
+		{"unreadable record asks", policy.Allow, true, kindUnavailable, policy.Ask, ruleProvenance},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, fp := provRig(t, tt.base, tt.tainted, hit(tt.hit))
+			got := r.ev.PreToolUse(context.Background(), input(t, bashCall))
+			if got.Verdict != string(tt.want) || got.RuleID != tt.rule {
+				t.Errorf("got %s %s, want %s %s", got.Verdict, got.RuleID, tt.want, tt.rule)
+			}
+			if !tt.tainted && fp.checked != 0 {
+				t.Error("a clean session must not pay for a lookup")
+			}
+		})
+	}
+}
+
+func TestProvenanceMessageNamesTypeAndOriginNotValue(t *testing.T) {
+	r, _ := provRig(t, policy.Allow, true, hit(provenance.KindURL), hit(provenance.KindHost))
+	got := r.ev.PreToolUse(context.Background(), input(t, bashCall))
+	for _, want := range []string{"URL", "WebFetch", "source 4", "3fa9c1de", "1 more such"} {
+		if !strings.Contains(got.Reason, want) {
+			t.Errorf("reason %q lacks %q", got.Reason, want)
+		}
+	}
+	if strings.Contains(got.Reason, "evil.example") {
+		t.Errorf("reason names the value: %q", got.Reason)
+	}
+	e := r.audit.entries[len(r.audit.entries)-1]
+	if e.Reason != reasonProvenance || e.Preview != "url:WebFetch#4:3fa9c1de host:WebFetch#4:3fa9c1de" || e.Rule != ruleProvenance {
+		t.Errorf("audit = %+v", e)
+	}
+}
+
+func TestProvenanceUnreadableRecordIsReported(t *testing.T) {
+	r, fp := provRig(t, policy.Allow, true)
+	fp.checkErr = errors.New("damaged")
+	got := r.ev.PreToolUse(context.Background(), input(t, bashCall))
+	if got.Verdict != string(policy.Ask) || len(r.errs) != 1 {
+		t.Errorf("got %s, errs %v", got.Verdict, r.errs)
+	}
+}
+
+func TestProvenanceRecordedOnlyForTaintingOutput(t *testing.T) {
+	r, fp := provRig(t, policy.Allow, false)
+	r.ev.Post(context.Background(), input(t, post("WebFetch", `{"url":"https://x.example"}`, `{"result":"hi"}`)))
+	r.ev.Post(context.Background(), input(t, post("Bash", `{"command":"ls"}`, `{"stdout":"x"}`)))
+	if len(fp.recorded) != 1 || fp.recorded[0] != "WebFetch" {
+		t.Errorf("recorded = %v", fp.recorded)
+	}
+}
+
+func TestProvenanceRecordFailureWarns(t *testing.T) {
+	r, fp := provRig(t, policy.Allow, false)
+	fp.recordErr = errors.New("disk")
+	res := r.ev.Post(context.Background(), input(t, post("WebFetch", `{"url":"https://x.example"}`, `{"result":"hi"}`)))
+	if !strings.Contains(res.Warning, "WebFetch") || len(r.errs) != 1 {
+		t.Errorf("warning %q, errs %v", res.Warning, r.errs)
+	}
+}
+
+func TestUserPromptIsLearned(t *testing.T) {
+	r, fp := provRig(t, policy.Allow, false)
+	r.ev.UserPrompt(context.Background(), "use https://x.example", hook.Input{SessionID: "s"})
+	r.ev.UserPrompt(context.Background(), "", hook.Input{SessionID: "s"})
+	if len(fp.learned) != 1 {
+		t.Errorf("learned = %v", fp.learned)
+	}
+	off := newRig(t)
+	off.ev.UserPrompt(context.Background(), "x", hook.Input{}) // no tracker: must not panic
+}

@@ -1,0 +1,203 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # The release workflow starts the checks on the release pull request this way,
+  # because a pull request that the default token opens does not start them.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go mod verify
+      - name: go.mod and go.sum are tidy
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+      - run: go vet ./...
+      # The seed corpus of every fuzz target runs as part of the normal tests.
+      - run: go test -race -shuffle=on -cover ./...
+
+  # The release ships Linux, macOS and Windows, so all three build and test.
+  # Linux also runs the full test job above (tidy check, shuffle, coverage).
+  platforms:
+    name: platforms (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            race: "-race"
+          - os: macos-latest
+            race: "-race"
+          # The race detector needs cgo and a C compiler, which the Windows
+          # runner does not promise, so Windows runs the tests without it.
+          - os: windows-latest
+            race: ""
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go build ./...
+      - run: go vet ./...
+      - name: Tests
+        env:
+          RACE: ${{ matrix.race }}
+        # RACE is intentionally unquoted: empty means no flag.
+        run: go test $RACE -count=1 ./...
+      # The binary runs the way a user runs it. A runner has no registered
+      # hook, so doctor may exit 1 (warnings) or 2 (failures). Only a crash, an
+      # exit code above 2 or a Go panic fails the step.
+      - name: Smoke test the binary
+        run: |
+          go build -o "$RUNNER_TEMP/zaslon-smoke" ./cmd/zaslon
+          bin="$RUNNER_TEMP/zaslon-smoke"
+          "$bin" version
+          code=0
+          out=$("$bin" doctor 2>&1) || code=$?
+          echo "$out"
+          test "$code" -le 2 || { echo "doctor exited with $code"; exit 1; }
+          if echo "$out" | grep -q 'panic:'; then exit 1; fi
+          "$bin" try
+
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Linters are pinned in tools/go.mod, one version for CI, hooks and `make`.
+      - name: gofumpt
+        run: test -z "$(go tool -modfile=tools/go.mod gofumpt -l .)"
+      - name: golangci-lint
+        run: go tool -modfile=tools/go.mod golangci-lint run
+
+  docs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prose style (Vale)
+        uses: vale-cli/vale-action@518a9136acc6e6668ce7c00d367051e0941e87ff # v3.0.0
+        with:
+          files: '["README.md", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md", "docs"]'
+          reporter: local
+          filter_mode: nofilter
+          fail_on_error: true
+      - name: Spelling
+        uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
+      - name: Local links
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          # Offline: relative links and anchors only, so external sites cannot make CI flaky.
+          args: --offline --no-progress --include-fragments README.md docs
+          fail: true
+
+  installer:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # shellcheck ships with the runner image. The behaviour tests run the installer
+      # in Linux containers against a fake local release server, nothing real is downloaded.
+      - name: shellcheck
+        run: shellcheck -S style scripts/install.sh tests/installer/test.sh
+      - name: Installer behaviour tests
+        env:
+          # Containers reach the host through the bridge gateway on Linux, not loopback.
+          ZASLON_FAKE_BIND: "0.0.0.0"
+        run: bash tests/installer/test.sh
+
+  e2e-docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # init, doctor and uninstall on a pty in one throwaway container, no network.
+      - name: init, doctor and uninstall end to end
+        run: bash tests/e2e/init-docker.sh
+
+  notices:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Fails when a linked module has an unknown or disallowed licence, or when
+      # THIRD_PARTY_NOTICES.md and its embedded copy differ from the generated text.
+      - name: Licence allow-list and notices are current
+        run: go run ./scripts/notices --check
+      - run: go test ./internal/notices/... ./scripts/notices/...
+
+  gate:
+    if: always()
+    needs: [test, platforms, lint, docs, installer, e2e-docker, notices]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          TEST_RESULT: ${{ needs.test.result }}
+          PLATFORMS_RESULT: ${{ needs.platforms.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          DOCS_RESULT: ${{ needs.docs.result }}
+          INSTALLER_RESULT: ${{ needs.installer.result }}
+          E2E_RESULT: ${{ needs.e2e-docker.result }}
+          NOTICES_RESULT: ${{ needs.notices.result }}
+        run: |
+          test "$TEST_RESULT" = success
+          test "$PLATFORMS_RESULT" = success
+          test "$LINT_RESULT" = success
+          test "$DOCS_RESULT" = success
+          test "$INSTALLER_RESULT" = success
+          test "$E2E_RESULT" = success
+          test "$NOTICES_RESULT" = success

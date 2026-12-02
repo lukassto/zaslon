@@ -1,0 +1,29 @@
+# Sources of derived data that are not Go modules. Append an entry here before
+# adding adapted data to the repository, then run `go run ./scripts/notices`.
+#
+# name          project name
+# url           repository URL
+# ref           tag or commit the data was taken from
+# spdx          SPDX identifier of the source licence, must be on the allow-list
+# copyright     copyright line of the source
+# licence_file  path of the licence text in this repository (not in the Go module cache)
+# taken         what was taken
+# adapted       true when the data was changed or converted, false for a verbatim copy
+# locations     files in this repository that contain the data, with a note each
+# regenerate    optional command that rebuilds derived files
+
+sources:
+  - name: gitleaks
+    url: https://github.com/gitleaks/gitleaks
+    ref: tag v8.30.1
+    spdx: MIT
+    copyright: Copyright (c) 2019 Zachary Rice
+    licence_file: internal/secrets/third_party/gitleaks/LICENSE
+    taken: "The rule file config/gitleaks.toml: rule ids, descriptions, keywords, regular expressions, entropy thresholds and allowlists."
+    adapted: true
+    regenerate: go generate ./internal/secrets
+    locations:
+      - path: internal/secrets/third_party/gitleaks/gitleaks.toml
+        note: unmodified copy of the upstream rule file
+      - path: internal/secrets/data/rules_gen.json
+        note: "generated from that file by internal/secrets/internal/gen; rules scoped to a file path and one rule that the project replaces are left out, the generated file lists each of them with the reason; allowlist entries that are literal example credentials are stored as SHA-256 digests"

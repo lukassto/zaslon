@@ -1,0 +1,41 @@
+# Limits and thresholds of the outbound secret fingerprints. Every limit is a count of
+# bytes or entries, never a duration, so one input always gives one answer.
+
+# File of the per-session fingerprint set. It must be listed in the taint store's
+# sidecar_suffixes, so the session cleanup removes it.
+file_suffix: ".fp"
+
+limits:
+  # Fingerprints kept per session. A new one beyond it evicts the oldest.
+  max_entries: 256
+  # Distinct value lengths kept. The search costs one pass per length, so this bounds it.
+  max_lengths: 24
+  # A value longer than this is fingerprinted by its first max_window bytes.
+  max_window: 256
+  # Bytes of one text searched. A longer text is searched at its head and its tail.
+  max_text: 1048576
+  # Bytes searched over a text and all its decoded forms together.
+  max_total: 4194304
+  # Bytes of the key.
+  key_bytes: 32
+  # Bytes of the fingerprint id shown in the audit log.
+  id_bytes: 6
+
+# What counts as a secret worth fingerprinting. Short or low entropy values would
+# match ordinary words in unrelated commands.
+values:
+  # A span the secret redactor reported.
+  finding: {min_len: 12, min_entropy: 3.0}
+  # A token of a file that the credential path catalogue names.
+  credential_file: {min_len: 16, min_entropy: 3.5}
+  # Characters that separate tokens in a credential file.
+  separators: " \t\r\n\"'=:,;<>()[]{}"
+
+# Tools whose input can carry a value out of the session.
+tools:
+  outbound: [Bash, PowerShell, WebFetch, WebSearch, Task, Agent, Skill, SendMessage, PushNotification]
+  outbound_prefixes: ["mcp__"]
+  # File tools are outbound when the path is outside the project.
+  file_writers: [Write, Edit, MultiEdit, NotebookEdit]
+  # Tools whose output shows file content, so a credential path read is recorded.
+  file_readers: [Read]

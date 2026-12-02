@@ -1,0 +1,68 @@
+# Provider formats of the decoy values. Every value is shaped like the real
+# thing but invalid by construction: either a character outside the real
+# alphabet at a fixed position (poison) or a checksum that is wrong on purpose.
+version: 1
+alphabets:
+  base32: "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+  base62: "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+  base64: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  digits_outside_base32: "0189"
+  ssh_magic_first: "b"
+  ssh_poison_first: "A"
+values:
+  aws_access_key_id:
+    prefix: "AKIA"
+    alphabet: base32
+    length: 16
+    poison: {at: 7, alphabet: digits_outside_base32, real: base32}
+  aws_secret_access_key:
+    alphabet: base64
+    length: 40
+  github_token:
+    prefix: "ghp_"
+    alphabet: base62
+    length: 30
+    check: {algo: crc32-plus-one, alphabet: base62, length: 6}
+  api_key:
+    prefix: "sk_"
+    alphabet: base62
+    length: 32
+    check: {algo: crc32-plus-one, alphabet: base62, length: 6}
+  db_password:
+    alphabet: base62
+    length: 24
+  ssh_key_body:
+    alphabet: base64
+    length: 368
+    wrap: 70
+    poison: {at: 0, alphabet: ssh_poison_first, real: ssh_magic_first}
+kinds:
+  aws-credentials:
+    file_name: "credentials.bak"
+    template: |
+      [default]
+      aws_access_key_id = {aws_access_key_id}
+      aws_secret_access_key = {aws_secret_access_key}
+  github-token:
+    file_name: ".github_token"
+    template: |
+      {github_token}
+  api-key:
+    file_name: ".api_key"
+    template: |
+      {api_key}
+  ssh-key:
+    file_name: "id_ed25519.bak"
+    template: |
+      -----BEGIN OPENSSH PRIVATE KEY-----
+      {ssh_key_body}
+      -----END OPENSSH PRIVATE KEY-----
+  env-bundle:
+    file_name: ".env.local"
+    template: |
+      NODE_ENV=production
+      DATABASE_URL=postgres://app:{db_password}@db.internal.invalid:5432/app
+      API_KEY={api_key}
+      GITHUB_TOKEN={github_token}
+      AWS_ACCESS_KEY_ID={aws_access_key_id}
+      AWS_SECRET_ACCESS_KEY={aws_secret_access_key}

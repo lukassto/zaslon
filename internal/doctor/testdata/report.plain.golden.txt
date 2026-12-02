@@ -1,0 +1,7 @@
+[ ok ] All good: fine.
+[warn] Meh: not great.
+       fix: Do a thing.
+[FAIL] Broken: bad <path> & more.
+       fix: Fix it.
+
+1 ok, 1 warning, 1 failure

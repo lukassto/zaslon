@@ -1,0 +1,15 @@
+{"v":1,"tainted":true,"tier":2,"sources":[{"kind":"web","ref":"example.invalid","tier":2,"at":"2026-01-01T02:03:04.000000005Z"},{"kind":"file","ref":"ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää","tier":1,"at":"2026-01-01T02:03:04.000000005Z"}]}
+tool "WebFetch" -> {Kind:web Ref:WebFetch Tier:untrusted At:0001-01-01 00:00:00 +0000 UTC} true
+tool "WebSearch" -> {Kind:web Ref:WebSearch Tier:untrusted At:0001-01-01 00:00:00 +0000 UTC} true
+tool "mcp__x__y" -> {Kind:mcp Ref:mcp__x__y Tier:untrusted At:0001-01-01 00:00:00 +0000 UTC} true
+tool "mcp_" -> {Kind: Ref: Tier:trusted At:0001-01-01 00:00:00 +0000 UTC} false
+tool "Bash" -> {Kind: Ref: Tier:trusted At:0001-01-01 00:00:00 +0000 UTC} false
+tool "Read" -> {Kind: Ref: Tier:trusted At:0001-01-01 00:00:00 +0000 UTC} false
+tool "webfetch" -> {Kind: Ref: Tier:trusted At:0001-01-01 00:00:00 +0000 UTC} false
+tool "" -> {Kind: Ref: Tier:trusted At:0001-01-01 00:00:00 +0000 UTC} false
+read [/p/a /p] -> {Kind: Ref: Tier:trusted At:0001-01-01 00:00:00 +0000 UTC} false
+read [/q/a /p] -> {Kind:file Ref:outside-project Tier:semi At:0001-01-01 00:00:00 +0000 UTC} true
+read [rel /p] -> {Kind:file Ref:outside-project Tier:semi At:0001-01-01 00:00:00 +0000 UTC} true
+read [/p/../q /p] -> {Kind:file Ref:outside-project Tier:semi At:0001-01-01 00:00:00 +0000 UTC} true
+read [/p ] -> {Kind:file Ref:outside-project Tier:semi At:0001-01-01 00:00:00 +0000 UTC} true
+read [/p/..x/a /p] -> {Kind: Ref: Tier:trusted At:0001-01-01 00:00:00 +0000 UTC} false

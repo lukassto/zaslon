@@ -1,0 +1,1 @@
+{"session_id":"abc123","transcript_path":"/Users/x/.claude/projects/p/t.jsonl","cwd":"/Users/x/project","permission_mode":"default","hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"cat notes.txt"},"tool_response":{"stdout":"token=abc","stderr":"","interrupted":false,"isImage":false},"tool_use_id":"toolu_01DEF456","duration_ms":12}

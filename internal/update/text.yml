@@ -1,0 +1,76 @@
+# Wording of `zaslon update`. Keys are flat, {name} marks a placeholder.
+# Values are data: control characters are removed before they are inserted.
+
+update.usage: |-
+  usage: zaslon update [flags]
+
+  Replaces this binary with the latest release after checking the cosign
+  signature of checksums.txt, the SHA-256 of the archive and, when gh is
+  installed and logged in, the GitHub attestation of the archive. Nothing is
+  installed without your confirmation.
+
+  Flags:
+    --check             only report whether a newer release exists
+    --dry-run           show what would happen, change nothing
+    --yes, -y           do not ask for confirmation (required without a terminal)
+    --force             allow installing the same or an older version
+    --version <x.y.z>   install this release instead of the latest
+    --skip-attestation  skip only the GitHub attestation, signature and checksum stay mandatory
+    --help, -h          show this text
+update.available: "A newer release is available: {latest} (you run {current})."
+update.up_to_date: "You run {current}, which is the latest release."
+update.plan: "Release {version}: archive {archive}"
+update.notes_header: "Release notes for {version}:"
+update.notes_empty: "(The release has no notes.)"
+update.dry_run: "Dry run: nothing was downloaded or changed. {target} would be replaced."
+update.attestation_skipped: "WARNING: the GitHub attestation of the archive is NOT verified (--skip-attestation). Still verified: the cosign signature of checksums.txt and the SHA-256 of the archive."
+update.verified: "Verified: sha256 of the archive, cosign signature of checksums.txt, GitHub attestation of the archive."
+update.verified_partial: "Verified: sha256 of the archive, cosign signature of checksums.txt. NOT checked: GitHub attestation of the archive ({reason})."
+reason.gh_missing: "gh is not installed"
+reason.gh_logged_out: "gh is not logged in"
+reason.skipped: "skipped by request"
+update.confirm: "Replace {target} with version {version}? [y/N]"
+update.post_check_ok: "Post-install check passed: the new zaslon doctor reports no failure."
+update.post_check_warn: "Post-install check: the new zaslon doctor reports warnings ({ids}). Run zaslon doctor for details."
+update.post_check_inherited: "Post-install check: zaslon doctor reports failures that the previous version had too ({ids}). Run zaslon doctor for details."
+update.done: "Updated to {version}: {target}. The previous binary is kept as {backup}."
+
+error.agent_session: "Update refused: the environment variable {name} says an agent session is active. Run the update yourself in a normal terminal."
+error.insecure_url: "Update refused: {url} is not an https URL."
+error.host_not_allowed: "Update refused: the host {host} is not on the list of allowed update hosts."
+error.too_large: "Update refused: a download is larger than the limit of {limit} bytes."
+error.too_many_redirects: "Update refused: too many redirects."
+error.request_failed: "The request to {host} failed."
+error.http_status: "The server {host} answered with HTTP status {status}."
+error.no_release: "No such release was found."
+error.bad_release: "The release data is not valid: {detail}."
+error.bad_version_flag: "The version {value} is not a semantic version like 1.2.3."
+error.no_asset: "The release has no file named {name}."
+error.unsupported_platform: "There is no release build for {platform}."
+error.bad_checksums: "The checksums file is not valid: {detail}."
+error.checksum_missing: "Update refused: the checksums file has no entry for {name}."
+error.checksum_mismatch: "Update refused: the SHA-256 of {name} does not match the checksums file. The download was changed or is corrupt."
+error.signature_missing: "Update refused: the release has no {name}, so the signature of the checksums file cannot be verified."
+error.signature_unavailable: "Update refused: the signature of the checksums file cannot be verified because the command {command} was not found. Install cosign {min} or newer, or reinstall with scripts/install.sh, which fetches a pinned cosign."
+error.signature_old: "Update refused: the signature of the checksums file cannot be verified because {command} is older than version {min} or does not report a version. Install a newer cosign."
+error.signature_failed: "Update refused: the cosign signature of the checksums file is not valid for this repository's release workflow: {detail}"
+error.attestation_failed: "Update refused: the GitHub attestation of the archive could not be verified: {detail}"
+error.unsafe_archive: "Update refused: the archive is not safe to unpack: {detail}."
+error.archive_too_large: "Update refused: the archive unpacks to more than the allowed size."
+error.binary_missing: "Update refused: the archive does not contain {name}."
+error.version_check_run: "The new binary could not report its version: {detail}"
+error.version_check_output: "The new binary does not report version {want}. It printed: {got}"
+error.downgrade: "Update refused: release {latest} is older than the running {current}. Pass --force to install it anyway."
+error.unknown_version: "Update refused: the running version {current} is not a release version. Pass --force to install the release anyway."
+error.target_unsafe: "Update refused: this binary may not be replaced: {detail}"
+error.target_not_writable: "Update failed: the directory {dir} is not writable for you. Run the update with the rights that installed the binary."
+error.locked: "Update refused: another update is running. If none is, remove the lock file next to the binary."
+error.lock_failed: "Update failed: the lock file could not be created."
+error.stage_failed: "Update failed: a temporary file could not be written."
+error.install_failed: "Update failed: the binary could not be replaced. The old binary is unchanged."
+error.post_check_failed: "Update rolled back: the new zaslon doctor reports a failure that the previous version did not have ({detail}). The previous binary is back in place and nothing else was changed. Please report the failure."
+error.rollback_failed: "Update failed and the old binary could not be restored automatically. Copy {backup} back by hand."
+error.not_interactive: "Update refused: this is not a terminal. Pass --yes to confirm without a prompt."
+error.not_confirmed: "Update cancelled. Nothing was changed."
+error.prompt_failed: "The confirmation could not be read."
+error.usage: "Invalid arguments: {detail}. See zaslon update --help."

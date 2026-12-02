@@ -1,0 +1,98 @@
+# Untrusted content
+
+Why outside text is data, how taint and trust tiers work, why detectors are only signals, and how this repository scans its own issues.
+
+## The problem
+
+An agent reads text from places anyone can write to: issues, pull requests, web pages, package READMEs, MCP tool descriptions, logs. A language model does not reliably separate data it reads from instructions it should follow, so that text can steer it. This is prompt injection. The dangerous combination is described in the [threat model](threat-model.md#why-this-matters-the-lethal-trifecta).
+
+## The idea: taint, not recognition
+
+Published evaluations of injection detectors show them losing to adaptive attacks, so Zaslon does not rely on spotting injections. Instead:
+
+1. **Mark the session.** After content from an untrusted source enters the session (a web fetch, an MCP result, an issue body), the session is tainted. The state lives outside the model, in a file the hook reads, because each hook call is a separate process.
+2. **Raise the bar for capabilities.** While tainted, actions that could do damage with stolen or misdirected authority need a human: reading secrets, sending data to a new host, writing to the guard's configuration or to files that run later.
+3. **Let the human clear it.** Only a human action ends the taint, not anything the agent says.
+
+The guard does not need to know whether a text is an attack, only that it came from outside.
+
+## Trust tiers
+
+| Tier | Examples | Treatment |
+|---|---|---|
+| Trusted | Your prompt, your policy files | Defines what is allowed. |
+| Semi-trusted | A file read from outside the project | Data, but lower suspicion. Never changes policy. Taints the session only under the `strict` preset. |
+| Untrusted | Web pages, issues, comments, MCP output (semi-trusted for a server that the [MCP policy](../reference/mcp.md#results-of-mcp-tools) lists with `result_tier: semi`), network fetches in Bash, a decoy credential value in a tool output | Taints the session. |
+
+A session keeps the highest tier it ever reached. Only a person clears it, with [`zaslon taint clear`](../reference/cli.md#taint).
+
+## What taint changes
+
+While a session is tainted, a rule that observes a gated capability gets one step stricter: allow becomes ask, ask becomes deny. The gated capabilities are `credential_read`, `net_upload` and `config_write`. So `cat .env` is ask in a clean session and deny in a tainted one, and so is uploading a file to a new host. The preset sets from which tier on this applies, see [presets](../reference/policy.md#presets). If the state file cannot be read, the session counts as untrusted. Check a call with `zaslon explain --taint untrusted`.
+
+## Value provenance
+
+The taint tier is coarse: it says the session read something untrusted, not which values came from there. Value provenance follows single values.
+
+After untrusted output (a web page, a search result, network output of a shell command, an MCP result, a file from outside the project), Zaslon extracts the values an injection would want the agent to use: URLs, host names, IP addresses, e-mail addresses, package names after an install command, command lines, and start-up file paths such as `.bashrc` or a LaunchAgents plist. It stores only keyed fingerprints of them (HMAC with a random per-session key, mode 0600), capped at 512 per session with the oldest evicted first. The file holds no value text.
+
+Before a later call runs, the values in its arguments are looked up: a shell command that talks to the network or installs something, a `WebFetch` URL, the input of an MCP tool, the path of a write. A value that was copied from untrusted output and is new to you is raised for that call, in a tainted session:
+
+- allow becomes ask for a URL, host, IP address, package, command line or start-up path,
+- ask becomes deny for any kind, an e-mail address included.
+
+The message names the type and the origin, for example "this URL came from the output of WebFetch (untrusted source 2, id 3fa9c1de)", never the value. The audit entry carries the reason `provenance` and a preview of `kind:tool#source:id`. `zaslon explain --session ID` shows the same for a stored session.
+
+A value is not new when:
+
+- it is a well-known host (github.com, pypi.org, registry.npmjs.org and the others in `internal/taint/provenance/data/provenance.yaml`),
+- it appears in the project's manifests or lockfiles (`package-lock.json`, `go.sum`, `uv.lock` and the others in that file),
+- it is the host of the call that fetched the output,
+- you wrote it in a prompt, see below,
+- it is short or generic: the thresholds for host, URL, package and command length are in the same file.
+
+Content you copy into a file (the `content` of a `Write`) is not scanned, and neither is a shell command without a network or install verb, so mentioning a link in a commit message does not trigger it.
+
+### Your own prompt
+
+The host offers the `UserPromptSubmit` event. Register `zaslon hook prompt` for it in your Claude Code settings and Zaslon learns the values you type:
+
+```json
+{"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "zaslon hook prompt"}]}]}}
+```
+
+`zaslon init` does not add it. Without it the guard cannot see your prompt, so a URL you typed that a page then repeats counts as new and costs one extra confirmation. A failure of this hook never blocks anything.
+
+### Limits
+
+Only values copied verbatim are found. A host assembled from parts, a shortened link, a different spelling or a value the agent knows from its training is not. Provenance applies only while the session is tainted, so `zaslon taint clear` also ends it. The record of a session is not pruned by `zaslon taint prune`.
+
+## Hidden characters
+
+Zero-width, tag, bidirectional and variation-selector characters can carry text that no reviewer sees. Zaslon treats them as a signal of untrusted content in two places:
+
+- In tool output, each such character is replaced by a visible escape such as `[U+202E]`, the session is marked untrusted (source `hidden-text`) and the agent gets a warning. Where the host does not accept a replacement for a tool, the mark and the warning remain.
+- In tool input, the session is marked before the policy runs, so the stricter tier applies to that very call.
+
+A single variation selector after an emoji is normal and ignored. A run of two or more counts as hidden. The ranges are data in `internal/untrusted/data/patterns.yaml`.
+
+## Detectors are signals
+
+`zaslon scan-text` looks for things that are rarely accidental: invisible characters, bidirectional controls, instruction-like text (including inside HTML comments), markdown images with very long query strings and long base64-like blobs. It also decodes spans (base64, hex, percent encoding, HTML entities, escapes, UTF-16) and reports an instruction found inside one. It reports the kind, the line and code points, never the text, so a report cannot carry the payload further. Two rules for its use:
+
+- No findings does not mean safe. A rephrased instruction passes.
+- Findings are for a human to look at, not an automatic verdict.
+
+Kinds and exit codes: [CLI](../reference/cli.md#scan-text).
+
+## How this repository uses it
+
+This repository scans new issues, comments and pull request text with `zaslon scan-text`. The scanner is always built from the default branch, so a pull request cannot change the scanner that checks it. Text reaches the scan only through environment variables, never a shell command line. Any finding labels the thread `needs-human-review`. For high severity findings the workflow also comments once, generically and without quoting the text. The run summary lists kinds and lines. Do not let an agent act on a labelled thread before a human has read it.
+
+The workflow is `.github/workflows/triage-scan.yml`.
+
+## What this does not cover
+
+- Instructions rephrased so that no pattern matches.
+- Content the hooks never see, see [what Zaslon does not stop](what-we-do-not-stop.md).
+- Text in languages or encodings the scanner does not know.

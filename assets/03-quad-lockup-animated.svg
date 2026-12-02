@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 918 256" width="918" height="256" role="img" aria-label="Zaslon">
+<title>Zaslon lockup</title>
+<!--
+     Lockup: mark on the 256 grid, wordmark starts 8 units after the mark box.
+     Optical centring: x-height band of the wordmark is centred on y = 128, the mark centre.
+     Grid: 256 box, module 16, content square 32..224 (12 modules).
+     Pinwheel: four bars of 8 x 4 modules around a 4 x 4 module void (L = W + H, 128 = 64 + 64).
+     Each bar is inset 4 so the seams read as 8-unit gaps. Void 96..160.
+     The top bar (violet) is drawn 20 units ajar to the left: the gate is slightly open.
+     Concept: four leaves close around a void (the secret / the human decision); one leaf moves on approval.
+     Mono: inset 6 (12-unit seams), same ajar offset.
+     Wordmark grid (unit u): x-height 5u, ascender 6u (l reaches 1u above x-height), stroke 1u,
+     letters built only from straight stems and circular arcs of radius 2u (a, o, n) and 1u (s);
+     z is a filled polygon with 1u bars and a 1.3u horizontal diagonal. Tracking 1.5u, a round pair
+     is not tracked tighter (optical correction left at 0 to keep the system strict).
+-->
+<style>.ink{fill:#14181f;stroke:#14181f}@media (prefers-color-scheme: dark){.ink{fill:#f0f3f6;stroke:#f0f3f6}}</style>
+<g><rect x="164" y="36" width="56" height="120" fill="#868DA6"/><rect x="100" y="164" width="120" height="56" fill="#868DA6"/><rect x="36" y="100" width="56" height="120" fill="#868DA6"/><g id="gate"><rect x="16" y="36" width="120" height="56" fill="#B923FF"/><animateTransform attributeName="transform" type="translate" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.34;0.72;0.9;1" values="20 0;20 0;-40 0;-40 0;20 0;20 0" keySplines="0 0 1 1;.6 0 .2 1;0 0 1 1;.6 0 .2 1;0 0 1 1"/></g></g>
+<g transform="translate(264,78) scale(20)" class="ink" stroke-width="1" stroke-linejoin="miter" stroke-miterlimit="4"><path fill="none" d="M0.5,2.5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0" transform="translate(5.5,0)"/><path fill="none" d="M4.5,0 V5" transform="translate(5.5,0)"/><path fill="none" d="M4,0.5 H1.5 A1,1 0 0 0 1.5,2.5 H2.5 A1,1 0 0 1 2.5,4.5 H0" transform="translate(12,0)"/><path fill="none" d="M0.5,-1 V5" transform="translate(17.5,0)"/><path fill="none" d="M0.5,2.5 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0" transform="translate(20,0)"/><path fill="none" d="M0.5,0 V5" transform="translate(26.5,0)"/><path fill="none" d="M0.5,2.5 A2,2 0 0 1 4.5,2.5 V5" transform="translate(26.5,0)"/><polygon points="0,0 4,0 4,1.05 1.45,4 4,4 4,5 0,5 0,3.95 2.55,1 0,1" stroke="none"/></g>
+</svg>

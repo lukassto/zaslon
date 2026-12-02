@@ -1,0 +1,108 @@
+# Zaslon start screen: palette, wordmark, mark and animation. This file is the
+# single source of the logo, see docs/brand.md for the reasoning behind it.
+tagline: "Ask before your agent does anything irreversible"
+
+colors:
+  hero: "#B923FF"   # Orchid UV, the hero colour
+  slate: "#868DA6"  # structure
+  acid: "#CCFF00"   # signal: scan line and version
+  gradient: ["#8F4DFF", "#B923FF", "#E5179B"]  # wordmark, left to right
+  outline_dim: 0.5  # outline characters of the block letters are darker
+
+layout:
+  height: 8  # rows of the whole banner, the tagline sits in the last row
+  gap: 3     # columns between the mark and the wordmark
+
+animation:
+  step_width: 3        # columns revealed per frame
+  scan_delay_ms: 16    # pause per frame while the scan line sweeps
+  settle_delay_ms: 160 # pause before the gate opens
+
+word:
+  solid: "█"  # the character that is filled, all others are outline
+  glyphs:
+    - letter: Z
+      rows:
+        - "███████╗"
+        - "╚══███╔╝"
+        - "  ███╔╝ "
+        - " ███╔╝  "
+        - "███████╗"
+        - "╚══════╝"
+    - letter: A
+      rows:
+        - " █████╗ "
+        - "██╔══██╗"
+        - "███████║"
+        - "██╔══██║"
+        - "██║  ██║"
+        - "╚═╝  ╚═╝"
+    - letter: S
+      rows:
+        - "███████╗"
+        - "██╔════╝"
+        - "███████╗"
+        - "╚════██║"
+        - "███████║"
+        - "╚══════╝"
+    - letter: L
+      rows:
+        - "██╗     "
+        - "██║     "
+        - "██║     "
+        - "██║     "
+        - "███████╗"
+        - "╚══════╝"
+    - letter: O
+      rows:
+        - " ██████╗ "
+        - "██╔═══██╗"
+        - "██║   ██║"
+        - "██║   ██║"
+        - "╚██████╔╝"
+        - " ╚═════╝ "
+    - letter: N
+      rows:
+        - "███╗   ██╗"
+        - "████╗  ██║"
+        - "██╔██╗ ██║"
+        - "██║╚██╗██║"
+        - "██║ ╚████║"
+        - "╚═╝  ╚═══╝"
+
+# The Quad mark: four bars of 7 x 3 pixels around a void, a pinwheel. Each
+# character is one pixel, two pixel rows fold into one terminal row.
+mark:
+  legend: {H: hero, S: slate}
+  empty: "."
+  moving: H  # the gate: shifts by "shift" columns when it is ajar
+  shift: -1
+  chars: {full: "█", top: "▀", bottom: "▄"}
+  rows:
+    - ".HHHHHHH.SSS"
+    - ".HHHHHHH.SSS"
+    - ".HHHHHHH.SSS"
+    - ".........SSS"
+    - ".SSS.....SSS"
+    - ".SSS.....SSS"
+    - ".SSS.....SSS"
+    - ".SSS........"
+    - ".SSS.SSSSSSS"
+    - ".SSS.SSSSSSS"
+    - ".SSS.SSSSSSS"
+
+ansi:
+  reset: "\x1b[0m"
+  hide_cursor: "\x1b[?25l"
+  show_cursor: "\x1b[?25h"
+  truecolor: {prefix: "\x1b[38;2;", separator: ";", suffix: "m"}
+  color256: {prefix: "\x1b[38;5;", suffix: "m"}
+  up: {prefix: "\x1b[", suffix: "A"}
+
+env:
+  no_color: NO_COLOR
+  term: TERM
+  colorterm: COLORTERM
+  dumb_term: dumb
+  truecolor_values: [truecolor, 24bit]
+  color256_marker: 256color

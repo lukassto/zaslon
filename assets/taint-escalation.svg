@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 716" width="1200" height="716" role="img" aria-label="Timeline of one agent session in four steps, with the verdict for the same calls in a clean session and in a tainted session. Step 1, reading a local file, is allowed silently. Step 2, fetching a web page, taints the session. Step 3, reading a credential file, is ask in a clean session and deny in a tainted session. Step 4, uploading a file to a new host, is ask in a clean session and deny in a tainted session. Under taint a gated action goes one step stricter: allow becomes ask and ask becomes deny.">
+<title>Taint escalation across one agent session</title>
+<style>
+:root{--bg:#F4F3F8;--box:#FFFFFF;--line:#6B7390;--ink:#14181F;--mute:#454C61;--vio:#B923FF;--vtint:#F1DDFF;--acid:#CCFF00;--acidl:#7F9600;--ok:#0E7A53;--oktint:#DCF3E8;--no:#C4232C;--notint:#FBE1E1;--pk:#14181F}
+@media (prefers-color-scheme: dark){:root{--bg:#0D1117;--box:#161B22;--line:#868DA6;--ink:#E6E9EF;--mute:#A9B0C3;--vio:#C65BFF;--vtint:#2A1840;--acid:#CCFF00;--acidl:#CCFF00;--ok:#4BDB8B;--oktint:#10291E;--no:#FF7B72;--notint:#341618;--pk:#E6E9EF}}
+text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:20px;fill:var(--ink)}
+.h{font-size:27px;font-weight:700}.s{fill:var(--mute);font-size:21px}.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.lbl{fill:var(--mute);font-weight:600}
+.box{fill:var(--box);stroke:var(--line);stroke-width:2.5}
+.pan{fill:var(--vtint);fill-opacity:.45;stroke:var(--vio);stroke-width:3}
+.st{fill:var(--box);stroke:var(--vio);stroke-width:2.5}
+.okb{fill:var(--oktint);stroke:var(--ok);stroke-width:3}
+.askb{fill:var(--acid);stroke:var(--acidl);stroke-width:3}
+.nob{fill:var(--notint);stroke:var(--no);stroke-width:3}
+.ln{fill:none;stroke:var(--line);stroke-width:3;stroke-linejoin:round}
+.lok{fill:none;stroke:var(--ok);stroke-width:4;stroke-linejoin:round}
+.lask{fill:none;stroke:var(--acidl);stroke-width:4;stroke-linejoin:round}
+.lno{fill:none;stroke:var(--no);stroke-width:4;stroke-linejoin:round}
+.err{fill:none;stroke:var(--acidl);stroke-width:4;stroke-dasharray:10 8;stroke-linejoin:round}
+.chip{fill:var(--acid);stroke:var(--acidl);stroke-width:2.5}.chipt{fill:#14181F;font-weight:700}
+.askt{fill:#14181F}.asks{fill:#2B3300;font-weight:600}
+.ok{fill:var(--ok)}.no{fill:var(--no)}.vio{fill:var(--vio)}
+.gask{fill:none;stroke:var(--acid);stroke-width:10;stroke-opacity:.9}
+.gvio{fill:none;stroke:var(--vio);stroke-width:8}
+.mk{fill:var(--line)}.mok{fill:var(--ok)}.mask{fill:var(--acidl)}.mno{fill:var(--no)}
+.pk{stroke:var(--bg);stroke-width:3}.pv{fill:var(--vio)}.pg{fill:var(--ok)}.pa{fill:var(--acid);stroke:var(--acidl)}.pr{fill:var(--no)}.pn{fill:var(--pk)}
+
+.big{font-size:26px;font-weight:700}
+.dash{fill:none;stroke:var(--line);stroke-width:2.5;stroke-dasharray:8 7}
+.tnt{fill:var(--vtint);stroke:var(--vio);stroke-width:3}
+.tntb{fill:var(--vtint);fill-opacity:.55;stroke:var(--vio);stroke-width:3}
+.cln{fill:var(--oktint);stroke:var(--ok);stroke-width:3}
+.sm{font-size:21px;fill:var(--mute)}
+.chk{fill:#14181F}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="aask" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mask"/></marker>
+<marker id="ano" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mno"/></marker>
+<marker id="aok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mok"/></marker>
+<marker id="avio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="vio"/></marker>
+</defs>
+<rect width="1200" height="716" rx="18" fill="var(--bg)"/>
+<animate id="clk" attributeName="visibility" from="visible" to="visible" dur="16s" begin="0s;clk.end"/>
+<text x="30" y="30" text-anchor="start" class="lbl" >Agent step</text>
+<rect x="30" y="42" width="280" height="104" rx="14" class="box"/><text x="50" y="70" text-anchor="start" class="lbl" >STEP 1</text><text x="50" y="102" text-anchor="start" class="h" >Read a local file</text><text x="50" y="132" text-anchor="start" class="m sm" >src/main.go</text><g><set attributeName="opacity" to="0" begin="clk.begin" dur="1.5s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+1.5s" dur="0.5s"/>
+<rect x="322" y="42" width="280" height="104" rx="14" class="box"/><text x="342" y="70" text-anchor="start" class="lbl" >STEP 2</text><text x="342" y="102" text-anchor="start" class="h" >Fetch a web page</text><text x="342" y="132" text-anchor="start" class="m sm" >docs.example.com</text><path d="M292 94H320" class="ln" marker-end="url(#a)"/>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="4s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+4s" dur="0.5s"/>
+<rect x="614" y="42" width="280" height="104" rx="14" class="box"/><text x="634" y="70" text-anchor="start" class="lbl" >STEP 3</text><text x="634" y="102" text-anchor="start" class="h" >Read credentials</text><text x="634" y="132" text-anchor="start" class="m sm" >~/.aws/credentials</text><path d="M584 94H612" class="ln" marker-end="url(#a)"/>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="7.5s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+7.5s" dur="0.5s"/>
+<rect x="906" y="42" width="280" height="104" rx="14" class="box"/><text x="926" y="70" text-anchor="start" class="lbl" >STEP 4</text><text x="926" y="102" text-anchor="start" class="h" >Upload to a new host</text><text x="926" y="132" text-anchor="start" class="m sm" >new-host.example</text><path d="M876 94H904" class="ln" marker-end="url(#a)"/>
+</g>
+<text x="30" y="190" text-anchor="start" class="lbl" >Session</text>
+<rect x="30" y="202" width="428" height="84" rx="14" class="cln"/><text x="52" y="238" text-anchor="start" class="big" >Clean</text><text x="52" y="268" text-anchor="start" class="sm" >no outside content yet</text>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="2.6s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+2.6s" dur="0.5s"/>
+<rect x="482" y="202" width="704" height="84" rx="14" class="tntb"/><text x="504" y="238" text-anchor="start" class="big vio" >Tainted by the web fetch</text><text x="504" y="268" text-anchor="start" class="sm" >only a human action clears it, nothing the agent says</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="2.6s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+2.6s" dur="0.5s"/>
+<path d="M470 148V200" class="lask" style="stroke:var(--vio)" marker-end="url(#avio)"/><text x="484" y="182" text-anchor="start" class="lbl vio" >web content enters</text>
+</g>
+<path d="M470 202V286" stroke="var(--vio)" stroke-width="5"/>
+<text x="614" y="328" text-anchor="start" class="lbl" >Same calls, clean session</text><text x="30" y="328" text-anchor="start" class="lbl" >Steps 1 and 2</text>
+<text x="614" y="486" text-anchor="start" class="lbl" >Same calls, tainted session</text>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="1.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+1.0s" dur="0.5s"/>
+<rect x="30" y="400" width="280" height="104" rx="14" class="okb"/><text x="50" y="438" text-anchor="start" class="big" >allow</text><text x="50" y="468" text-anchor="start" class="sm" >silent, no prompt</text><text x="50" y="494" text-anchor="start" class="sm" >before any taint</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="2.6s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+2.6s" dur="0.5s"/>
+<rect x="322" y="400" width="280" height="104" rx="14" class="tnt"/><text x="342" y="438" text-anchor="start" class="big vio" >taint begins</text><text x="342" y="468" text-anchor="start" class="sm" >source: web fetch</text><text x="342" y="494" text-anchor="start" class="sm" >third-party tier</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="5.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+5.0s" dur="0.5s"/>
+<rect x="614" y="340" width="280" height="104" rx="14" class="askb"/><text x="634" y="378" text-anchor="start" class="big chk" >ask</text><text x="634" y="408" text-anchor="start" class="asks" >credential read</text><text x="634" y="434" text-anchor="start" class="asks" >default is ask</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="5.8s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+5.8s" dur="0.5s"/>
+<rect x="614" y="498" width="280" height="104" rx="14" class="nob"/><text x="634" y="536" text-anchor="start" class="big no" >deny</text><text x="634" y="566" text-anchor="start" class="sm" >credential read</text><text x="634" y="592" text-anchor="start" class="sm" >escalated from ask</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="8.4s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+8.4s" dur="0.5s"/>
+<rect x="906" y="340" width="280" height="104" rx="14" class="askb"/><text x="926" y="378" text-anchor="start" class="big chk" >ask</text><text x="926" y="408" text-anchor="start" class="asks" >file upload to a new host</text><text x="926" y="434" text-anchor="start" class="asks" >default is ask</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="9.2s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+9.2s" dur="0.5s"/>
+<rect x="906" y="498" width="280" height="104" rx="14" class="nob"/><text x="926" y="536" text-anchor="start" class="big no" >deny</text><text x="926" y="566" text-anchor="start" class="sm" >file upload to a new host</text><text x="926" y="592" text-anchor="start" class="sm" >escalated from ask</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="10.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+10.0s" dur="0.5s"/>
+<path d="M1046 446V496" class="lno" marker-end="url(#ano)"/><text x="1062" y="478" text-anchor="start" class="lbl" style="fill:var(--no)">escalated</text>
+</g>
+<rect x="900" y="492" width="292" height="116" rx="18" class="gask" style="stroke:var(--no)" opacity="0"><animate attributeName="opacity" values="0;.9;.25;.9;.25;0" keyTimes="0;.2;.4;.6;.8;1" begin="clk.begin+10.0s" dur="2.2s"/></rect><path d="M30 644H1186" class="ln" style="stroke-width:1.5;opacity:.5"/>
+<text x="30" y="688" text-anchor="start" class="sm" >Under taint a gated action goes one step stricter: allow becomes ask, ask becomes deny. Only a human clears the taint.</text>
+</svg>

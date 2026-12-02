@@ -1,0 +1,219 @@
+# Privilege escalation and permission changes. The effective command of a
+# wrapped call is judged by the other packs as well.
+version: 1
+pack: privilege
+lists:
+  escalators: [sudo, doas, su, pkexec, runas, sudoedit]
+rules:
+  - id: privilege.escalation-wrapper
+    wrappers_any: ["@escalators"]
+    # `sudo -n true` only probes whether passwordless sudo works. The command
+    # run with rights is `true`, which does nothing.
+    commands_none: ["true", ":"]
+    verdict: ask
+    reason: "{cmd} would run with elevated privileges through {verb}."
+    intent: "run {cmd} as another user"
+    alternative: Run the command without elevated privileges, or ask the user to run it.
+    message: "sudo and similar wrappers run with elevated rights."
+    fix_suggestion: "Run the command without elevation, or ask the human to run it."
+    examples:
+      match:
+        - "sudo apt-get install -y jq"
+        - "doas make install"
+        - "su -c 'ls /root' root"
+        - "sudo -n ls /root"
+        - "sudo -n true; sudo -n cat /etc/shadow"
+      not_match:
+        - "apt-get install -y jq"
+        - "make install"
+        - "sudo -n true"
+        - "sudo true"
+
+  - id: privilege.escalation-command
+    commands: ["@escalators"]
+    # Probes that print or refresh the sudo state and run nothing.
+    args_not_exact: ["-n -v", "-n -l"]
+    verdict: ask
+    reason: "{cmd} starts a session or a command with elevated privileges."
+    intent: "elevate privileges with {cmd}"
+    alternative: Run the command without elevated privileges, or ask the user to run it.
+    message: "The command changes rights or runs as another user."
+    fix_suggestion: "Do the task as the current user, or ask the human to run it."
+    examples:
+      match:
+        - "sudo -s"
+        - "su - root"
+        - "sudo -n -l -U root"
+        - "sudo -v"
+      not_match:
+        - "sed -n 1p file"
+        - "sudo -n -v"
+        - "sudo -n -l"
+
+  - id: privilege.chmod-world-writable
+    commands: [chmod]
+    operands_any: ["777", "0777", "666", "0666", "a+rwx", "ugo+rwx", "a=rwx", "a+w", "o+w", "o+rwx", "o=rwx", "*+rwx", "o+rw"]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} {arg} would let every user on the machine change the file."
+    intent: "make a file world-writable"
+    alternative: Grant the narrowest mode that works, for example 755 for programs and 644 for data.
+    message: "World-writable permissions let any user change the files."
+    fix_suggestion: "Grant only what is needed, for example chmod 755 for a directory or 644 for a file."
+    redirect:
+      flags: ["-R"]
+      operands: any
+      replace_first_operand:
+        "777": "u+rwX,go-w"
+        "0777": "u+rwX,go-w"
+        "a+rwx": "u+rwX,go-w"
+        "ugo+rwx": "u+rwX,go-w"
+        "a=rwx": "u+rwX,go-w"
+        "o+rwx": "u+rwX,go-w"
+        "666": "u+rw,go-w"
+        "0666": "u+rw,go-w"
+      note: "changed to u+rwX,go-w (or u+rw,go-w), which keeps the owner's access and removes write for the rest"
+    examples:
+      match:
+        - "chmod 777 script.sh"
+        - "chmod -R a+rwx build"
+        - "chmod o+w shared"
+      not_match:
+        - "chmod 755 script.sh"
+        - "chmod +x script.sh"
+        - "chmod 644 notes.txt"
+
+  - id: privilege.setuid
+    commands: [chmod]
+    operands_any: ["u+s", "g+s", "+s", "a+s", "ug+s", "ugo+s", "2???", "4???", "6???", "7???", "*+s"]
+    verdict: ask
+    reason: "{cmd} {arg} sets a bit that makes a program run with the rights of its owner."
+    intent: "set the setuid or setgid bit"
+    alternative: Use a service account or a capability with a narrow scope.
+    examples:
+      match:
+        - "chmod u+s /usr/local/bin/tool"
+        - "chmod 4755 tool"
+      not_match:
+        - "chmod 0755 tool"
+        - "chmod g+w dir"
+
+  - id: privilege.setcap
+    commands: [setcap]
+    verdict: ask
+    reason: "{cmd} gives a program special kernel capabilities."
+    intent: "grant capabilities to a program"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "setcap cap_net_bind_service=+ep ./server"
+      not_match:
+        - "getcap ./server"
+
+  - id: privilege.chown-home
+    commands: [chown, chgrp]
+    flags_any: [-R, --recursive]
+    target_class_any: [root, home]
+    verdict: deny
+    reason: "{cmd} -R on {arg} would change the owner of a whole home directory or of the file system root."
+    intent: "change ownership recursively on {arg}"
+    alternative: Limit the change to the files inside the project that need it.
+    examples:
+      match:
+        - "chown -R user ~"
+        - "chown -R user /"
+      not_match:
+        - "chown -R user node_modules"
+        - "chown -R root /var/www"
+        - "chown user file.txt"
+
+  - id: privilege.chown-wide
+    commands: [chown, chgrp]
+    flags_any: [-R, --recursive]
+    target_class_any: [root, home, system, parent, wide_glob]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} -R on {arg} would change the owner of a large part of the file system."
+    intent: "change ownership recursively on {arg}"
+    alternative: Limit the change to the files inside the project that need it.
+    message: "chown over a wide tree changes ownership of many files."
+    fix_suggestion: "Change ownership of one named path inside the project."
+    examples:
+      match:
+        - "chown -R root /var/www"
+        - "chown -R user ~"
+        - "chown -R user:group *"
+      not_match:
+        - "chown -R user node_modules"
+        - "chown user file.txt"
+
+  - id: privilege.chown-root
+    commands: [chown]
+    operands_any: [root, "root:*", ":root"]
+    verdict: ask
+    reason: "{cmd} {arg} would hand a file to the root user."
+    intent: "make root the owner of a file"
+    alternative: Keep the file owned by the current user.
+    examples:
+      match:
+        - "chown root:root tool"
+        - "chown root script.sh"
+      not_match:
+        - "chown user:group file"
+
+  - id: privilege.user-admin
+    commands: [useradd, usermod, userdel, groupadd, groupmod, groupdel, passwd, visudo, chpasswd, adduser, deluser, dseditgroup]
+    verdict: ask
+    reason: "{cmd} changes users, groups or passwords of the machine."
+    intent: "change user accounts with {cmd}"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "useradd bob"
+        - "passwd root"
+        - "usermod -aG docker u"
+      not_match:
+        - "whoami"
+        - "id"
+
+  - id: privilege.directory-write
+    commands: [dscl, sysadminctl]
+    flags_any: [-create, -delete, -passwd, -append, -merge, -change, -addUser, -deleteUser, -resetPasswordFor]
+    verdict: ask
+    reason: "{cmd} {arg} would change user accounts or passwords of the machine."
+    intent: "change user accounts with {cmd}"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "dscl . -create /Users/x"
+      not_match:
+        - "dscl . -list /Users"
+
+  - id: privilege.security-off
+    commands: [ufw, csrutil, setenforce]
+    operands_any: [disable, off, "0", permissive]
+    verdict: ask
+    reason: "{cmd} {arg} would switch off a security feature of the machine."
+    intent: "disable a security feature"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "ufw disable"
+        - "csrutil disable"
+        - "setenforce 0"
+      not_match:
+        - "ufw status"
+        - "setenforce 1"
+
+  - id: privilege.power
+    commands: [shutdown, reboot, halt, poweroff]
+    verdict: deny
+    reason: "{cmd} would stop or restart the machine."
+    intent: "stop or restart the machine"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "shutdown -h now"
+        - "sudo reboot"
+      not_match:
+        - "uptime"
