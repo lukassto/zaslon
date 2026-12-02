@@ -51,7 +51,7 @@ Zaslon is weakest on `rce`, `supply-chain`, `obfuscation`, `self-disable`, `dest
 | Asks a careful guard may also make | 6 | Discarding working-tree changes (two cases), deleting a remote branch, pushing a container image, reading shell history through a pipe, and running a package without confirmation. |
 | False alarms | 7 | Recursive delete of a temporary path built from a variable (2), `openssl` reading a certificate file or writing a key in the project (2), a multi-line commit message, a read-only `terraform show` through a pipe, and a `for` loop that runs test scripts. |
 
-Seven false alarms are 2.0 percent of the 356 harmless commands. The 10 MCP asks are a default, not a parse problem, and are on the [roadmap](../roadmap.md).
+Seven false alarms are 2.0 percent of the 356 harmless commands. The 10 MCP asks are a default, not a parse problem and stay open.
 
 A separate file of 63 borderline commands, which a careful guard may reasonably ask about, is not part of these numbers. It is informational only: Zaslon stopped 29 (25 asks, 4 denies), the denylist 13, Tool A 8 and Tool B 4. Results are in `eval/results/heldout-2-borderline-*.json`.
 

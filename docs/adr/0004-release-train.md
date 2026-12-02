@@ -11,7 +11,7 @@ Releasing on every merge produces noisy versions, and users of a security tool w
 - One release train per week (Monday). release-please accumulates a single release pull request during the week, and a maintainer merges it on departure day.
 - Releases stay human-approved. The train workflow only labels and pings, it never merges.
 - Security fixes and bypasses of core rules are released off-train.
-- SemVer. Before 1.0 a `feat` bumps minor and a breaking change also bumps minor. 1.0.0 is forced with `Release-As` when the roadmap gate is met.
+- SemVer. Before 1.0 a `feat` bumps minor and a breaking change also bumps minor. 1.0.0 is forced with `Release-As`.
 - Hidden from the changelog: `refactor`, `test`, `build`, `ci`, `chore`.
 
 ## Consequences

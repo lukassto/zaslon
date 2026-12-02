@@ -45,7 +45,6 @@ Two readers use these docs. If you are an agent working under Zaslon, start with
 ## Decisions
 
 - [Architecture decision records](docs/adr/): one page per decision with context and consequences, from the choice of Go to how updates work.
-- [Roadmap](docs/roadmap.md): the gate every version has to pass.
 
 ## Optional
 
