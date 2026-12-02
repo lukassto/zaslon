@@ -12,6 +12,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write
     outputs:
       release_created: ${{ steps.rp.outputs.release_created }}
       tag_name: ${{ steps.rp.outputs.tag_name }}
@@ -25,6 +26,16 @@ jobs:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # A pull request opened with the default token does not start the checks,
+      # so the required gate would never report. Starting the ci workflow by hand
+      # on the release branch is allowed for the default token and puts the same
+      # checks on the pull request, no personal token needed.
+      - name: Run the checks on the release pull request
+        if: ${{ steps.rp.outputs.prs_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BRANCH: ${{ fromJSON(steps.rp.outputs.pr).headBranchName }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_BRANCH"
 
   # Events created with GITHUB_TOKEN do not trigger other workflows, so the
   # binaries are built here, right after release-please cut the release.

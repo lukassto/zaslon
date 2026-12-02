@@ -17,4 +17,4 @@ Releasing on every merge produces noisy versions, and users of a security tool w
 ## Consequences
 
 - At most one minor bump per week. A fix can wait up to a week unless it is a security fix.
-- Pull requests created with the default workflow token do not trigger other workflows, so the required checks would never run on the release pull request. The release workflow therefore prefers a dedicated token (`RELEASE_PLEASE_TOKEN`, a fine-grained token or app token) and falls back to the default token.
+- Pull requests created with the default workflow token do not trigger other workflows, so the required checks would not run on the release pull request by themselves. The release workflow starts the `ci` workflow on the release branch with `workflow_dispatch`, which the default token may do, so the gate reports on the pull request without a personal token. A dedicated token (`RELEASE_PLEASE_TOKEN`, a fine-grained token or app token) stays possible and is used when present.
