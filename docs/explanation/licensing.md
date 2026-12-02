@@ -35,4 +35,4 @@ Linters, the formatter, the vulnerability scanner, the prose linter, the spell c
 
 ## Contributions
 
-Contributions are accepted under the [Developer Certificate of Origin](https://developercertificate.org/): sign off your commits with `git commit -s`. There is no CLA. See [CONTRIBUTING.md](../../CONTRIBUTING.md).
+Contributions are accepted under the project licence. There is no CLA. See [CONTRIBUTING.md](../../CONTRIBUTING.md).

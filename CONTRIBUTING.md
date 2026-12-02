@@ -14,7 +14,6 @@ pre-commit install    # or: prek install
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`. Mark breaking changes with `!`.
 - PRs are squash-merged. The PR title becomes the commit message, so it must follow the format. CI checks it.
-- Sign off your commits (`git commit -s`). We use the Developer Certificate of Origin, no CLA.
 - Releases ride a weekly train, see [ADR 0004](docs/adr/0004-release-train.md). Your commit type decides the version bump.
 
 ## Checks

@@ -17,7 +17,6 @@ taint
 redactor
 Renovate
 zizmor
-DCO
 SemVer
 TTY
 ANSI

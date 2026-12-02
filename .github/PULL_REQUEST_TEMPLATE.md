@@ -9,4 +9,3 @@
 - [ ] Comments still match the code
 - [ ] No network code in the hot path, no secret text logged
 - [ ] Docs updated in this PR if behaviour changed (CLI reference, policy format, diagrams, the pages that describe it)
-- [ ] Commits signed off (`git commit -s`)
