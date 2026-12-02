@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"zaslon: denied [db.sql.drop-table] DROP TABLE on a non-scratch database is blocked by policy.\nAllowed instead: run the statement against the local scratch database."}}

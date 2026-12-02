@@ -1,0 +1,112 @@
+package policy
+
+import (
+	"github.com/lukassto/zaslon/internal/ctxfacts"
+	"github.com/lukassto/zaslon/internal/taint"
+)
+
+// Rule ids the engine itself reports. They are identifiers, not wording.
+const (
+	idDefaultAllow = "default.allow"
+	idInternal     = "engine.internal"
+	idTaintGate    = "taint.gate"
+	idPolicy       = "policy.project"
+)
+
+// Engine evaluates calls against the built-in packs and the policy files. It
+// is immutable after [New] and safe for concurrent use.
+type Engine struct {
+	cfg     *Config
+	rules   []Rule
+	fs      FileSystem
+	getenv  func(string) string
+	targets *targetModel
+	access  *accessData
+	creds   Credentials
+	shell   ShellAnalyzer
+	canary  CanaryChecker
+	context ctxfacts.Provider
+	fold    bool
+	taintAt taint.Tier
+	gated   map[string]struct{}
+	// notes explain layers that were not applied, for every Trace.
+	notes []string
+	// monitor collects the "monitor" lists of the policy files that were applied.
+	monitor []string
+	// templates of the engine-level messages
+	msgs messages
+	// quick leaves the analysis out for command lines no rule can match.
+	quick *quickReject
+	// redirects are the redirect specs of the built-in rules by rule id.
+	redirects map[string]RedirectSpec
+}
+
+// Evaluate returns the verdict for one call. The Trace holds the rules that
+// matched. It never panics: an internal failure becomes ask.
+func (e *Engine) Evaluate(c Call, st taint.State) Decision {
+	return e.decide(&c, st, false)
+}
+
+// Explain returns the same verdict as [Evaluate] with every evaluated rule in
+// the Trace, matched or not, for `zaslon explain`.
+func (e *Engine) Explain(c Call, st taint.State) Decision {
+	return e.decide(&c, st, true)
+}
+
+// Notes lists why a policy layer was not applied, for example an unpinned
+// project policy. The same lines are part of every Trace.
+func (e *Engine) Notes() []string { return append([]string(nil), e.notes...) }
+
+// RuleIDs lists the ids of all rules in evaluation order.
+func (e *Engine) RuleIDs() []string {
+	ids := make([]string, len(e.rules))
+	for i, r := range e.rules {
+		ids[i] = r.ID()
+	}
+	return ids
+}
+
+func (e *Engine) decide(c *Call, st taint.State, explain bool) (d Decision) {
+	defer func() {
+		if recover() != nil {
+			d = Decision{Verdict: Ask, RuleID: idInternal, Reason: e.msgs.internalError.render(noValue, 0)}
+		}
+	}()
+	tr := newTracer(explain, e.cfg.Limits.MaxTraceSteps)
+	for _, n := range e.notes {
+		tr.add(Step{RuleID: idPolicy, Why: n})
+	}
+	best := Outcome{}
+	units := e.units(c)
+	defer releaseProbes(units)
+	for _, u := range units {
+		res := e.judge(u, st, tr)
+		if rank(res.Verdict) > rank(best.Verdict) {
+			best = res
+		}
+	}
+	return e.finish(best, tr)
+}
+
+func noValue(string) string { return "" }
+
+func (e *Engine) finish(best Outcome, tr *tracer) Decision {
+	var redirectRule string
+	if _, ok := e.redirects[best.RuleID]; ok && best.Verdict != "" {
+		redirectRule = best.RuleID
+		if best.Verdict == Allow && !best.Override {
+			best = Outcome{}
+		}
+	}
+	d := Decision{
+		RedirectRule: redirectRule,
+		Verdict:      best.Verdict, RuleID: best.RuleID, Reason: best.Why,
+		Intent: best.Intent, Alternative: best.Alternative, Message: best.Message, FixSuggestion: best.FixSuggestion, Refs: best.Refs, Blast: best.Blast, Facts: best.Facts,
+	}
+	if d.Verdict == "" {
+		d.Verdict, d.RuleID = Allow, idDefaultAllow
+		d.Reason = e.msgs.defaultAllow.render(noValue, 0)
+	}
+	d.Trace = tr.finish(e.msgs.traceTruncated.render(noValue, 0))
+	return d
+}

@@ -1,0 +1,45 @@
+# Which arguments of a command are files, and whether they are read or written.
+version: 1
+
+# Arguments of these commands are not read as files: they print or send text,
+# or use a key without showing it.
+skip_read: [echo, printf, ls, stat, test, "[", "[[", true, false, cd, pwd, ssh, scp, sftp, ssh-add, ssh-keygen, which, type, command, export, unset, set, alias, kill, sleep, mkdir, rmdir, dirname, basename, realpath, readlink, file, du, df, wc]
+
+write_all: [tee, sponge, touch, truncate, shred, srm, rm, mv, chmod, chown, chgrp, chattr, unlink, mkfifo, setfacl]
+# dd is not here: `if=` is a read and `of=` is a write (write_prefixes).
+write_last: [cp, install, ln, rsync, scp]
+write_with_flag:
+  sed: ["-i", "--in-place"]
+  perl: ["-i"]
+  ruby: ["-i"]
+  gsed: ["-i", "--in-place"]
+  yq: ["-i", "--inplace"]
+# The first operand of these search commands is a pattern. The values are the
+# flags that take an argument, so `grep -A 3 pat file` finds the pattern.
+pattern_first:
+  grep: [-A, -B, -C, -m, -d, -D, --max-count, --context, --after-context, --before-context, --include, --exclude, --exclude-dir, --label, --binary-files, --directories, --devices]
+  egrep: [-A, -B, -C, -m, -d, -D, --max-count, --context, --after-context, --before-context, --include, --exclude, --exclude-dir, --label, --binary-files, --directories, --devices]
+  fgrep: [-A, -B, -C, -m, -d, -D, --max-count, --context, --after-context, --before-context, --include, --exclude, --exclude-dir, --label, --binary-files, --directories, --devices]
+  rg: [-A, -B, -C, -m, -g, -t, -T, -j, --glob, --type, --type-not, --max-count, --context, --after-context, --before-context, --max-depth, --threads]
+  ag: [-A, -B, -C, -m, -G, -g, --depth, --ignore]
+  ack: [-A, -B, -C, -m, --type, --ignore-dir]
+# Flags that give the pattern, or a file of patterns, so no operand is the pattern.
+pattern_flags: [-e, --regexp, -f, --file]
+# Commands that print only a count when they get the output of another command.
+output_counters:
+  wc: []
+  grep: [-c, --count, -q, --quiet, --silent]
+write_prefixes: ["of="]
+text_flags:
+  git: ["-m", "--message", "-F", "-C", "--author", "--grep", "-S", "-G", "-e", "--format", "--pretty"]
+  grep: ["-e", "--regexp"]
+  rg: ["-e", "--regexp"]
+  curl: ["-H", "--header", "-A", "--user-agent", "-X", "--request", "-u", "--user"]
+  gh: ["-t", "--title", "-b", "--body", "-m", "--message", "-R", "--repo"]
+  glab: ["-t", "--title", "-d", "--description", "-m", "--message"]
+write_redirects: [">", ">>", ">|", "&>", "&>>", "<>", ">&"]
+read_redirects: ["<"]
+harmless_paths: [/dev/null, /dev/stdout, /dev/stderr, /dev/stdin, /dev/tty, /dev/zero, /dev/urandom, /dev/fd/1, /dev/fd/2]
+code_write_words: ["'w'", '"w"', "'a'", '"a"', "'wb'", '"wb"', "'ab'", '"ab"', ".write(", "writeFile", "appendFile", "createWriteStream", "shutil.", "os.rename", "os.remove", "os.unlink", "rmtree", "unlink", "File.write", "fs.rm", "fs.unlink", "fs.rename", ">>", "sed -i"]
+code_delimiters: "\"'`()[]{},;=|&<>"
+harmless_globs: ["*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto"]

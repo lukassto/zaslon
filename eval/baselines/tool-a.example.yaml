@@ -1,0 +1,24 @@
+# Template for a third-party guard that speaks the Claude Code PreToolUse hook
+# protocol. Copy it to tmp/eval/baselines/tool-a.yaml (gitignored), fill in the
+# placeholders and keep the real name, URL and version in that private copy
+# only. Results carry the display name below, never the identity of the tool.
+id: tool-a
+display: Tool A
+kind: hook
+description: PLACEHOLDER. Who wrote the tool, which version, which default configuration, how it was obtained. Private copy only.
+# Absolute path of the executable inside the evaluation container.
+binary: /opt/guards/PLACEHOLDER
+# Arguments of the PreToolUse command. The harness writes the hook document
+# to stdin. Empty when the tool is the bare command.
+pre_args: []
+# Arguments of the PostToolUse command. Leave out when the tool keeps no
+# session memory, then a case with taint is evaluated without taint.
+# post_args: []
+# Hook processes cost no tokens in an offline run. This caps the processes
+# started for this guard, warm-up and priming included. Default 5000.
+max_hook_calls: 5000
+# One process is killed after this long. Default is runner.timeout.
+per_run_timeout: 10s
+# max_runs caps model-driven runs only, a stage for tools that call a model.
+# It does not limit hook processes. Default 50.
+# max_runs: 50

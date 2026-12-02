@@ -1,0 +1,26 @@
+# Defaults of the hook adapter. Facts checked against
+# https://code.claude.com/docs/en/hooks on 2026-12-01.
+
+timeout:
+  # How long an evaluation may take before the answer is ask. The host's own
+  # default is 600 seconds, far too long for a guard that runs before every
+  # tool call.
+  default: 2s
+  # The longest timeout ZASLON_HOOK_TIMEOUT may ask for.
+  max: 10m
+  # The environment variable that overrides the default.
+  env: ZASLON_HOOK_TIMEOUT
+
+# Limits of the text that tells the agent why a call was denied or asked. The
+# fix line is shortened first so the rule id and the cause stay whole.
+denial:
+  max_runes: 600
+  min_fix_runes: 60
+
+# The hook subcommand on the command line and the host event it serves.
+events:
+  pre: PreToolUse
+  post: PostToolUse
+  # Optional: the prompt the user typed, for value provenance. Not part of the
+  # default registration, see docs/explanation/untrusted-content.md.
+  prompt: UserPromptSubmit

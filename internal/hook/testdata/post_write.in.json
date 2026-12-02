@@ -1,0 +1,1 @@
+{"session_id":"abc123","cwd":"/Users/x/project","permission_mode":"acceptEdits","hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{"file_path":"/Users/x/project/a.txt","content":"hi"},"tool_response":{"filePath":"/Users/x/project/a.txt","type":"create"},"tool_use_id":"toolu_01GHI789"}

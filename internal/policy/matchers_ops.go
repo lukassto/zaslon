@@ -1,0 +1,195 @@
+package policy
+
+// operandsAnyMatcher requires an operand that matches a pattern. With dynamic
+// set, an operand that cannot be resolved counts as a match, because it could
+// be anything.
+type operandsAnyMatcher struct {
+	pats    []string
+	dynamic bool
+	ci      bool
+}
+
+func (o operandsAnyMatcher) match(m *matchCtx) bool {
+	for _, op := range m.operands() {
+		if o.dynamic && op.dynamic || anyWildCI(o.ci, o.pats, op.val) {
+			m.factArg = op.val
+			return true
+		}
+	}
+	return false
+}
+
+// operandLastMatcher requires the last positional argument to match a pattern.
+type operandLastMatcher struct {
+	pats []string
+	ci   bool
+}
+
+func (o operandLastMatcher) match(m *matchCtx) bool {
+	ops := m.operands()
+	if len(ops) == 0 {
+		return false
+	}
+	last := ops[len(ops)-1]
+	if !anyWildCI(o.ci, o.pats, last.val) {
+		return false
+	}
+	m.factArg = last.val
+	return true
+}
+
+// stdinAnyMatcher requires the body of a heredoc or here-string of the command
+// to match a pattern. A command without such a body never matches.
+type stdinAnyMatcher struct {
+	pats []string
+	ci   bool
+}
+
+func (s stdinAnyMatcher) match(m *matchCtx) bool {
+	if m.u.kind != unitCommand || m.u.cmd == nil {
+		return false
+	}
+	for _, r := range m.u.cmd.Redirects {
+		if (r.Op == "<<" || r.Op == "<<-" || r.Op == "<<<") && anyWildCI(s.ci, s.pats, r.Body) {
+			m.factArg = "standard input"
+			return true
+		}
+	}
+	return false
+}
+
+// assignsAnyMatcher requires a prefix assignment (NAME=value) of the command
+// that matches a pattern. A command without assignments never matches.
+type assignsAnyMatcher struct {
+	pats []string
+	ci   bool
+}
+
+func (a assignsAnyMatcher) match(m *matchCtx) bool {
+	if m.u.kind != unitCommand || m.u.cmd == nil {
+		return false
+	}
+	for _, as := range m.u.cmd.Assigns {
+		if anyWildCI(a.ci, a.pats, as) {
+			m.factArg = as
+			return true
+		}
+	}
+	return false
+}
+
+// operandsNoneMatcher requires that no operand matches a pattern.
+type operandsNoneMatcher struct {
+	pats []string
+	ci   bool
+}
+
+func (o operandsNoneMatcher) match(m *matchCtx) bool {
+	for _, op := range m.operands() {
+		if anyWildCI(o.ci, o.pats, op.val) {
+			return false
+		}
+	}
+	return m.argv() != nil
+}
+
+// operandsMaxMatcher limits the number of operands.
+type operandsMaxMatcher struct{ max int }
+
+func (o operandsMaxMatcher) match(m *matchCtx) bool {
+	return m.argv() != nil && len(m.operands()) <= o.max
+}
+
+// targetMatcher requires an operand whose target class is listed.
+type targetMatcher struct {
+	classes map[string]struct{}
+	model   *targetModel
+}
+
+func (t targetMatcher) match(m *matchCtx) bool {
+	for _, op := range m.operands() {
+		if _, ok := t.classes[t.model.classify(op, m.u.env)]; ok {
+			m.factArg = op.val
+			m.factPath = op.val
+			return true
+		}
+	}
+	return false
+}
+
+// hostsAnyMatcher requires a host that matches a pattern.
+type hostsAnyMatcher struct {
+	pats []string
+	bare bool
+}
+
+func (h hostsAnyMatcher) match(m *matchCtx) bool {
+	for _, host := range m.u.hosts(h.bare, m.operands()) {
+		if anyWild(h.pats, host) {
+			m.factHost = host
+			return true
+		}
+	}
+	return false
+}
+
+// hostsOtherMatcher requires that some host is not in the list, or that no
+// host could be found at all, which is treated as a remote one.
+type hostsOtherMatcher struct {
+	pats       []string
+	bare       bool
+	noHostIsIt bool
+	unknown    string
+}
+
+func (h hostsOtherMatcher) match(m *matchCtx) bool {
+	hosts := m.u.hosts(h.bare, m.operands())
+	if len(hosts) == 0 {
+		m.factHost = h.unknown
+		return h.noHostIsIt
+	}
+	for _, host := range hosts {
+		if !anyWild(h.pats, host) {
+			m.factHost = host
+			return true
+		}
+	}
+	return false
+}
+
+// pathsMatcher requires a path access that matches a glob (or, when negate
+// is set, that none does). Symbolic links are resolved and both spellings are
+// checked.
+type pathsMatcher struct {
+	pats   []pathPat
+	access string
+	negate bool
+}
+
+func (p pathsMatcher) match(m *matchCtx) bool {
+	hit, path := p.find(m)
+	if p.negate {
+		return !hit
+	}
+	if hit {
+		m.factPath = path
+	}
+	return hit
+}
+
+func (p pathsMatcher) find(m *matchCtx) (bool, string) {
+	env := m.u.env
+	for _, a := range m.u.accesses() {
+		if p.access == "read" && a.write || p.access == "write" && !a.write {
+			continue
+		}
+		for _, v := range env.variants(a.path) {
+			for _, pp := range p.pats {
+				if pp.matches(v, env.home, env.fold) {
+					return true, a.path
+				}
+			}
+		}
+	}
+	return false, ""
+}

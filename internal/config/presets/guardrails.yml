@@ -1,0 +1,4 @@
+# guardrails: only credential reads escalate after untrusted content.
+taint:
+  escalate_from: untrusted
+  gated_caps: [credential_read]

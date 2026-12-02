@@ -1,0 +1,59 @@
+# Data of internal/replay. Nothing here is policy: it says where transcripts
+# live, how big a bounded buffer may grow and how a call becomes a shape.
+
+# Transcript roots, relative to the home directory.
+roots:
+  claude: .claude/projects
+  codex: .codex/sessions
+
+# An environment variable that relocates the agent's whole data folder, and
+# the transcript folder below it. The CLI layer reads the variable, an
+# absolute value replaces the root above.
+root_env:
+  claude: {env: CLAUDE_CONFIG_DIR, sub: projects}
+  codex: {env: CODEX_HOME, sub: sessions}
+
+file_suffix: .jsonl
+# Codex names its session files rollout-<time>-<id>.jsonl.
+codex_file_prefix: rollout-
+
+limits:
+  # A longer line is skipped without being kept in memory.
+  max_line_bytes: 8388608
+  # Calls whose result has not arrived yet.
+  max_pending: 4096
+  # Tool output handed to the taint model, in bytes.
+  max_output_bytes: 65536
+  # Distinct command shapes kept, the rest is only counted.
+  max_shapes: 20000
+  max_shape_runes: 160
+  max_sources: 32
+  default_top: 10
+  max_compare_examples: 5
+
+# Input fields that name what a call acts on, first match wins.
+shape_fields: [command, file_path, notebook_path, path, url, query, pattern]
+
+# Replaced by the placeholders below, whatever machine the transcript came from.
+home_patterns:
+  - '/Users/[^/\s"'']+'
+  - '/home/[^/\s"'']+'
+  - '/root'
+  - '[A-Za-z]:\\Users\\[^\\\s"'']+'
+home_placeholder: "~"
+project_placeholder: "$PROJECT"
+
+codex:
+  shell_tools: [shell, exec_command, shell_command, container.exec, local_shell]
+  command_fields: [command, cmd]
+  cwd_fields: [workdir, working_directory, cwd]
+  patch_tools: [apply_patch]
+  patch_input_fields: [input, patch]
+  patch_file_markers: ["*** Update File: ", "*** Add File: ", "*** Delete File: "]
+  patch_tool: Edit
+  search_tools: [web_search]
+  search_tool: WebSearch
+  # Current Codex names an MCP tool mcp__server__tool, sometimes with the server in a namespace field. Older rollouts used server__tool, which gets this prefix.
+  mcp_prefix: "mcp__"
+  shell_wrappers: [bash, sh, zsh]
+  shell_wrapper_flags: ["-c", "-lc", "-ic"]

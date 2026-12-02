@@ -1,0 +1,76 @@
+# Architecture
+
+How the Go packages are layered, who may import whom, and how a test enforces it.
+
+## The layers
+
+```mermaid
+flowchart TD
+    cmd["cmd: composition root"]
+    cli["cli: commands and output"]
+    app["app: use cases, doctor, replay, rulestore, update"]
+    policy["policy: verdict engine"]
+    domain["domain: audit, messages"]
+    host["host: hook, settings"]
+    leaf["leaf: shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version"]
+    base["base: migrate, decode, semver, slashpath"]
+    cmd --> cli
+    leaf --> base
+    cli --> app
+    app --> policy
+    app --> domain
+    policy --> leaf
+    domain --> host
+    host --> leaf
+    domain --> leaf
+    app --> host
+```
+
+Dependencies point down only. A package imports a package of a lower layer, and only if its entry in `internal/archtest/data/layers.yml` lists it.
+
+| Layer | What it may know |
+|---|---|
+| base | Nothing else of Zaslon. The file format migration shared by the loaders, the version parser and the path normaliser that reads Windows and POSIX paths in one slash form. |
+| leaf | Base packages only. Parsing, secret catalogue, session secret fingerprints, taint state and its value provenance record, config, trust pins, canaries, the context probes of rules (git branch, uncommitted files, kube context, SSH session). |
+| host | Leaf packages. The adapter for Claude Code hooks and the settings installer. |
+| domain | Leaf and host packages. The audit log and the message catalogue. |
+| policy | Leaf packages. Turns a normalised call into allow, ask or deny. |
+| app | Everything below. Maps hook input to policy calls, records the outcome, runs health checks, replays past transcripts, updates the binary, keeps the installed rules bundle. |
+| cli | Everything below. One small struct per command, flags, exit codes. |
+| cmd | Everything. The only place that reads the environment, the clock and the real file system. |
+
+Nothing imports `cmd`.
+
+## Dependency injection and the composition root
+
+Packages do not reach for the outside world. The environment, the clock, the file system, HTTP and process execution arrive as small interfaces or functions. `cmd/zaslon` is the composition root: it fills those interfaces with the real implementations. Tests fill them with fakes, so no test needs a real home directory or a real network.
+
+## Where data lives
+
+Rules, defaults, wording and palettes are embedded YAML, not Go code: the secret catalogue in `internal/secrets`, defaults in `internal/config`, text in `internal/messages` and `internal/update`, and the layer matrix in `internal/archtest/data/layers.yml`. A change to behaviour that is only data is a change to a YAML file with a test, not to logic.
+
+The built-in YAML (packs, shared lists, defaults, access data and the message catalog) is the authoring format. `make generate` compiles it into Go literals (`generated_*.go` in `internal/policy` and `internal/messages`), and the hook process runs on those, so it parses no YAML for built-in data. Only a user, project or managed policy file is parsed at run time. `make generate-check` fails when the generated files differ from the YAML, and a test proves that the generated tables and the YAML give the same rules and the same verdicts for the whole development corpus.
+
+## How the rules are enforced
+
+| Mechanism | What it checks |
+|---|---|
+| depguard (`.golangci.strict.yml`) | The same layer rules per package at lint time, `testing` outside test files, and `net` and `net/http` outside `internal/update` and `cmd/zaslon`. |
+| forbidigo | No `os.Getenv`, `time.Now`, `os.Exit`, `fmt.Print` or `log.Print` outside the composition root. |
+| `internal/archtest` | The real import graph against `layers.yml`, including transitive dependencies. A new package under `internal/` without an entry fails the test. |
+| Strict lint | Small functions, no globals, no init functions, wrapped errors, typed code. |
+
+depguard sees direct imports in source files. `archtest` sees the whole dependency graph, so it also catches a network package pulled in by a third-party module.
+
+## The network, precisely
+
+The hook path never touches the network. Only two things do: the explicit `zaslon update` and `zaslon rules update` commands and the opt-in version check in `zaslon doctor`. Both are started by a person.
+
+The binary does link `net/http`, because the update command lives in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
+
+- One checks that list of packages against the dependency graph and prints the import chain of any offender.
+- One checks the claim from the other side: across the whole module, only `internal/update` and `cmd` reach the network, and `internal/cli` reaches it only through `internal/update`.
+
+`internal/cli` is a single package that wires both the hook command and the update command, so the hook files cannot be checked alone. The stronger property, no network at all, is asserted for the packages the hook calls.
+
+See [how it works](how-it-works.md) for the flow of a call and [ADR 0006](../adr/0006-updates-are-explicit.md) for why updates are explicit.

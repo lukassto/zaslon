@@ -1,0 +1,64 @@
+# Foreign-language interpreters that take code on the command line. The code is
+# recorded in Command.Code and never parsed.
+#
+# Keys per interpreter (all optional):
+#   flags          options whose next word is the code
+#   last           letters that end an option cluster whose next word is code
+#                  (perl -ne, python -Sc)
+#   with_arg       other options that consume a word
+#   accumulate     several code options form one program
+#   first_operand  the first operand is the program (awk)
+#   file_flag      the option that names a program file instead (awk -f), such
+#                  a program is not visible
+interpreters:
+  python:
+    flags: [-c]
+    last: c
+    with_arg: [-W, -X, -m]
+  node:
+    flags: [-e, --eval, -p, --print]
+    with_arg: [-r, --require, --import, --loader]
+  perl:
+    flags: [-e, -E]
+    last: eE
+    with_arg: [-I, -x]
+    accumulate: true
+  ruby:
+    flags: [-e]
+    last: e
+    with_arg: [-I, -r, -C]
+    accumulate: true
+  php:
+    flags: [-r]
+    with_arg: [-d, -c]
+  lua:
+    flags: [-e]
+    with_arg: [-l]
+  osascript:
+    flags: [-e]
+    with_arg: [-l]
+    accumulate: true
+  fish:
+    flags: [-c]
+  csh:
+    flags: [-c]
+  tcsh:
+    flags: [-c]
+  awk:
+    with_arg: [-F, -v, -f]
+    first_operand: true
+    file_flag: -f
+
+# Characters that are trimmed from the end of a command name before the alias
+# lookup, so python3.12 finds python.
+version_suffix: "0123456789."
+
+# Names, after trimming, that stand for an interpreter above.
+aliases:
+  python: python
+  pypy: python
+  nodejs: node
+  luajit: lua
+  gawk: awk
+  mawk: awk
+  nawk: awk

@@ -1,0 +1,54 @@
+# Human text of the settings package, by id. {name} marks a parameter.
+
+note.project_committed: "This file is usually committed: the absolute path of the binary is specific to this machine, prefer the local scope or the user scope."
+note.project_agent_edit: "The agent can edit this file. A guard that the guarded process can remove is advisory, use the user scope or managed settings for enforcement."
+note.local_agent_edit: "The agent can edit this file. A guard that the guarded process can remove is advisory, use the user scope or managed settings for enforcement."
+note.user_agent_edit: "The agent can edit this file unless the permissions deny it. Add a deny rule for Edit and Write on it, or deploy through managed settings."
+note.managed_system: "This is a system policy file. It needs administrator rights to write, applies to every user of this machine and cannot be removed by the agent."
+note.managed_dropin: "Zaslon writes only its own file in the drop-in directory {dir}. Claude Code merges managed-settings.json first and the *.json files of that directory in alphabetical order, so other policy files stay untouched."
+note.on_failure_missing: 'onFailure "block" is not set (needs Claude Code {version} or later). Without it a crash of the hook lets the tool call proceed.'
+
+err.binary_relative: 'the hook binary path "{path}" is not absolute, a relative path or PATH lookup would let the agent substitute another binary'
+err.binary_unclean: 'the hook binary path "{path}" is not clean'
+err.binary_control: "the hook binary path contains a control character"
+err.binary_name: 'the hook binary must be named {names}, got "{name}"'
+err.not_json: "the settings file is not valid JSON (Claude Code settings are strict JSON, no comments or trailing commas), fix it first"
+err.not_object: "the settings file is not a JSON object"
+err.node_not_object: '"{where}" is not a JSON object'
+err.node_not_array: '"{where}" is not a JSON array'
+err.duplicate_key: 'the key "{key}" appears {count} times, refusing to guess which one counts'
+err.event: "{event}"
+err.plan: "{path}"
+err.reading: "reading {path}"
+err.not_regular: "{path} is not a regular file"
+err.read_only: "{path} (mode {mode}), not changing its permissions"
+err.rereading: "re-reading {path}"
+err.changed: "{path} changed since the plan was made, nothing written"
+err.creating_dir: "creating {path}"
+err.backup_write: "writing backup {path}"
+err.backup_create: "creating backup {path}"
+err.write: "writing {path}"
+
+binary.not_absolute: "{path} is not an absolute path"
+binary.not_executable: "{path} is not an executable file"
+binary.group_writable: "{path} is writable by group or others"
+binary.dir_writable: "the directory of {path} is writable by group or others"
+binary.in_project: "{path} is inside the project directory, which the agent can write"
+
+inspect.not_readable: "settings are not readable"
+inspect.hooks_shape: "hooks is not an object of arrays"
+inspect.hooks_event: "hooks.{event}"
+inspect.matcher_string: "matcher is not a string"
+inspect.hooks_array: "hooks is not an array"
+inspect.not_boolean: "{name} is not a boolean"
+
+finding.unreadable: "cannot be read, so hooks in it are unknown: {error}"
+finding.invalid: "is not usable settings JSON, Claude Code ignores the whole file: {error}"
+finding.managed_disable: "managed settings set disableAllHooks to true: no hook runs, including Zaslon's"
+finding.managed_only: "managed settings set allowManagedHooksOnly: hooks from user, project and local settings are blocked, so Zaslon must be deployed in the managed settings"
+finding.managed_only_ok: "managed settings set allowManagedHooksOnly and carry Zaslon's hooks themselves ({where}), so the hooks of user, project and local settings are blocked but Zaslon still runs"
+finding.managed_only_partial: "managed settings set allowManagedHooksOnly but carry no Zaslon hook for {events} ({where}): hooks from user, project and local settings are blocked, so Zaslon does not run for them"
+finding.disable_user: "sets disableAllHooks to true: user, project and local hooks do not run, including Zaslon's. Managed hooks still run: {managed}"
+finding.managed_still_runs: "Zaslon's managed hooks in {where}"
+finding.managed_none: "no managed Zaslon hook exists, so nothing of Zaslon runs"
+finding.managed_foreign: "managed settings define a {event} hook of another tool, it runs next to Zaslon's (hook lists are added together)"

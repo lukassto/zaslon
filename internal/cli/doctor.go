@@ -1,0 +1,69 @@
+package cli
+
+import (
+	"context"
+
+	"github.com/lukassto/zaslon/internal/config"
+	"github.com/lukassto/zaslon/internal/doctor"
+)
+
+// doctorCmd is `zaslon doctor [--json] [--update-check] [--timing]`. Exit codes 0
+// (all ok), 1 (warnings) and 2 (failures) come from internal/doctor.
+type doctorCmd struct{ shared }
+
+func (c doctorCmd) Run(ctx context.Context, args []string) int {
+	fs := c.newFlags("doctor")
+	asJSON := fs.Bool("json", false, "")
+	updateCheck := fs.Bool("update-check", false, "")
+	timing := fs.Bool("timing", false, "")
+	if done, code := c.parse(fs, args, "cli.usage.doctor"); done {
+		return code
+	}
+	if fs.NArg() > 0 {
+		return c.usageError("cli.usage.doctor", "")
+	}
+	flags := map[string]string{}
+	if *updateCheck {
+		flags["update.check"] = "true"
+	}
+	if *timing {
+		return c.runTiming(flags)
+	}
+	var checks []doctor.Check
+	res, err := c.resolve(flags)
+	if err != nil {
+		res = config.Resolved{Config: c.defaults()}
+		checks = append(checks, c.configFailure(err))
+	}
+	checks = append(checks, doctor.HostChecks(c.hostEnv(res.Config))...)
+	checks = append(checks, c.zaslonChecks(res)...)
+	rep := doctor.Run(ctx, checks)
+	if *asJSON {
+		if err := doctor.RenderJSON(c.Out, rep); err != nil {
+			return c.fail(err)
+		}
+	} else if err := doctor.RenderText(c.Out, rep, c.Platform.StdoutTTY && c.Getenv(envNoColor) == ""); err != nil {
+		return c.fail(err)
+	}
+	return rep.ExitCode()
+}
+
+func (c doctorCmd) hostEnv(cfg config.Config) doctor.Env {
+	return doctor.Env{
+		FS:             c.SettingsFS,
+		Runner:         c.Runner,
+		Hook:           c.HookRunner,
+		TempDir:        c.TempDir,
+		LookPath:       c.LookPath,
+		Getenv:         c.Getenv,
+		Home:           c.Platform.Home,
+		ConfigDir:      c.Getenv(envClaudeConfig),
+		ProjectDir:     c.projectDir(),
+		GOOS:           c.Platform.GOOS,
+		InstallHint:    c.Msg.Text("doctor.install_hint"),
+		VersionTimeout: cfg.VersionTimeout(),
+		MinVersion:     cfg.Doctor.MinClaudeVersion,
+		ClaudeCommand:  cfg.Doctor.ClaudeCommand,
+		RequiredTools:  cfg.Doctor.RequiredTools,
+	}
+}

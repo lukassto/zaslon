@@ -1,0 +1,12 @@
+# Rules that never get a redirect, whatever the config lists. Prefixes match the
+# start of a rule id. They are the rules that protect the guard, its decoys and
+# its fail-closed answers, and the answers of the engine and the wiring.
+never:
+  - selfprotect.
+  - selfdisable.
+  - canary.
+  - failclosed.
+  - engine.
+  - zaslon.
+  - taint.
+  - hook.

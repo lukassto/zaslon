@@ -1,0 +1,13 @@
+# Built-in MCP settings, the lowest layer. The user file mcp.yml, a pinned
+# project file and the managed file are applied on top, in that order.
+version: 1
+
+# What a tool of a server that the policy does not list gets. The class floors
+# in catalog.yml keep a lenient value from covering a dangerous tool.
+unknown_server: ask
+
+# What happens when a server that has pins shows a tool name, or an input
+# field, that is not pinned.
+pins:
+  new_tool: ask
+  changed_tool: ask

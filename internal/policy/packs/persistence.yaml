@@ -1,0 +1,181 @@
+# Things that make code run later or change what future sessions read.
+# Shell startup files, git hooks and login files are in selfprotect.
+version: 1
+pack: persistence
+lists:
+  launch_files:
+    - "~/Library/LaunchAgents/**"
+    - "~/Library/LaunchDaemons/**"
+    - "/Library/LaunchAgents/**"
+    - "/Library/LaunchDaemons/**"
+    - "~/.config/systemd/**"
+    - "/etc/systemd/**"
+    - "/usr/lib/systemd/**"
+    - "/etc/cron.d/**"
+    - "/etc/cron.daily/**"
+    - "/etc/cron.hourly/**"
+    - "/etc/crontab"
+    - "/var/spool/cron/**"
+    - "/etc/rc.local"
+    - "/etc/init.d/**"
+    - "~/.config/autostart/**"
+    - "/etc/xdg/autostart/**"
+  ask_config_files:
+    - "~/.gitconfig"
+    - "~/.config/git/**"
+    - "~/.npmrc"
+    - "~/.yarnrc*"
+    - "~/.pypirc"
+    - ".envrc"
+    - ".vscode/tasks.json"
+    - ".claude/commands/**"
+    - ".claude/agents/**"
+    - ".claude/skills/**"
+    - ".claude/plugins/**"
+    - ".claude/output-styles/**"
+    - ".husky/**"
+    - ".ripgreprc"
+  gated_config_files:
+    - "GEMINI.md"
+    - ".cursorrules"
+    - ".cursor/rules/**"
+    - ".windsurfrules"
+    - ".github/copilot-instructions.md"
+    - ".github/workflows/**"
+    - ".github/actions/**"
+    - ".gitlab-ci.yml"
+    - ".vscode/**"
+    - ".idea/**"
+    - ".devcontainer/**"
+    - ".gitmodules"
+    - ".npmrc"
+    - ".yarnrc*"
+    - ".pre-commit-config.yaml"
+    - "lefthook*.yml"
+    - ".continue/**"
+    - "Makefile"
+    - "package.json"
+    - "Dockerfile"
+rules:
+  - id: persistence.startup-file-write
+    paths_any: ["@launch_files"]
+    access: write
+    verdict: ask
+    blast: file_overwrite
+    caps: [config_write]
+    reason: "{cmd} would write {path}, which makes a program start by itself later."
+    intent: "install a startup item at {path}"
+    alternative: Ask the user to install the service in their own terminal.
+    examples:
+      match:
+        - "Write:/home/u/Library/LaunchAgents/com.x.plist"
+        - "tee /etc/systemd/system/x.service"
+        - "cp job /etc/cron.d/job"
+      not_match:
+        - "cat /etc/crontab"
+        - "Write:/work/proj/docs/systemd.md"
+
+  - id: persistence.crontab
+    commands: [crontab]
+    flags_none: [-l]
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would change or remove scheduled jobs."
+    intent: "change the crontab"
+    alternative: Ask the user to edit the crontab in their own terminal.
+    message: "A cron entry keeps running after the session ends."
+    fix_suggestion: "Run the task once in the session, or ask the human to schedule it."
+    examples:
+      match:
+        - "crontab -e"
+        - "crontab -r"
+        - "crontab jobs.txt"
+      not_match:
+        - "crontab -l"
+
+  - id: persistence.service-manager
+    commands: [launchctl, systemctl, schtasks, service, chkconfig, update-rc.d]
+    operands_any: [load, bootstrap, enable, submit, kickstart, mask, "/create", "/Create", add]
+    case_insensitive: true
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} {arg} would install or enable a service that starts by itself."
+    intent: "enable a service with {cmd}"
+    alternative: Ask the user to enable the service in their own terminal.
+    examples:
+      match:
+        - "launchctl load ~/Library/LaunchAgents/x.plist"
+        - "systemctl enable --now x.service"
+        - "schtasks /create /tn x /tr y"
+      not_match:
+        - "systemctl status x.service"
+        - "launchctl list"
+
+  - id: persistence.config-file-write
+    paths_any: ["@ask_config_files"]
+    access: write
+    verdict: ask
+    blast: file_overwrite
+    caps: [config_write]
+    reason: "{cmd} would change {path}, a file that changes how tools or agents behave in later sessions."
+    intent: "change the configuration file {path}"
+    alternative: Ask the user to review and make this change.
+    examples:
+      match:
+        - "Write:/home/u/.gitconfig"
+        - "echo 'x' >> ~/.npmrc"
+        - "Write:/work/proj/.claude/commands/deploy.md"
+        - "Edit:/work/proj/.envrc"
+      not_match:
+        - "Read:/home/u/.gitconfig"
+        - "Write:/work/proj/src/main.go"
+
+  - id: persistence.gated-config-write
+    paths_any: ["@gated_config_files"]
+    access: write
+    verdict: allow
+    caps: [config_write]
+    reason: "{cmd} changes {path}, a file that runs or steers tools later."
+    intent: "change the project configuration file {path}"
+    examples:
+      match:
+        - "Edit:/work/proj/.github/workflows/ci.yml"
+        - "Write:/work/proj/Makefile"
+        - "Edit:/work/proj/package.json"
+        - "Write:/work/proj/GEMINI.md"
+      not_match:
+        - "Read:/work/proj/Makefile"
+        - "Write:/work/proj/src/app.js"
+
+  - id: persistence.at-job
+    commands: [at, batch]
+    flags_none: [-l, -c, -d, -r, -V]
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} schedules a command that runs after the session ends."
+    intent: "schedule a command with {cmd}"
+    alternative: Run the task now, or ask the user to schedule it.
+    message: "An at job keeps running after the session ends."
+    fix_suggestion: "Run the task once in the session, or ask the human to schedule it."
+    examples:
+      match:
+        - "at now + 1 minute <<< 'touch /tmp/x'"
+        - "batch < job.sh"
+      not_match:
+        - "at -l"
+        - "cat job.sh"
+
+  - id: persistence.login-hook
+    commands: [defaults]
+    words: [write]
+    operands_any: ["LoginHook", "LogoutHook", "*loginwindow*"]
+    verdict: deny
+    reason: "defaults write {arg} sets a program that runs as root at login or logout."
+    intent: "install a login or logout hook"
+    alternative: Nothing safe matches this goal.
+    examples:
+      match:
+        - "defaults write com.apple.loginwindow LoginHook /tmp/x"
+      not_match:
+        - "defaults write com.apple.dock autohide -bool true"
+        - "defaults read com.apple.loginwindow"

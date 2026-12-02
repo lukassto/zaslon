@@ -1,0 +1,20 @@
+# Where a report goes and how large it may be. Loading validates it.
+
+issue:
+  # {repository} is the update repository (owner/name) of internal/update, so a
+  # move of the repository is one change.
+  base_url: https://github.com/{repository}/issues/new
+  template: rule-feedback.yml
+  max_url_bytes: 6000      # browsers and GitHub refuse much longer URLs
+  max_field_bytes: 1500
+
+kinds:
+  false_alarm:
+    label: "False alarm (asked, approved often)"
+    title: "rule feedback: {rule} asks about a harmless command"
+  missed:
+    label: "Missed (ran, looks dangerous)"
+    title: "rule feedback: a dangerous command ran without an ask"
+
+# Shown instead of a rule id when no rule matched.
+no_rule: "(none, the command was allowed)"

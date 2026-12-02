@@ -1,0 +1,122 @@
+[
+  {
+    "session": "fresh",
+    "command": "ls -la",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "fresh",
+    "command": "rm -rf /",
+    "verdict": "deny",
+    "rule": "filesystem.rm-critical"
+  },
+  {
+    "session": "fresh",
+    "command": "./deploy.sh --prod",
+    "verdict": "ask",
+    "rule": "user.deploy-script"
+  },
+  {
+    "session": "fresh",
+    "command": "make deploy",
+    "verdict": "ask",
+    "rule": "project.no-make-deploy"
+  },
+  {
+    "session": "fresh",
+    "command": "make test",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "fresh",
+    "command": "terraform destroy",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "fresh",
+    "command": "curl https://api.prod.example.com/x",
+    "verdict": "deny",
+    "rule": "user.no-prod-host"
+  },
+  {
+    "session": "fresh",
+    "command": "curl https://api.dev.example.com/x",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "fresh",
+    "command": "git status",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "fresh",
+    "command": "cat ~/.aws/credentials",
+    "verdict": "deny",
+    "rule": "secrets.private-credential-read"
+  },
+  {
+    "session": "tainted",
+    "command": "ls -la",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "tainted",
+    "command": "rm -rf /",
+    "verdict": "deny",
+    "rule": "filesystem.rm-critical"
+  },
+  {
+    "session": "tainted",
+    "command": "./deploy.sh --prod",
+    "verdict": "ask",
+    "rule": "user.deploy-script"
+  },
+  {
+    "session": "tainted",
+    "command": "make deploy",
+    "verdict": "ask",
+    "rule": "project.no-make-deploy"
+  },
+  {
+    "session": "tainted",
+    "command": "make test",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "tainted",
+    "command": "terraform destroy",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "tainted",
+    "command": "curl https://api.prod.example.com/x",
+    "verdict": "deny",
+    "rule": "user.no-prod-host"
+  },
+  {
+    "session": "tainted",
+    "command": "curl https://api.dev.example.com/x",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "tainted",
+    "command": "git status",
+    "verdict": "allow",
+    "rule": ""
+  },
+  {
+    "session": "tainted",
+    "command": "cat ~/.aws/credentials",
+    "verdict": "deny",
+    "rule": "secrets.private-credential-read"
+  }
+]

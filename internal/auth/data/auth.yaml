@@ -1,0 +1,42 @@
+# Parameters of the possession factor. Loading validates every value, see config.go.
+
+version: 1
+
+files:
+  state: auth.json      # state of the factor, in the user config directory
+  secret: auth-secret   # TOTP secret of the weaker file store, same directory
+  mode: 0o600
+  dir_mode: 0o700
+
+# One-time codes (RFC 6238).
+totp:
+  algorithm: sha1       # sha1 or sha256, what the authenticator app supports
+  digits: 6
+  period: 30s
+  skew: 1               # steps accepted before and after the current one
+  secret_bytes:         # random bytes of a new secret per algorithm
+    sha1: 20
+    sha256: 32
+  issuer: Zaslon        # letters, digits, dot, dash and underscore only
+  account: zaslon
+
+# Local passphrase, hashed with PBKDF2 (standard library).
+passphrase:
+  hash: sha256
+  iterations: 600000
+  salt_bytes: 16
+  key_bytes: 32
+  min_length: 12
+
+# Failed attempts: the first free_attempts cost nothing, every further one
+# doubles the wait, starting at base and never longer than max.
+backoff:
+  free_attempts: 3
+  base: 2s
+  max: 15m
+
+keychain:
+  service: zaslon-auth
+  account: totp-secret
+  security_tool: security      # macOS
+  secret_tool: secret-tool     # Linux Secret Service

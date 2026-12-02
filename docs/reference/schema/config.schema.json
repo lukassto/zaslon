@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "agent": {
+      "additionalProperties": false,
+      "properties": {
+        "env_vars": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "audit": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "file": {
+          "type": "string"
+        },
+        "retention_days": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "auth": {
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "blast": {
+      "additionalProperties": false,
+      "properties": {
+        "budget": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "git_cap": {
+          "type": "integer"
+        },
+        "max_depth": {
+          "type": "integer"
+        },
+        "max_entries": {
+          "type": "integer"
+        },
+        "max_git_bytes": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "doctor": {
+      "additionalProperties": false,
+      "properties": {
+        "claude_command": {
+          "type": "string"
+        },
+        "min_claude_version": {
+          "type": "string"
+        },
+        "required_tools": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version_timeout": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "hook": {
+      "additionalProperties": false,
+      "properties": {
+        "emit_allow": {
+          "type": "boolean"
+        },
+        "max_input_bytes": {
+          "type": "integer"
+        },
+        "timeout": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "host": {
+      "additionalProperties": false,
+      "properties": {
+        "matcher": {
+          "type": "string"
+        },
+        "on_failure_block": {
+          "type": "boolean"
+        },
+        "timeout_seconds": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "lock": {
+      "type": "boolean"
+    },
+    "mode": {
+      "enum": [
+        "enforce",
+        "monitor"
+      ],
+      "type": "string"
+    },
+    "monitor_rules": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "notify": {
+      "additionalProperties": false,
+      "properties": {
+        "bell": {
+          "type": "boolean"
+        },
+        "command": {
+          "type": "string"
+        },
+        "timeout": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "policy": {
+      "additionalProperties": false,
+      "properties": {
+        "project_file": {
+          "type": "string"
+        },
+        "user_file": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "preset": {
+      "enum": [
+        "strict",
+        "balanced",
+        "guardrails"
+      ],
+      "type": "string"
+    },
+    "redirect": {
+      "additionalProperties": false,
+      "properties": {
+        "auto_run": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "rules": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "trash_dir": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "scan": {
+      "additionalProperties": false,
+      "properties": {
+        "max_bytes": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "state": {
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "update": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "type": "boolean"
+        },
+        "timeout": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "version": {
+      "type": "integer"
+    }
+  },
+  "title": "Zaslon config.yml",
+  "type": "object"
+}

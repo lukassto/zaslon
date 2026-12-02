@@ -1,0 +1,116 @@
+version: 2
+
+project_name: zaslon
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: zaslon
+    main: ./cmd/zaslon
+    binary: zaslon
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/lukassto/zaslon/internal/version.Version={{ .Version }}
+      - -X github.com/lukassto/zaslon/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/lukassto/zaslon/internal/version.Date={{ .CommitDate }}
+    # File times come from the commit, not from the build machine, so a rebuild
+    # of the same tag produces the same bytes. See .github/workflows/reproducibility.yml.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # Archive entries carry the commit date as modification time. Without this
+    # the extra files would carry the checkout time of the runner.
+    builds_info:
+      mtime: "{{ .CommitDate }}"
+    files:
+      - src: LICENSE
+        info:
+          mtime: "{{ .CommitDate }}"
+      - src: NOTICE
+        info:
+          mtime: "{{ .CommitDate }}"
+      - src: THIRD_PARTY_NOTICES.md
+        info:
+          mtime: "{{ .CommitDate }}"
+      - src: README.md
+        info:
+          mtime: "{{ .CommitDate }}"
+
+checksum:
+  name_template: checksums.txt
+  # The installer script is added by a later change. A glob that matches
+  # nothing is skipped without an error, so this line is inert until
+  # scripts/install.sh exists and then puts the script into checksums.txt
+  # (and with it under the signature and the build provenance attestation).
+  # The verification workflow checks whatever checksums.txt lists.
+  extra_files:
+    - glob: scripts/install.sh
+    # The rules bundle and its cosign bundle come from the release workflow
+    # (scripts/mkrules, then cosign sign-blob). Listing them here puts them
+    # under the signature of checksums.txt and the build provenance attestation.
+    # A glob that matches nothing is skipped, so a local snapshot still works.
+    - glob: build/zaslon-rules_*.tar.gz
+    - glob: build/zaslon-rules_*.tar.gz.sigstore.json
+
+sboms:
+  - id: archives
+    artifacts: archive
+  # The rules bundle is not an archive of a build, so syft is pointed at the
+  # file by name. Nothing is cataloged when the file does not exist.
+  - id: rules
+    artifacts: any
+    cmd: sh
+    args:
+      - -c
+      - 'f="build/zaslon-rules_{{ .Version }}.tar.gz"; [ -f "$f" ] && syft "$f" --output "spdx-json=$document" || echo "no rules bundle, no sbom" >&2'
+    documents:
+      - "zaslon-rules_{{ .Version }}.tar.gz.sbom.json"
+
+# Keyless signature over checksums.txt. checksums.txt lists every archive, so
+# one signature covers all of them. The bundle holds the signature, the
+# short-lived certificate and the transparency log entry in one file,
+# checksums.txt.sigstore.json. The signing identity is this repository's
+# release workflow, taken from the GitHub OIDC token (id-token: write).
+# Per-binary signatures (binary_signs) are not used: the archives are what is
+# distributed, and the provenance attestation already covers each archive.
+signs:
+  - id: checksums
+    cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args:
+      - sign-blob
+      - "--bundle=${signature}"
+      - "--yes"
+      - "${artifact}"
+    artifacts: checksum
+    output: true
+
+# The changelog is maintained by release-please.
+changelog:
+  disable: true
+
+# release-please already created the GitHub release (as a draft, see
+# release-please-config.json), only attach assets. The release stays a draft
+# until the attestation exists and the verify jobs passed, then the last job
+# of .github/workflows/release-please.yml publishes it.
+release:
+  draft: true
+  mode: append
+  # Same as checksum.extra_files: inert until scripts/install.sh exists.
+  extra_files:
+    - glob: scripts/install.sh
+    - glob: build/zaslon-rules_*.tar.gz
+    - glob: build/zaslon-rules_*.tar.gz.sigstore.json

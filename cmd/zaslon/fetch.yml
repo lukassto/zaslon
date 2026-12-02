@@ -1,0 +1,8 @@
+# Settings of the HTTP client behind update checks. The caller's context carries
+# the configured update.timeout, which is the real bound.
+# Generic on purpose: the update check must not leak details of the machine or user.
+user_agent: zaslon
+# Backstop of the HTTP client, a Go duration.
+timeout: 1m
+# Redirects to any other scheme are refused.
+redirect_scheme: https

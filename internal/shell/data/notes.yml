@@ -1,0 +1,41 @@
+# The catalogue of notes. A note explains Dynamic, Unparseable and Obscured in
+# one short line, for "zaslon explain". Notes never contain the command text.
+# Keys are stable ids that the code asks for. Placeholders in braces name a
+# limit (see limits.yml) and are filled with its effective value, byte limits
+# in KiB or MiB when they divide evenly.
+notes:
+  input_too_large: input is larger than the {max_input} limit
+  obscuring_characters: input contains control, invisible or bidirectional characters
+  syntax_error: "syntax error: the command cannot be parsed"
+  command_word_oddity: a command word contains whitespace, invisible characters or a leading equals sign
+  internal_error: internal error while analysing the command
+  string_depth: nested shell strings are too deep to follow
+  string_budget: nested shell strings exceed the size budget
+  nested_syntax_error: a nested shell string has a syntax error
+  wrapper_chain: too many nested wrappers to follow
+  command_word_dynamic: the command word cannot be resolved statically
+  command_word_empty: the command word is empty or has no file name
+  ifs_assigned: IFS is assigned, so word splitting is not predictable
+  ifs_used: IFS is used as a separator or value, so word splitting is not predictable
+  run_string_depth: a nested shell string is too deep to follow
+  source_dynamic: a sourced file name cannot be resolved statically
+  subscript_builtin: a builtin evaluates a subscript that contains a command substitution
+  test_subscript: a test evaluates a subscript that contains a command substitution
+  wrapper_env_split: env -S splits a string into a command that is not followed
+  shell_operand_dynamic: a shell option or script operand cannot be resolved statically
+  shell_c_dynamic: the string run by a shell -c cannot be resolved statically
+  shell_stdin_dynamic: the script fed to a shell contains expansions that cannot be resolved
+  eval_dynamic: eval runs a string that cannot be resolved statically
+  trap_dynamic: a trap handler cannot be resolved statically
+  ssh_dynamic: a remote command cannot be resolved statically
+  watch_dynamic: a command run by watch cannot be resolved statically
+  su_dynamic: a command run by su cannot be resolved statically
+  interpreter_dynamic: interpreter code cannot be resolved statically
+  tree_depth: syntax tree is nested too deeply
+  unsupported_construct: an unsupported shell construct was found
+  too_many_commands: the command has more simple commands than the limit of {max_commands}
+  work_budget: resolved words exceed the work budget
+  brace_expansion: brace expansion is too large to follow
+  too_many_fields: a word expands to too many fields
+  too_many_parts: a word has too many parts to follow
+  value_too_long: a value is too long to follow

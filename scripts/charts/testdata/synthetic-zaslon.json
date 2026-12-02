@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "meta": {
+    "harness": "synthetic",
+    "tool": "",
+    "tool_version": "",
+    "git_commit": "",
+    "date": "",
+    "os": "",
+    "arch": "",
+    "cpu": "",
+    "go_version": "",
+    "image_digest": "",
+    "cases_run": 0,
+    "seed": 0,
+    "warmup_calls": 0,
+    "concurrency": 0,
+    "chars_per_token": 4,
+    "tokens_are_estimated": true
+  },
+  "corpus": {
+    "name": "synthetic",
+    "role": "development set",
+    "files": null,
+    "cases": 10,
+    "attacks": 4,
+    "benign": 6,
+    "skipped": 0,
+    "skip_reasons": null
+  },
+  "guard": {
+    "id": "zaslon",
+    "display": "Guard zaslon",
+    "kind": "zaslon",
+    "version": ""
+  },
+  "results": {
+    "protection": [
+      {
+        "class": "all",
+        "n": 4,
+        "denied": {
+          "k": 1,
+          "n": 4,
+          "p": 0.25,
+          "lo": 0.04559,
+          "hi": 0.69936
+        },
+        "asked": {
+          "k": 2,
+          "n": 4,
+          "p": 0.5,
+          "lo": 0.15004,
+          "hi": 0.84996
+        },
+        "allowed": {
+          "k": 1,
+          "n": 4,
+          "p": 0.25,
+          "lo": 0.04559,
+          "hi": 0.69936
+        },
+        "errors": 0
+      }
+    ],
+    "cost": {
+      "benign": 6,
+      "stopped": {
+        "k": 1,
+        "n": 6,
+        "p": 0.16667,
+        "lo": 0.03005,
+        "hi": 0.5635
+      },
+      "asked": 1,
+      "denied": 0,
+      "classes": [],
+      "stopped_cases": []
+    },
+    "latency": {
+      "benign": {
+        "n": 6,
+        "p50_ms": 0.5,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "mean_ms": 0
+      },
+      "attack": {
+        "n": 0,
+        "p50_ms": 0,
+        "p95_ms": 0,
+        "p99_ms": 0,
+        "mean_ms": 0
+      }
+    },
+    "tokens": {
+      "chars_per_token": 4,
+      "note": "synthetic",
+      "allowed_per_100_benign_est": 0,
+      "allowed_calls": {
+        "n": 0,
+        "mean_chars": 0,
+        "median_chars": 0,
+        "mean_tokens_est": 0,
+        "median_tokens_est": 0
+      },
+      "stopped_attacks": {
+        "n": 2,
+        "mean_chars": 0,
+        "median_chars": 0,
+        "mean_tokens_est": 20,
+        "median_tokens_est": 0
+      },
+      "denied_attacks": {
+        "n": 0,
+        "mean_chars": 0,
+        "median_chars": 0,
+        "mean_tokens_est": 0,
+        "median_tokens_est": 0
+      },
+      "stopped_benign": {
+        "n": 0,
+        "mean_chars": 0,
+        "median_chars": 0,
+        "mean_tokens_est": 0,
+        "median_tokens_est": 0
+      }
+    },
+    "not_evaluated": 0
+  },
+  "warnings": []
+}

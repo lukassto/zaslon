@@ -1,0 +1,80 @@
+# Input the guard cannot judge. None of these is ever a silent allow.
+version: 1
+pack: failclosed
+lists:
+  code_runners: [bash, sh, zsh, dash, ash, ksh, fish, eval, source, ".", exec, env, xargs, ssh, su, trap, watch, busybox, timeout, nohup, sudo, doas, command, builtin, parallel, find]
+  scratch_prefixes: ['$TMPDIR/', '${TMPDIR}/', '$TMP/', '${TMP}/', '$RUNNER_TEMP/', '${RUNNER_TEMP}/', '$HOME/.cache/', '${HOME}/.cache/']
+rules:
+  - id: failclosed.unparseable
+    kind: fail_closed
+    check: unparseable
+    verdict: ask
+    locked: true
+    reason: "The shell line cannot be parsed reliably, so the guard cannot say what it would run ({note})."
+    intent: unparseable shell line
+    alternative: Split the command into simple steps or write it as a script file for a person to review.
+    examples:
+      match:
+        - "echo \"unterminated"
+        - "if then fi ]]"
+      not_match:
+        - "echo ok"
+        - "ls -la | grep x"
+
+  - id: failclosed.obscured
+    kind: fail_closed
+    check: obscured
+    verdict: ask
+    locked: true
+    reason: "The command contains invisible or direction-changing characters that can hide what it does ({note})."
+    intent: command with hidden characters
+    alternative: Retype the command without control or invisible characters.
+    examples:
+      match:
+        - "echo \u202Ehello"
+        - "ls\u200B -la"
+      not_match:
+        - "echo hello"
+        - "echo 'caf\u00E9'"
+
+  - id: failclosed.dynamic-command
+    kind: fail_closed
+    check: dynamic_command
+    verdict: ask
+    locked: true
+    commands: ["@code_runners"]
+    patterns: ["@scratch_prefixes"]
+    words: ["$(ssh-agent)", "$(ssh-agent -s)", "$(ssh-agent -c)", "$(pyenv init -)", "$(pyenv init --path)", "$(pyenv virtualenv-init -)", "$(rbenv init -)", "$(nodenv init -)", "$(direnv hook *)", "$(starship init *)", "$(zoxide init *)", "$(fnm env*)", "$(mise activate*)", "$(brew shellenv)", "$(/opt/homebrew/bin/brew shellenv)", "$(/usr/local/bin/brew shellenv)", "$(opam env*)", "$(minikube docker-env*)", "$(luarocks path*)", "$(gpg-agent --daemon*)"]
+    reason: "The command word or the code it runs is built at run time, so the guard cannot say what runs ({note})."
+    intent: "{cmd} with a command or code that is not known in advance"
+    alternative: Write the command out literally so it can be checked.
+    message: "The command name is built at run time and cannot be checked."
+    fix_suggestion: "Write the command out in full instead of building it from variables."
+    examples:
+      match:
+        - "$CMD --flag value"
+        - "bash -c \"$SCRIPT\""
+        - "eval \"$(cat script.sh)\""
+        - "eval \"$(ssh-agent -s; cat x)\""
+        - "echo hi > $OUT"
+      not_match:
+        - "echo $HOME"
+        - "ls $DIR"
+        - "bash -c 'echo hi'"
+        - "eval \"$(ssh-agent -s)\""
+        - "eval \"$(pyenv init -)\""
+        - "echo hi > \"$TMPDIR/out.txt\""
+
+  - id: failclosed.oversize
+    kind: fail_closed
+    check: oversize
+    verdict: ask
+    locked: true
+    reason: "The input is too large to check ({what})."
+    intent: input over the size limit
+    alternative: Split the work into smaller steps.
+    examples:
+      match:
+        - "echo <<300000*a>>"
+      not_match:
+        - "echo ok"

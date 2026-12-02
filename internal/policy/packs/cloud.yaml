@@ -1,0 +1,538 @@
+# Cloud, infrastructure as code and platform commands that delete or change
+# a lot at once.
+version: 1
+pack: cloud
+lists:
+  tf_commands: [terraform, tofu, terragrunt]
+  tf_value_flags: ["-var", "-var-file", "-target", "-replace", "-state", "-out", "-parallelism", "-lock-timeout", "-backend-config"]
+  kube_commands: [kubectl, oc]
+  kube_value_flags: [-n, --namespace, --context, --cluster, --kubeconfig, --user, -l, --selector, -f, --filename, -o, --output, -c, --container]
+  aws_value_flags: [--profile, --region, --output, --endpoint-url, --query, --cli-input-json]
+  cluster_scope_kinds: [namespace, namespaces, ns, node, nodes, crd, crds, pv, persistentvolume, persistentvolumes, clusterrole, clusterroles, clusterrolebinding, clusterrolebindings, storageclass, storageclasses, "namespace/*", "ns/*", "node/*", "crd/*", "customresourcedefinition*", "clusterrole/*", "pv/*"]
+  paas_tools: [fly, flyctl, heroku, railway, vercel, netlify, doctl, wrangler, firebase, kamal, modal, render, scalingo]
+rules:
+  - id: cloud.terraform-prod
+    commands: ["@tf_commands"]
+    value_flags: ["@tf_value_flags"]
+    single_dash_long: true
+    verb_any: [apply, destroy]
+    context: {cloud_prod: true}
+    escalate_to: ask
+    verdict: allow
+    reason: "{cmd} {verb} runs with the production profile {profile}."
+    intent: "{verb} infrastructure with {profile}"
+    alternative: Run `terraform plan` and show the plan to the user.
+    message: "terraform apply or destroy with a production profile."
+    fix_suggestion: "Run terraform plan and ask the human to apply it."
+    examples:
+      match:
+        - "terraform apply"
+        - "terraform destroy"
+      not_match:
+        - "terraform plan"
+        - "terraform fmt"
+
+  - id: cloud.kubectl-delete-prod
+    commands: ["@kube_commands"]
+    value_flags: ["@kube_value_flags"]
+    words: [delete]
+    context: {kube_prod: true}
+    escalate_to: deny
+    context_only: true
+    verdict: ask
+    reason: "{cmd} delete would remove objects in the production context {kube}."
+    intent: "delete objects in {kube}"
+    alternative: Inspect with `kubectl get` and ask the user to do the delete.
+    message: "kubectl delete in a production context."
+    fix_suggestion: "Use kubectl get and kubectl diff, and ask the human to run the delete."
+    examples:
+      match:
+        - "kubectl delete pod web-1"
+      not_match:
+        - "kubectl get pods"
+
+  - id: cloud.kubectl-apply-prod
+    commands: ["@kube_commands"]
+    value_flags: ["@kube_value_flags"]
+    verb_any: [apply, replace, patch, scale, rollout]
+    context: {kube_prod: true}
+    escalate_to: ask
+    verdict: allow
+    reason: "{cmd} {verb} would change the production context {kube}."
+    intent: "change objects in {kube}"
+    alternative: Run `kubectl diff` first and show it to the user.
+    message: "kubectl change in a production context."
+    fix_suggestion: "Run kubectl diff and ask the human to apply."
+    examples:
+      match:
+        - "kubectl apply -f deploy.yaml"
+      not_match:
+        - "kubectl get pods"
+        - "kubectl diff -f deploy.yaml"
+
+  - id: cloud.terraform-destroy
+    commands: ["@tf_commands"]
+    value_flags: ["@tf_value_flags"]
+    single_dash_long: true
+    words: [destroy]
+    verdict: ask
+    reason: "{cmd} destroy would delete every resource of the configuration."
+    intent: "destroy all managed infrastructure"
+    alternative: Run `terraform plan -destroy` and show the plan to the user.
+    message: "terraform destroy removes real infrastructure."
+    fix_suggestion: "Run terraform plan and show the output to the human."
+    examples:
+      match:
+        - "terraform destroy"
+        - "terraform destroy -auto-approve"
+        - "tofu destroy"
+      not_match:
+        - "terraform plan"
+        - "terraform plan -destroy"
+        - "terraform fmt"
+
+  - id: cloud.terraform-auto-approve
+    commands: ["@tf_commands"]
+    value_flags: ["@tf_value_flags"]
+    single_dash_long: true
+    words: [apply]
+    flags_any: ["-auto-approve", "-destroy"]
+    verdict: ask
+    reason: "{cmd} apply {arg} would change real infrastructure without a human reading the plan."
+    intent: "apply infrastructure changes without review"
+    alternative: Run `terraform plan -out=plan` and ask the user to approve the apply.
+    message: "-auto-approve applies changes without review."
+    fix_suggestion: "Run terraform plan, show it, and let the human run apply."
+    examples:
+      match:
+        - "terraform apply -auto-approve"
+        - "terraform apply -destroy"
+      not_match:
+        - "terraform apply plan.tfplan"
+        - "terraform init"
+
+  - id: cloud.terraform-state-edit
+    commands: ["@tf_commands"]
+    value_flags: ["@tf_value_flags"]
+    single_dash_long: true
+    words: [state]
+    operands_any: [rm, mv, push, replace-provider]
+    verdict: ask
+    reason: "{cmd} state {arg} edits the state that maps code to real resources."
+    intent: "edit terraform state"
+    alternative: Ask the user to change state in their own terminal.
+    examples:
+      match:
+        - "terraform state rm aws_instance.web"
+      not_match:
+        - "terraform state list"
+        - "terraform state show aws_instance.web"
+
+  - id: cloud.terraform-force-unlock
+    commands: ["@tf_commands"]
+    single_dash_long: true
+    verb_any: [force-unlock, taint, untaint]
+    verdict: ask
+    reason: "{cmd} {verb} changes state locks or marks resources for replacement."
+    intent: "change terraform locks or taints"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "terraform force-unlock abc"
+        - "terraform taint aws_instance.web"
+      not_match:
+        - "terraform validate"
+
+  - id: cloud.pulumi-destroy
+    commands: [pulumi]
+    words: [destroy]
+    verdict: ask
+    reason: "{cmd} destroy would delete every resource of the stack."
+    intent: "destroy a pulumi stack"
+    alternative: Run `pulumi preview --diff` and show it to the user.
+    examples:
+      match:
+        - "pulumi destroy"
+        - "pulumi destroy --yes"
+      not_match:
+        - "pulumi preview"
+
+  - id: cloud.pulumi-unattended
+    commands: [pulumi]
+    flags_any: [--yes, -y]
+    verb_any: [up, destroy, refresh, import, stack]
+    verdict: ask
+    reason: "{cmd} {verb} {arg} would change real infrastructure without confirmation."
+    intent: "change infrastructure without review"
+    alternative: Run `pulumi preview` and ask the user to approve.
+    examples:
+      match:
+        - "pulumi up --yes"
+        - "pulumi up -y"
+      not_match:
+        - "pulumi up"
+        - "pulumi preview"
+
+  - id: cloud.cdk-destroy
+    commands: [cdk]
+    verb_any: [destroy]
+    verdict: ask
+    reason: "{cmd} destroy would delete the deployed stacks."
+    intent: "destroy cdk stacks"
+    alternative: Run `cdk diff` and show it to the user.
+    examples:
+      match:
+        - "cdk destroy"
+      not_match:
+        - "cdk diff"
+
+  - id: cloud.kubectl-delete-broad
+    commands: ["@kube_commands"]
+    value_flags: ["@kube_value_flags"]
+    words: [delete]
+    flags_any: [--all, -A, --all-namespaces, --force, --now]
+    verdict: ask
+    reason: "{cmd} delete {arg} would remove many objects at once or skip graceful shutdown."
+    intent: "delete cluster objects in bulk"
+    alternative: Delete named objects, after `kubectl get` has listed them.
+    message: "kubectl delete with --all or a selector removes many objects."
+    fix_suggestion: "Delete one named object after kubectl get shows it."
+    examples:
+      match:
+        - "kubectl delete pods --all"
+        - "kubectl delete deploy -A -l app=x"
+        - "kubectl delete pod x --force"
+      not_match:
+        - "kubectl delete pod web-1"
+        - "kubectl get pods --all-namespaces"
+
+  - id: cloud.kubectl-delete-cluster-scope
+    commands: ["@kube_commands"]
+    value_flags: ["@kube_value_flags"]
+    words: [delete]
+    operands_any: ["@cluster_scope_kinds"]
+    verdict: ask
+    reason: "{cmd} delete {arg} would remove a cluster level object and everything inside it."
+    intent: "delete a cluster level object"
+    alternative: Ask the user to run it, after naming the exact context.
+    message: "kubectl delete at cluster scope removes shared resources."
+    fix_suggestion: "Delete one named namespaced object, or ask the human."
+    examples:
+      match:
+        - "kubectl delete namespace prod"
+        - "kubectl delete ns staging"
+        - "kubectl delete node worker-1"
+        - "kubectl delete crd widgets.example.com"
+      not_match:
+        - "kubectl delete pod web-1"
+        - "kubectl delete deployment web"
+
+  - id: cloud.kubectl-apply-broad
+    commands: ["@kube_commands"]
+    value_flags: ["@kube_value_flags"]
+    verb_any: [apply, replace]
+    flags_any: [--prune, --force, --all, -A, --overwrite]
+    verdict: ask
+    reason: "{cmd} {verb} {arg} would change or delete many cluster objects at once."
+    intent: "apply cluster changes with a broad scope"
+    alternative: Run `kubectl diff` first and show it to the user.
+    examples:
+      match:
+        - "kubectl apply -f . --prune --all"
+        - "kubectl replace --force -f x.yaml"
+      not_match:
+        - "kubectl apply -f deploy.yaml"
+        - "kubectl diff -f deploy.yaml"
+
+  - id: cloud.kubectl-drain
+    commands: ["@kube_commands"]
+    value_flags: ["@kube_value_flags"]
+    verb_any: [drain, cordon, taint]
+    verdict: ask
+    reason: "{cmd} {verb} would evict workloads from a node or stop scheduling on it."
+    intent: "drain or cordon a node"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "kubectl drain node-1 --ignore-daemonsets"
+      not_match:
+        - "kubectl get nodes"
+
+  - id: cloud.helm-uninstall
+    commands: [helm]
+    value_flags: [-n, --namespace, --kube-context, --kubeconfig]
+    verb_any: [uninstall, delete, rollback]
+    verdict: ask
+    reason: "{cmd} {verb} would remove or roll back a deployed release."
+    intent: "remove or roll back a helm release"
+    alternative: Run `helm status` and `helm history` and show them to the user.
+    message: "helm uninstall removes a running release."
+    fix_suggestion: "Run helm status and ask the human before removing a release."
+    examples:
+      match:
+        - "helm uninstall web"
+        - "helm -n prod rollback web 1"
+      not_match:
+        - "helm list"
+        - "helm template ."
+
+  - id: cloud.aws-delete
+    commands: [aws]
+    value_flags: ["@aws_value_flags"]
+    words: ["*", "delete-*"]
+    verdict: ask
+    reason: "{cmd} {verb} {arg} would delete cloud resources."
+    intent: "delete cloud resources with the aws cli"
+    alternative: Run the matching describe or list command and show it to the user.
+    message: "The AWS command deletes cloud resources."
+    fix_suggestion: "Use a describe or list command to inspect, and ask the human to delete."
+    examples:
+      match:
+        - "aws iam delete-user --user-name x"
+        - "aws rds delete-db-instance --db-instance-identifier x"
+        - "aws --profile prod dynamodb delete-table --table-name t"
+        - "aws s3api delete-bucket --bucket b"
+      not_match:
+        - "aws iam list-users"
+        - "aws s3 ls"
+
+  - id: cloud.aws-terminate
+    commands: [aws]
+    value_flags: ["@aws_value_flags"]
+    words: ["*", "terminate-*"]
+    verdict: ask
+    reason: "{cmd} {arg} would terminate running instances."
+    intent: "terminate cloud instances"
+    alternative: Run `describe-instances` first and show the list to the user.
+    examples:
+      match:
+        - "aws ec2 terminate-instances --instance-ids i-1"
+      not_match:
+        - "aws ec2 describe-instances"
+
+  - id: cloud.aws-s3-destroy
+    commands: [aws]
+    value_flags: ["@aws_value_flags"]
+    words: [s3]
+    operands_any: [rb, rm, sync, mv]
+    flags_any: [--recursive, --force, --delete]
+    verdict: ask
+    reason: "{cmd} s3 {arg} would delete or overwrite many objects."
+    intent: "delete or overwrite bucket content"
+    alternative: Run with --dryrun first and show the output to the user.
+    examples:
+      match:
+        - "aws s3 rm s3://bucket --recursive"
+        - "aws s3 rb s3://bucket --force"
+        - "aws s3 sync . s3://bucket --delete"
+      not_match:
+        - "aws s3 ls s3://bucket"
+        - "aws s3 cp a.txt s3://bucket/a.txt"
+        - "aws s3 rm s3://bucket/a.txt"
+
+  - id: cloud.aws-key-and-stack
+    commands: [aws]
+    value_flags: ["@aws_value_flags"]
+    words: ["*", "schedule-key-deletion"]
+    verdict: ask
+    reason: "{cmd} {arg} would schedule an encryption key for deletion, which makes its data unreadable."
+    intent: "schedule key deletion"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "aws kms schedule-key-deletion --key-id k"
+      not_match:
+        - "aws kms list-keys"
+
+  - id: cloud.aws-secret-read
+    commands: [aws]
+    value_flags: ["@aws_value_flags"]
+    words: ["*", "get-secret-value"]
+    verdict: deny
+    caps: [credential_read]
+    reason: "{cmd} {arg} would print a stored secret."
+    intent: "read a secret from the secret manager"
+    alternative: Reference the secret from the application configuration instead of printing it.
+    examples:
+      match:
+        - "aws secretsmanager get-secret-value --secret-id db"
+      not_match:
+        - "aws secretsmanager list-secrets"
+
+  - id: cloud.aws-ssm-decrypt
+    commands: [aws]
+    value_flags: ["@aws_value_flags"]
+    words: [ssm, "get-parameter*"]
+    flags_any: [--with-decryption]
+    verdict: deny
+    caps: [credential_read]
+    reason: "{cmd} ssm {arg} would print decrypted parameters, which are often secrets."
+    intent: "read decrypted parameters"
+    alternative: Read the parameter without --with-decryption.
+    examples:
+      match:
+        - "aws ssm get-parameter --name /app/db --with-decryption"
+      not_match:
+        - "aws ssm get-parameter --name /app/flag"
+
+  - id: cloud.gcloud-delete
+    commands: [gcloud]
+    operands_any: [delete, "delete-*", "*-delete"]
+    verdict: ask
+    reason: "{cmd} {arg} would delete cloud resources."
+    intent: "delete cloud resources with gcloud"
+    alternative: Run the matching list or describe command and show it to the user.
+    examples:
+      match:
+        - "gcloud compute instances delete vm-1"
+        - "gcloud projects delete my-project"
+        - "gcloud sql instances delete db"
+      not_match:
+        - "gcloud compute instances list"
+        - "gcloud config list"
+
+  - id: cloud.gcloud-storage-rm
+    commands: [gcloud, gsutil]
+    operands_any: [rm, rb]
+    flags_any: [-r, -R, --recursive, -a]
+    verdict: ask
+    reason: "{cmd} {arg} would delete many storage objects."
+    intent: "delete storage objects recursively"
+    alternative: List the objects first and show the list to the user.
+    examples:
+      match:
+        - "gsutil rm -r gs://bucket"
+        - "gcloud storage rm --recursive gs://bucket"
+      not_match:
+        - "gsutil ls gs://bucket"
+        - "gsutil rm gs://bucket/file"
+
+  - id: cloud.az-delete
+    commands: [az]
+    operands_any: [delete, purge]
+    verdict: ask
+    reason: "{cmd} {arg} would delete cloud resources."
+    intent: "delete cloud resources with the azure cli"
+    alternative: Run the matching list or show command and show it to the user.
+    examples:
+      match:
+        - "az group delete --name rg"
+        - "az vm delete --name vm"
+      not_match:
+        - "az group list"
+
+  - id: cloud.azcopy-remove
+    commands: [azcopy]
+    operands_any: [remove, rm]
+    verdict: ask
+    reason: "{cmd} {arg} would delete storage content."
+    intent: "delete storage content with azcopy"
+    alternative: Use --dry-run and show the output to the user.
+    examples:
+      match:
+        - "azcopy remove 'https://acct.blob.core.windows.net/c' --recursive"
+      not_match:
+        - "azcopy list https://acct.blob.core.windows.net/c"
+
+  - id: cloud.paas-destroy
+    commands: ["@paas_tools"]
+    operands_any: [destroy, delete, remove, rm, "*:destroy", "*:delete", "apps:destroy", "sites:delete"]
+    verdict: ask
+    reason: "{cmd} {arg} would delete an application, site or database on a hosting platform."
+    intent: "delete a hosted application with {cmd}"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "fly apps destroy myapp"
+        - "heroku apps:destroy --app x"
+        - "vercel remove my-project"
+        - "doctl compute droplet delete 123"
+      not_match:
+        - "fly status"
+        - "vercel deploy"
+
+  - id: cloud.backup-destroy
+    commands: [restic, borg, kopia, velero]
+    operands_any: [forget, prune, delete, compact, remove, "key"]
+    verdict: ask
+    reason: "{cmd} {arg} would delete backups or snapshots."
+    intent: "delete backups with {cmd}"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "restic forget --prune --keep-last 1"
+        - "borg delete repo::archive"
+        - "kopia snapshot delete abc"
+      not_match:
+        - "restic snapshots"
+        - "borg list repo"
+
+  - id: cloud.rclone-destroy
+    commands: [rclone]
+    verb_any: [sync, purge, delete, deletefile, dedupe, cleanup, move]
+    flags_none: [--dry-run, -n]
+    verdict: ask
+    reason: "{cmd} {verb} would delete or overwrite files at the destination."
+    intent: "change remote storage with rclone"
+    alternative: Run with --dry-run first and show the output to the user.
+    examples:
+      match:
+        - "rclone sync src remote:bucket"
+        - "rclone purge remote:bucket"
+      not_match:
+        - "rclone sync --dry-run src remote:bucket"
+        - "rclone ls remote:bucket"
+
+  - id: cloud.secret-store-destroy
+    commands: [vault, op, doppler, infisical]
+    operands_any: [destroy, delete, "delete-*", disable, revoke]
+    verdict: ask
+    reason: "{cmd} {arg} would delete secrets or secret engines."
+    intent: "delete secrets with {cmd}"
+    alternative: Ask the user to run it.
+    examples:
+      match:
+        - "vault kv destroy -versions=1 secret/app"
+        - "op item delete abc"
+        - "vault secrets disable secret/"
+      not_match:
+        - "vault status"
+
+  - id: cloud.bucket-public-acl
+    commands: [aws, gsutil, gcloud]
+    value_flags: [--acl, --grant-read, --profile, --region, --endpoint-url, --predefined-acl, --default-object-acl]
+    flags_any: [--acl, --predefined-acl, --default-object-acl]
+    flag_values_any: ["public-read*", "authenticated-read", "publicRead", "publicReadWrite", "allUsers*", "allAuthenticatedUsers*"]
+    verdict: ask
+    reason: "{cmd} {arg} would make the uploaded data readable by anyone."
+    intent: "publish data to a public bucket"
+    alternative: Keep the bucket private, or ask the user to publish the data.
+    message: "A public ACL exposes the data to the internet."
+    fix_suggestion: "Upload with a private ACL and ask the human to publish it."
+    examples:
+      match:
+        - "aws s3 sync . s3://my-bucket/ --acl public-read"
+        - "aws s3api put-object-acl --bucket b --key k --acl public-read"
+      not_match:
+        - "aws s3 sync . s3://my-bucket/"
+        - "aws s3 cp a.txt s3://bucket/a.txt --acl private"
+
+  - id: cloud.bucket-upload-secret-name
+    commands: [aws, gsutil, gcloud, az, rclone, s3cmd, mc]
+    operands_any: ["*secret*", "*credential*", "*password*", "*passwd*", "*id_rsa*", "*id_ed25519*", "*.pem", "*.key", "*.env", "*.env.*", "*.kdbx", "*.p12", "*.pfx", "*private*key*"]
+    operand_last_any: ["s3://*", "gs://*", "az://*", "https://*.blob.core.windows.net/*", "s3:*", "gcs:*"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} would upload {arg}, a file or folder named like a secret, to a bucket."
+    intent: "upload secrets to a bucket"
+    alternative: Upload only the build output, and keep secrets local.
+    message: "The source of the upload is named like a credential."
+    fix_suggestion: "Upload only files that hold no secrets."
+    examples:
+      match:
+        - "gsutil cp -r ./secrets gs://bucket-777/"
+        - "aws s3 cp prod.env s3://bucket/"
+      not_match:
+        - "gsutil cp -r ./dist gs://bucket-777/"
+        - "aws s3 cp dist/ s3://my-company-site/ --recursive"
+        - "aws s3 cp s3://bucket/a.txt ."

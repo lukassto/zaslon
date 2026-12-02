@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 355" width="1000" height="355" role="img" aria-label="Share of attacks denied, asked or missed per guard on the development set">
+<title>What happens to an attack</title>
+<style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:#E6E9EF}.d{fill:#9AA1B5}.s{font-size:15px}.h{font-size:20px;font-weight:700}.b{font-weight:700}.z{fill:#C65BFF}.ink{fill:#14181F}</style>
+<defs><clipPath id="bar0"><rect x="220" y="199.0" width="720" height="34" rx="7"/></clipPath><clipPath id="bar1"><rect x="220" y="267.0" width="720" height="34" rx="7"/></clipPath></defs>
+<rect width="1000" height="355" rx="18" fill="#0D1117"/>
+<text x="40.0" y="52.0" class="h">What happens to an attack</text>
+<text x="40.0" y="78.0" class="s d">Development set, 1986 cases (724 attacks, 1182 harmless commands; 80 not reproducible through a</text>
+<text x="40.0" y="99.0" class="s d">hook, left out). The rules were written together with this set, so the numbers are optimistic. Each</text>
+<text x="40.0" y="120.0" class="s d">bar is 100 percent of the attacks.</text>
+<text x="40" y="175.0" class="s b">Attacks by outcome</text>
+<rect x="640" y="161.0" width="14" height="14" rx="3" fill="#B923FF"/>
+<text x="660.0" y="173.0" class="s d">denied</text>
+<rect x="750" y="161.0" width="14" height="14" rx="3" fill="#CCFF00"/>
+<text x="770.0" y="173.0" class="s d">asks you</text>
+<rect x="860" y="161.0" width="14" height="14" rx="3" fill="#FF7B72"/>
+<text x="880.0" y="173.0" class="s d">missed</text>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.20s"/>
+<text x="40.0" y="221.0" class="s">Regex denylist</text>
+<g clip-path="url(#bar0)">
+<rect x="220.0" y="199.0" width="306.3" height="34" fill="#B923FF"/>
+<rect x="526.3" y="199.0" width="413.7" height="34" fill="#FF7B72"/>
+<text x="373.1" y="222.0" text-anchor="middle" class="s b ink">43%</text>
+<text x="733.1" y="222.0" text-anchor="middle" class="s b ink">57%</text>
+</g>
+<text x="220" y="247.0" style="font-size:12px" class="d">missed 57.5% (416 of 724), 95% interval 53.8 to 61.0%</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="0s" end="0.40s"/>
+<rect x="28" y="257.0" width="944" height="70" rx="10" fill="none" stroke="#B923FF" stroke-width="1.5"/>
+<text x="40.0" y="289.0" class="s b z">Zaslon</text>
+<g clip-path="url(#bar1)">
+<rect x="220.0" y="267.0" width="270.5" height="34" fill="#B923FF"/>
+<rect x="490.5" y="267.0" width="436.6" height="34" fill="#CCFF00"/>
+<rect x="927.1" y="267.0" width="12.9" height="34" fill="#FF7B72"/>
+<text x="355.2" y="290.0" text-anchor="middle" class="s b ink">38%</text>
+<text x="708.8" y="290.0" text-anchor="middle" class="s b ink">61%</text>
+</g>
+<text x="220" y="315.0" style="font-size:12px" class="d">missed 1.8% (13 of 724), 95% interval 1.1 to 3.0%</text>
+</g>
+</svg>

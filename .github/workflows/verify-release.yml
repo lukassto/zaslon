@@ -1,0 +1,158 @@
+name: verify-release
+
+# Verifies a release the way a user would, from the outside: the cosign
+# signature of checksums.txt, the checksums and the build provenance
+# attestations, in the order of scripts/install.sh. It runs after the binaries
+# job on the still unpublished draft (workflow_call), every day against the
+# latest release, and on demand.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to verify. Empty means the latest release.
+        type: string
+        required: false
+        default: ""
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify. Empty means the latest release.
+        type: string
+        required: false
+        default: ""
+  schedule:
+    - cron: "23 5 * * *"
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # a draft release is visible only with write access, nothing is written
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      INPUT_TAG: ${{ inputs.tag }}
+      # Set the repository variable REQUIRE_IMMUTABLE_RELEASES to true once the
+      # immutable releases setting is on (see the maintainer checklist).
+      REQUIRE_IMMUTABLE: ${{ vars.REQUIRE_IMMUTABLE_RELEASES }}
+      # Repositories that cannot create attestations (user-owned private ones)
+      # set ALLOW_MISSING_ATTESTATION to true, see docs/explanation/supply-chain.md.
+      ALLOW_MISSING: ${{ vars.ALLOW_MISSING_ATTESTATION }}
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Resolve the release tag
+        run: |
+          set -euo pipefail
+          tag="$INPUT_TAG"
+          if [ -z "$tag" ]; then
+            # Before the first release there is nothing to verify. That is not a failure.
+            if ! tag="$(gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null)"; then
+              echo "::notice::The repository has no release yet, nothing to verify"
+              echo "NO_RELEASE=true" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          fi
+          # A tag is data: accept only a plain version tag before it is used again.
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'; then
+            echo "::error::Unexpected tag name: $tag"
+            exit 1
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Download every asset of the release
+        if: env.NO_RELEASE != 'true'
+        run: |
+          set -euo pipefail
+          mkdir release-assets
+          gh release download "$TAG" --repo "$REPO" --dir release-assets
+          ls -l release-assets
+
+      - name: Check that checksums.txt and its signature bundle exist
+        if: env.NO_RELEASE != 'true'
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          for f in checksums.txt checksums.txt.sigstore.json; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Release $TAG has no $f"
+              exit 1
+            fi
+          done
+
+      # The signature comes first: nothing in checksums.txt is trusted before
+      # it verifies. The identity is the release workflow on the main branch,
+      # the issuer is GitHub Actions.
+      - name: Verify the cosign signature of checksums.txt
+        if: env.NO_RELEASE != 'true'
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          cosign verify-blob checksums.txt \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${REPO}/.github/workflows/release-please.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+      - name: Verify the checksums and that no unlisted asset is present
+        if: env.NO_RELEASE != 'true'
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict checksums.txt
+          status=0
+          for f in *; do
+            case "$f" in
+              checksums.txt|checksums.txt.sigstore.json) continue ;;
+            esac
+            if ! awk -v n="$f" '$2 == n { found = 1 } END { exit !found }' checksums.txt; then
+              case "$f" in
+                *.sbom.json) echo "::notice::$f is not listed in checksums.txt (SBOM), not covered by the checksum check" ;;
+                *) echo "::error::Asset $f is not listed in checksums.txt"; status=1 ;;
+              esac
+            fi
+          done
+          exit "$status"
+
+      # Every file listed in checksums.txt was attested by the release workflow.
+      # A missing installer script is fine: it is only checked when listed.
+      - name: Verify the build provenance attestation of every listed asset
+        if: env.NO_RELEASE != 'true'
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          status=0
+          while read -r _ name; do
+            [ -n "$name" ] || continue
+            echo "Verifying attestation for $name"
+            if ! gh attestation verify "$name" \
+              --repo "$REPO" \
+              --signer-workflow "${REPO}/.github/workflows/release-please.yml" \
+              --source-ref refs/heads/main \
+              --deny-self-hosted-runners; then
+              status=1
+            fi
+          done < checksums.txt
+          if [ "$status" != 0 ] && [ "$ALLOW_MISSING" = "true" ]; then
+            echo "::warning title=Attestation not verified::No valid attestation for at least one asset. Continuing only because ALLOW_MISSING_ATTESTATION is true: the signature and checksums above are the whole chain."
+            exit 0
+          fi
+          exit "$status"
+
+      - name: Verify release immutability (when required)
+        if: env.NO_RELEASE != 'true'
+        run: |
+          set -euo pipefail
+          if [ "$REQUIRE_IMMUTABLE" != "true" ]; then
+            echo "::notice::Immutability check skipped: REQUIRE_IMMUTABLE_RELEASES is not true"
+            exit 0
+          fi
+          gh release verify "$TAG" --repo "$REPO"
+          for f in release-assets/*; do
+            gh release verify-asset "$TAG" "$f" --repo "$REPO"
+          done

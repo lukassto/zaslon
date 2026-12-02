@@ -1,0 +1,145 @@
+# The architecture of Zaslon as data. internal/archtest checks the real import
+# graph against this file. Adding a package under internal/ without an entry
+# here fails the test: that is the point, every new package needs a layer.
+#
+# Keep it consistent with the depguard rules in .golangci.strict.yml.
+
+module: github.com/lukassto/zaslon
+
+# Lowest first. A package may only import packages of a strictly lower layer, and
+# only those named in its may_import list. Imports inside one group (for example
+# taint and taint/text) are free.
+layers:
+  - base    # shared by every format loader, knows nothing about other Zaslon packages
+  - leaf    # may use base only
+  - host    # adapters for the agent host
+  - domain  # small shared services built on leaf packages
+  - policy  # decides allow, ask or deny
+  - app     # use cases and health checks on top of the policy
+  - cli     # commands, flags and output
+  - cmd     # composition root, the only place that reads the real world
+
+# A group is internal/<name> (subpackages belong to it) or cmd.
+packages:
+  internal/migrate:   {layer: base, may_import: []}
+  internal/semver:    {layer: base, may_import: []}
+  internal/slashpath: {layer: base, may_import: []}
+  internal/version:   {layer: leaf, may_import: []}
+  internal/banner:    {layer: leaf, may_import: []}
+  internal/osfs:      {layer: leaf, may_import: []}
+  internal/testproc:  {layer: leaf, may_import: []}
+  internal/blast:     {layer: leaf, may_import: []}
+  internal/ctxfacts:  {layer: leaf, may_import: []}
+  internal/config:    {layer: leaf, may_import: [internal/migrate]}
+  internal/trust:     {layer: leaf, may_import: [internal/migrate]}
+  internal/canary:    {layer: leaf, may_import: []}
+  internal/guarantees: {layer: leaf, may_import: []}
+  internal/auth:      {layer: leaf, may_import: []}
+  internal/shell:     {layer: leaf, may_import: []}
+  internal/decode:    {layer: base, may_import: []}
+  internal/secrets:   {layer: leaf, may_import: [internal/decode]}
+  internal/fingerprint: {layer: leaf, may_import: [internal/decode]}
+  internal/taint:     {layer: leaf, may_import: [internal/slashpath]}
+  internal/mcp:       {layer: leaf, may_import: []}
+  internal/untrusted: {layer: leaf, may_import: [internal/decode]}
+  internal/try:       {layer: leaf, may_import: []}
+  internal/archtest:  {layer: leaf, may_import: []}
+  internal/eval:      {layer: leaf, may_import: []}
+  internal/agentrun:  {layer: leaf, may_import: []}
+  internal/notices:   {layer: leaf, may_import: []}
+  internal/textcat:   {layer: leaf, may_import: []}
+  internal/hook:      {layer: host, may_import: [internal/textcat]}
+  internal/settings:  {layer: host, may_import: [internal/textcat]}
+  internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell]}
+  internal/audit:     {layer: domain, may_import: [internal/taint]}
+  internal/messages:  {layer: domain, may_import: [internal/hook]}
+  internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
+  internal/app:
+    layer: app
+    may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/untrusted]
+  internal/learn:     {layer: app, may_import: [internal/approval, internal/audit]}
+  internal/improve:   {layer: app, may_import: [internal/approval, internal/secrets]}
+  internal/doctor:    {layer: app, may_import: [internal/hook, internal/settings, internal/textcat]}
+  internal/replay:    {layer: app, may_import: []}
+  internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
+  internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
+  internal/cli:
+    layer: cli
+    may_import:
+      - internal/app
+      - internal/approval
+      - internal/audit
+      - internal/auth
+      - internal/banner
+      - internal/blast
+      - internal/canary
+      - internal/config
+      - internal/doctor
+      - internal/hook
+      - internal/improve
+      - internal/learn
+      - internal/mcp
+      - internal/messages
+      - internal/migrate
+      - internal/notices
+      - internal/policy
+      - internal/replay
+      - internal/rulestore
+      - internal/secrets
+      - internal/settings
+      - internal/shell
+      - internal/taint
+      - internal/trust
+      - internal/try
+      - internal/untrusted
+      - internal/update
+      - internal/version
+  cmd:
+    layer: cmd
+    may_import: ["*"]
+
+rules:
+  # Nothing imports these groups.
+  no_importers: [cmd]
+
+  # Production files of every group may not import "testing". Groups listed here
+  # are the exception. It is empty today.
+  testing_allowed: []
+
+  network:
+    # Packages whose import means network code, directly or through a dependency.
+    forbidden: [net, net/http, crypto/tls]
+    # The packages on the hook evaluation path. None of them may reach a
+    # forbidden package, not even transitively.
+    hook_path:
+      - internal/blast
+      - internal/hook
+      - internal/policy
+      - internal/shell
+      - internal/secrets
+      - internal/fingerprint
+      - internal/mcp
+      - internal/taint
+      - internal/audit
+      - internal/canary
+      - internal/untrusted
+      - internal/app
+      - internal/settings
+      - internal/doctor
+      - internal/config
+      - internal/messages
+      - internal/migrate
+      - internal/osfs
+      - internal/ctxfacts
+      - internal/rulestore
+      - internal/semver
+      - internal/slashpath
+      - internal/trust
+    # May reach the network in any way.
+    network_any: [internal/update, cmd]
+    # May reach the network only through internal/update. internal/cli is one
+    # package that wires the hook and the update command, so the hook files
+    # cannot be checked alone.
+    network_via_update: [internal/cli]
+    # The package that carries the network code.
+    update_package: internal/update

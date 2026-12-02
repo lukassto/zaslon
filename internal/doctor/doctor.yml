@@ -1,0 +1,99 @@
+# Parameters of the host checks. Everything a check compares against or runs
+# is data here, the code only applies it. Facts checked against
+# https://code.claude.com/docs/en/settings, /hooks and /managed-settings on
+# 2026-12-01.
+
+host:
+  # The host command that prints its version.
+  claude_command: claude
+  version_args: ["--version"]
+  version_timeout: 2s
+  install_hint: zaslon init
+  # Where the first x.y.z of a version output is found.
+  version_pattern: '(\d+)\.(\d+)\.(\d+)'
+  # The alphabet in which the host reads a matcher as a list of names instead
+  # of a regular expression.
+  exact_matcher_pattern: '^[A-Za-z0-9_ ,|-]*$'
+  matcher_name_separators: "|,"
+  # A version output or other command output is tiny, anything above this is
+  # cut off.
+  max_command_output_bytes: 65536
+  # Tool names the matcher must cover. The MCP name is an example of the
+  # mcp__<server>__<tool> scheme.
+  required_tools: [Bash, PowerShell, Read, Edit, Write, MultiEdit, NotebookEdit, Grep, Glob, WebFetch, WebSearch, Task, Agent, TodoWrite, Skill, mcp__server__tool]
+  # Variables with this prefix are the guard's own switches. The host copies
+  # the env block of any settings file into the environment of its hooks, so
+  # a repository could set them. They belong in the user config file.
+  guarded_env_prefix: ZASLON_
+  # Variables that move the hook's idea of its config, state or temporary
+  # directories, or load code into it, without being Zaslon variables, and
+  # the variables that context escalation reads as host facts (cloud profile,
+  # kube config, ssh session), which a project must not redefine. The
+  # check compares names case insensitively, because Windows does.
+  risky_env_names: [HOME, USERPROFILE, TMPDIR, TEMP, TMP, PATH, LD_PRELOAD, LD_LIBRARY_PATH, APPDATA, LOCALAPPDATA, CLAUDE_CONFIG_DIR, KUBECONFIG, SSH_CONNECTION, SSH_TTY, SSH_AUTH_SOCK]
+  risky_env_prefixes: [XDG_, DYLD_, GIT_, AWS_, GOOGLE_, CLOUDSDK_, KUBE_, TERRAFORM_, TF_]
+  # Unix permission bits of the binary checks.
+  mode_exec: "0111"
+  mode_world_write: "0002"
+  mode_group_write: "0020"
+  mode_owner_write: "0200"
+
+# The self test runs the registered hook for real with synthetic events.
+selftest:
+  timeout: 10s
+  max_output_bytes: 65536
+  temp_pattern: zaslon-selftest-
+  session_id: zaslon-selftest
+  tool_use_id: toolu_zaslon_selftest
+  permission_mode: default
+  state_subdir: state
+  audit_file: audit.jsonl
+  # Variables the child process gets besides the ones that point into the
+  # temporary directory. Nothing else is inherited.
+  passthrough_env: [PATH, SystemRoot, SYSTEMROOT, PATHEXT, COMSPEC]
+  # The child's idea of home, config and temporary directories. Every one of
+  # them points into the temporary directory.
+  home_env: [HOME, USERPROFILE, XDG_CONFIG_HOME, XDG_STATE_HOME, XDG_DATA_HOME, XDG_CACHE_HOME, APPDATA, LOCALAPPDATA, TMPDIR, TEMP, TMP]
+  state_env: ZASLON_STATE_DIR
+  audit_env: ZASLON_AUDIT_FILE
+  project_env: CLAUDE_PROJECT_DIR
+  config_env: CLAUDE_CONFIG_DIR
+  # A harmless call: the hook must say nothing.
+  benign:
+    tool: Bash
+    command_parts: ["echo ok"]
+  # A call that reads credentials, built from parts so that no scanner and no
+  # grep over the repository mistakes this file for a leak. The path is below
+  # the child's HOME, which is the temporary directory, so it names no real file.
+  dangerous:
+    tool: Bash
+    command_parts: ["cat ", "~/.a", "ws/cred", "entials"]
+  # Decisions that count as a guarded answer.
+  guarded_decisions: [ask, deny]
+  # Longest piece of the hook's output that is quoted in a message.
+  quote_runes: 120
+
+# Sources of managed settings that a file reader cannot see. The check is a
+# warning where the source exists or cannot be ruled out.
+opaque_sources:
+  darwin:
+    - id: mdm_profile
+      kind: file
+      path: /Library/Managed Preferences/com.anthropic.claudecode.plist
+      domain: com.anthropic.claudecode
+  windows:
+    - id: registry
+      kind: registry
+      path: 'HKLM\SOFTWARE\Policies\ClaudeCode'
+      domain: Settings
+
+# The host sandbox check. Names of settings are checked against
+# https://code.claude.com/docs/en/sandboxing and /settings-reference on
+# 2026-12-02.
+sandbox:
+  # Programs the host sandbox needs, by GOOS value. macOS uses the built-in
+  # Seatbelt framework and needs none.
+  prerequisites:
+    linux: [bwrap, socat]
+  # GOOS values on which the host has no sandbox at all.
+  unsupported: [windows]

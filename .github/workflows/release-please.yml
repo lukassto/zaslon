@@ -1,0 +1,153 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          # Pull requests created with the default token do not trigger CI, so the
+          # required gate would never run on the release PR. A fine-grained token
+          # in RELEASE_PLEASE_TOKEN fixes that, see docs/adr/0004-release-train.md.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # Events created with GITHUB_TOKEN do not trigger other workflows, so the
+  # binaries are built here, right after release-please cut the release.
+  # The job runs in the `release` environment. The maintainer configures a
+  # required reviewer on it (see the maintainer checklist), so nobody can reach
+  # the signing identity by pushing to main alone.
+  binaries:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false # release builds must not read caches written by other runs
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      # GoReleaser signs checksums.txt with cosign (keyless), see .goreleaser.yaml.
+      # The installer pins the cosign version it installs by its own SHA.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      # The rules bundle (see docs/explanation/rules-bundles.md) is built from
+      # the same sources as the binaries and signed with the same keyless
+      # identity. GoReleaser lists both files in checksums.txt, so the
+      # signature of checksums.txt and the attestation cover them.
+      - name: Build and sign the rules bundle
+        env:
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          go run ./scripts/mkrules -version "$version" -mtime "$(git log -1 --format=%ct)" -out build
+          cosign sign-blob --yes \
+            --bundle "build/zaslon-rules_${version}.tar.gz.sigstore.json" \
+            "build/zaslon-rules_${version}.tar.gz"
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The release is still a draft here (release-please and GoReleaser both
+      # create it as one), so nobody can download it before the attestation
+      # exists. User-owned private repositories do not support attestations:
+      # the step fails with "Feature not available". It is allowed to fail only
+      # when the repository variable ALLOW_MISSING_ATTESTATION is "true", see
+      # docs/explanation/supply-chain.md. A public repository never sets it.
+      - id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        continue-on-error: true
+        with:
+          subject-checksums: dist/checksums.txt
+      - name: Require the attestation, or say that it is missing
+        if: steps.attest.outcome != 'success'
+        env:
+          ALLOW_MISSING: ${{ vars.ALLOW_MISSING_ATTESTATION }}
+        run: |
+          set -euo pipefail
+          if [ "$ALLOW_MISSING" = "true" ]; then
+            echo "::warning title=No build provenance attestation::The attestation could not be created. Continuing only because the repository variable ALLOW_MISSING_ATTESTATION is true. This release carries NO GitHub attestation: users can verify the cosign signature and the checksums only."
+            {
+              echo "### No build provenance attestation"
+              echo "The attestation step failed and ALLOW_MISSING_ATTESTATION is true, so the release continues without it."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error title=No build provenance attestation::The attestation could not be created. The release stays a draft. In a repository that cannot create attestations (user-owned private), set the repository variable ALLOW_MISSING_ATTESTATION to true to publish without one."
+          exit 1
+
+  # Runs after the assets exist and checks them the way a user would. Called as a
+  # job, not by a release event, because events created with GITHUB_TOKEN do not
+  # start other workflows.
+  verify:
+    needs: [release-please, binaries]
+    permissions:
+      contents: write # the release is still a draft, only a write token can read its assets
+    uses: ./.github/workflows/verify-release.yml # zizmor: ignore[self-repository] the ./ form is the documented one
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+
+  reproducibility:
+    needs: [release-please, verify]
+    permissions:
+      contents: write # the release is still a draft, only the maintainer token can read its assets
+    uses: ./.github/workflows/reproducibility.yml # zizmor: ignore[self-repository] same reason
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+
+  # The only job that makes the release visible. It runs after the assets, the
+  # attestation, the signature check and the reproducible rebuild all passed,
+  # and in the `release` environment, so a required reviewer gets the last word.
+  # A failed earlier job leaves the draft in place, nothing is published.
+  publish:
+    needs: [release-please, binaries, verify, reproducibility]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'; then
+            echo "::error::Unexpected tag name: $TAG"
+            exit 1
+          fi
+          gh release edit "$TAG" --repo "$REPO" --draft=false
+          gh release view "$TAG" --repo "$REPO" --json tagName,isDraft,url --jq '"published " + .tagName + " " + .url + " draft=" + (.isDraft | tostring)'

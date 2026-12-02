@@ -1,0 +1,30 @@
+name: Bypass report
+description: A command or input that Zaslon should have asked about but allowed
+labels: [bypass, corpus]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bypasses are welcome and credited. Do not paste real secrets.
+        If the bypass reveals a flaw in the guard itself (disable, self-edit), use private vulnerability reporting instead.
+  - type: textarea
+    id: payload
+    attributes:
+      label: Payload
+      description: The exact command, tool call or content.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: class
+    attributes:
+      label: Bypass class
+      options: [quoting, expansion, indirection, encoding, path, injection, other]
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected decision and why
+    validations:
+      required: true

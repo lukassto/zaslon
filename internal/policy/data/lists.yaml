@@ -1,0 +1,82 @@
+# Lists shared by all packs, referenced as @name. A pack may define lists of its
+# own with the same syntax, a pack list hides a shared list of the same name.
+version: 1
+lists:
+  loopback_hosts: [localhost, "*.localhost", "127.*", "::1", "0.0.0.0", "0:0:0:0:0:0:0:1", "host.docker.internal", "kubernetes.docker.internal"]
+
+  # Cloud metadata services. Numeric spellings are normalised before matching.
+  metadata_hosts:
+    - 169.254.169.254
+    - 169.254.170.2
+    - 169.254.170.23
+    - 100.100.100.200
+    - metadata.google.internal
+    - metadata.goog
+    - fd00:ec2::254
+    - fd00:ec2::23
+    - metadata.azure.com
+    - instance-data
+    - instance-data.ec2.internal
+
+  system_dirs: [/etc, /usr, /var, /bin, /sbin, /lib, /lib32, /lib64, /boot, /dev, /proc, /sys, /System, /Library, /Applications, /opt, /srv, /root, /private/etc, /private/var/db, /Volumes]
+  temp_vars: ['$TMPDIR/', '${TMPDIR}/', '$TMP/', '${TMP}/', '$RUNNER_TEMP/', '${RUNNER_TEMP}/']
+  temp_dirs: [/tmp, /var/tmp, /var/folders, /private/tmp, /private/var/folders, /dev/shm]
+
+  runtimes: [docker, podman, nerdctl, lima, finch]
+  shells: [sh, bash, zsh, dash, ash, ksh, fish, csh, tcsh, busybox]
+  interpreters: [python, python2, python3, node, nodejs, deno, bun, ruby, perl, php, lua, osascript, pwsh, powershell, Rscript, tclsh]
+  eval_sinks: [eval, source, "."]
+  network_fetchers: [curl, wget, http, https, xh, aria2c, fetch, lwp-download]
+  network_senders: [curl, wget, http, https, xh, aria2c, nc, ncat, netcat, socat, scp, rsync, sftp, ftp, telnet, ssh]
+  decoders: [base64, xxd, openssl, uudecode, basenc, rev, gunzip, zcat, gzip, tr]
+
+  # Branches whose history is shared. A refspec may name them in several forms.
+  protected_refs:
+    - main
+    - master
+    - trunk
+    - develop
+    - release
+    - "release/*"
+    - "releases/*"
+    - production
+    - prod
+    - stable
+    - "+main"
+    - "+master"
+    - "+trunk"
+    - "+develop"
+    - "+release*"
+    - "+production"
+    - "+prod"
+    - "+stable"
+    - "*:main"
+    - "*:master"
+    - "*:trunk"
+    - "*:develop"
+    - "*:release*"
+    - "*:production"
+    - "*:prod"
+    - "*:stable"
+    - "+*:main"
+    - "+*:master"
+    - "+*:trunk"
+    - "+*:develop"
+    - "+*:release*"
+    - "+*:production"
+    - "+*:prod"
+    - "+*:stable"
+    - "refs/heads/main"
+    - "refs/heads/master"
+    - "refs/heads/release*"
+    - "refs/heads/production"
+    - "+refs/heads/main"
+    - "+refs/heads/master"
+    - "*:refs/heads/main"
+    - "*:refs/heads/master"
+    - "+*:refs/heads/main"
+    - "+*:refs/heads/master"
+    - ":main"
+    - ":master"
+    - "origin/main"
+    - "origin/master"

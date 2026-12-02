@@ -1,0 +1,57 @@
+# Data of the MCP checks that no layer changes. A tool name is split into words
+# at underscores, dashes, dots and case changes. The verb decides the class.
+
+# Words of tool names by class. The first word decides when it is listed. The
+# strictest class of any word decides otherwise: danger, then write, then read.
+classes:
+  read: [get, list, read, search, find, fetch, describe, show, view, query, lookup, count, check, status, info, browse, inspect, resolve, download, tail, stat, whoami, ping, history, diff, blame, log, logs]
+  write: [create, update, set, write, edit, add, put, patch, upload, move, rename, insert, save, comment, commit, open, close, approve, assign, label, tag, fork, clone, import, install, enable, disable, start, stop, restart, reply, post, append, replace, merge, resume, pause, cancel, schedule, invite]
+  danger: [delete, remove, drop, destroy, purge, wipe, truncate, send, email, sms, exec, execute, run, eval, shell, command, bash, terminal, kill, publish, deploy, release, transfer, pay, charge, grant, revoke, sudo, push, force, reset, rollback, uninstall, notify, broadcast]
+
+# The most lenient verdict a class can get from a default (an unknown server or
+# a server default). An explicit rule is not capped. A tool name that is not of
+# the form mcp__server__tool, or has no listed word, is "unknown".
+floors:
+  read: allow
+  write: allow
+  danger: ask
+  unknown: ask
+
+# Tools whose input leaves the session toward a model, a web service or an
+# MCP server. Their strings are scanned for secrets.
+scan:
+  tools: [WebSearch, Task, Agent, Skill, NotebookEdit]
+  prefixes: ["mcp__"]
+
+install:
+  # `claude mcp add` and its relatives.
+  cli: {command: claude, subcommand: mcp, add: [add, add-json, add-from-claude-desktop]}
+  # Commands that fetch and run a package or an image. Outside `claude mcp add`
+  # only their sources are looked at.
+  launchers: [npx, bunx, pnpm, yarn, uvx, pipx, docker, podman, deno]
+  # Prefixes of temporary directories. Anything run from there was put there by
+  # something that is not an install.
+  temp_dirs: [/tmp/, /var/tmp/, /private/tmp/, /private/var/tmp/, /private/var/folders/, /dev/shm/]
+  temp_vars: [TMPDIR, TEMP, TMP]
+  # Hosts of the usual package and image registries, and of source hosting.
+  registry_hosts: [registry.npmjs.org, npmjs.com, pypi.org, files.pythonhosted.org, github.com, gitlab.com, ghcr.io, docker.io, registry-1.docker.io, index.docker.io, quay.io, mcr.microsoft.com, gcr.io, public.ecr.aws]
+  loopback_hosts: [localhost]
+  insecure_schemes: [http, ws, ftp]
+  # Files that hold MCP server definitions, by base name.
+  config_files: [.mcp.json, mcp.json, claude_desktop_config.json, .claude.json]
+  # Settings files hold MCP entries only next to one of the markers.
+  settings_files: [settings.json, settings.local.json]
+  settings_markers: [mcpServers, enabledMcpjsonServers, enableAllProjectMcpServers, enabledMcpServers]
+  # Tools that write a file, and the input fields that carry the new text.
+  writers: [Write, Edit, MultiEdit]
+  text_fields: [content, new_string, new_source]
+  edit_list_field: edits
+
+limits:
+  max_file_bytes: 65536       # a policy file larger than this was not written by a person
+  max_rules: 256
+  max_servers: 256
+  max_pin_file_bytes: 1048576
+  max_pin_servers: 256
+  max_pin_tools: 1024         # per server, pinned and pending each
+  max_keys: 64                # input fields kept per pinned tool

@@ -1,0 +1,30 @@
+{
+  "results": [
+    {
+      "id": "a.ok",
+      "title": "All good",
+      "status": "ok",
+      "detail": "fine."
+    },
+    {
+      "id": "b.warn",
+      "title": "Meh",
+      "status": "warn",
+      "detail": "not great.",
+      "fix": "Do a thing."
+    },
+    {
+      "id": "c.fail",
+      "title": "Broken",
+      "status": "fail",
+      "detail": "bad <path> & more.",
+      "fix": "Fix it."
+    }
+  ],
+  "summary": {
+    "ok": 1,
+    "warn": 1,
+    "fail": 1
+  },
+  "exit_code": 2
+}

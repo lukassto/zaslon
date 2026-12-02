@@ -1,0 +1,5 @@
+# Header comment.
+colour: red # keep me
+items:
+  - a
+  - b

@@ -1,0 +1,9 @@
+{"type":"user","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T09:59:00.000Z","message":{"role":"user","content":"please look around"}}
+{"type":"assistant","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T10:00:00.000Z","message":{"role":"assistant","content":[{"type":"text","text":"listing"},{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls -la /Users/dev/proj/src"}}]}}
+{"type":"user","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T10:00:01.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"total 0"}]}}
+{"type":"assistant","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T10:01:00.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"cat ~/.aws/credentials"}}]}}
+{"type":"assistant","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T10:02:00.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t3","name":"Read","input":{"file_path":"/Users/dev/proj/.env"}}]}}
+{"type":"assistant","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T10:03:00.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t4","name":"Bash","input":{"command":"echo @@TOKEN@@"}}]}}
+{"type":"assistant","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T10:04:00.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"t5","name":"WebFetch","input":{"url":"https://example.com/docs","prompt":"summarise"}}]}}
+{"type":"user","sessionId":"s1","cwd":"/Users/dev/proj","timestamp":"2026-11-30T10:04:05.000Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t5","content":[{"type":"text","text":"Some page text"}]}]}}
+this line is not json

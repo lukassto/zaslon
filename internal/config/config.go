@@ -1,0 +1,266 @@
+// Package config holds every tunable of Zaslon as typed values.
+//
+// Values come from five layers. In increasing precedence: the embedded
+// defaults.yml, the user's config.yml, ZASLON_* environment variables, command
+// line flags and the managed file of an administrator. The hook reads no
+// environment variable, see internal/cli. Every layer is validated per key, and an error always
+// names the key. The package never reads the process environment or the real
+// file system itself: both are injected, so tests run with fakes.
+//
+// Nothing tunable is a constant in code. The only constants left are limits
+// that protect the guard itself, such as the size of the config file.
+package config
+
+import (
+	"time"
+
+	"github.com/lukassto/zaslon/internal/migrate"
+)
+
+// FormatVersion is the version of the config.yml format this build reads and
+// writes. Raising it needs a step in internal/migrate and a fixture in
+// tests/upgrade. Version 0 is a file written before the field existed.
+const FormatVersion = 1
+
+// Format describes config.yml for internal/migrate.
+func Format() migrate.Format {
+	return migrate.Format{Name: "config", Key: versionKey, Oldest: 0, Current: FormatVersion, Steps: migrate.ConfigSteps()}
+}
+
+// versionKey is the top-level field that carries the format version.
+const versionKey = "version"
+
+// lockKey is the top-level field of the managed file that locks the monitor
+// settings.
+const lockKey = "lock"
+
+// authKey is the top-level section of the managed file that makes the possession
+// factor mandatory. Like lock it is read from the managed file only.
+const authKey = "auth"
+
+// authRequiredKey is the one field of the auth section.
+const authRequiredKey = "required"
+
+// authConfig is the managed-only auth section.
+type authConfig struct {
+	// Required makes the possession factor mandatory for every weakening
+	// command and forbids `zaslon auth disable`.
+	Required bool `yaml:"required"`
+}
+
+// Config is the complete set of settings. The yaml tags are the key names
+// that users see, with the nesting joined by dots (hook.timeout).
+type Config struct {
+	// Version is the format version of the file. It is not a setting: it has no
+	// key, no environment variable and no command line flag.
+	Version int `yaml:"version" key:"-"`
+	// Lock is read from the managed file only, it is not a setting: it has no
+	// key, no environment variable and no flag. A locked process ignores the
+	// monitor settings of every layer below the managed file.
+	Lock bool `yaml:"lock" key:"-"`
+	// Auth is read from the managed file only, like Lock: it has no key,
+	// no environment variable and no flag.
+	Auth   authConfig `yaml:"auth" key:"-"`
+	Preset string     `yaml:"preset"`
+	// Mode is "enforce" or "monitor". In monitor mode the guard evaluates and
+	// audits every call but the hook answers allow, see internal/app.
+	Mode string `yaml:"mode"`
+	// MonitorRules lists rule ids or packs ("git.*") that are observed only.
+	MonitorRules []string       `yaml:"monitor_rules"`
+	Policy       policyConfig   `yaml:"policy"`
+	Hook         hookConfig     `yaml:"hook"`
+	Host         hostConfig     `yaml:"host"`
+	State        stateConfig    `yaml:"state"`
+	Audit        auditConfig    `yaml:"audit"`
+	Notify       notifyConfig   `yaml:"notify"`
+	Update       updateConfig   `yaml:"update"`
+	Doctor       doctorConfig   `yaml:"doctor"`
+	Agent        agentConfig    `yaml:"agent"`
+	Scan         scanConfig     `yaml:"scan"`
+	Blast        blastConfig    `yaml:"blast"`
+	Redirect     redirectConfig `yaml:"redirect"`
+}
+
+// redirectConfig tunes the redirect verdict: a risky command is rewritten into
+// its reversible form instead of asking.
+type redirectConfig struct {
+	Enabled bool `yaml:"enabled"`
+	// Rules lists the rule ids or packs ("git.*") whose redirect applies.
+	Rules []string `yaml:"rules"`
+	// AutoRun answers allow for a rewritten ask, so the command runs without a
+	// prompt. Off, the host shows the rewritten command and asks.
+	AutoRun bool `yaml:"auto_run"`
+	// TrashDir is the directory below the project root that receives moved files.
+	TrashDir string `yaml:"trash_dir"`
+}
+
+// policyConfig locates the policy files.
+type policyConfig struct {
+	UserFile    string `yaml:"user_file"`
+	ProjectFile string `yaml:"project_file"`
+}
+
+// hookConfig tunes the hook command.
+type hookConfig struct {
+	Timeout       string `yaml:"timeout"`
+	MaxInputBytes int    `yaml:"max_input_bytes"`
+	EmitAllow     bool   `yaml:"emit_allow"`
+}
+
+// hostConfig tunes what the installer writes into the host settings.
+type hostConfig struct {
+	Matcher        string `yaml:"matcher"`
+	TimeoutSeconds int    `yaml:"timeout_seconds"`
+	OnFailureBlock bool   `yaml:"on_failure_block"`
+}
+
+// stateConfig locates the trust state.
+type stateConfig struct {
+	Dir string `yaml:"dir"`
+}
+
+// auditConfig tunes the audit log and the state retention.
+type auditConfig struct {
+	Enabled       bool   `yaml:"enabled"`
+	File          string `yaml:"file"`
+	RetentionDays int    `yaml:"retention_days"`
+}
+
+// notifyConfig tunes how a human is told about an ask or deny.
+type notifyConfig struct {
+	Bell    bool   `yaml:"bell"`
+	Command string `yaml:"command"`
+	Timeout string `yaml:"timeout"`
+}
+
+// updateConfig tunes the optional version check of doctor.
+type updateConfig struct {
+	Check   bool   `yaml:"check"`
+	URL     string `yaml:"url"`
+	Timeout string `yaml:"timeout"`
+}
+
+// doctorConfig tunes the checks of `zaslon doctor`.
+type doctorConfig struct {
+	MinClaudeVersion string   `yaml:"min_claude_version"`
+	VersionTimeout   string   `yaml:"version_timeout"`
+	ClaudeCommand    string   `yaml:"claude_command"`
+	RequiredTools    []string `yaml:"required_tools"`
+}
+
+// agentConfig tells how an agent session is recognised.
+type agentConfig struct {
+	EnvVars []string `yaml:"env_vars"`
+}
+
+// scanConfig tunes `zaslon scan-text`.
+type scanConfig struct {
+	MaxBytes int `yaml:"max_bytes"`
+}
+
+// blastConfig tunes the blast radius line of an ask or deny: a count of what
+// the call would touch. The measurement stops at these bounds and then drops
+// the line, so it never delays the verdict by more than the budget.
+type blastConfig struct {
+	Enabled     bool   `yaml:"enabled"`
+	Budget      string `yaml:"budget"`
+	MaxEntries  int    `yaml:"max_entries"`
+	MaxDepth    int    `yaml:"max_depth"`
+	MaxGitBytes int    `yaml:"max_git_bytes"`
+	GitCap      int    `yaml:"git_cap"`
+}
+
+// BlastBudget returns blast.budget. It is valid after a successful load.
+func (c Config) BlastBudget() time.Duration { return mustDuration(c.Blast.Budget) }
+
+// HookTimeout returns hook.timeout. It is valid after a successful load.
+func (c Config) HookTimeout() time.Duration { return mustDuration(c.Hook.Timeout) }
+
+// NotifyTimeout returns notify.timeout. It is valid after a successful load.
+func (c Config) NotifyTimeout() time.Duration { return mustDuration(c.Notify.Timeout) }
+
+// UpdateTimeout returns update.timeout. It is valid after a successful load.
+func (c Config) UpdateTimeout() time.Duration { return mustDuration(c.Update.Timeout) }
+
+// VersionTimeout returns doctor.version_timeout. It is valid after a successful load.
+func (c Config) VersionTimeout() time.Duration { return mustDuration(c.Doctor.VersionTimeout) }
+
+// mustDuration parses a duration that validation already accepted. A value
+// that was not validated yields zero, which every caller treats as "use the
+// strictest bound", never as unlimited.
+func mustDuration(s string) time.Duration {
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0
+	}
+	return d
+}
+
+// Origin says which layer a value comes from.
+type Origin string
+
+// Origins, from lowest to highest precedence.
+const (
+	OriginDefault Origin = "default"
+	OriginFile    Origin = "file"
+	OriginEnv     Origin = "env"
+	OriginFlag    Origin = "flag"
+	// OriginManaged is the managed file, which outranks every other layer.
+	OriginManaged Origin = "managed"
+)
+
+// Resolved is a loaded configuration with the origin of every key.
+type Resolved struct {
+	Config  Config
+	Origins map[string]Origin
+	// Path is the user config file that was consulted, whether or not it exists.
+	Path string
+	// FileExists is true when the file was found and read.
+	FileExists bool
+	// ManagedPath is the managed file that was consulted, whether or not it
+	// exists. ManagedExists is true when it was found and read.
+	ManagedPath   string
+	ManagedExists bool
+}
+
+// Locked reports whether the managed file locked the monitor settings.
+func (r Resolved) Locked() bool { return r.ManagedExists && r.Config.Lock }
+
+// Row is one line of `zaslon config list`.
+type Row struct {
+	Key    string
+	Value  string
+	Origin Origin
+}
+
+// Problem codes of a KeyError. The message catalog has one entry per code
+// under "config.err.<code>", so this package carries no prose.
+const (
+	CodeUnknownKey = "unknown_key"
+	CodeWrongType  = "wrong_type"
+	CodeBadBool    = "bad_bool"
+	CodeBadInt     = "bad_int"
+	CodeBadValue   = "bad_value"
+	CodeOutOfRange = "out_of_range"
+	CodeNotAbs     = "not_absolute"
+	CodeBadURL     = "bad_url"
+	CodeBadRegexp  = "bad_regexp"
+	CodeEmptyList  = "empty_list"
+	CodeBadName    = "bad_name"
+	CodeBadFile    = "bad_file"
+)
+
+// KeyError is a validation failure that names the key it is about. Value is
+// the offending input and Want describes what is accepted. Both are data for
+// the message template, never part of Error, which stays machine readable.
+type KeyError struct {
+	Key   string
+	Code  string
+	Value string
+	Want  string
+}
+
+// Error implements error.
+func (e *KeyError) Error() string {
+	return "config key \"" + e.Key + "\": " + e.Code
+}

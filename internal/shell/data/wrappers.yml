@@ -1,0 +1,58 @@
+# Commands that run another command given as arguments. The option tables come
+# from the manual pages. An option that is missing only makes the wrapper look
+# like the command, which stays visible to the caller as a Name that is not the
+# one expected.
+#
+# Keys per wrapper (all optional):
+#   with_arg        options that consume the next word
+#   assigns         NAME=value words may appear among the options
+#   positional      how many non-option words precede the command
+#   no_command      options that put the wrapper in a mode that runs nothing
+#   dynamic_flags   options that hand over a string we do not follow
+#   dynamic_note    the note id recorded when a dynamic flag is seen
+#   stdin_args      the wrapper appends arguments read from standard input
+wrappers:
+  sudo:
+    assigns: true
+    with_arg: [-u, -g, -h, -p, -C, -D, -R, -T, -r, -t, -U, --user, --group, --host,
+      --prompt, --close-from, --chdir, --chroot, --command-timeout, --role, --type, --other-user]
+  doas:
+    with_arg: [-u, -C]
+  env:
+    assigns: true
+    with_arg: [-u, -C, -S, -a, --unset, --chdir, --split-string, --argv0]
+    dynamic_flags: [-S, --split-string]
+    dynamic_note: wrapper_env_split
+  nohup: {}
+  time:
+    with_arg: [-f, -o, --format, --output]
+  timeout:
+    with_arg: [-s, -k, --signal, --kill-after]
+    positional: 1
+  nice:
+    with_arg: [-n, --adjustment]
+  ionice:
+    with_arg: [-c, -n, -p, -P, -u, --class, --classdata, --pid, --pgid, --uid]
+    no_command: [-p, --pid, -P, --pgid, -u, --uid]
+  stdbuf:
+    with_arg: [-i, -o, -e, --input, --output, --error]
+  command:
+    no_command: [-v, -V, -pv, -pV]
+  builtin: {}
+  exec:
+    with_arg: [-a]
+  setsid: {}
+  busybox: {}
+  chroot:
+    with_arg: [--userspec, --groups]
+    positional: 1
+  flock:
+    with_arg: [-w, -E, --timeout, --wait, --conflict-exit-code]
+    positional: 1
+    no_command: [-c, --command]
+  caffeinate:
+    with_arg: [-t, -w]
+  xargs:
+    stdin_args: true
+    with_arg: [-a, -d, -E, -I, -L, -n, -P, -s, --arg-file, --delimiter, --eof,
+      --max-lines, --max-args, --max-procs, --max-chars]

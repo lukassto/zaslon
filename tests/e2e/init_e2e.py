@@ -1,0 +1,183 @@
+"""End to end checks of init, doctor and uninstall. Runs inside the container.
+
+Every scenario gets a clean HOME. The confirmation prompt needs a terminal, so
+zaslon runs on a pty and the script types the answer like a person would.
+"""
+import json
+import os
+import pty
+import subprocess
+import sys
+import tempfile
+
+BIN = "/opt/zaslon"
+# The two prompts: "[y/N]" of init, "Type y to continue:" of every command that
+# weakens protection (config set, uninstall, trust).
+PROMPT_ENDINGS = (b"[y/N]", b"continue:")
+FAILS = []
+
+
+def check(name, cond, detail=""):
+    print(("ok   " if cond else "FAIL ") + name + ("" if cond else "  " + detail))
+    if not cond:
+        FAILS.append(name)
+
+
+def fresh_home(initial=None):
+    home = tempfile.mkdtemp(prefix="home")
+    cfg = os.path.join(home, ".claude")
+    os.makedirs(cfg)
+    path = os.path.join(cfg, "settings.json")
+    if initial is not None:
+        with open(path, "w") as f:
+            json.dump(initial, f)
+    env = {"HOME": home, "PATH": "/fakebin:" + os.environ["PATH"], "TERM": "dumb"}
+    return env, path
+
+
+def run_pty(args, env, answer=None):
+    """Runs zaslon on a pty, types answer after the prompt, returns (code, output)."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execve(BIN, [BIN] + args, env)
+    out = b""
+    sent = answer is None
+    while True:
+        try:
+            data = os.read(fd, 4096)
+        except OSError:
+            break
+        if not data:
+            break
+        out += data
+        if not sent and out.rstrip().endswith(PROMPT_ENDINGS):
+            os.write(fd, answer.encode() + b"\n")
+            sent = True
+    _, status = os.waitpid(pid, 0)
+    return os.waitstatus_to_exitcode(status), out.decode(errors="replace")
+
+
+def run(args, env):
+    p = subprocess.run([BIN] + args, env=env, capture_output=True, text=True, timeout=60)
+    return p.returncode, p.stdout + p.stderr
+
+
+def hooks_of(path):
+    with open(path) as f:
+        data = json.load(f)
+    found = []
+    for event, groups in data.get("hooks", {}).items():
+        for g in groups:
+            for h in g.get("hooks", []):
+                if "zaslon" in h.get("command", ""):
+                    found.append((event, h))
+    return data, found
+
+
+def main():
+    # init --scope user: diff, confirmation y, hooks written with onFailure block.
+    env, path = fresh_home({"theme": "dark"})
+    code, out = run_pty(["init", "--scope", "user"], env, "y")
+    check("init user exits 0", code == 0, out)
+    check("init shows a diff", "+" in out and "settings.json" in out, out)
+    data, found = hooks_of(path)
+    events = {e for e, _ in found}
+    check("init registers pre, post and prompt hooks", {"PreToolUse", "PostToolUse", "UserPromptSubmit"} <= events, str(events))
+    check("tool hooks carry onFailure block", found and all(h.get("onFailure") == "block" for e, h in found if e != "UserPromptSubmit"), str(found))
+    check("prompt hook never blocks", all("onFailure" not in h for e, h in found if e == "UserPromptSubmit"), str(found))
+    check("init keeps foreign settings", data.get("theme") == "dark")
+    after_init = open(path).read()
+
+    # doctor passes, including the host self test.
+    code, out = run(["doctor"], env)
+    # The container runs as root, which doctor reports as the one warning (exit 1).
+    check("doctor reports no failure", code in (0, 1) and ", 0 failures" in out, out)
+    check("doctor ran the host self test", "[ ok ] The registered hook answers a self test" in out, out)
+
+    # init is idempotent.
+    code, out = run_pty(["init", "--scope", "user"], env, "y")
+    check("second init exits 0", code == 0, out)
+    check("second init leaves the file unchanged", open(path).read() == after_init)
+    _, found2 = hooks_of(path)
+    check("second init adds no duplicate hooks", len(found2) == len(found), str(len(found2)))
+
+    # uninstall restores the original file content.
+    code, out = run_pty(["uninstall", "--scope", "user"], env, "y")
+    check("uninstall exits 0", code == 0, out)
+    data, found3 = hooks_of(path)
+    check("uninstall removes every zaslon hook", not found3, str(found3))
+    check("uninstall restores the original content", {k: v for k, v in data.items() if k != "hooks"} == {"theme": "dark"} and not data.get("hooks"), str(data))
+
+    # init refused on n.
+    env, path = fresh_home({"theme": "dark"})
+    before = open(path).read()
+    code, out = run_pty(["init", "--scope", "user"], env, "n")
+    check("init with n exits non-zero", code != 0, out)
+    check("init with n leaves the file untouched", open(path).read() == before)
+
+    # managed dry-run prints the target path and writes nothing.
+    env, _ = fresh_home()
+    code, out = run(["init", "--scope", "managed", "--dry-run"], env)
+    check("managed dry-run exits 0", code == 0, out)
+    check("managed dry-run prints the target", "managed-settings.d/50-zaslon.json" in out, out)
+    check("managed dry-run writes nothing", not os.path.exists("/etc/claude-code/managed-settings.d/50-zaslon.json"))
+
+    # config set asks on /dev/tty: n changes nothing, y writes config.yml.
+    env, _ = fresh_home()
+    cfg_file = os.path.join(env["HOME"], ".config", "zaslon", "config.yml")
+    code, out = run_pty(["config", "set", "mode", "monitor"], env, "n")
+    check("config set with n exits non-zero", code != 0, out)
+    check("config set with n changes nothing", not os.path.exists(cfg_file))
+    code, out = run_pty(["config", "set", "mode", "monitor"], env, "y")
+    check("config set with y exits 0", code == 0, out)
+    check("config set with y writes the value", os.path.exists(cfg_file) and "monitor" in open(cfg_file).read())
+
+    # uninstall asks on /dev/tty too: n keeps the hooks, y removes them.
+    env, path = fresh_home({"theme": "dark"})
+    run_pty(["init", "--scope", "user"], env, "y")
+    installed = open(path).read()
+    code, out = run_pty(["uninstall", "--scope", "user"], env, "n")
+    check("uninstall with n exits non-zero", code != 0, out)
+    check("uninstall with n keeps the hooks", open(path).read() == installed)
+    code, out = run_pty(["uninstall", "--scope", "user"], env, "y")
+    check("uninstall with y exits 0", code == 0, out)
+    check("uninstall with y removes the hooks", not hooks_of(path)[1])
+
+    # test --rules over a temporary pack directory: a failing example exits 1,
+    # a passing pack exits 0.
+    env, _ = fresh_home()
+    packs = tempfile.mkdtemp(prefix="packs")
+    good = """version: 1
+rules:
+  - id: user.deploy-prod
+    verdict: ask
+    commands: [deployctl]
+    words: [prod]
+    reason: "{cmd} would deploy to production."
+    examples:
+      match: ["deployctl prod"]
+      not_match: ["deployctl staging"]
+"""
+    with open(os.path.join(packs, "good.yml"), "w") as f:
+        f.write(good)
+    code, out = run(["test", "--rules", packs], env)
+    check("test --rules passes a correct pack", code == 0 and "PASS user.deploy-prod" in out, out)
+    with open(os.path.join(packs, "bad.yml"), "w") as f:
+        f.write(good.replace("user.deploy-prod", "user.deploy-bad").replace('"deployctl staging"', '"deployctl prod"'))
+    code, out = run(["test", "--rules", packs], env)
+    check("test --rules fails on a wrong example", code == 1 and "FAIL user.deploy-bad" in out, out)
+
+    # refused inside an agent session.
+    env, path = fresh_home({"theme": "dark"})
+    before = open(path).read()
+    env["CLAUDECODE"] = "1"
+    code, out = run(["init", "--scope", "user", "--yes"], env)
+    check("init refused with CLAUDECODE set", code != 0 and "agent" in out.lower(), out)
+    check("refused init leaves the file untouched", open(path).read() == before)
+
+    print("FAILED: " + ", ".join(FAILS) if FAILS else "all scenarios passed")
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

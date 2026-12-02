@@ -1,0 +1,26 @@
+# Locations, limits and tool names of audit anchors. Loading validates every
+# value, see config.go.
+
+version: 1  # layout of an anchor line
+
+files:
+  anchors: audit-anchors.jsonl  # inside the managed config directory, or the one --to-file names
+  key: audit-key                # private key of the weaker file store, in the user config directory
+  public: audit-key.pub         # public key that anchors are checked against
+  anchor_mode: 0o644            # anchors hold hashes only, so everyone may read them
+  key_mode: 0o600
+  public_mode: 0o644
+  dir_mode: 0o700
+
+# doctor warns when the newest anchor is older than this.
+max_age: 168h
+
+time_layout: "2006-01-02T15:04:05.999999999Z07:00"
+
+shell: sh  # runs --to-command with -c
+
+keychain:
+  service: zaslon-audit
+  account: signing-key
+  security_tool: security      # macOS
+  secret_tool: secret-tool     # Linux Secret Service

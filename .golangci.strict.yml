@@ -1,0 +1,207 @@
+# The target standard for all Go code: small functions, no hidden globals, layers
+# that only point downwards, dependencies passed in. New packages must pass this file
+# (`go tool -modfile=tools/go.mod golangci-lint run -c .golangci.strict.yml ./internal/<pkg>/...`).
+# Once every package passes, its content replaces .golangci.yml and this file is deleted.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - cyclop
+    - depguard
+    - errname
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - funlen
+    - gochecknoglobals
+    - gochecknoinits
+    - gocognit
+    - gocritic
+    - godot
+    - gosec
+    - iface
+    - misspell
+    - nestif
+    - nilnil
+    - noctx
+    - nolintlint
+    - perfsprint
+    - prealloc
+    - predeclared
+    - revive
+    - thelper
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+    - wrapcheck
+  settings:
+    cyclop:
+      max-complexity: 10
+      package-average: 5
+    funlen:
+      lines: 60
+      statements: 35
+    gocognit:
+      min-complexity: 15
+    nestif:
+      min-complexity: 5
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: unused-parameter
+        - name: unexported-return
+        - name: error-return
+        - name: error-naming
+        - name: var-naming
+        - name: indent-error-flow
+        - name: argument-limit
+          arguments: [6]
+        - name: function-result-limit
+          arguments: [3]
+        - name: max-public-structs
+          arguments: [8]
+        - name: file-length-limit
+          arguments:
+            - max: 400
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    wrapcheck:
+      ignore-package-globs:
+        - github.com/lukassto/zaslon/*
+    forbidigo:
+      # Dependencies on the outside world are injected, so code stays testable and
+      # layers stay honest. Only the composition root (cmd/zaslon and internal/app/wire)
+      # may read the environment, the clock or exit the process.
+      forbid:
+        - pattern: ^os\.(Getenv|LookupEnv|Environ)$
+          msg: inject an environment lookup function instead
+        - pattern: ^time\.(Now|Since|Until)$
+          msg: inject a clock instead
+        - pattern: ^os\.Exit$
+          msg: return an exit code to main instead
+        - pattern: ^fmt\.(Print|Printf|Println)$
+          msg: write to an injected io.Writer instead
+        - pattern: ^log\.(Print|Printf|Println|Fatal|Fatalf|Fatalln|Panic|Panicf|Panicln)$
+          msg: use an injected logger or return an error
+      analyze-types: true
+    depguard:
+      rules:
+        # Layering: dependencies only point down. Leaf packages know nothing about the
+        # layers above them. The `cmd` and `app` rows may import anything below them.
+        leaf-packages:
+          files:
+            - "**/internal/shell/**"
+            - "**/internal/decode/**"
+            - "**/internal/secrets/**"
+            - "**/internal/fingerprint/**"
+            - "**/internal/taint/**"
+            - "**/internal/mcp/**"
+            - "**/internal/untrusted/**"
+            - "**/internal/banner/**"
+            - "**/internal/blast/**"
+            - "**/internal/version/**"
+            - "**/internal/settings/**"
+            - "**/internal/hook/**"
+          deny:
+            - pkg: github.com/lukassto/zaslon/internal/app
+              desc: leaf packages must not depend on the application layer
+            - pkg: github.com/lukassto/zaslon/internal/policy
+              desc: leaf packages must not depend on the policy engine
+            - pkg: github.com/lukassto/zaslon/internal/doctor
+              desc: leaf packages must not depend on doctor
+            - pkg: github.com/lukassto/zaslon/cmd
+              desc: nothing depends on cmd
+        audit-package:
+          files:
+            - "**/internal/audit/**"
+          deny:
+            - pkg: github.com/lukassto/zaslon/internal/app
+              desc: audit must not depend on the application layer
+            - pkg: github.com/lukassto/zaslon/internal/policy
+              desc: audit must not depend on the policy engine
+            - pkg: github.com/lukassto/zaslon/internal/hook
+              desc: audit must not depend on the hook adapter
+        policy-package:
+          files:
+            - "**/internal/policy/**"
+          deny:
+            - pkg: github.com/lukassto/zaslon/internal/app
+              desc: policy must not depend on the application layer
+            - pkg: github.com/lukassto/zaslon/internal/hook
+              desc: policy must not depend on a host adapter, the app layer maps hook input to policy calls
+            - pkg: github.com/lukassto/zaslon/internal/settings
+              desc: policy must not depend on host settings
+            - pkg: github.com/lukassto/zaslon/internal/doctor
+              desc: policy must not depend on doctor
+            - pkg: github.com/lukassto/zaslon/internal/audit
+              desc: policy decides, the app layer records
+            - pkg: github.com/lukassto/zaslon/internal/canary
+              desc: policy asks the decoy registry through its own CanaryChecker interface, the app layer adapts the canary package to it
+        doctor-package:
+          files:
+            - "**/internal/doctor/**"
+          deny:
+            - pkg: github.com/lukassto/zaslon/internal/app
+              desc: doctor must not depend on the application layer
+            - pkg: github.com/lukassto/zaslon/internal/policy
+              desc: doctor checks through injected checks, not the engine
+        network-only-in-update:
+          files:
+            - "!$test"
+            - "!**/internal/update/**"
+            - "!**/cmd/zaslon/**"
+          deny:
+            - pkg: net/http
+              desc: network code lives in internal/update only, the hook path never touches the network
+            - pkg: net
+              desc: network code lives in internal/update only, the hook path never touches the network
+        no-test-frameworks-in-prod:
+          files:
+            - "!$test"
+          deny:
+            - pkg: testing
+              desc: production code must not import testing
+
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters:
+          - funlen
+          - cyclop
+          - gocognit
+          - gochecknoglobals
+          - forbidigo
+          - gosec
+          - unparam
+          - wrapcheck
+          - revive
+          - nestif
+      # The possession factor gate runs deep inside commands that have no
+      # context of their own (the confirmation helpers); its vault calls start
+      # at the terminal prompt and have nothing to inherit.
+      - linters: [contextcheck]
+        text: "requireFactor"
+      # The composition root wires the real world into the layers.
+      - path: ^cmd/zaslon/
+        linters: [forbidigo, gochecknoglobals]
+
+formatters:
+  enable: [gofumpt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [github.com/lukassto/zaslon]
+    gofumpt:
+      module-path: github.com/lukassto/zaslon
+      extra:
+        group-params: true
+        clothe-returns: true

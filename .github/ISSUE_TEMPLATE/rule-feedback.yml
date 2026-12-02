@@ -1,0 +1,58 @@
+name: Rule feedback
+description: A rule that asks too often, or a command that ran but looks dangerous (prepared by `zaslon improve`)
+labels: [rule-feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `zaslon improve` fills this form from an anonymised report. Check every field before you submit.
+        Do not add real paths, hosts, names or secrets. A flaw in the guard itself belongs in private vulnerability reporting.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - "False alarm (asked, approved often)"
+        - "Missed (ran, looks dangerous)"
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      description: The rule that asked, or the text "(none, the command was allowed)".
+    validations:
+      required: true
+  - type: input
+    id: verdict
+    attributes:
+      label: Verdict
+      description: What Zaslon answered, for example ask or allow.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Command shape
+      description: The generalised command from the report.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: count
+    attributes:
+      label: How often
+  - type: input
+    id: version
+    attributes:
+      label: Zaslon version
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+  - type: textarea
+    id: notes
+    attributes:
+      label: Why this is a false alarm or a miss
