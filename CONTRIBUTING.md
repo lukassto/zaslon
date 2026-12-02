@@ -25,6 +25,10 @@ pre-commit install    # or: prek install
 
 Docker is enough for these, nothing else has to be installed. `make docs-docker` runs the prose lint (Vale) and `make links-docker` the offline link check, both with images pinned by digest and the repository mounted read-only. `make e2e-docker` builds a Linux binary and runs `init`, `doctor` and `uninstall` on a pty in a throwaway container with a clean home directory. CI runs the last one as the job `e2e-docker`.
 
+## Release changes
+
+A change to the release files (`.goreleaser.yaml`, the release-please files, the release, reproducibility and verify workflows, `scripts/mkrules` or `scripts/release-*.sh`) can only fail for real when a release runs. Run `make release-rehearsal` before you push such a change: it builds the release twice in a pinned GoReleaser container and needs only Docker. CI runs the same rehearsal on every pull request that touches these files, and the `gate` check requires it. What it proves is described in [supply chain](docs/explanation/supply-chain.md#release-rehearsal).
+
 ## Rules and tests
 
 - Every rule needs golden cases: a match, a no-match and a benign twin.

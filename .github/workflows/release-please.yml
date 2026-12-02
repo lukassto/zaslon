@@ -76,23 +76,21 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       # The rules bundle (see docs/explanation/rules-bundles.md) is built from
       # the same sources as the binaries and signed with the same keyless
-      # identity. GoReleaser lists both files in checksums.txt, so the
-      # signature of checksums.txt and the attestation cover them.
+      # identity. GoReleaser lists the bundle, its signature and its SBOM in
+      # checksums.txt, so the signature of checksums.txt and the attestation
+      # cover them. Build and SBOM come from scripts/release-assets.sh, which
+      # `make release-rehearsal` runs too.
       - name: Build and sign the rules bundle
         env:
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          go run ./scripts/mkrules -version "$version" -mtime "$(git log -1 --format=%ct)" -out build
+          scripts/release-assets.sh rules "$version"
           cosign sign-blob --yes \
             --bundle "build/zaslon-rules_${version}.tar.gz.sigstore.json" \
             "build/zaslon-rules_${version}.tar.gz"
-          # The bundle is not an archive of a build, so GoReleaser does not
-          # catalog it. syft writes the SBOM here, GoReleaser lists it in
-          # checksums.txt and the upload step below attaches it.
-          syft "build/zaslon-rules_${version}.tar.gz" \
-            --output "spdx-json=build/zaslon-rules_${version}.tar.gz.sbom.json"
+          scripts/release-assets.sh rules-sbom "$version"
       # Builds, checksums, SBOMs and signs into dist/. It does not touch the
       # GitHub release (release.disable in .goreleaser.yaml): GoReleaser cannot
       # find the release-please draft and would open a second one.
@@ -101,7 +99,8 @@ jobs:
           version: "v2.20.3"
           args: release --clean
       # The assets are exactly checksums.txt, its signature bundle and every
-      # file checksums.txt names, which is what verify-release.yml checks.
+      # file checksums.txt names, which is what verify-release.yml checks. The
+      # list comes from scripts/release-assets.sh, shared with the rehearsal.
       # gh finds the draft by its tag (GraphQL), unlike GoReleaser. --clobber
       # makes a rerun of this job replace a half upload instead of failing; the
       # draft is not immutable yet, that starts when the publish job runs.
@@ -112,25 +111,8 @@ jobs:
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
           set -euo pipefail
-          files=(dist/checksums.txt dist/checksums.txt.sigstore.json)
-          while read -r _ name; do
-            [ -n "$name" ] || continue
-            found=""
-            for dir in dist build scripts; do
-              if [ -f "$dir/$name" ]; then
-                found="$dir/$name"
-                break
-              fi
-            done
-            if [ -z "$found" ]; then
-              echo "::error::checksums.txt lists $name, but no such file exists in dist/, build/ or scripts/"
-              exit 1
-            fi
-            files+=("$found")
-          done < dist/checksums.txt
-          for f in "${files[@]}"; do
-            [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }
-          done
+          scripts/release-assets.sh assets >"$RUNNER_TEMP/assets.txt"
+          mapfile -t files <"$RUNNER_TEMP/assets.txt"
           gh release upload "$TAG" "${files[@]}" --repo "$REPO" --clobber
           gh release view "$TAG" --repo "$REPO" --json isDraft,assets --jq '"draft=" + (.isDraft | tostring) + " assets=" + (.assets | length | tostring)'
       # The release is still a draft here (release-please creates it as one),

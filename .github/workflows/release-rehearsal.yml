@@ -1,0 +1,33 @@
+name: release-rehearsal
+
+# Builds the release of the checked-out commit twice in the pinned GoReleaser
+# image, as root and as uid 1001, and fails when the archives or the rules
+# bundle differ or a release asset is missing. Nothing is signed or published.
+# See scripts/release-rehearsal.sh.
+#
+# ci.yml calls it for every change to the release files (the path list is the
+# `changes` job there) and its gate requires it. The weekly run catches drift
+# in the Go toolchain and the modules without a change in this repository.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions: {}
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tags give the snapshot the version GoReleaser derives in a release.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Release rehearsal
+        run: scripts/release-rehearsal.sh

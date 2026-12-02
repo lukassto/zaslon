@@ -1,6 +1,6 @@
 # Supply chain
 
-What is signed in a Zaslon release, how you check it, and what that does not protect against. The pipeline is configured in the repository, and no release has been cut with it yet.
+What is signed in a Zaslon release, how you check it, and what that does not protect against.
 
 ## What a release contains
 
@@ -24,6 +24,12 @@ A release is invisible until every check has passed.
 5. The `publish` job, in the `release` environment, runs `gh release edit --draft=false`.
 
 If an earlier step fails, the draft stays and nothing is published. The tag already exists, so the next release-please run does not cut the same version twice.
+
+### Release rehearsal
+
+`make release-rehearsal` (`scripts/release-rehearsal.sh`) builds the committed tree like a release, without signing or publishing, in the pinned GoReleaser image. It builds twice: once as root and once as another user with another working directory, home directory and fresh file times. It then compares the SHA-256 of every archive and of the rules bundle between the two builds, with the same comparison the reproducibility workflow uses. It also checks that `checksums.txt` lists the rules bundle, its SBOM and the installer, and that every file the release would upload exists. The rules bundle, the upload list and the comparison come from `scripts/release-assets.sh`, which the release workflows call too.
+
+A passing rehearsal shows that the configuration is valid, that the build does not depend on the build user, path or checkout time, and that the asset set is complete. It cannot show what only a real run on GitHub meets: the approval of the `release` environment, how release-please and `gh` handle the draft, the keyless signature and the attestation with the workflow identity, and the publish step of a release that becomes immutable.
 
 ### Repositories without attestations
 

@@ -179,9 +179,52 @@ jobs:
         run: go run ./scripts/notices --check
       - run: go test ./internal/notices/... ./scripts/notices/...
 
+  # Whether this change touches the release pipeline. A path filter on the
+  # rehearsal workflow would leave the required gate waiting for a check that
+  # never starts, so this job always runs and reports, and the rehearsal runs
+  # only when it says so. On a pull request HEAD is the merge commit, so HEAD^1
+  # is the base; on main every push is one squashed commit. A manual run (the
+  # release pull request) always rehearses.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.release.outputs.touched }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: release
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          touched=true
+          if [ "$EVENT" != workflow_dispatch ] && git rev-parse --verify --quiet HEAD^1 >/dev/null; then
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+            printf '%s\n' "$changed"
+            pattern='^(\.goreleaser\.yaml|release-please-config\.json|\.release-please-manifest\.json|go\.mod'
+            pattern="$pattern"'|\.github/workflows/(release-please|reproducibility|verify-release|release-rehearsal)\.yml'
+            pattern="$pattern"'|scripts/mkrules/.*|scripts/release-[^/]*\.sh)$'
+            if ! printf '%s\n' "$changed" | grep -Eq "$pattern"; then
+              touched=false
+            fi
+          fi
+          echo "release files touched: $touched"
+          echo "touched=$touched" >> "$GITHUB_OUTPUT"
+
+  release-rehearsal:
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-rehearsal.yml # zizmor: ignore[self-repository] the ./ form is the documented one
+
   gate:
     if: always()
-    needs: [test, platforms, lint, docs, installer, e2e-docker, notices]
+    needs: [test, platforms, lint, docs, installer, e2e-docker, notices, changes, release-rehearsal]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -193,6 +236,9 @@ jobs:
           INSTALLER_RESULT: ${{ needs.installer.result }}
           E2E_RESULT: ${{ needs.e2e-docker.result }}
           NOTICES_RESULT: ${{ needs.notices.result }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RELEASE_TOUCHED: ${{ needs.changes.outputs.release }}
+          REHEARSAL_RESULT: ${{ needs.release-rehearsal.result }}
         run: |
           test "$TEST_RESULT" = success
           test "$PLATFORMS_RESULT" = success
@@ -201,3 +247,10 @@ jobs:
           test "$INSTALLER_RESULT" = success
           test "$E2E_RESULT" = success
           test "$NOTICES_RESULT" = success
+          test "$CHANGES_RESULT" = success
+          # Skipped is fine only when the release files are untouched.
+          if [ "$RELEASE_TOUCHED" = true ]; then
+            test "$REHEARSAL_RESULT" = success
+          else
+            test "$REHEARSAL_RESULT" = skipped
+          fi
