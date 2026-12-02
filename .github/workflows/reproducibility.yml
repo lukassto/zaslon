@@ -56,13 +56,6 @@ jobs:
           fi
           echo "TAG=$tag" >> "$GITHUB_ENV"
 
-      - name: Download the released checksums and archives
-        if: env.NO_RELEASE != 'true'
-        run: |
-          set -euo pipefail
-          mkdir released
-          gh release download "$TAG" --repo "$REPO" --dir released
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.NO_RELEASE != 'true'
         with:
@@ -101,6 +94,15 @@ jobs:
           args: release --clean --skip=publish,sign,sbom,announce
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      # The download comes after the checkout on purpose: the checkout cleans the
+      # workspace and would delete a directory that was created before it.
+      - name: Download the released checksums and archives
+        if: env.NO_RELEASE != 'true'
+        run: |
+          set -euo pipefail
+          mkdir released
+          gh release download "$TAG" --repo "$REPO" --dir released
 
       - name: Compare the rebuilt archives with the release
         if: env.NO_RELEASE != 'true'

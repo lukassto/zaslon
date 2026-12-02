@@ -33,20 +33,33 @@ archives:
     name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     # Archive entries carry the commit date as modification time. Without this
     # the extra files would carry the checkout time of the runner.
+    # The owner is fixed too: tar stores the owner of the build machine, so the
+    # same tag built by another user gave other bytes (runner/runner against
+    # root/root), which the reproducibility check caught.
     builds_info:
+      owner: root
+      group: root
       mtime: "{{ .CommitDate }}"
     files:
       - src: LICENSE
         info:
+          owner: root
+          group: root
           mtime: "{{ .CommitDate }}"
       - src: NOTICE
         info:
+          owner: root
+          group: root
           mtime: "{{ .CommitDate }}"
       - src: THIRD_PARTY_NOTICES.md
         info:
+          owner: root
+          group: root
           mtime: "{{ .CommitDate }}"
       - src: README.md
         info:
+          owner: root
+          group: root
           mtime: "{{ .CommitDate }}"
 
 checksum:
@@ -103,6 +116,10 @@ changelog:
 release:
   draft: true
   mode: append
+  # release-please created the draft. Without this GoReleaser does not find it,
+  # because the tag lookup of the API leaves out drafts, and it opens a second
+  # draft that holds the files while the first one stays empty.
+  use_existing_draft: true
   # Same as checksum.extra_files: inert until scripts/install.sh exists.
   extra_files:
     - glob: scripts/install.sh
