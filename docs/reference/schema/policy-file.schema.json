@@ -1,0 +1,392 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "lists": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "type": "object"
+    },
+    "monitor": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rules": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "access": {
+            "enum": [
+              "read",
+              "write",
+              "any"
+            ],
+            "type": "string"
+          },
+          "alternative": {
+            "type": "string"
+          },
+          "args_not_exact": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "assigns_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bare_hosts": {
+            "type": "boolean"
+          },
+          "blast": {
+            "type": "string"
+          },
+          "caps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "case_insensitive": {
+            "type": "boolean"
+          },
+          "categories_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "check": {
+            "type": "string"
+          },
+          "commands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "commands_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "context": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "boolean",
+                "integer"
+              ]
+            },
+            "type": "object"
+          },
+          "context_only": {
+            "type": "boolean"
+          },
+          "context_scope": {
+            "type": "string"
+          },
+          "dynamic_operand": {
+            "type": "boolean"
+          },
+          "escalate_to": {
+            "type": "string"
+          },
+          "exact": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "examples": {
+            "additionalProperties": false,
+            "properties": {
+              "match": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "not_match": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "match",
+              "not_match"
+            ],
+            "type": "object"
+          },
+          "expires": {
+            "type": "string"
+          },
+          "fix_suggestion": {
+            "type": "string"
+          },
+          "flag_values_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "flag_values_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "flags_all": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "flags_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "flags_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "hosts_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "hosts_other_than": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "intent": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "allow_exact",
+              "argv",
+              "canary",
+              "credential",
+              "evasion",
+              "fail_closed",
+              "interpreter",
+              "pipe_exec",
+              "secret_pipe"
+            ],
+            "type": "string"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "no_host_is_remote": {
+            "type": "boolean"
+          },
+          "operand_last_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operands_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operands_max": {
+            "type": "integer"
+          },
+          "operands_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "paths_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "paths_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "redirect": {
+            "additionalProperties": false,
+            "properties": {
+              "flags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "note": {
+                "type": "string"
+              },
+              "operand_values": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "operands": {
+                "type": "string"
+              },
+              "replace_first_operand": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "replace_flags": {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              "steps": {
+                "items": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              "words": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "relax_to": {
+            "type": "string"
+          },
+          "single_dash_long": {
+            "type": "boolean"
+          },
+          "sink_no_operands": {
+            "type": "boolean"
+          },
+          "sinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stdin_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target_class_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "value_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "verb_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "verdict": {
+            "enum": [
+              "allow",
+              "ask",
+              "deny"
+            ],
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "wrappers_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "examples"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "version": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "Zaslon user, project or managed policy file",
+  "type": "object"
+}

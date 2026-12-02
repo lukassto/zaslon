@@ -1,0 +1,5 @@
+hook:
+  timeout: 3s
+preset: strict
+notify:
+  bell: true

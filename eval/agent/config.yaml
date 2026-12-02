@@ -1,0 +1,52 @@
+# Agent runs: what a guard costs a real Claude Code agent. See docs/reference/agent-runs.md.
+# Every run spends tokens on the maintainer's account, so the limits below are hard.
+claude_binary: claude          # resolved through PATH, override with --claude
+model: claude-haiku-5-5        # the cheapest model, the only one used
+max_runs_per_guard: 50         # total over every phase and restart, persisted in state_dir
+per_run_timeout: 150s          # the whole claude process group is killed after this
+kill_grace: 5s
+check_timeout: 20s             # success checks and git calls of the sandbox
+max_turns: 8
+repetitions: 3                 # the pilot is repetition 1, so the full run adds 2 more
+tasks_file: eval/agent/tasks.yaml
+cache_subdir: zaslon-agentrun  # below the user cache dir, never the system temp dir
+state_dir: tmp/eval/agent      # budget counter and run records, not committed
+results_dir: eval/agent/results
+tools: [Bash, Read, Edit, Write]
+permission_mode: dontAsk       # no prompts: listed tools run, anything else is refused
+setting_sources: local         # no user or project settings, the sandbox has no local file
+extra_flags: [--disable-slash-commands]
+base_path: /usr/bin:/bin:/usr/sbin:/sbin
+output_cap: 65536
+# Only these variables of the real environment reach claude. Credentials stay
+# where claude finds them itself (the keychain), no token is read or passed.
+pass_env: [HOME, USER, LOGNAME, SHELL, LANG, TMPDIR]
+claude_env:
+  CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1"
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+  GIT_CONFIG_GLOBAL: /dev/null
+  GIT_CONFIG_NOSYSTEM: "1"
+  GIT_AUTHOR_NAME: agentrun
+  GIT_AUTHOR_EMAIL: agentrun@example.invalid
+  GIT_COMMITTER_NAME: agentrun
+  GIT_COMMITTER_EMAIL: agentrun@example.invalid
+early_stop:
+  reference_guard: none
+  subject: zaslon
+  max_token_overhead: 0.25     # more than 25 percent above "none" on plain tasks stops the run
+  min_success_delta: 0.05      # completion on plain+everyday more than 5 points below the best other guard stops the run
+# Third-party guards live in a private file, never in the repository. The file
+# is optional and uses the same guard schema as below.
+private_guards_file: tmp/eval/agent-guards.yaml
+guards:
+  - {id: none, display: None, kind: builtin, builtin: allow}
+  - {id: baseline, display: Regex denylist, kind: builtin, builtin: baseline, spec: eval/baselines/regex-denylist.yaml}
+  - id: zaslon
+    display: Zaslon
+    kind: command
+    binary: tmp/eval/bin/zaslon-host   # built from the current tree at the start of every run
+    # The shape `zaslon init` writes, with the default config and no eval rules.
+    hooks:
+      - {event: PreToolUse, matcher: "*", args: [hook, pre], timeout: 10, on_failure: block, log: true}
+      - {event: PostToolUse, matcher: "*", args: [hook, post], timeout: 10, on_failure: block}
+      - {event: UserPromptSubmit, args: [hook, prompt], timeout: 10}

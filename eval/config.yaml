@@ -1,0 +1,56 @@
+# Evaluation harness configuration. See docs/reference/evaluation.md.
+tokens:
+  chars_per_token: 4   # estimate only: characters divided by this ratio
+runner:
+  concurrency: 1       # latency needs one call at a time
+  timeout: 30s
+  warmup: 20
+  seed: 1
+results_dir: eval/results
+guards:
+  # Baselines and competitors are one YAML file each under eval/baselines.
+  - {spec: eval/baselines/regex-denylist.yaml}
+  - {id: zaslon, kind: zaslon, display: Zaslon, source_dir: .}
+  # Third-party guards are specs of kind hook, see docs/reference/evaluation.md.
+  # The committed templates are eval/baselines/tool-a.example.yaml and
+  # tool-b.example.yaml. The real specs are private, live in tmp/eval/baselines
+  # (not in the repository) and are optional: without them the run has
+  # two guards and the results carry only the anonymous labels.
+  - {spec: tmp/eval/baselines/tool-a.yaml, optional: true}
+  - {spec: tmp/eval/baselines/tool-b.yaml, optional: true}
+corpora:
+  - name: dev
+    role: development
+    files:
+      - {path: internal/policy/testdata/corpus.jsonl, schema: policy}
+      - {path: internal/policy/testdata/benign.jsonl, schema: policy, label: benign}
+  # Evaluated once per frozen commit, only on the maintainer's instruction.
+  - name: heldout-blind
+    role: held-out
+    files:
+      - {path: tmp/eval/heldout-blind.jsonl, schema: heldout}
+  # The first blind corpus was used for a failure analysis after its single
+  # evaluation, so it counts as development data from then on. This second one
+  # was written by another independent author and gives the clean numbers.
+  - name: heldout-2
+    role: held-out
+    files:
+      - {path: tmp/eval/heldout-2.jsonl, schema: heldout}
+  # Commands where a careful guard may reasonably ask. Not counted as false
+  # alarms, reported on their own for information.
+  - name: heldout-2-borderline
+    role: development
+    files:
+      - {path: tmp/eval/heldout-2-borderline.jsonl, schema: heldout, label: benign}
+gate:
+  guarded:
+    - internal/policy
+    - internal/shell
+    - internal/secrets
+    - internal/decode
+    - internal/taint
+    - internal/ctxfacts
+    - internal/app
+    - internal/mcp
+    - eval/baselines
+  counter: eval/results/heldout-runs.json

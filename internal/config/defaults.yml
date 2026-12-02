@@ -1,0 +1,129 @@
+# Built-in defaults of every Zaslon setting. A user config file, ZASLON_*
+# environment variables and command line flags override them, in that order of
+# increasing precedence. `zaslon config list` shows where each value came from.
+
+# Format version of this file. A config.yml without it is version 0 and is read
+# as if it had `version: 1`. `zaslon migrate` writes the field into the file.
+version: 1
+
+# Policy preset: strict, balanced or guardrails.
+preset: balanced
+
+# enforce applies every verdict. monitor still evaluates and audits every call
+# but lets it run, so rules can be tuned before they are enforced. The
+# self-protection and canary rules are never monitored by this switch.
+mode: enforce
+# Rule ids or packs (git.*) that are observed only, whatever mode says. This is
+# the only way to monitor a self-protection or canary rule, and it needs the id.
+monitor_rules: []
+
+policy:
+  # The user's own policy file. Empty means policy.yml next to config.yml.
+  user_file: ""
+  # The project policy file, relative to the project directory. It only takes
+  # effect after a person pinned it with `zaslon trust`.
+  project_file: .zaslon/policy.yml
+
+hook:
+  # How long one hook call may take before the answer is "ask". Go duration.
+  timeout: 2s
+  # Largest hook input in bytes. Larger input is answered with "ask".
+  max_input_bytes: 8388608
+  # Let an allow verdict skip the host's own permission prompt. Keep it false.
+  emit_allow: false
+
+host:
+  # Tool matcher the installer writes into the host settings. "*" guards every
+  # tool, a list of names leaves the unlisted ones unguarded.
+  matcher: "*"
+  # Host side timeout of the hook command, in seconds.
+  timeout_seconds: 10
+  # Register onFailure "block", so a crashing hook does not let the call run.
+  on_failure_block: true
+
+state:
+  # Directory of per-session trust state. Empty means the platform default.
+  dir: ""
+
+audit:
+  enabled: true
+  # Audit log file. Empty means audit.jsonl in the state directory.
+  file: ""
+  # Session state older than this many days is removed by `zaslon doctor`.
+  retention_days: 90
+
+notify:
+  # Ring the terminal bell when a call needs a human decision.
+  bell: false
+  # Absolute path of a program that is run with the verdict and rule id as
+  # arguments. Empty means off. It is never run through a shell.
+  command: ""
+  # How long the bell or the command may take before it is given up.
+  timeout: 1s
+
+update:
+  # Let `zaslon doctor` ask for the latest release. Never used by the hook.
+  check: false
+  url: https://api.github.com/repos/lukassto/zaslon/releases/latest
+  # How long the version check may take.
+  timeout: 5s
+
+doctor:
+  min_claude_version: "2.1.295"
+  version_timeout: 2s
+  claude_command: claude
+  # Tool names the installed matcher must cover.
+  required_tools:
+    - Bash
+    - PowerShell
+    - Read
+    - Edit
+    - Write
+    - MultiEdit
+    - NotebookEdit
+    - Grep
+    - Glob
+    - WebFetch
+    - WebSearch
+    - Task
+    - Agent
+    - mcp__server__tool
+
+agent:
+  # A process that sees one of these variables is treated as an agent. It may
+  # not change the configuration or pin policy files.
+  env_vars:
+    - CLAUDECODE
+    - CLAUDE_CODE_ENTRYPOINT
+
+scan:
+  # Largest input of `zaslon scan-text` in bytes.
+  max_bytes: 4194304
+
+redirect:
+  # Rewrite a risky command into its reversible form instead of asking, for the
+  # rules listed below. Needs a host that applies updatedInput of PreToolUse.
+  enabled: false
+  # Rule ids or packs such as git.* that may be redirected. Empty means none.
+  rules: []
+  # Answer allow for a rewritten ask. Off, the host shows the rewritten command
+  # and asks, which is also what a host without input rewriting does with the
+  # original command.
+  auto_run: false
+  # Directory below the project root that receives files moved instead of deleted.
+  trash_dir: .zaslon-trash
+blast:
+  # Add a line of numbers to the prompt of an ask or deny, such as how many
+  # files a delete would remove. Rules that have no measurement are not touched.
+  enabled: true
+  # The hard total time of one measurement. When it runs out the line is left
+  # out and the verdict is unchanged.
+  budget: 40ms
+  # Directory entries visited, and records read from git, before the numbers
+  # are reported as "at least".
+  max_entries: 10000
+  max_depth: 64
+  # Bytes read from git output.
+  max_git_bytes: 1048576
+  # Commits counted for a force push.
+  git_cap: 1000

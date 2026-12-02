@@ -1,0 +1,33 @@
+# Settings of the rules bundle, the signed update of the built-in packs that
+# needs no new binary. Read by the loader, by `zaslon rules` and by the release
+# script scripts/mkrules, so the format has one home.
+
+# The version of the rule format this tree understands. A bundle with a higher
+# schema is refused, because this binary cannot know what the rules mean. Raise
+# it whenever a pack file uses a field or a rule kind that older binaries lack.
+schema: 1
+
+# Lowest binary version that understands the rules of this tree. The release
+# script writes it into the manifest of every bundle.
+min_binary: 0.1.0
+
+# File names inside the archive. Packs are packs/<name>.yaml.
+manifest: manifest.json
+lists_file: data/lists.yaml
+access_file: data/access.yaml
+pack_dir: packs
+pack_ext: .yaml
+
+# Packs that protect Zaslon itself. A bundle may only make their rules equal or
+# stricter than the built-in ones: no rule may disappear or lose severity.
+guard_packs: [selfprotect, canary, failclosed]
+
+limits:
+  # Largest accepted archive.
+  archive_bytes: 8388608
+  # Largest accepted file inside it.
+  file_bytes: 2097152
+  # Budget of all decompressed bytes.
+  unpacked_bytes: 16777216
+  # Most entries.
+  files: 64

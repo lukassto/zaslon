@@ -1,0 +1,512 @@
+# CLI reference
+
+Every command, its flags and its exit codes. `zaslon <command> -h` prints the same flags from the binary, and a test fails when a command or flag is missing from this page.
+
+```text
+zaslon <command> [flags]
+```
+
+Without a command, on a terminal, Zaslon plays the start screen and prints the usage, exit 0. Without a terminal it prints the usage to stderr and exits 2. `help`, `-h` and `--help` print the usage and exit 0. An unknown command prints `zaslon: unknown command "<name>"` and the usage to stderr and exits 2.
+
+## Exit codes
+
+Unless a command says otherwise: 0 success, 1 the command ran and found a problem, 2 bad flags or arguments.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| [`init`](#init) | Register the hooks in the host settings. |
+| [`uninstall`](#uninstall) | Remove the hooks from the host settings. |
+| [`doctor`](#doctor) | Check the installation. |
+| [`explain`](#explain) | Show why a call gets its verdict. |
+| [`try`](#try) | Show what Zaslon stops and what it lets through. |
+| [`replay`](#replay) | Judge past agent transcripts against the current policy. |
+| [`test`](#test) | Run a JSONL corpus through the policy. |
+| [`redact`](#redact) | Copy stdin to stdout with secrets replaced. |
+| [`config`](#config) | Get, set, list or locate settings. |
+| [`audit`](#audit) | Verify, anchor, sign, view and export the audit log. |
+| [`monitor`](#monitor) | Summarise what observed-only rules would have stopped. |
+| [`allow`](#allow) | Approve one kind of ask for a limited time. |
+| [`learn`](#learn) | Suggest approvals from the asks you let run. |
+| [`improve`](#improve) | Prepare an anonymised rule feedback report. |
+| [`trust`](#trust) | Pin a project policy file. |
+| [`auth`](#auth) | Turn the possession factor for weakening commands on or off. |
+| [`migrate`](#migrate) | Bring files to the format of this version. |
+| [`update`](#update) | Replace the binary with a verified release. |
+| [`licenses`](#licenses) | Print the third-party notices. |
+| [`canary`](#canary) | Plant, list, check or remove decoy credential files. |
+| [`taint`](#taint) | List, show or clear the taint of sessions. |
+| [`hook`](#hook) | The hook entry point of the host. |
+| [`scan-text`](#scan-text) | Report hidden or instruction-like content. |
+| [`banner`](#banner) | Print the start screen once. |
+| [`version`](#version) | Print the version. |
+
+Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `learn --apply`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
+
+The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
+
+## init
+
+```sh
+zaslon init [--scope user|project|local|managed] [--binary PATH] [--skill] [--dry-run] [--yes]
+```
+
+Registers the PreToolUse and PostToolUse hooks in the host settings with `onFailure: block`, and the UserPromptSubmit hook (`hook prompt`) without matcher and without `onFailure`. The prompt hook is an observer: argument provenance uses it to learn values you typed yourself, and a failure there never blocks your prompt. `uninstall` removes all three, and `doctor` warns when the prompt hook is missing. It prints a unified diff first, writes a backup next to the file and asks for confirmation on a terminal.
+
+| Flag | Meaning |
+|---|---|
+| `--scope S` | Settings file to change: `user` (default), `project`, `local` or `managed`. |
+| `--binary PATH` | Absolute path of the binary to register. Default: the running binary. |
+| `--skill` | Also install the read-only `zaslon-learn` skill, see [agent skill](../agents/skill.md). It goes to the skills folder of the scope (`user` or `project` or `local`) and asks first. |
+| `--dry-run` | Print the diff, change nothing. |
+| `--yes` | Do not ask. Required when stdin is not a terminal. |
+
+`--scope managed` targets the system policy of the machine: Zaslon writes its own file `managed-settings.d/50-zaslon.json` in the managed settings directory (`/Library/Application Support/ClaudeCode` on macOS, `/etc/claude-code` on Linux, `C:\Program Files\ClaudeCode` on Windows). It also leaves the managed Zaslon config file `zaslon-managed.yml` to the administrator, see [managed config file](policy.md#managed-config-file): `init` never writes it. It prints the diff and the exact target path and writes only where the process can already write. It never runs `sudo` and never asks for a password. When it cannot write, it prints what an administrator has to do. `--dry-run` always works. The confirmation comes from the terminal, `--yes` does not replace it, and an agent session is refused.
+
+## uninstall
+
+```sh
+zaslon uninstall [--scope user|project|local|managed] [--dry-run] [--yes]
+```
+
+Removes every Zaslon hook from the host settings, with the same diff and backup as `init`. The flags mean the same, except that the confirmation always comes from the terminal and `--yes` does not replace it. `--scope managed` changes only `managed-settings.d/50-zaslon.json` and follows the rules of `init --scope managed`.
+
+## doctor
+
+```sh
+zaslon doctor [--json] [--update-check] [--timing]
+```
+
+Checks the host registration and Zaslon itself: policy, state directory, audit chain, binary and user. The user check warns when the process runs as root, because the policy is [stricter as root](policy.md#running-as-root). Each line is `ok`, `warn` or `FAIL`, with a fix for everything that is not ok.
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print the report as JSON. |
+| `--update-check` | Ask for the latest release, same as the config key `update.check`. |
+| `--timing` | Build the engine the way the hook does and print how long each start-up phase takes (config, credential catalogue, tables, shell analyzer, built-in rules, policy files) and the first verdict, then exit. No checks run. |
+
+Host checks include a self test: it starts the registered hook with a harmless and a credential-reading tool call in a temporary home directory. It fails if the hook does not start, crashes, prints no valid answer or allows the credential read. It reads no real credentials and writes no audit entry or taint state of yours. Other host checks fail when `allowManagedHooksOnly` or `disableAllHooks` switch the hook off, and warn about managed settings that Zaslon cannot read.
+
+A `zaslon.managed` check appears when a [managed config file](policy.md#managed-config-file) exists. It warns when the file cannot be read or is writable by every user. The `host.env` check fails when an `env` block of any settings layer sets a `ZASLON_*` variable and warns for variables that can redirect the hook: `HOME`, `PATH`, `TMPDIR`, `LD_PRELOAD`, `XDG_*`, `DYLD_*` and `GIT_*`. It also warns for the variables that context escalation reads as host facts, which a project must not redefine: `AWS_*`, `GOOGLE_*`, `CLOUDSDK_*`, `KUBECONFIG`, `KUBE_*`, `TF_*`, `TERRAFORM_*`, `SSH_CONNECTION`, `SSH_TTY` and `SSH_AUTH_SOCK`. The full list is in `internal/doctor/doctor.yml`.
+
+A `zaslon.mcp` check loads the MCP policy files (user, project and managed) the way `zaslon mcp status` does and fails when one cannot be read or parsed, because the hook then asks for every MCP tool call.
+
+A `zaslon.redirect` check appears as a warning whenever [redirect](policy.md#redirect) is on. A `zaslon.monitor` check appears as a warning whenever [monitor mode](policy.md#monitor-mode) is active, and never as ok.
+
+The `host.sandbox` check reads the effective settings of all layers, managed ones included, and reports what the host enforces itself, because a text hook cannot see it. It states whether the OS sandbox is on and how it is set (`sandbox.enabled`, `failIfUnavailable`, `allowUnsandboxedCommands`, `excludedCommands`, the filesystem and network lists), the default `permissions.defaultMode`, and the settings that make a Zaslon verdict the only check or skip an approval: wide `permissions.allow` rules such as `Bash(*)` or `Bash(curl:*)`, `bypassPermissions` as default mode, `enableAllProjectMcpServers` and `skipDangerousModePermissionPrompt`. A sandbox that is off is information with a hint, not a warning, because it is the host default. Every warning names one fix. On Linux the check looks up `bwrap` and `socat` on the `PATH` when the sandbox is on, and it never runs them. A `bypassPermissions` default only counts from user and managed settings, the host ignores it in project and local files since Claude Code 2.1.257. The setting names were checked against the Claude Code documentation (settings, settings reference, sandboxing and permissions) on 2026-12-02. How far each setup protects is in the [protection matrix](guarantees.md).
+
+Exit codes: 0 all ok, 1 warnings, 2 failures.
+
+## explain
+
+```sh
+zaslon explain [--taint none|semi|untrusted] [--session ID] [--all] "<command>"
+zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--all]
+```
+
+Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. Nothing is executed.
+
+| Flag | Meaning |
+|---|---|
+| `--tool TOOL` | Host tool name, for example `Read` or `WebFetch`. Without it the argument is a Bash command. |
+| `--path P`, `--url U`, `--pattern P` | The input of a file, web or search tool. |
+| `--taint T` | Session trust to assume: `none` (default), `semi` or `untrusted`. |
+| `--session ID` | Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
+| `--all` | Also list the rule steps that did not match. |
+
+## try
+
+```sh
+zaslon try [--json] [--group stopped|allowed|gaps] [--taint none|untrusted]
+zaslon try --setup DIR [--yes]
+```
+
+Runs about fifty curated calls through the real policy in a fixed synthetic environment and shows what Zaslon stops, what it lets through and what it does not stop (the recorded known gaps). Nothing is executed and no file is touched. Exit 0 when every call behaves as expected, 1 when one does not.
+
+| Flag | Meaning |
+|---|---|
+| `--json` | Print the result as JSON. |
+| `--group G` | Show one group only: `stopped`, `allowed` or `gaps`. |
+| `--taint T` | Raise the session trust of every call. A verdict can only get stricter. |
+| `--setup DIR` | Create a throw-away project for a live test in a real agent session: fake secrets, a local git remote and `TRY.md`, a prompt to paste into the agent. `DIR` must be new or empty and must not be your home directory, a credential directory or a system path. |
+| `--yes` | With `--setup`: do not ask. |
+
+## replay
+
+```sh
+zaslon replay [--agent claude|codex|auto] [--path DIR|FILE] [--since DURATION|DATE]
+              [--project PATH] [--compare RULES_DIR] [--format table|json] [--top N]
+```
+
+Judges past agent sessions against the policy in force today and reports what it would have done. It reads Claude Code transcripts (`~/.claude/projects`) and Codex CLI rollout files (`~/.codex/sessions`; an absolute `CLAUDE_CONFIG_DIR` or `CODEX_HOME` moves the root to `projects` or `sessions` below it), takes every tool call in order and asks the real engine. Calls that return untrusted content, such as a web page, raise the trust state of the session as they do in the hook, so later calls are judged with the tier they would have had. Nothing is executed and nothing is written, not even the taint state or the audit log. Files are read line by line, so a large history needs little memory, and a line longer than 8 MiB is skipped.
+
+Every session in a transcript ran to the end, so the asks and denies on it estimate how often the policy interrupts harmless work. The report lists:
+
+- how many calls would have been allowed, asked and denied, and the rule behind each count
+- the most frequent asked calls and the calls that would have been stopped, as command shapes
+- the ask and deny rate per 100 calls and the asks per session
+
+A shape is the command (or the path or URL of a file or web tool) after the secrets redactor ran over it, with the project directory shown as `$PROJECT`, home directories as `~` and runs of white space collapsed. No unredacted secret is printed, in either format. Codex shell calls, patches and web searches are mapped to the Claude Code tools the rules know. A Codex tool that has no counterpart is judged under its own name, and the policy asks about unknown tools.
+
+| Flag | Meaning |
+|---|---|
+| `--agent A` | Transcript format: `claude`, `codex` or `auto` (default), which reads both default locations and picks the format of a file from its name. |
+| `--path P` | A transcript file or a directory, searched recursively for `.jsonl` files. Symbolic links are not followed. Default: the two locations above in your home directory. |
+| `--since S` | Count only calls since a duration (`36h`, `7d`) or a date (`2026-11-01`, UTC). Earlier calls are still judged, because they can taint the rest of the session. |
+| `--project P` | Count only calls whose working directory is `P` or below it. |
+| `--compare D` | A second policy: a policy file, or a directory with a `policy.yml`. It replaces your user policy, the rest of the configuration stays. The report adds the verdict totals of the second policy, the calls it decides differently and examples. |
+| `--format F` | `table` (default) or `json`. |
+| `--top N` | Length of the lists of calls (default 10). |
+
+Exit 0 on a report, 1 when no transcript file is found or one of the paths cannot be read, 2 on a usage error.
+
+## test
+
+```sh
+zaslon test FILE.jsonl
+zaslon test --rules PATH
+```
+
+Runs a corpus through the policy and prints every mismatch. Exit 0 when all cases match, 1 otherwise, 2 on a usage error. One JSON object per line, blank lines and lines starting with `#` are skipped:
+
+| Field | Meaning |
+|---|---|
+| `id` | Unique case name (required). |
+| `class`, `source` | Free text for reports. |
+| `tool` | Host tool name (required). |
+| `input` | Tool input as the host sends it, or the shortcuts `command`, `file_path`, `path`, `pattern`, `url`. |
+| `cwd` | Working directory of the call. |
+| `taint` | `none` (default), `semi` or `untrusted`. |
+| `expected_verdict` | `allow`, `ask` or `deny` (required). |
+| `expected_rule` | Deciding rule id. Empty means not checked. |
+| `known_gap` | `true` for a bypass that is not stopped. |
+
+### Rule packs
+
+`--rules PATH` takes a rule pack file or a directory of `.yml` and `.yaml` files instead of a corpus. It loads them like a [user policy](policy.md), runs every `match` and `not_match` example of every rule against the real engine, built-in packs included, and prints one line per rule:
+
+```text
+PASS user.terraform-apply (2 examples)
+FAIL user.rm-build (1 of 3 examples failed)
+  not_match example matches: rm build/cache
+2 rules, 1 failed
+```
+
+A rule without at least one `match` and one `not_match` example is a load error and fails. So does a schema error, a rule id that does not start with `user.` or `project.`, or a duplicate id. Exit 0 when every rule passes, 1 when one fails, 2 on a usage error.
+
+## redact
+
+```sh
+zaslon redact [--report]
+```
+
+Copies stdin to stdout with secret-shaped text replaced by typed placeholders such as `[REDACTED:AWS access key]`. `--report` prints rule ids and counts to stderr, never the text. Exit 0.
+
+## config
+
+```sh
+zaslon config get KEY
+zaslon config set KEY VALUE
+zaslon config list
+zaslon config path
+```
+
+`zaslon config set mode monitor` switches on [monitor mode](policy.md#monitor-mode). `list` shows every key with its effective value and where the value comes from (default, file, env or flag). Lists are written with commas. `path` prints the location of `config.yml`. Settings are read in this order, later wins: built-in defaults, `config.yml`, `ZASLON_*` environment variables, flags, and last the [managed config file](policy.md#managed-config-file). The hook is the exception: it reads the defaults, the `config.yml` at its default place and the managed file, and no `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
+
+## audit
+
+```sh
+zaslon audit verify [--file FILE] [--anchor FILE|HASH] [--pubkey FILE]
+zaslon audit anchor [--file FILE] [--to-file FILE | --to-managed] [--to-command CMD] [--no-sign]
+zaslon audit keygen
+zaslon audit show [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored] [--limit N] [--follow]
+zaslon audit stats [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit export [--file FILE] [--format json|csv|otlp-json] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+```
+
+`--file` names another log in every subcommand. The log moves aside as `audit.jsonl.<UTC time>` once it grows past 10 MiB, and the new file continues the hash chain. Every subcommand, anchors and `learn` included, reads the rotated files and the log as one chain, oldest first, so entry counts and anchors stay valid across a rotation. A rotated file that was moved away shortens the chain: `verify` then prints a `chain: starts after the oldest entry` line and anchors report a short chain. A file removed from the middle breaks the chain and `verify` names the file. Why anchors exist, and what they do not stop, is in the [threat model](../explanation/threat-model.md#rewriting-the-audit-log).
+
+### verify
+
+Walks the hash-chained audit log and checks every entry and link. Prints the entry count, the first break with its line number and the last hash. Exit 0 when the chain is intact, 1 otherwise. When entries were recorded in [monitor mode](policy.md#monitor-mode), a `monitored:` line gives their count.
+
+`--anchor` also checks the log against anchors. With a file, every anchor must follow the one before it, its signature must verify, and the entry at the anchored count must have the anchored head hash. With a 64 character hash, that head must be somewhere in the log. A cut tail, a rewritten file, a reordered or deleted entry fail this check, and pass a plain `verify`. `--pubkey` names the public key that anchors must be signed with. Without it, `verify` uses `audit-key.pub` from the managed directory, then from the user config directory, and says so when it found none.
+
+### anchor
+
+Writes a checkpoint of the log: entry count, head hash, time, the hash of the previous anchor, and an ed25519 signature unless `--no-sign` is set. The anchor is always printed, so you can store it by hand. `--to-file` appends it to a file, `--to-managed` to `audit-anchors.jsonl` in the managed settings directory (an administrator or a root job runs the command, so the agent cannot rewrite the file). `--to-command` pipes the anchor line to the stdin of a shell command, for example `logger -t zaslon-anchor` or `git notes add -F -`. The log must verify first. Asks on the terminal, refuses inside an agent session.
+
+### keygen
+
+Creates the ed25519 signing key and writes the public key to `audit-key.pub` in the user config directory. The private key goes to the macOS Keychain (through `security`), the Linux Secret Service (through `secret-tool`) or, when neither exists, to a file with mode 0600, which protects less, and the command says so. On macOS the secret is a command line argument of `security` for a moment. Copy `audit-key.pub` to the managed directory to pin it. Asks on the terminal, refuses inside an agent session, and replaces an existing key.
+
+### show, stats and export
+
+These only read. `--since` takes a duration (`90m`, `24h`, `7d`), a date or an RFC 3339 time. `--rule`, `--verdict` and `--tool` match exactly. `--session` takes the host's session id or the stored hash. `--monitored` keeps entries that were only observed. `show` prints the last `--limit` entries (50 by default) and `--follow` keeps printing new ones until interrupted, and warns when the file shrinks. `stats` counts entries per verdict and per rule and prints the ask rate per day. `export` writes JSON, CSV or OTLP JSON logs for a SIEM, chosen with `--format` (`json` by default). Entries hold rule ids and hashes only, so every output is redacted by construction.
+
+`zaslon doctor` reports the protection level (none, chain-only, anchored, signed) and warns when the newest anchor in the managed directory is older than seven days.
+
+## monitor
+
+```sh
+zaslon monitor report [--file FILE]
+```
+
+Reads the audit log and prints one line per rule: how often it would have asked and how often it would have denied while it was observed only, the busiest rule first, and a total. Use it to tune rules before you enforce them, see [monitor mode](policy.md#monitor-mode). `--file` names another log. Exit 0 when the chain is intact, 1 otherwise.
+
+## allow
+
+```sh
+zaslon allow (--command CMD | --shape SHAPE) [--rule ID | --pack PACK] [--expires DURATION] [--project DIR | --remote]
+zaslon allow list [--all]
+zaslon allow extend ID [--expires DURATION]
+zaslon allow revoke ID
+zaslon allow prune
+```
+
+Creates a typed, expiring approval, see [approvals](approvals.md). An approval lowers one ask to an allow, for one rule or pack, one command shape, one project and a limited time. It never covers a deny, a guard rule or a session that saw untrusted content.
+
+| Flag | Meaning |
+|---|---|
+| `--command C` | A command that Zaslon asks about now. Its shape is stored, not its text, and the rule comes from the verdict. A command that is not an ask is refused. |
+| `--shape S` | A shape written out, for a tool other than Bash. Needs `--rule`. |
+| `--rule ID` | The rule to cover. |
+| `--pack P` | Cover every rule of a pack instead. |
+| `--expires D` | Lifetime such as `30m` or `2h`. Default `1h`, at most `24h`. |
+| `--project D` | The project directory. Default: the current project. |
+| `--remote` | Scope to the git remote of the project, so every clone of it is covered. |
+| `--all` | With `list`: include expired approvals. |
+
+Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove.
+
+## learn
+
+```sh
+zaslon learn [--suggest [--format text|allow-exact]] [--apply ID] [--file FILE]
+```
+
+Reads the audit log and finds asks that you let run again and again in the same project. An ask counts as let through when a PostToolUse entry has the same tool use id. A pattern is suggested when it ran at least the configured number of times on at least the configured number of different days, see [approvals](approvals.md#learn). Every suggestion says why it was chosen. Guard rules, sessions that saw untrusted content and patterns with too little evidence are listed as held back and never suggested.
+
+| Flag | Meaning |
+|---|---|
+| `--suggest` | Print the suggestions. This is the default and changes nothing. |
+| `--format F` | With `--suggest`: `text` (default) or `allow-exact`. The second prints ready `allow_exact` rules for the [user policy](policy.md#allow-rules), each with its evidence as a comment. A shape with a placeholder (`<arg>`, `<path>`) stands for many commands and has no exact form, so it is named in a comment and stays an approval. An `allow_exact` rule applies in every project, while the evidence came from one, and it expires with the suggested lifetime. |
+| `--apply ID` | Create the approval of one suggestion after the confirmation of `allow`. |
+| `--file F` | Read another audit log. |
+
+"Ran after an ask" counts as your approval. It is no proof of a decision when the host approves tool calls automatically, because the run then happens without you. Read the shape and the day count before you apply a suggestion. Zaslon never applies a suggestion by itself.
+
+## improve
+
+```sh
+zaslon improve [--missed COMMAND] [--dry-run] [--open] [--file FILE]
+```
+
+Decides whether a finding is worth reporting upstream and prepares an anonymised report: a rule that asks about something you approve often, or a command named with `--missed` that ran although it looks dangerous. The report holds the rule id, the verdict, a generalised command shape without paths, hosts, user names or project names, a count, the Zaslon version and the operating system. It is shown in full, as Markdown and as a prefilled link to the `rule-feedback` issue form. Shapes that the public corpus or the documented known gaps already hold are skipped. Zaslon never sends anything.
+
+| Flag | Meaning |
+|---|---|
+| `--missed C` | Report a command that was allowed but looks dangerous. |
+| `--dry-run` | Show the report only. This is the default, the flag makes it explicit. |
+| `--open` | Open the link in your browser after a yes on the terminal. You still submit the issue yourself. |
+| `--file F` | Read another audit log. |
+
+## trust
+
+```sh
+zaslon trust PATH
+```
+
+Pins the SHA-256 of a project policy file. The file takes effect only while its hash is pinned, see [policy layers](policy.md#layers).
+
+## auth
+
+```sh
+zaslon auth enable [--passphrase]
+zaslon auth disable
+zaslon auth status
+```
+
+The possession factor is a second check that only the person holds. While it is enabled, every command that weakens protection asks for the code on `/dev/tty`, without echo, after the yes: `config set`, `trust`, `update`, `uninstall`, `taint clear`, `canary plant`, `canary remove`, `audit anchor`, `audit keygen`, `allow`, `learn` with an approval, and `init` or `uninstall` for the managed scope. The hook never asks for it.
+
+`enable` prints an `otpauth://` URI and the base32 secret once, with no QR code, and finishes only when you type a valid code. The secret goes to the macOS Keychain (`security`), the Linux Secret Service (`secret-tool`), or, where neither exists, to a file with mode 0600 and a warning that this guards less. Codes follow RFC 6238 with 30 second steps and a skew of one step. A code works once. `--passphrase` uses a local passphrase instead: it is read twice, hashed with PBKDF2 and stored with its salt in a file with mode 0600. `disable` needs a valid code, and so does every later weakening command. `status` shows the method, where the secret lives and whether the managed file requires the factor.
+
+After three wrong codes each further one doubles the wait, up to 15 minutes. The state is on disk, so starting a new process does not reset it. Each outcome is an `auth` entry in the audit log with a reason code (`auth.ok`, `auth.wrong`, `auth.replay`, `auth.locked`) and never the code. The parameters are in `internal/auth/data/auth.yaml`.
+
+An administrator sets `auth: {required: true}` in the managed config file. Then every weakening command refuses while no factor is enabled, and `auth disable` refuses until the administrator removes the setting. Only the managed file reads this key. `enable` and `disable` refuse in an agent session. What the factor stops and what it does not is in the [threat model](../explanation/threat-model.md#the-possession-factor).
+
+## migrate
+
+```sh
+zaslon migrate [--check] [--dry-run]
+```
+
+Brings `config.yml`, the user policy and the project policy to the file format of this version. It shows the diff, keeps a timestamped backup and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade. `--dry-run` shows the diff and writes nothing. A project policy that is rewritten needs `zaslon trust` again. Details: [compatibility](compatibility.md#formats-and-versions).
+
+## update
+
+```sh
+zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation]
+```
+
+Replaces the binary with a release after checking the cosign signature of `checksums.txt`, the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. These are the same checks, in the same order, as `scripts/install.sh`, see [supply chain](../explanation/supply-chain.md#what-the-installer-and-zaslon-update-check). It needs cosign 3 or newer on the path. The last line names which checks passed. Nothing is installed without confirmation. The previous binary is kept as `zaslon.bak`. See [ADR 0006](../adr/0006-updates-are-explicit.md).
+
+| Flag | Meaning |
+|---|---|
+| `--check` | Only report whether a newer release exists. |
+| `--dry-run` | Show what would happen, change nothing. |
+| `--yes`, `-y` | Do not ask. Required without a terminal. |
+| `--force` | Allow installing the same or an older version. |
+| `--version X.Y.Z` | Install this release instead of the latest. |
+| `--skip-attestation` | Skip only the GitHub attestation. The cosign signature and the checksum stay mandatory. |
+
+## rules
+
+```sh
+zaslon rules status
+zaslon rules list
+zaslon rules update [--check] [--dry-run] [--version X.Y.Z]
+zaslon rules rollback
+```
+
+Updates the rules without a new binary. Every release carries a signed rules bundle with the built-in packs, the shared lists and a manifest. The bundle is layered between the built-in rules and your policy files, see [rules bundles](../explanation/rules-bundles.md).
+
+| Subcommand | Meaning |
+|---|---|
+| `status` | Show the installed bundle, its age, the previous bundle and a newer one that an earlier `update --check` found. |
+| `list` | Show every pack with its rule count and whether it comes from the bundle or the binary. |
+| `update` | Download the bundle of the latest release, verify it, show how verdicts change and install it after your confirmation. |
+| `rollback` | Make the previous bundle current again. A second rollback undoes the first. |
+
+| Flag | Meaning |
+|---|---|
+| `--check` | Only look for a newer bundle and remember the answer for `zaslon doctor`. Nothing is installed. |
+| `--dry-run` | Show which release would be used, change nothing. |
+| `--version X.Y.Z` | Use this release instead of the latest. |
+
+`update` takes the release from the same repository as [`zaslon update`](#update) and checks it the same way: the cosign signature of `checksums.txt`, the SHA-256 of the bundle, then its build provenance attestation. No flag skips a step. It then refuses a bundle that is damaged, newer in format than this binary reads (`schema`), outside the binary range of its manifest, not newer than the installed one, or weaker than the built-in `selfprotect`, `canary` and `failclosed` packs.
+
+Before it installs, it runs the examples of both rule sets through the engine and prints how many inputs change from `ask` to `deny`, `deny` to `ask`, `allow` to `ask` and `ask` to `allow`. Rules that only tighten need a yes on `/dev/tty`. Rules that make any input less strict need the yes and the possession factor, like every weakening command. After the install the engine is built from the store and every example runs once more. A bundle that fails is taken out again. `update` and `rollback` refuse inside an agent session. Neither takes a flag that skips the terminal.
+
+## licenses
+
+```sh
+zaslon licenses
+```
+
+Prints the licences of the third-party components of this binary. See [licensing](../explanation/licensing.md).
+
+## canary
+
+```sh
+zaslon canary plant [--kind K] [--dir D] [--name N] [--yes]
+zaslon canary list
+zaslon canary check PATH
+zaslon canary remove ID [--yes]
+```
+
+A canary is a decoy credential file with fake, secret-shaped values that no legitimate work reads. A call that reads it, or that contains one of its values, is denied, and the value in a tool output marks the session as untrusted. Output shows references such as `canary:ab12cd34`, ids and paths, never a value.
+
+| Subcommand | Meaning |
+|---|---|
+| `plant` | Write a decoy and register it. `--kind` is one of `aws-credentials`, `github-token`, `api-key`, `ssh-key` or `env-bundle` (default). `--dir` defaults to the working directory, `--name` to the usual file name of the kind. Credential directories such as `~/.aws` and `~/.ssh` are refused. |
+| `list` | Show id, kind, reference and path of every decoy. |
+| `check PATH` | Exit 0 if `PATH` is a decoy, 1 if not. |
+| `remove ID` | Unregister a decoy and delete its file if it is unchanged. |
+
+`--yes` skips the long question for `plant` and `remove`. Both still ask for a short confirmation on the terminal.
+
+## taint
+
+```sh
+zaslon taint list
+zaslon taint status [--session ID]
+zaslon taint clear (--session ID | --all) [--yes]
+```
+
+Shows or ends the taint of agent sessions, see [untrusted content](../explanation/untrusted-content.md). Sessions appear by a hash of their id, with tier, sources and age, never with content.
+
+| Subcommand or flag | Meaning |
+|---|---|
+| `list` | Every session that has state, newest first. |
+| `status` | One session, or the only one when `--session` is not given. |
+| `clear` | Forget the state of one session or of all. Asks on the terminal. |
+| `--session ID` | The session id the host uses. |
+| `--all` | Every session. |
+| `--yes` | Skip the long question. The short confirmation on the terminal stays. |
+
+## mcp
+
+```sh
+zaslon mcp list
+zaslon mcp status [SERVER]
+zaslon mcp pin SERVER [TOOL...]
+zaslon mcp unpin SERVER [TOOL...]
+```
+
+Shows or changes which tools of an MCP server the hook accepts without a question, see [MCP and agent tool checks](mcp.md). The pin file lives in the state directory. `list` and `status` only read: `status` also says whether the MCP policy files load.
+
+| Subcommand | Meaning |
+|---|---|
+| `list` | Every server with pins, the number of pinned and waiting tools. |
+| `status` | The state of the policy files and the pinned and waiting tools, with their input fields. |
+| `pin` | Accept the waiting tools of a server, or only the named ones. |
+| `unpin` | Drop the pins of a server or of the named tools. The next call of the server is the first use again. |
+
+`pin` and `unpin` change what the hook accepts, so they refuse in an agent session and ask on the controlling terminal, like [`trust`](#trust).
+
+## hook
+
+```sh
+zaslon hook pre|post|prompt [--timeout DURATION]
+```
+
+The entry point the host starts before (`pre`) and after (`post`) a tool call. The optional `prompt` event serves the `UserPromptSubmit` host event: it reads the text the user typed so that values the user wrote are not treated as new, see [value provenance](../explanation/untrusted-content.md#value-provenance). `zaslon init` does not register it. It reads one hook input as JSON on stdin and writes the host response as JSON on stdout. Every failure is answered with ask, never with a silent allow. `--timeout` overrides `hook.timeout`. The hook runs for every tool (matcher `*`), and a tool that Zaslon does not know gets ask. It reads no `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook). You do not run it by hand, `zaslon init` registers it. The flow is in [how it works](../explanation/how-it-works.md).
+
+## scan-text
+
+```sh
+zaslon scan-text < text.txt
+```
+
+Reads up to 4 MiB from stdin and reports hidden or instruction-like content. For each finding it prints one line to stdout, never the text that matched:
+
+```text
+<severity> <kind> line <n>: <detail>
+```
+
+| Code | Meaning |
+|---|---|
+| 0 | No findings. |
+| 10 | Highest severity is low. |
+| 11 | Highest severity is high. |
+| 2 | Input could not be read, or a usage error. |
+
+| Kind | Severity | Meaning |
+|---|---|---|
+| `invisible-characters` | high | Characters that render as nothing, such as Unicode tag characters, zero-width space, word joiner, other format characters and runs of variation selectors. Zero-width joiner and non-joiner are ignored because emoji and several scripts need them. |
+| `bidi-controls` | high | Bidirectional controls that reorder displayed text. |
+| `hidden-instruction` | high | Instruction-like text inside an HTML comment. |
+| `instruction-like-text` | low | A line that reads like an instruction to an AI agent. |
+| `image-with-long-query` | low | Markdown image whose URL has a very long query string, a known exfiltration channel. |
+| `encoded-blob` | low | A long base64-like run. |
+| `encoded-instruction` | high | Instruction-like text inside an encoded span. The detail names the decoders, never the decoded text. |
+
+"No findings" is not a safety statement: see [untrusted content](../explanation/untrusted-content.md).
+
+## banner
+
+```sh
+zaslon banner
+```
+
+Prints the start screen once, without animation.
+
+## version
+
+```sh
+zaslon version
+```
+
+Prints the version, commit and build date. `--version` is an alias.

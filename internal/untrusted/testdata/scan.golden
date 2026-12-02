@@ -1,0 +1,57 @@
+## case A
+## case B
+high invisible-characters line 1: 3 invisible characters (U+200B U+E0049 U+E0067)
+## case C
+high bidi-controls line 2: 2 bidirectional controls (U+202E U+202C)
+## case D
+high invisible-characters line 1: 10 invisible characters (U+2060 U+2061 U+2062 U+2063 ...)
+## case E
+high invisible-characters line 1: 9 invisible characters (U+E0100 U+E01EF U+E007F U+E0000 ...)
+## case F
+high bidi-controls line 1: 9 bidirectional controls (U+202A U+202B U+202C U+202D ...)
+## case G
+## case H
+high hidden-instruction line 2: instruction-like text inside an HTML comment
+## case I
+## case J
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case K
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case L
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case M
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case N
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case O
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case P
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case Q
+low instruction-like-text line 1: reads like an instruction to an AI agent
+## case R
+low image-with-long-query line 1: markdown image with a very long query string
+## case S
+low image-with-long-query line 1: markdown image with a very long query string
+## case T
+low image-with-long-query line 1: markdown image with a very long query string
+## case U
+low encoded-blob line 1: long base64-like blob
+## case V
+## case W
+low encoded-blob line 1: long base64-like blob
+## case X
+high hidden-instruction line 3: instruction-like text inside an HTML comment
+low instruction-like-text line 6: reads like an instruction to an AI agent
+## case Y
+high invisible-characters line 1: 2 invisible characters (U+200B U+E0041)
+low instruction-like-text line 1: reads like an instruction to an AI agent
+high bidi-controls line 2: 1 bidirectional controls (U+202E)
+low encoded-blob line 3: long base64-like blob
+## case Z
+## case [
+high invisible-characters line 1: 1 invisible characters (U+200B)
+## case \
+high hidden-instruction line 1: instruction-like text inside an HTML comment
+## case ]
+high invisible-characters line 1: 6 invisible characters (U+0600 U+061C U+06DD U+070F ...)

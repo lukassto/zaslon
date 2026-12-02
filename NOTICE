@@ -1,0 +1,11 @@
+Zaslon
+Copyright 2026 Lukas Stoll
+
+This product includes software developed by the Zaslon project
+(https://github.com/lukassto/zaslon), licensed under the Apache License,
+Version 2.0. See the LICENSE file.
+
+This product links third-party Go modules and includes data derived from other
+projects. Their names, copyright notices and licence texts are in
+THIRD_PARTY_NOTICES.md, which is part of every release archive and is also
+printed by the binary.

@@ -1,0 +1,106 @@
+# Configuration of the notices generator. See docs/explanation/licensing.md.
+
+# Packages whose linked modules are inventoried, and the platforms the release
+# builds for (.goreleaser.yaml). The inventory is the union over all platforms.
+targets:
+  - ./cmd/zaslon
+platforms:
+  - linux/amd64
+  - linux/arm64
+  - darwin/amd64
+  - darwin/arm64
+  - windows/amd64
+  - windows/arm64
+
+# Files that are written, relative to the repository root. All are identical.
+# The second one is the copy that internal/notices embeds into the binary.
+outputs:
+  - THIRD_PARTY_NOTICES.md
+  - internal/notices/THIRD_PARTY_NOTICES.md
+
+# Hand maintained list of sources that are not Go modules.
+data_sources: scripts/notices/data-sources.yml
+
+# SPDX identifiers that may be linked or copied. Everything else fails.
+allow:
+  - MIT
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - Apache-2.0
+  - ISC
+
+# Identified, but a human has to decide first. They fail the run as well.
+review:
+  - MPL-2.0
+
+# Identifier prefixes that must never appear in allow. The loader rejects a
+# configuration that allows one of them.
+never:
+  - GPL
+  - AGPL
+  - LGPL
+  - SSPL
+  - EUPL
+  - PolyForm
+  - BUSL
+  - Commons-Clause
+  - Elastic
+  - CC-NC
+
+# A licence text that contains one of these phrases is refused, whatever else it
+# says. Phrases are written in lower case without punctuation.
+markers:
+  - id: GPL
+    phrase: gnu general public license
+  - id: AGPL
+    phrase: gnu affero general public license
+  - id: LGPL
+    phrase: gnu lesser general public license
+  - id: LGPL
+    phrase: gnu library general public license
+  - id: SSPL
+    phrase: server side public license
+  - id: EUPL
+    phrase: european union public licence
+  - id: PolyForm
+    phrase: polyform
+  - id: BUSL
+    phrase: business source license
+  - id: Commons-Clause
+    phrase: commons clause
+  - id: Elastic
+    phrase: elastic license
+  - id: CC-NC
+    phrase: non commercial
+  - id: CC-NC
+    phrase: noncommercial
+
+# File name patterns (upper case, matched against the upper cased name) of the
+# licence and notice files in the root of a module.
+licence_files:
+  - LICENSE*
+  - LICENCE*
+  - COPYING*
+  - UNLICENSE*
+notice_files:
+  - NOTICE*
+
+# Where the source of a module lives. The first rule whose prefix matches wins:
+# base plus the first "segments" path elements. Other modules use fallback_url.
+url_rules:
+  - prefix: github.com/
+    base: https://github.com/
+    segments: 2
+fallback_url: https://pkg.go.dev/
+
+# Modules whose repository does not follow from the module path.
+source_urls:
+  - module: mvdan.cc/sh/v3
+    url: https://github.com/mvdan/sh
+  - module: go.yaml.in/yaml/v3
+    url: https://github.com/yaml/go-yaml
+
+# Modules whose licence file needs help. "files" replaces the file search, and
+# "spdx" declares the identifiers without matching the text. Every use of this
+# list is a reviewed decision, so each entry needs a reason.
+overrides: []

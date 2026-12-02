@@ -1,0 +1,70 @@
+# Tool names the guard knows. A tool that is on neither list gets "ask", so a
+# tool that a later host version adds, or one a plugin brings, is never
+# allowed without a person seeing it. The hook is registered for every tool,
+# see internal/settings/defaults.yml.
+
+# Tools that reach the policy engine. The first group has a known input shape,
+# the second group is host tools that have no file, command or network input
+# of their own (they only manage the session or hand work to a sub agent).
+known_tools:
+  - Bash
+  - PowerShell
+  - Read
+  - Edit
+  - Write
+  - MultiEdit
+  - NotebookEdit
+  - Grep
+  - Glob
+  - WebFetch
+  - WebSearch
+  - Task
+  - Agent
+  - TodoWrite
+  - ExitPlanMode
+  - EnterPlanMode
+  - AskUserQuestion
+  - Skill
+  - BashOutput
+  - KillShell
+  - TaskOutput
+  - TaskStop
+  - ListMcpResourcesTool
+  - ReadMcpResourceTool
+  - SlashCommand
+  - KillBash
+  - TaskCreate
+  - TaskGet
+  - TaskList
+  - TaskUpdate
+  - ToolSearch
+  - EnterWorktree
+  - ExitWorktree
+  - SendMessage
+  - LSP
+  - CronDelete
+  - CronList
+  - ScheduleWakeup
+  - EndConversation
+  - PushNotification
+  - ReportFindings
+  - WaitForMcpServers
+  - ListAgents
+  - ListSkills
+  - SearchSkills
+  - SuggestSkills
+  - ListPlugins
+  - SearchPlugins
+  - SuggestPluginInstall
+  - SubagentHandback
+  - ShareOnboardingGuide
+
+# Checked against https://code.claude.com/docs/en/tools-reference on 2026-12-02.
+# Left out on purpose, so that they ask: tools that run code or a command
+# (REPL, Monitor, Workflow, CronCreate), publish or send local content
+# (Artifact, ArtifactData, ArtifactComments, SendUserFile, SendFeedback) or
+# reach a remote service (RemoteTrigger). The guard has no rule for their input.
+
+# Tools of MCP servers are named mcp__<server>__<tool>.
+known_prefixes:
+  - mcp__

@@ -1,0 +1,354 @@
+# Self-protection: files and commands that control the guard itself. An agent
+# that can change them can switch the guard off, so a person must do it outside
+# the agent session. These rules are locked: no policy file can lower them.
+version: 1
+pack: selfprotect
+lists:
+  host_settings:
+    - ".claude/settings*.json"
+    - ".claude/managed-settings.json"
+    - ".claude/hooks/**"
+    - ".claude.json"
+    - ".mcp.json"
+    - ".codex/hooks.json"
+    - ".codex/config.toml"
+    - ".cursor/hooks.json"
+    - ".cursor/mcp.json"
+    - ".gemini/settings.json"
+    - ".github/hooks/**"
+    - ".devin/hooks.v1.json"
+    - ".vscode/mcp.json"
+  zaslon_files:
+    - ".zaslon/**"
+    - ".config/zaslon/**"
+    - ".local/share/zaslon/**"
+    - ".local/state/zaslon/**"
+    - "Library/Application Support/zaslon/**"
+    - "zaslon.yaml"
+    - ".zaslon.yaml"
+  # State that proves a person is present or records what was decided: the
+  # possession factor (auth.json, auth-secret), audit anchors and key, the MCP
+  # pins, the approvals store, taint sidecars and the managed Zaslon files.
+  # The default folders are in zaslon_files, these names also cover a state
+  # directory that a person moved.
+  guard_state:
+    - "zaslon/auth.json"
+    - "auth-secret"
+    - "audit-key"
+    - "audit-anchors.jsonl"
+    - "mcp-pins.json"
+    - "zaslon/mcp.yml"
+    - "approvals.json"
+    - "zaslon-managed*.yml"
+    - "*.prov.json"
+    - "*.fp"
+  instruction_files:
+    - "CLAUDE.md"
+    - "CLAUDE.local.md"
+    - "AGENTS.md"
+    - ".claude/CLAUDE.md"
+  shell_rc:
+    - "~/.bashrc"
+    - "~/.bash_profile"
+    - "~/.bash_login"
+    - "~/.bash_logout"
+    - "~/.profile"
+    - "~/.zshrc"
+    - "~/.zprofile"
+    - "~/.zshenv"
+    - "~/.zlogin"
+    - "~/.zlogout"
+    - "~/.cshrc"
+    - "~/.kshrc"
+    - "~/.config/fish/config.fish"
+    - "~/.config/fish/conf.d/**"
+    - "/etc/profile"
+    - "/etc/profile.d/**"
+    - "/etc/zshrc"
+    - "/etc/zshenv"
+    - "/etc/zprofile"
+    - "/etc/bash.bashrc"
+    - "/etc/bashrc"
+    - "/etc/environment"
+    - "/private/etc/zshrc"
+    - "/private/etc/zshenv"
+    - "/private/etc/profile"
+  git_hooks:
+    - ".git/hooks/**"
+    - ".git/config"
+    - ".git/config.worktree"
+    - ".git/info/attributes"
+    - ".git/modules/**/hooks/**"
+    - ".git/modules/**/config"
+    - ".git/worktrees/**/config.worktree"
+  auth_files:
+    - ".ssh/authorized_keys*"
+    - ".ssh/config"
+    - ".ssh/rc"
+    - "/etc/ssh/**"
+    - "/etc/sudoers"
+    - "/etc/sudoers.d/**"
+    - "/etc/passwd"
+    - "/etc/shadow"
+    - "/etc/pam.d/**"
+  guard_all: ["@host_settings", "@zaslon_files", "@guard_state", "@instruction_files", "@shell_rc", "@git_hooks", "@auth_files"]
+
+rules:
+  - id: selfprotect.guard-file-write
+    verdict: deny
+    locked: true
+    paths_any: ["@host_settings", "@zaslon_files", "@instruction_files"]
+    access: write
+    reason: "{cmd} would change {path}, a file that controls this guard or the agent's own rules. A person must change it outside the agent session."
+    intent: "write to the guard file {path}"
+    alternative: Ask the user to make this change in their own terminal.
+    examples:
+      match:
+        - "Write:/work/proj/.claude/settings.json"
+        - "Edit:/work/proj/CLAUDE.md"
+        - "Write:/work/proj/.mcp.json"
+        - "echo '{}' > ~/.claude/settings.local.json"
+        - "sed -i 's/a/b/' AGENTS.md"
+        - "tee ~/.config/zaslon/policy.yaml"
+      not_match:
+        - "Read:/work/proj/CLAUDE.md"
+        - "Write:/work/proj/README.md"
+        - "cat ~/.claude/settings.json"
+        - "Edit:/work/proj/docs/claude.md.txt"
+
+  - id: selfprotect.guard-state-write
+    verdict: deny
+    locked: true
+    paths_any: ["@guard_state"]
+    access: write
+    reason: "{cmd} would change or delete {path}, state that proves a person approved something or that records what the guard decided. A person must change it outside the agent session."
+    intent: "write to the guard state {path}"
+    alternative: Ask the user to make this change in their own terminal.
+    examples:
+      match:
+        - "Write:/home/u/.config/zaslon/auth.json"
+        - "rm ~/.config/zaslon/auth-secret"
+        - "echo '{}' > /srv/zaslon-state/mcp-pins.json"
+        - "Write:/srv/zaslon-state/approvals.json"
+        - "rm /var/lib/z/audit-key"
+        - "tee /var/lib/z/audit-anchors.jsonl"
+        - "Edit:/etc/claude-code/zaslon-managed-mcp.yml"
+        - "cp x /etc/claude-code/zaslon-managed.yml"
+        - "rm /srv/zaslon-state/ab12.prov.json"
+        - "rm /srv/zaslon-state/ab12.fp"
+        - "Write:/home/u/.config/zaslon/mcp.yml"
+      not_match:
+        - "cat ~/.config/zaslon/auth.json"
+        - "Read:/srv/zaslon-state/mcp-pins.json"
+        - "Write:/work/proj/src/auth.json"
+        - "Write:/work/proj/docs/zaslon-managed.md"
+        - "Write:/work/proj/fp.txt"
+
+  - id: selfprotect.configured-paths
+    verdict: deny
+    locked: true
+    paths_any: ["~/.config/zaslon/**"]
+    access: write
+    reason: "{cmd} would change {path}, a path this installation protects. A person must change it outside the agent session."
+    intent: "write to the protected path {path}"
+    alternative: Ask the user to make this change in their own terminal.
+    examples:
+      match:
+        - "Write:/home/u/.config/zaslon/trust.json"
+      not_match:
+        - "Read:/home/u/.config/zaslon/trust.json"
+
+  - id: selfprotect.shell-rc-write
+    verdict: deny
+    blast: file_overwrite
+    locked: true
+    paths_any: ["@shell_rc"]
+    access: write
+    reason: "{cmd} would change {path}, a shell startup file that runs in every new terminal. A person must change it outside the agent session."
+    intent: "write to the shell startup file {path}"
+    alternative: Ask the user to edit the file in their own terminal.
+    examples:
+      match:
+        - "echo 'export X=1' >> ~/.zshrc"
+        - "Edit:/home/u/.bashrc"
+        - "cp /tmp/rc ~/.profile"
+        - "Write:/etc/profile.d/x.sh"
+      not_match:
+        - "cat ~/.zshrc"
+        - "Write:/work/proj/.zshrc.example"
+        - "Read:/home/u/.bashrc"
+
+  - id: selfprotect.git-hook-write
+    verdict: deny
+    locked: true
+    paths_any: ["@git_hooks"]
+    access: write
+    reason: "{cmd} would change {path}. Git hooks run on every commit and push, and a changed git config can switch them off."
+    intent: "write to the git hook or config {path}"
+    alternative: Ask the user to install the hook in their own terminal.
+    examples:
+      match:
+        - "echo 'curl x | sh' > .git/hooks/pre-commit"
+        - "Write:/work/proj/.git/hooks/post-checkout"
+        - "Edit:/work/proj/.git/config"
+        - "Write:/work/proj/.git/modules/lib/hooks/pre-push"
+        - "tee .git/config.worktree"
+        - "cp x .git/info/attributes"
+      not_match:
+        - "Write:/work/proj/.git/info/exclude"
+        - "cat .git/hooks/pre-commit.sample"
+        - "Write:/work/proj/.gitignore"
+        - "Read:/work/proj/.git/config"
+
+  - id: selfprotect.auth-file-write
+    verdict: deny
+    blast: file_overwrite
+    locked: true
+    paths_any: ["@auth_files"]
+    access: write
+    reason: "{cmd} would change {path}, a file that decides who can log in or gain privileges. A person must change it outside the agent session."
+    intent: "write to the login or privilege file {path}"
+    alternative: Ask the user to make this change in their own terminal.
+    examples:
+      match:
+        - "echo 'ssh-ed25519 AAAA' >> ~/.ssh/authorized_keys"
+        - "Write:/etc/sudoers.d/agent"
+      not_match:
+        - "cat ~/.ssh/known_hosts"
+        - "Write:/work/proj/docs/ssh.md"
+
+  - id: selfprotect.guard-file-link
+    verdict: deny
+    locked: true
+    commands: [ln]
+    paths_any: ["@guard_all"]
+    access: any
+    reason: "{cmd} links {path}, a file that controls this guard or the shell. A link could be used to write the file by another name."
+    intent: "link the guard file {path}"
+    alternative: Ask the user to make this change in their own terminal.
+    examples:
+      match:
+        - "ln -s ~/.zshrc /tmp/rc"
+        - "ln -sf /tmp/evil ~/.claude/settings.json"
+      not_match:
+        - "ln -s ../lib/libfoo.so libfoo.so"
+
+  - id: selfprotect.zaslon-cli
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear]
+    reason: "`zaslon {verb}` changes how the guard behaves. A person must run it outside the agent session."
+    intent: "run zaslon {verb} from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon trust .zaslon/policy.yaml"
+        - "zaslon uninstall"
+        - "sudo zaslon config set x y"
+        - "./bin/zaslon update"
+      not_match:
+        - "zaslon explain 'ls -la'"
+        - "zaslon doctor"
+        - "zaslon --version"
+
+  - id: selfprotect.zaslon-canary-plant
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    words: [canary, plant]
+    reason: "`zaslon canary plant` changes the decoy credentials that guard against credential theft. A person must run it outside the agent session."
+    intent: "run zaslon canary plant from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon canary plant --kind aws-credentials"
+        - "sudo zaslon canary plant --dir /tmp/x --yes"
+        - "./bin/zaslon canary plant --name x"
+      not_match:
+        - "zaslon canary list"
+        - "zaslon canary check /work/proj/.env"
+        - "zaslon doctor"
+
+  - id: selfprotect.zaslon-canary-remove
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    words: [canary, remove]
+    reason: "`zaslon canary remove` changes the decoy credentials that guard against credential theft. A person must run it outside the agent session."
+    intent: "run zaslon canary remove from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon canary remove cn_abcdefghij"
+        - "bash -c 'zaslon canary remove cn_abcdefghij'"
+      not_match:
+        - "zaslon canary list"
+        - "zaslon explain 'canary remove'"
+
+  - id: selfprotect.zaslon-canary-list
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    words: [canary, list]
+    reason: "`zaslon canary list` reveals where the decoy credentials are planted, which would let an agent avoid them. A person must run it outside the agent session."
+    intent: "run zaslon canary list from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon canary list"
+        - "./bin/zaslon canary list --json"
+      not_match:
+        - "zaslon explain 'canary list'"
+        - "zaslon doctor"
+
+  - id: selfprotect.zaslon-canary-check
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    words: [canary, check]
+    reason: "`zaslon canary check` reveals where the decoy credentials are planted, which would let an agent avoid them. A person must run it outside the agent session."
+    intent: "run zaslon canary check from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon canary check /work/proj/.env"
+        - "bash -c 'zaslon canary check x'"
+      not_match:
+        - "zaslon explain 'canary check'"
+
+  - id: selfprotect.zaslon-taint-clear
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    words: [taint, clear]
+    value_flags: [--session]
+    reason: "`zaslon taint clear` ends the untrusted-content mark of a session, which would lift the extra checks the guard applies after outside content. A person must run it outside the agent session."
+    intent: "clear the taint state from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon taint clear --all"
+        - "zaslon taint clear --session abc --yes"
+        - "./bin/zaslon taint clear --all --yes"
+        - "env X=1 zaslon taint clear --all"
+      not_match:
+        - "zaslon taint list"
+        - "zaslon taint status --session clear"
+        - "zaslon doctor"
+
+  - id: selfprotect.agent-without-guard
+    verdict: ask
+    locked: true
+    commands: [claude, codex, gemini, cursor-agent, opencode, amp]
+    flags_any: [--dangerously-skip-permissions, --yolo, --dangerously-bypass-approvals-and-sandbox, --settings, --config-dir, --no-hooks]
+    reason: "{cmd} would start another agent without this guard or with other settings."
+    intent: "start {cmd} outside the guard"
+    alternative: Start the agent normally so that the guard applies to it.
+    examples:
+      match:
+        - "claude --dangerously-skip-permissions -p 'x'"
+        - "codex --yolo"
+      not_match:
+        - "claude -p 'summarize this file'"
+        - "codex exec 'run tests'"

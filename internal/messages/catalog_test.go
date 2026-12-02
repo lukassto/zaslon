@@ -1,0 +1,227 @@
+package messages_test
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/lukassto/zaslon/internal/messages"
+)
+
+// lookupCalls says where the key sits in the calls that take one. Text is the
+// catalog method, the others are helpers of internal/cli that forward a key.
+var lookupCalls = map[string]int{"Text": 0, "printf": 1, "print": 1, "usageError": 0, "parse": 2}
+
+// sourceDirs are the packages whose wording lives in the catalog.
+var sourceDirs = []string{"../cli", "../app", "../../cmd/zaslon"}
+
+type call struct {
+	where  string
+	key    string
+	params []string
+}
+
+// scan returns the calls with a literal key, the number of calls with a key
+// that is not a literal, and every string literal of the cli sources.
+func scan(t *testing.T) (calls []call, dynamic int, literals []string) {
+	t.Helper()
+	for _, dir := range sourceDirs {
+		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+		for _, f := range files {
+			if strings.HasSuffix(f, "_test.go") {
+				continue
+			}
+			fset := token.NewFileSet()
+			file, err := parser.ParseFile(fset, f, nil, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ast.Inspect(file, func(n ast.Node) bool {
+				switch x := n.(type) {
+				case *ast.BasicLit:
+					if s, err := strconv.Unquote(x.Value); err == nil && x.Kind == token.STRING {
+						literals = append(literals, s)
+					}
+				case *ast.CallExpr:
+					c, lit, ok := inspectCall(fset, x)
+					if ok && lit {
+						calls = append(calls, c)
+					} else if ok {
+						dynamic++
+					}
+				}
+				return true
+			})
+		}
+	}
+	return calls, dynamic, literals
+}
+
+// inspectCall returns ok=false for calls that do not look up a message and
+// lit=false when the key is built at run time.
+func inspectCall(fset *token.FileSet, x *ast.CallExpr) (c call, lit, ok bool) {
+	sel, isSel := x.Fun.(*ast.SelectorExpr)
+	if !isSel {
+		return c, false, false
+	}
+	idx, known := lookupCalls[sel.Sel.Name]
+	if !known || len(x.Args) <= idx {
+		return c, false, false
+	}
+	if sel.Sel.Name == "Text" && len(x.Args) == 0 {
+		return c, false, false
+	}
+	key, isLit := x.Args[idx].(*ast.BasicLit)
+	if !isLit || key.Kind != token.STRING {
+		// "parse" and "print" are also methods of other types. Only calls
+		// with a string-looking key position count as lookups.
+		if sel.Sel.Name == "Text" || sel.Sel.Name == "printf" {
+			return c, false, true
+		}
+		return c, false, false
+	}
+	k, _ := strconv.Unquote(key.Value)
+	c = call{where: fset.Position(x.Pos()).String(), key: k}
+	for i := idx + 1; i+1 < len(x.Args); i += 2 {
+		if name, ok := x.Args[i].(*ast.BasicLit); ok {
+			n, _ := strconv.Unquote(name.Value)
+			c.params = append(c.params, n)
+		}
+	}
+	return c, true, true
+}
+
+func catalog(t *testing.T) *messages.Catalog {
+	t.Helper()
+	c, err := messages.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestEveryRequestedKeyExistsWithMatchingPlaceholders(t *testing.T) {
+	c := catalog(t)
+	calls, _, _ := scan(t)
+	if len(calls) < 40 {
+		t.Fatalf("found only %d lookups, the scan is broken", len(calls))
+	}
+	for _, cl := range calls {
+		tmpl, ok := c.Template(cl.key)
+		if !ok {
+			t.Errorf("%s: key %q is not in the catalog", cl.where, cl.key)
+			continue
+		}
+		want := messages.Placeholders(tmpl)
+		got := slices.Clone(cl.params)
+		sort.Strings(got)
+		got = slices.Compact(got)
+		if !slices.Equal(want, got) && !strings.HasPrefix(cl.key, "cli.usage.") {
+			t.Errorf("%s: %q has placeholders %v but the call passes %v", cl.where, cl.key, want, got)
+		}
+	}
+}
+
+func TestUsageTextsHaveNoPlaceholders(t *testing.T) {
+	c := catalog(t)
+	for _, k := range c.Keys() {
+		if strings.HasPrefix(k, "cli.usage.") {
+			tm, _ := c.Template(k)
+			if p := messages.Placeholders(tm); len(p) > 0 {
+				t.Errorf("%s has placeholders %v", k, p)
+			}
+		}
+	}
+}
+
+// dynamicKeys are the families that code builds at run time. Each is listed
+// here so that "no key is unused" still holds for them.
+func dynamicKeys(t *testing.T) []string {
+	t.Helper()
+	keys := []string{
+		"cli.init.unchanged", "cli.init.done", "cli.uninstall.unchanged", "cli.uninstall.done",
+		"cli.explain.step_match", "cli.explain.step_no_match",
+		// Approvals, learn and improve: keys chosen by a variable.
+		"cli.allow.confirm", "cli.allow.row", "cli.allow.row_expired", "cli.improve.confirm_open", "cli.init.skill_confirm",
+		// Blast radius: keys named by internal/app/data/blast.yml or built from a unit.
+		"blast.tree.delete", "blast.tree.move", "blast.tree.touch", "blast.tree.truncate",
+		"blast.dirty.clean", "blast.dirty.discard",
+		"blast.age.minute.one", "blast.age.minute.other", "blast.age.hour.one", "blast.age.hour.other",
+		"blast.age.day.one", "blast.age.day.other",
+		"cli.learn.held_count", "cli.learn.held_days", "cli.learn.held_tainted",
+		// Possession factor: prompts chosen by the method, questions passed to ttyAnswer.
+		// Rules bundles: questions passed to ttyAnswer and error wording chosen by the error class.
+		"cli.rules.confirm", "cli.rules.confirm_weaken", "cli.rules.err_binary", "cli.rules.err_invalid", "cli.rules.err_schema", "cli.rules.err_store_downgrade",
+		"cli.auth.confirm_enable", "cli.auth.confirm_disable", "cli.auth.prompt_first", "cli.auth.prompt_passphrase", "cli.auth.prompt_totp",
+	}
+	src, err := os.ReadFile("../config/config.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := parser.ParseFile(token.NewFileSet(), "config.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ast.Inspect(file, func(n ast.Node) bool {
+		if vs, ok := n.(*ast.ValueSpec); ok && len(vs.Names) == 1 && strings.HasPrefix(vs.Names[0].Name, "Code") && len(vs.Values) == 1 {
+			if lit, ok := vs.Values[0].(*ast.BasicLit); ok {
+				code, _ := strconv.Unquote(lit.Value)
+				keys = append(keys, "config.err."+code)
+			}
+		}
+		return true
+	})
+	return keys
+}
+
+func TestNoKeyIsUnused(t *testing.T) {
+	c := catalog(t)
+	calls, _, literals := scan(t)
+	used := map[string]bool{}
+	for _, cl := range calls {
+		used[cl.key] = true
+	}
+	dyn := dynamicKeys(t)
+	for _, k := range dyn {
+		used[k] = true
+		if _, ok := c.Template(k); !ok {
+			t.Errorf("dynamic key %q is not in the catalog", k)
+		}
+	}
+	for _, k := range c.Keys() {
+		if used[k] {
+			continue
+		}
+		// doctor.<id>.<part>: the id is a literal of the cli sources.
+		if rest, ok := strings.CutPrefix(k, "doctor."); ok && usedAsDoctorFamily(rest, literals) {
+			continue
+		}
+		t.Errorf("key %q is not used by any code", k)
+	}
+}
+
+func usedAsDoctorFamily(rest string, literals []string) bool {
+	for _, l := range literals {
+		if len(l) >= 5 && strings.HasPrefix(rest, l+".") {
+			return true
+		}
+	}
+	return false
+}
+
+func TestNoEmDashesOrSpacedEnDashes(t *testing.T) {
+	c := catalog(t)
+	for _, k := range c.Keys() {
+		tm, _ := c.Template(k)
+		if strings.Contains(tm, "—") || strings.Contains(tm, " – ") {
+			t.Errorf("%s uses a dash that reads as machine written", k)
+		}
+	}
+}

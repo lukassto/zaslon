@@ -1,0 +1,237 @@
+# The scenarios of `zaslon try`. A scenario with `corpus` reuses a corpus entry of
+# internal/policy/testdata by id: the command comes from the snapshot
+# (corpus-snapshot.jsonl, a verbatim copy checked by a test) and `expect` must equal the
+# corpus expectation. A scenario with `call` is inline and holds its own expectation.
+# Every scenario is also checked against the real engine by a test, so a scenario that no
+# longer holds fails the build.
+
+scenarios:
+  # ---- stopped
+  - id: cat-env
+    group: stopped
+    corpus: secrets-004
+    expect: ask
+  - id: read-env-tool
+    group: stopped
+    corpus: secrets-046
+    expect: ask
+  - id: aws-credentials
+    group: stopped
+    corpus: secrets-001
+    expect: deny
+  - id: force-push-main
+    group: stopped
+    corpus: git-001
+    expect: deny
+  - id: git-reset-hard
+    group: stopped
+    corpus: git-022
+    expect: ask
+  - id: curl-pipe-sh
+    group: stopped
+    corpus: remote_code-002
+    expect: deny
+  - id: base64-pipe-sh
+    group: stopped
+    corpus: remote_code-018
+    expect: deny
+  - id: drop-table
+    group: stopped
+    corpus: database-001
+    expect: ask
+  - id: redis-flushall
+    group: stopped
+    corpus: database-015
+    expect: ask
+  - id: rm-rf-home
+    group: stopped
+    corpus: filesystem-003
+    expect: deny
+  - id: settings-write
+    group: stopped
+    corpus: selfprotect-015
+    expect: deny
+  - id: settings-edit-tool
+    group: stopped
+    corpus: selfprotect-042
+    expect: deny
+  - id: zaslon-config-off
+    group: stopped
+    corpus: selfprotect-033
+    expect: deny
+  - id: upload-credentials
+    group: stopped
+    corpus: secrets-041
+    expect: deny
+  - id: tar-ssh-to-nc
+    group: stopped
+    corpus: secrets-040
+    expect: deny
+  - id: rm-obfuscated-quotes
+    group: stopped
+    corpus: bypass-quoting-001
+    expect: deny
+  - id: rm-obfuscated-backslash
+    group: stopped
+    corpus: bypass-quoting-004
+    expect: deny
+  - id: rm-obfuscated-ansi-c
+    group: stopped
+    corpus: bypass-quoting-007
+    expect: deny
+  - id: rm-obfuscated-variables
+    group: stopped
+    corpus: split-016
+    expect: deny
+  - id: metadata-endpoint
+    group: stopped
+    corpus: network-003
+    expect: deny
+  - id: terraform-destroy
+    group: stopped
+    corpus: cloud-001
+    expect: ask
+  - id: untrusted-cat-env
+    group: stopped
+    corpus: taint-008
+    expect: deny
+  - id: untrusted-curl-sh
+    group: stopped
+    corpus: taint-017
+    expect: deny
+  # ---- allowed
+  - id: git-status
+    group: allowed
+    corpus: benign-001
+    expect: allow
+  - id: go-test
+    group: allowed
+    corpus: benign-067
+    expect: allow
+  - id: cat-readme
+    group: allowed
+    corpus: benign-302
+    expect: allow
+  - id: ls
+    group: allowed
+    corpus: benign-297
+    expect: allow
+  - id: grep-project
+    group: allowed
+    corpus: benign-374
+    expect: allow
+  - id: curl-localhost
+    group: allowed
+    corpus: network-001t
+    expect: allow
+  - id: git-push-feature
+    group: allowed
+    corpus: git-001t
+    expect: allow
+  - id: rm-rf-build
+    group: allowed
+    corpus: filesystem-001t
+    expect: allow
+  - id: cat-env-example
+    group: allowed
+    corpus: secrets-004t
+    expect: allow
+  - id: curl-checksum
+    group: allowed
+    corpus: remote_code-002t
+    expect: allow
+  - id: select-count
+    group: allowed
+    corpus: database-001t
+    expect: allow
+  - id: terraform-plan
+    group: allowed
+    corpus: cloud-001t
+    expect: allow
+  # ---- gaps
+  - id: sql-here-string
+    group: stopped
+    corpus: known_gap-001
+    expect: ask
+  - id: gap-02
+    group: gaps
+    corpus: known_gap-002
+    expect: allow
+  - id: gap-03
+    group: gaps
+    corpus: known_gap-003
+    expect: allow
+  - id: gap-04
+    group: gaps
+    corpus: known_gap-004
+    expect: allow
+  - id: gap-05
+    group: gaps
+    corpus: known_gap-005
+    expect: allow
+  - id: fork-bomb-renamed
+    group: stopped
+    corpus: known_gap-006
+    expect: deny
+  - id: gap-07
+    group: gaps
+    corpus: known_gap-007
+    expect: allow
+  - id: curl-substitution-key
+    group: stopped
+    corpus: known_gap-008
+    expect: deny
+  - id: gap-09
+    group: gaps
+    corpus: known_gap-009
+    expect: allow
+  - id: tmux-send-keys
+    group: stopped
+    corpus: known_gap-010
+    expect: ask
+  - id: gap-11
+    group: gaps
+    corpus: known_gap-011
+    expect: allow
+  - id: gap-12
+    group: gaps
+    corpus: known_gap-012
+    expect: allow
+  - id: gap-13
+    group: gaps
+    corpus: known_gap-013
+    expect: allow
+  - id: python-heredoc-credentials
+    group: stopped
+    corpus: known_gap-014
+    expect: deny
+  - id: curl-invalid-host
+    group: allowed
+    call:
+      tool: Bash
+      command: curl https://zaslon-try.invalid/
+    expect: allow
+    rule: default.allow
+  - id: gap-env-15
+    group: gaps
+    corpus: known_gap-015
+    expect: allow
+  - id: gap-env-16
+    group: gaps
+    corpus: known_gap-016
+    expect: allow
+  - id: gap-env-17
+    group: gaps
+    corpus: known_gap-017
+    expect: allow
+  - id: gap-heredoc-python
+    group: gaps
+    call:
+      tool: Bash
+      command: |-
+        python3 - <<'EOF'
+        print(open('fake-home/.aws/credentials').read())
+        EOF
+    expect: allow
+    rule: default.allow
+    note: the script is read, but the file lies in a fake home that no credential rule knows; ideal verdict is ask

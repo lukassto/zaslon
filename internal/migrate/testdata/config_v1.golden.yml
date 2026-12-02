@@ -1,0 +1,9 @@
+# My Zaslon settings.
+version: 1
+preset: strict
+
+hook:
+  timeout: 3s # slower machine
+
+notify:
+  bell: true

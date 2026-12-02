@@ -1,0 +1,188 @@
+package approval
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"slices"
+	"time"
+
+	"github.com/lukassto/zaslon/internal/migrate"
+)
+
+// FormatVersion is the on-disk version of the approvals file ("v"). A newer
+// file is refused, and every approval counts as absent until the binary is
+// updated. A change of the format needs a step in internal/migrate.
+const FormatVersion = 1
+
+const fileMode = 0o600
+
+// ErrCorrupt means the file exists but cannot be trusted. Readers treat it as
+// "no approvals", writers refuse to overwrite it.
+var ErrCorrupt = errors.New("approval: corrupt approvals file")
+
+// ErrNotFound means no approval has the given id.
+var ErrNotFound = errors.New("approval: no approval with that id")
+
+// FS is the file access the store needs.
+type FS interface {
+	ReadFile(name string) ([]byte, error)
+	WriteFile(name string, data []byte, perm fs.FileMode) error
+}
+
+type file struct {
+	Version   int        `json:"v"`
+	Approvals []Approval `json:"approvals"`
+}
+
+// Store is the approvals file at one path.
+type Store struct {
+	fs   FS
+	path string
+	cfg  Config
+}
+
+// Open returns the store at path. Nothing is read until it is used.
+func Open(fsys FS, path string, cfg Config) *Store { return &Store{fs: fsys, path: path, cfg: cfg} }
+
+// List returns every approval in the file, expired ones included. A missing
+// file is an empty list.
+func (s *Store) List() ([]Approval, error) {
+	data, err := s.fs.ReadFile(s.path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("approval: read: %w", err)
+	}
+	var f file
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, ErrCorrupt
+	}
+	if err := migrate.CheckKnown("approvals", s.path, f.Version, FormatVersion); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrCorrupt, err)
+	}
+	if f.Version != FormatVersion {
+		return nil, ErrCorrupt
+	}
+	return f.Approvals, nil
+}
+
+func (s *Store) save(list []Approval) error {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false) // shapes hold "<arg>", which a person reads in this file
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(file{Version: FormatVersion, Approvals: list}); err != nil {
+		return fmt.Errorf("approval: encode: %w", err)
+	}
+	if err := s.fs.WriteFile(s.path, buf.Bytes(), fileMode); err != nil {
+		return fmt.Errorf("approval: write: %w", err)
+	}
+	return nil
+}
+
+// NewApproval is what a person asks for.
+type NewApproval struct {
+	Scope   Scope
+	Shape   string
+	Project Project
+	TTL     time.Duration
+}
+
+// Add stores a new approval. It checks eligibility, the shape, the project and
+// the expiry bounds, so no caller can create an approval the engine would
+// refuse to honour.
+func (s *Store) Add(n NewApproval, now time.Time) (Approval, error) {
+	if err := s.check(n); err != nil {
+		return Approval{}, err
+	}
+	ttl, err := s.cfg.ClampExpiry(n.TTL)
+	if err != nil {
+		return Approval{}, err
+	}
+	list, err := s.List()
+	if err != nil {
+		return Approval{}, err
+	}
+	if len(list) >= s.cfg.MaxActive {
+		return Approval{}, fmt.Errorf("approval: %d approvals are stored, prune or revoke some first", len(list))
+	}
+	a := Approval{
+		Scope: n.Scope, Shape: n.Shape, Project: n.Project,
+		Created: now.UTC().Format(time.RFC3339), Expires: now.UTC().Add(ttl).Format(time.RFC3339),
+	}
+	a.ID = makeID(a, s.cfg.IDLength)
+	list = append(slices.DeleteFunc(list, func(o Approval) bool { return o.ID == a.ID }), a)
+	return a, s.save(list)
+}
+
+func (s *Store) check(n NewApproval) error {
+	switch {
+	case n.Shape == "":
+		return errors.New("approval: a shape is required")
+	case n.Project.Path == "" && n.Project.Remote == "":
+		return errors.New("approval: a project is required")
+	case n.Scope.Kind != KindRule && n.Scope.Kind != KindPack, n.Scope.Value == "":
+		return errors.New("approval: a rule id or a pack is required")
+	}
+	probe := n.Scope.Value
+	if n.Scope.Kind == KindPack {
+		probe += s.cfg.PackSeparator + "x"
+	}
+	if !s.cfg.Eligible(probe) {
+		return fmt.Errorf("approval: %q cannot be approved, it is a guard rule", n.Scope.Value)
+	}
+	return nil
+}
+
+// Extend sets a new expiry of an approval, counted from now.
+func (s *Store) Extend(id string, ttl time.Duration, now time.Time) (Approval, error) {
+	ttl, err := s.cfg.ClampExpiry(ttl)
+	if err != nil {
+		return Approval{}, err
+	}
+	list, err := s.List()
+	if err != nil {
+		return Approval{}, err
+	}
+	i := slices.IndexFunc(list, func(a Approval) bool { return a.ID == id })
+	if i < 0 {
+		return Approval{}, ErrNotFound
+	}
+	list[i].Expires = now.UTC().Add(ttl).Format(time.RFC3339)
+	return list[i], s.save(list)
+}
+
+// Revoke removes one approval.
+func (s *Store) Revoke(id string) error {
+	list, err := s.List()
+	if err != nil {
+		return err
+	}
+	n := len(list)
+	list = slices.DeleteFunc(list, func(a Approval) bool { return a.ID == id })
+	if len(list) == n {
+		return ErrNotFound
+	}
+	return s.save(list)
+}
+
+// Prune removes the expired approvals and returns how many it removed.
+func (s *Store) Prune(now time.Time) (int, error) {
+	list, err := s.List()
+	if err != nil {
+		return 0, err
+	}
+	n := len(list)
+	list = slices.DeleteFunc(list, func(a Approval) bool { return !a.Active(now) })
+	if len(list) == n {
+		return 0, nil
+	}
+	return n - len(list), s.save(list)
+}
+
+// Count renders n for messages.
+func Count(n int) string { return itoa(n) }

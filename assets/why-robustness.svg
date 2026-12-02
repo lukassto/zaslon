@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 852" width="1000" height="852" role="img" aria-label="Model output with assumed parameters. Heat map: the Zaslon-like policy executes fewer harmful actions than the host default in every cell, with the gap largest at weak habituation and a high harmful share. The no-habituation column is marked. Bars: across 3000 sampled parameter sets Zaslon-like executes fewer than host default in 90 percent and than denylist in 84 percent; more asking lowers protection in 64 percent for Zaslon-like, 50 percent for denylist and 4 percent for host default. Failure cases are listed below.">
+<title>Where the model's result holds</title>
+<desc>Model output with assumed parameters. Heat map of the gap in harmful actions executed between the host default and a Zaslon-like policy by habituation strength and harmful share, bars for how often the result holds across 3000 sampled parameter sets, and the cases where it fails.</desc>
+<style>
+:root{--bg:#F4F3F8;--box:#FFFFFF;--line:#6B7390;--ink:#14181F;--mute:#454C61;--vio:#B923FF;--acidl:#7F9600;--acidt:#5E6E00;--acid:#CCFF00;--grid:#14181F}
+@media (prefers-color-scheme: dark){:root{--bg:#0D1117;--box:#161B22;--line:#868DA6;--ink:#E6E9EF;--mute:#A9B0C3;--vio:#C65BFF;--acidl:#CCFF00;--acidt:#CCFF00;--acid:#CCFF00;--grid:#E6E9EF}}
+text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:20px;fill:var(--ink)}
+.t{font-size:30px;font-weight:700}.h{font-size:22px;font-weight:700}.s{fill:var(--mute)}.b{font-weight:700}
+.badge{fill:var(--acid);stroke:var(--acidl);stroke-width:2.5}.badget{fill:#14181F;font-weight:700}
+.gl{stroke:var(--grid);stroke-opacity:.12;stroke-width:1.5}.ax{stroke:var(--line);stroke-width:2.5}
+.vio{fill:var(--vio)}.sl{fill:var(--mute)}.ac{fill:var(--acidt)}
+</style>
+<rect width="1000" height="852" rx="18" fill="var(--bg)"/>
+<text x="40" y="52" class="t">Where the model's result holds</text>
+<rect x="660" y="18" width="300" height="44" rx="22" class="badge"/><text x="810" y="48" text-anchor="middle" class="badget">MODEL · assumed parameters</text>
+
+<text x="40" y="118" class="h">Gap to the host default</text>
+<text x="40" y="150" class="s">Harmful executed per 1000: host default</text>
+<text x="40" y="176" class="s">minus Zaslon-like. Positive: Zaslon-like fewer.</text>
+<text x="40" y="202" class="s">Rows: share of actions that are harmful.</text>
+<text x="108" y="290.0" text-anchor="end" class="s">0.2%</text>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.0600;0.0900;1" dur="14s" repeatCount="indefinite"/><rect x="120" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.109"/><text x="149.0" y="290.0" text-anchor="middle">+0.4</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1100;0.1400;1" dur="14s" repeatCount="indefinite"/><rect x="182" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.129"/><text x="211.0" y="290.0" text-anchor="middle">+0.7</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1600;0.1900;1" dur="14s" repeatCount="indefinite"/><rect x="244" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.127"/><text x="273.0" y="290.0" text-anchor="middle">+0.7</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2100;0.2400;1" dur="14s" repeatCount="indefinite"/><rect x="306" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.125"/><text x="335.0" y="290.0" text-anchor="middle">+0.6</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2600;0.2900;1" dur="14s" repeatCount="indefinite"/><rect x="368" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.120"/><text x="397.0" y="290.0" text-anchor="middle">+0.6</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3100;0.3400;1" dur="14s" repeatCount="indefinite"/><rect x="430" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.116"/><text x="459.0" y="290.0" text-anchor="middle">+0.5</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3600;0.3900;1" dur="14s" repeatCount="indefinite"/><rect x="492" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.110"/><text x="521.0" y="290.0" text-anchor="middle">+0.4</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.4100;0.4400;1" dur="14s" repeatCount="indefinite"/><rect x="554" y="262" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.105"/><text x="583.0" y="290.0" text-anchor="middle">+0.3</text></g>
+<text x="108" y="336.0" text-anchor="end" class="s">0.5%</text>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.0600;0.0900;1" dur="14s" repeatCount="indefinite"/><rect x="120" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.143"/><text x="149.0" y="336.0" text-anchor="middle">+0.9</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1100;0.1400;1" dur="14s" repeatCount="indefinite"/><rect x="182" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.181"/><text x="211.0" y="336.0" text-anchor="middle">+1.7</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1600;0.1900;1" dur="14s" repeatCount="indefinite"/><rect x="244" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.177"/><text x="273.0" y="336.0" text-anchor="middle">+1.7</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2100;0.2400;1" dur="14s" repeatCount="indefinite"/><rect x="306" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.170"/><text x="335.0" y="336.0" text-anchor="middle">+1.5</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2600;0.2900;1" dur="14s" repeatCount="indefinite"/><rect x="368" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.163"/><text x="397.0" y="336.0" text-anchor="middle">+1.4</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3100;0.3400;1" dur="14s" repeatCount="indefinite"/><rect x="430" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.153"/><text x="459.0" y="336.0" text-anchor="middle">+1.1</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3600;0.3900;1" dur="14s" repeatCount="indefinite"/><rect x="492" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.141"/><text x="521.0" y="336.0" text-anchor="middle">+0.9</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.4100;0.4400;1" dur="14s" repeatCount="indefinite"/><rect x="554" y="308" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.130"/><text x="583.0" y="336.0" text-anchor="middle">+0.7</text></g>
+<text x="108" y="382.0" text-anchor="end" class="s">1%</text>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.0600;0.0900;1" dur="14s" repeatCount="indefinite"/><rect x="120" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.188"/><text x="149.0" y="382.0" text-anchor="middle">+1.9</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1100;0.1400;1" dur="14s" repeatCount="indefinite"/><rect x="182" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.245"/><text x="211.0" y="382.0" text-anchor="middle">+3.3</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1600;0.1900;1" dur="14s" repeatCount="indefinite"/><rect x="244" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.241"/><text x="273.0" y="382.0" text-anchor="middle">+3.2</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2100;0.2400;1" dur="14s" repeatCount="indefinite"/><rect x="306" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.228"/><text x="335.0" y="382.0" text-anchor="middle">+2.9</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2600;0.2900;1" dur="14s" repeatCount="indefinite"/><rect x="368" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.215"/><text x="397.0" y="382.0" text-anchor="middle">+2.5</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3100;0.3400;1" dur="14s" repeatCount="indefinite"/><rect x="430" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.196"/><text x="459.0" y="382.0" text-anchor="middle">+2.1</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3600;0.3900;1" dur="14s" repeatCount="indefinite"/><rect x="492" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.175"/><text x="521.0" y="382.0" text-anchor="middle">+1.6</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.4100;0.4400;1" dur="14s" repeatCount="indefinite"/><rect x="554" y="354" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.159"/><text x="583.0" y="382.0" text-anchor="middle">+1.3</text></g>
+<text x="108" y="428.0" text-anchor="end" class="s">2%</text>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.0600;0.0900;1" dur="14s" repeatCount="indefinite"/><rect x="120" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.271"/><text x="149.0" y="428.0" text-anchor="middle">+4.0</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1100;0.1400;1" dur="14s" repeatCount="indefinite"/><rect x="182" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.346"/><text x="211.0" y="428.0" text-anchor="middle">+6.4</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1600;0.1900;1" dur="14s" repeatCount="indefinite"/><rect x="244" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.346"/><text x="273.0" y="428.0" text-anchor="middle">+6.4</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2100;0.2400;1" dur="14s" repeatCount="indefinite"/><rect x="306" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.325"/><text x="335.0" y="428.0" text-anchor="middle">+5.7</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2600;0.2900;1" dur="14s" repeatCount="indefinite"/><rect x="368" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.301"/><text x="397.0" y="428.0" text-anchor="middle">+5.0</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3100;0.3400;1" dur="14s" repeatCount="indefinite"/><rect x="430" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.270"/><text x="459.0" y="428.0" text-anchor="middle">+4.0</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3600;0.3900;1" dur="14s" repeatCount="indefinite"/><rect x="492" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.233"/><text x="521.0" y="428.0" text-anchor="middle">+3.0</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.4100;0.4400;1" dur="14s" repeatCount="indefinite"/><rect x="554" y="400" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.209"/><text x="583.0" y="428.0" text-anchor="middle">+2.4</text></g>
+<text x="108" y="474.0" text-anchor="end" class="s">5%</text>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.0600;0.0900;1" dur="14s" repeatCount="indefinite"/><rect x="120" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.449"/><text x="149.0" y="474.0" text-anchor="middle">+10</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1100;0.1400;1" dur="14s" repeatCount="indefinite"/><rect x="182" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.570"/><text x="211.0" y="474.0" text-anchor="middle">+15</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.1600;0.1900;1" dur="14s" repeatCount="indefinite"/><rect x="244" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.556"/><text x="273.0" y="474.0" text-anchor="middle">+14</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2100;0.2400;1" dur="14s" repeatCount="indefinite"/><rect x="306" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.507"/><text x="335.0" y="474.0" text-anchor="middle">+12</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2600;0.2900;1" dur="14s" repeatCount="indefinite"/><rect x="368" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.467"/><text x="397.0" y="474.0" text-anchor="middle">+11</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3100;0.3400;1" dur="14s" repeatCount="indefinite"/><rect x="430" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.403"/><text x="459.0" y="474.0" text-anchor="middle">+8.4</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3600;0.3900;1" dur="14s" repeatCount="indefinite"/><rect x="492" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.347"/><text x="521.0" y="474.0" text-anchor="middle">+6.4</text></g>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.4100;0.4400;1" dur="14s" repeatCount="indefinite"/><rect x="554" y="446" width="58" height="42" rx="6" fill="var(--vio)" fill-opacity="0.301"/><text x="583.0" y="474.0" text-anchor="middle">+4.9</text></g>
+<text x="149.0" y="514" text-anchor="middle" class="s">0</text>
+<text x="211.0" y="514" text-anchor="middle" class="s">0.05</text>
+<text x="273.0" y="514" text-anchor="middle" class="s">0.1</text>
+<text x="335.0" y="514" text-anchor="middle" class="s">0.2</text>
+<text x="397.0" y="514" text-anchor="middle" class="s">0.3</text>
+<text x="459.0" y="514" text-anchor="middle" class="s">0.5</text>
+<text x="521.0" y="514" text-anchor="middle" class="s">0.8</text>
+<text x="583.0" y="514" text-anchor="middle" class="s">1.2</text>
+<text x="366.0" y="546" text-anchor="middle" class="b">Habituation strength, none to strong</text>
+<rect x="116" y="258" width="66" height="234" rx="9" fill="none" stroke="var(--acidl)" stroke-width="3.5" stroke-dasharray="7 6"/>
+<text x="120" y="248" class="b ac">no habituation</text>
+<text x="648" y="118" class="h">Share of 3000 parameter sets</text>
+<text x="648" y="150" class="s">drawn from the assumed ranges</text>
+<text x="648" y="176" class="s">where the result holds</text>
+<text x="648" y="236" class="b">Zaslon-like executes fewer than</text>
+<text x="648" y="282" class="s">host default</text>
+<rect x="788" y="262" width="140" height="26" rx="6" fill="var(--line)" fill-opacity=".22"/>
+<rect x="788" y="262" width="125.7" height="26" rx="6" fill="var(--vio)"><animate attributeName="width" values="0;0;125.7;125.7" keyTimes="0;0.120;0.240;1" dur="14s" repeatCount="indefinite"/></rect>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2200;0.2500;1" dur="14s" repeatCount="indefinite"/><text x="938" y="282" class="b">90%</text></g>
+<text x="648" y="322" class="s">denylist</text>
+<rect x="788" y="302" width="140" height="26" rx="6" fill="var(--line)" fill-opacity=".22"/>
+<rect x="788" y="302" width="117.2" height="26" rx="6" fill="var(--vio)"><animate attributeName="width" values="0;0;117.2;117.2" keyTimes="0;0.155;0.275;1" dur="14s" repeatCount="indefinite"/></rect>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2550;0.2850;1" dur="14s" repeatCount="indefinite"/><text x="938" y="322" class="b">84%</text></g>
+<text x="648" y="368" class="b">More asking lowers protection</text>
+<text x="648" y="414" class="s">Zaslon-like</text>
+<rect x="788" y="394" width="140" height="26" rx="6" fill="var(--line)" fill-opacity=".22"/>
+<rect x="788" y="394" width="90.2" height="26" rx="6" fill="var(--vio)"><animate attributeName="width" values="0;0;90.2;90.2" keyTimes="0;0.190;0.310;1" dur="14s" repeatCount="indefinite"/></rect>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.2900;0.3200;1" dur="14s" repeatCount="indefinite"/><text x="938" y="414" class="b">64%</text></g>
+<text x="648" y="454" class="s">denylist</text>
+<rect x="788" y="434" width="140" height="26" rx="6" fill="var(--line)" fill-opacity=".22"/>
+<rect x="788" y="434" width="70.2" height="26" rx="6" fill="var(--vio)"><animate attributeName="width" values="0;0;70.2;70.2" keyTimes="0;0.225;0.345;1" dur="14s" repeatCount="indefinite"/></rect>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3250;0.3550;1" dur="14s" repeatCount="indefinite"/><text x="938" y="454" class="b">50%</text></g>
+<text x="648" y="494" class="s">host default</text>
+<rect x="788" y="474" width="140" height="26" rx="6" fill="var(--line)" fill-opacity=".22"/>
+<rect x="788" y="474" width="5.7" height="26" rx="6" fill="var(--vio)"><animate attributeName="width" values="0;0;5.7;5.7" keyTimes="0;0.260;0.380;1" dur="14s" repeatCount="indefinite"/></rect>
+<g><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3600;0.3900;1" dur="14s" repeatCount="indefinite"/><text x="938" y="494" class="b">4%</text></g>
+<line x1="40" x2="960" y1="610" y2="610" class="gl"/>
+<text x="40" y="640" class="h">Where it fails or weakens</text>
+<rect x="40" y="665" width="16" height="16" rx="3" fill="var(--acid)" stroke="var(--acidl)" stroke-width="2"/>
+<text x="68" y="680">No habituation (dashed): protection only rises with asking, to 83% when everything is asked.</text>
+<rect x="40" y="699" width="16" height="16" rx="3" fill="var(--acid)" stroke="var(--acidl)" stroke-width="2"/>
+<text x="68" y="714">Host default asks on 76 to 90% of calls: Zaslon-like executes fewer in only 60% of sets.</text>
+<rect x="40" y="733" width="16" height="16" rx="3" fill="var(--acid)" stroke="var(--acidl)" stroke-width="2"/>
+<text x="68" y="748">Accurate denylist (misses 10 to 20% of harmful): Zaslon-like fewer in only 53% of sets.</text>
+<rect x="40" y="767" width="16" height="16" rx="3" fill="var(--acid)" stroke="var(--acidl)" stroke-width="2"/>
+<text x="68" y="782">Parser gives up on 40% of benign actions: denylist 7.7, Zaslon-like 8.0 per 1000.</text>
+<text x="40" y="830" class="s">Zaslon-like asks on structure with an assumed 10% miss rate, so part of its lead is built in.</text></svg>

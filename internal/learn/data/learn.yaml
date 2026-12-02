@@ -1,0 +1,16 @@
+# Thresholds of `zaslon learn` and `zaslon improve`. Loading validates them.
+
+# A pattern needs at least this many runs after an ask in one project ...
+min_count: 3
+# ... on at least this many different UTC days, so that one session cannot
+# manufacture a routine.
+min_distinct_days: 2
+# Only entries of the last window_days days count.
+window_days: 30
+max_suggestions: 10
+id_length: 8
+
+# `zaslon improve` counts a false alarm across projects.
+improve:
+  min_count: 5
+  min_distinct_days: 2

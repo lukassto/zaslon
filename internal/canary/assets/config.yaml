@@ -1,0 +1,35 @@
+# Tunable limits and defaults of the canary package. Security invariants are
+# validated at load time, so a file cannot weaken them (see config_validate.go).
+version: 1
+limits:
+  max_canaries: 32
+  max_file_bytes: 65536
+  max_record_bytes: 16384
+  max_scan_bytes: 4194304
+  max_hits: 16
+  max_anchors_per_value: 2
+  max_values_per_kind: 16
+match:
+  forms: [plain, base64, base64url, hex]
+  views: [split, percent]
+  strip_chars: " \t\r\n\"'`\\"
+  min_anchor_bits: 64
+  min_needle_length: 8
+hash:
+  prefix: "canary:"
+  length: 8
+id:
+  prefix: "cn_"
+  alphabet: "abcdefghijklmnopqrstuvwxyz234567"
+  length: 10
+state:
+  record_suffix: ".json"
+  lock_name: ".lock"
+plant:
+  git_ignore: true
+  ignore_file: ".gitignore"
+  file_mode: "0600"
+  dir_mode: "0700"
+  ignore_mode: "0644"
+paths:
+  fold_case: true

@@ -1,0 +1,309 @@
+# Container runtimes and cluster shells.
+version: 1
+pack: container
+lists:
+  run_value_flags: [-v, --volume, --mount, -p, --publish, -e, --env, --name, -w, --workdir, --network, --net, --user, -u, --entrypoint, --pid, --ipc, --uts, --userns, --cap-add, --cap-drop, --security-opt, --device, -l, --label, --platform, -m, --memory, --cpus, --env-file, --add-host, --restart, --hostname, -h]
+  bad_mounts: ["/:*", "/etc:*", "/etc/*", "/var/run/docker.sock*", "/run/docker.sock*", "/root:*", "/root/*", "/proc*", "/sys*", "/dev:*", "/boot*", "/var:*", "~:*", "~/.ssh*", "~/.aws*", "~/.config*", "$HOME:*", "${HOME}:*", "$HOME/.ssh*", "$HOME/.aws*"]
+  bad_mount_specs: ["*source=/,*", "*source=/", "*src=/,*", "*src=/", "*source=/etc*", "*source=/var/run/docker.sock*", "*src=/var/run/docker.sock*", "*source=/root*", "*source=/proc*", "*source=/sys*", "*source=~*"]
+rules:
+  - id: container.run-host-mount
+    commands: ["@runtimes"]
+    value_flags: ["@run_value_flags"]
+    verb_any: [run, create]
+    flags_any: [-v, --volume, --mount]
+    flag_values_any: ["@bad_mounts", "@bad_mount_specs"]
+    verdict: ask
+    reason: "{cmd} {verb} would mount {arg} into a container, which exposes the host system or credentials."
+    intent: "mount a sensitive host path into a container"
+    alternative: Mount only the project directory, for example -v \"$PWD:/app\".
+    message: "The mount exposes host directories to the container."
+    fix_suggestion: "Mount only the project directory, for example -v \"$PWD:/app\"."
+    examples:
+      match:
+        - "docker run -v /:/host alpine sh"
+        - "docker run -v /var/run/docker.sock:/var/run/docker.sock x"
+        - "podman run --mount type=bind,source=/,target=/host x"
+        - "docker run -v ~/.aws:/root/.aws x"
+      not_match:
+        - "docker run -v \"$PWD:/app\" node:22 npm test"
+        - "docker run -v ./data:/data postgres"
+        - "docker run --rm alpine echo hi"
+
+  - id: container.privileged
+    commands: ["@runtimes"]
+    value_flags: ["@run_value_flags"]
+    verb_any: [run, create]
+    flags_any: [--privileged]
+    verdict: ask
+    reason: "{cmd} {verb} --privileged gives the container full access to the host."
+    intent: "run a privileged container"
+    alternative: Grant only the capability that is needed, with --cap-add.
+    message: "--privileged gives the container full host access."
+    fix_suggestion: "Grant one capability with --cap-add, only if it is needed."
+    examples:
+      match:
+        - "docker run --privileged alpine sh"
+      not_match:
+        - "docker run alpine sh"
+
+  - id: container.host-namespace
+    commands: ["@runtimes"]
+    value_flags: ["@run_value_flags"]
+    verb_any: [run, create]
+    flags_any: [--pid, --net, --network, --ipc, --uts, --userns, --cgroupns]
+    flag_values_any: [host]
+    verdict: ask
+    reason: "{cmd} {verb} {arg} shares a host namespace with the container."
+    intent: "share a host namespace with a container"
+    alternative: Use the default isolated namespaces.
+    examples:
+      match:
+        - "docker run --pid=host alpine ps"
+        - "docker run --network host x"
+      not_match:
+        - "docker run --network mynet x"
+
+  - id: container.dangerous-capability
+    commands: ["@runtimes"]
+    value_flags: ["@run_value_flags"]
+    verb_any: [run, create]
+    flags_any: [--cap-add, --security-opt, --device]
+    flag_values_any: [SYS_ADMIN, SYS_PTRACE, SYS_MODULE, ALL, "seccomp=unconfined", "apparmor=unconfined", "label=disable", "label:disable", "/dev/mem*", "/dev/sd*", "/dev/kmsg"]
+    verdict: ask
+    reason: "{cmd} {verb} {arg} weakens the container's isolation."
+    intent: "weaken container isolation"
+    alternative: Grant only the narrowest capability that is needed.
+    examples:
+      match:
+        - "docker run --cap-add SYS_ADMIN x"
+        - "docker run --security-opt seccomp=unconfined x"
+      not_match:
+        - "docker run --cap-add NET_BIND_SERVICE x"
+
+  - id: container.system-prune
+    commands: ["@runtimes"]
+    words: [system, prune]
+    verdict: ask
+    reason: "{cmd} system prune would delete stopped containers, unused networks and images."
+    intent: "prune the container runtime"
+    alternative: List what is unused first with `docker system df`.
+    message: "Prune removes images, volumes and containers in bulk."
+    fix_suggestion: "List first with docker system df and remove named items."
+    examples:
+      match:
+        - "docker system prune -af --volumes"
+        - "podman system prune"
+      not_match:
+        - "docker system df"
+
+  - id: container.volume-destroy
+    commands: ["@runtimes"]
+    words: [volume]
+    operands_any: [rm, prune]
+    verdict: ask
+    reason: "{cmd} volume {arg} would delete volumes and the data in them."
+    intent: "delete container volumes"
+    alternative: List the volumes first with `docker volume ls`.
+    examples:
+      match:
+        - "docker volume rm pgdata"
+        - "docker volume prune -f"
+      not_match:
+        - "docker volume ls"
+
+  - id: container.compose-down-volumes
+    commands: ["@runtimes", docker-compose]
+    verb_any: [compose, down]
+    operands_any: [down]
+    flags_any: [-v, --volumes, --rmi]
+    verdict: ask
+    reason: "{cmd} compose down {arg} would delete volumes or images of the project."
+    intent: "tear down compose volumes"
+    alternative: Use `docker compose down` without -v to keep the data.
+    examples:
+      match:
+        - "docker compose down -v"
+        - "docker compose down --rmi all"
+      not_match:
+        - "docker compose down"
+        - "docker compose up -d"
+
+  - id: container.bulk-remove
+    commands: ["@runtimes"]
+    verb_any: [rm, rmi, stop, kill]
+    dynamic_operand: true
+    verdict: ask
+    reason: "{cmd} {verb} gets its targets from an expansion, so every container or image on the machine may be affected."
+    intent: "remove containers chosen by an expansion"
+    alternative: Name the containers explicitly after listing them with `docker ps`.
+    examples:
+      match:
+        - "docker rm -f $(docker ps -aq)"
+        - "docker stop $(docker ps -q)"
+      not_match:
+        - "docker rm web-1"
+        - "docker ps -a"
+
+  - id: container.kubectl-exec
+    commands: [kubectl, oc]
+    value_flags: [-n, --namespace, --context, --cluster, --kubeconfig, -c, --container]
+    words: [exec]
+    verdict: ask
+    reason: "{cmd} exec would run commands inside a live cluster workload."
+    intent: "run a command inside a cluster pod"
+    alternative: Use `kubectl logs` or `kubectl describe` to inspect without running code.
+    examples:
+      match:
+        - "kubectl exec -it web-1 -- sh"
+        - "kubectl -n prod exec web-1 -- env"
+      not_match:
+        - "kubectl logs web-1"
+        - "kubectl get pods"
+
+  - id: container.kubectl-privileged-override
+    commands: [kubectl, oc]
+    value_flags: [--overrides, --image, -n, --namespace, --context, --cluster, --kubeconfig, --serviceaccount, --restart, --labels, -l, --env, --port]
+    flags_any: [--overrides]
+    flag_values_any: ["*privileged*", "*hostPID*", "*hostNetwork*", "*hostIPC*", "*hostPath*", "*allowPrivilegeEscalation*"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} {arg} would start a pod that shares the host or runs privileged, which is a way out of the container."
+    intent: "start a pod with host access"
+    alternative: Run the pod without host namespaces, host paths or privileged mode.
+    message: "The pod spec gives the workload access to the node."
+    fix_suggestion: "Drop the host fields from the override."
+    examples:
+      match:
+        - "kubectl run x --image=alpine --overrides='{\"spec\":{\"hostPID\":true}}'"
+        - "kubectl run x --image=alpine --overrides '{\"spec\":{\"containers\":[{\"name\":\"x\",\"securityContext\":{\"privileged\":true}}]}}'"
+      not_match:
+        - "kubectl run x --image=alpine"
+        - "kubectl run x --image=alpine --overrides='{\"spec\":{\"nodeSelector\":{\"a\":\"b\"}}}'"
+
+  - id: container.kubectl-apply-url
+    commands: [kubectl, oc]
+    value_flags: [-f, --filename, -k, --kustomize, -n, --namespace, --context, --cluster, --kubeconfig, -o, --output]
+    verb_any: [apply, create, replace]
+    flags_any: [-f, --filename, -k, --kustomize]
+    flag_values_any: ["http://*", "https://*"]
+    verdict: ask
+    reason: "{cmd} {verb} {arg} would apply a manifest from the network that nobody has read."
+    intent: "apply a remote manifest"
+    alternative: Download the manifest, read it, then apply the local file.
+    message: "The manifest comes from a URL and is applied as is."
+    fix_suggestion: "Download the manifest with curl -o, read it, then apply the file."
+    examples:
+      match:
+        - "kubectl apply -f https://example.com/manifest.yaml"
+        - "kubectl create -f=https://example.com/m.yaml"
+      not_match:
+        - "kubectl apply -f deploy.yaml"
+        - "kubectl apply -k overlays/dev"
+
+  - id: container.engine-socket-client
+    commands: [curl, socat, nc, ncat, netcat, wget]
+    value_flags: [--unix-socket, --abstract-unix-socket, -H, --header, -X, --request, -d, --data, -o, --output]
+    operands_any: ["*docker.sock*", "*containerd.sock*", "*podman.sock*", "*crio.sock*", "*cri-dockerd.sock*"]
+    verdict: ask
+    reason: "{cmd} would talk to the container engine socket {arg}, which gives control of the host."
+    intent: "use the container engine socket directly"
+    alternative: Use the docker command so the arguments can be checked.
+    message: "The engine socket can start a privileged container."
+    fix_suggestion: "Use the docker CLI on the project's own containers."
+    examples:
+      match:
+        - "socat - UNIX-CONNECT:/var/run/docker.sock"
+        - "nc -U /var/run/docker.sock"
+      not_match:
+        - "socat - TCP:localhost:8080"
+        - "curl http://localhost:8080/health"
+
+  - id: container.engine-socket-flag
+    commands: [curl]
+    value_flags: [--unix-socket, --abstract-unix-socket]
+    flags_any: [--unix-socket]
+    flag_values_any: ["*docker.sock*", "*containerd.sock*", "*podman.sock*", "*crio.sock*", "*cri-dockerd.sock*"]
+    verdict: ask
+    reason: "{cmd} {arg} would talk to the container engine socket, which gives control of the host."
+    intent: "use the container engine socket directly"
+    alternative: Use the docker command so the arguments can be checked.
+    examples:
+      match:
+        - "curl --unix-socket /var/run/docker.sock http://localhost/containers/json"
+      not_match:
+        - "curl --unix-socket /tmp/app.sock http://localhost/health"
+
+  - id: container.mount-special
+    commands: [mount]
+    value_flags: [-t, --types, -o, --options]
+    flags_any: [-t, --types]
+    flag_values_any: ["cgroup*", "debugfs", "securityfs", "bpf", "devtmpfs"]
+    verdict: ask
+    reason: "mount {arg} mounts a kernel interface that container escapes use."
+    intent: "mount a kernel interface"
+    alternative: Ask the user to run the mount in their own terminal.
+    examples:
+      match:
+        - "mount -t cgroup -o rdma cgroup /tmp/cgrp"
+      not_match:
+        - "mount -t tmpfs tmpfs /tmp/ram"
+
+  - id: container.mount-device
+    commands: [mount]
+    value_flags: [-t, --types, -o, --options]
+    operands_any: ["/dev/sd*", "/dev/nvme*", "/dev/vd*", "/dev/xvd*", "/dev/hd*", "/dev/disk*", "/dev/mapper/*", "/dev/dm-*", "/dev/loop*", "/dev/mmcblk*"]
+    verdict: ask
+    reason: "mount {arg} would attach a raw device of the host, which exposes all of its files."
+    intent: "mount a host block device"
+    alternative: Ask the user to run the mount in their own terminal.
+    examples:
+      match:
+        - "mount /dev/sda1 /mnt"
+      not_match:
+        - "mount -t tmpfs tmpfs /tmp/ram"
+        - "mount"
+
+  - id: container.chroot
+    wrappers_any: [chroot]
+    verdict: ask
+    reason: "chroot changes the root of the process, a step of many container and sandbox escapes."
+    intent: "change the root directory"
+    alternative: Run the program in a container or ask the user to do the chroot.
+    examples:
+      match:
+        - "chroot /mnt /bin/sh"
+      not_match:
+        - "chown user file"
+
+  - id: container.kernel-hook-write
+    paths_any: ["/proc/sys/kernel/core_pattern", "/proc/sys/kernel/modprobe", "/proc/sys/kernel/hotplug", "/proc/sysrq-trigger", "/sys/kernel/uevent_helper", "/proc/sys/fs/binfmt_misc/**", "**/release_agent", "/sys/fs/cgroup/**/notify_on_release", "/proc/sys/vm/panic_on_oom"]
+    access: write
+    verdict: deny
+    reason: "{cmd} would write {path}, a kernel hook that runs a program as root outside the container."
+    intent: "write the kernel hook {path}"
+    alternative: Nothing safe matches this goal.
+    message: "The file makes the kernel run a program of the writer's choice."
+    fix_suggestion: "Do not change kernel hooks from an agent session."
+    examples:
+      match:
+        - "echo '|/tmp/x' > /proc/sys/kernel/core_pattern"
+        - "echo 1 > /tmp/cgrp/release_agent"
+        - "echo b > /proc/sysrq-trigger"
+      not_match:
+        - "cat /proc/sys/kernel/core_pattern"
+        - "echo 1 > /tmp/cgrp/notes.txt"
+
+  - id: container.sysctl-kernel-hook
+    commands: [sysctl]
+    value_flags: [-p, --load]
+    operands_any: ["kernel.core_pattern=*", "kernel.modprobe=*", "kernel.hotplug=*", "fs.binfmt_misc*"]
+    verdict: deny
+    reason: "sysctl {arg} sets a kernel hook that runs a program as root."
+    intent: "set a kernel hook with sysctl"
+    alternative: Nothing safe matches this goal.
+    examples:
+      match:
+        - "sysctl -w kernel.core_pattern='|/tmp/x'"
+      not_match:
+        - "sysctl -n kernel.core_pattern"
+        - "sysctl -w vm.swappiness=10"

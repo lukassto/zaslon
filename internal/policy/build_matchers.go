@@ -1,0 +1,252 @@
+package policy
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// matcherBuilder turns the fields of a spec that concern one aspect into a
+// matcher, or nil when the spec does not use that aspect.
+type matcherBuilder func(spec *RuleSpec, d *deps) ([]matcher, error)
+
+func matcherBuilders() []matcherBuilder {
+	return []matcherBuilder{
+		buildToolsMatcher, buildCommandsMatcher, buildWrappersMatcher, buildCommandsNone, buildArgsNotExact, buildWordsMatcher,
+		buildVerbMatcher, buildFlagsAny, buildFlagsAll, buildFlagsNone,
+		buildOperandsAny, buildOperandsNone, buildOperandsMax, buildOperandLast, buildStdinAny, buildAssignsAny, buildTargetMatcher,
+		buildHostsAny, buildHostsOther, buildPathsAny, buildPathsNone,
+	}
+}
+
+func buildMatchers(spec *RuleSpec, d *deps) ([]matcher, error) {
+	var out []matcher
+	for _, b := range matcherBuilders() {
+		m, err := b(spec, d)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m...)
+	}
+	return out, nil
+}
+
+func buildToolsMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.Tools) == 0 {
+		return nil, nil
+	}
+	set, err := d.expandSet(spec.Tools, false)
+	return one(toolsMatcher{set: set}, err)
+}
+
+func buildCommandsMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.Commands) == 0 {
+		return nil, nil
+	}
+	set, err := d.expandSet(spec.Commands, true)
+	return one(commandsMatcher{set: set}, err)
+}
+
+func buildWrappersMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.Wrappers) == 0 {
+		return nil, nil
+	}
+	set, err := d.expandSet(spec.Wrappers, true)
+	return one(wrappersMatcher{set: set}, err)
+}
+
+func buildWordsMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.Words) == 0 {
+		return nil, nil
+	}
+	w, err := d.expand(spec.Words)
+	return one(wordsMatcher{pats: lowerIf(spec.CaseInsensitive, w), ci: spec.CaseInsensitive}, err)
+}
+
+func buildVerbMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.VerbAny) == 0 {
+		return nil, nil
+	}
+	if len(spec.Words) > 0 {
+		return nil, errors.New("verb_any and words are exclusive")
+	}
+	set, err := d.expandSet(spec.VerbAny, false)
+	return one(verbMatcher{set: set}, err)
+}
+
+func buildFlagsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.FlagsAny) == 0 {
+		if len(spec.FlagValuesAny) > 0 {
+			return nil, errors.New("flag_values_any needs flags_any")
+		}
+		return nil, nil
+	}
+	f, err := d.expand(spec.FlagsAny)
+	if err != nil {
+		return nil, err
+	}
+	v, err := d.expand(spec.FlagValuesAny)
+	if err != nil {
+		return nil, err
+	}
+	n, err := d.expand(spec.FlagValuesNone)
+	ci := spec.CaseInsensitive
+	return one(flagsAnyMatcher{flags: f, valuePats: lowerIf(ci, v), valueNone: lowerIf(ci, n), ci: ci}, err)
+}
+
+func buildFlagsAll(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.FlagsAll) == 0 {
+		return nil, nil
+	}
+	f, err := d.expand(spec.FlagsAll)
+	return one(flagsAllMatcher{flags: f}, err)
+}
+
+func buildFlagsNone(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.FlagsNone) == 0 {
+		return nil, nil
+	}
+	f, err := d.expand(spec.FlagsNone)
+	return one(flagsNoneMatcher{flags: f}, err)
+}
+
+func buildOperandsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.OperandsAny) == 0 && !spec.DynamicOperand {
+		return nil, nil
+	}
+	p, err := d.expand(spec.OperandsAny)
+	ci := spec.CaseInsensitive
+	return one(operandsAnyMatcher{pats: lowerIf(ci, p), dynamic: spec.DynamicOperand, ci: ci}, err)
+}
+
+func buildOperandLast(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.OperandLastAny) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.OperandLastAny)
+	return one(operandLastMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+}
+
+func buildStdinAny(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.StdinAny) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.StdinAny)
+	return one(stdinAnyMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+}
+
+func buildAssignsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.AssignsAny) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.AssignsAny)
+	return one(assignsAnyMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+}
+
+func buildOperandsNone(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.OperandsNone) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.OperandsNone)
+	return one(operandsNoneMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+}
+
+func buildOperandsMax(spec *RuleSpec, _ *deps) ([]matcher, error) {
+	if spec.OperandsMax == nil {
+		return nil, nil
+	}
+	return one(operandsMaxMatcher{max: *spec.OperandsMax}, nil)
+}
+
+func buildTargetMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.TargetClassAny) == 0 {
+		return nil, nil
+	}
+	set, err := d.expandSet(spec.TargetClassAny, false)
+	if err != nil {
+		return nil, err
+	}
+	for c := range set {
+		if severity(c) >= len(targetClassNames()) {
+			return nil, fmt.Errorf("unknown target class %q", c)
+		}
+	}
+	return one(targetMatcher{classes: set, model: d.targets}, nil)
+}
+
+func buildHostsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.HostsAny) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.HostsAny)
+	return one(hostsAnyMatcher{pats: p, bare: spec.BareHosts}, err)
+}
+
+func buildHostsOther(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.HostsOther) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.HostsOther)
+	return one(hostsOtherMatcher{pats: p, bare: spec.BareHosts, noHostIsIt: spec.NoHostIsRemote, unknown: d.cfg.Messages.UnknownHost}, err)
+}
+
+func buildPathsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
+	return buildPaths(spec.PathsAny, spec.Access, false, d)
+}
+
+func buildPathsNone(spec *RuleSpec, d *deps) ([]matcher, error) {
+	return buildPaths(spec.PathsNone, spec.Access, true, d)
+}
+
+func buildPaths(items []string, access string, negate bool, d *deps) ([]matcher, error) {
+	if len(items) == 0 {
+		return nil, nil
+	}
+	if access != "" && access != "read" && access != "write" && access != "any" {
+		return nil, fmt.Errorf("access must be read, write or any, got %q", access)
+	}
+	l, err := d.expand(items)
+	if err != nil {
+		return nil, err
+	}
+	pats := make([]pathPat, len(l))
+	for i, p := range l {
+		pats[i] = compilePathPat(p, d.fold)
+	}
+	return one(pathsMatcher{pats: pats, access: access, negate: negate}, nil)
+}
+
+// one wraps a single matcher, keeping the builders free of typed nil values.
+func one(m matcher, err error) ([]matcher, error) {
+	if err != nil {
+		return nil, err
+	}
+	return []matcher{m}, nil
+}
+
+// lowerIf lower-cases patterns for a case-insensitive rule.
+func lowerIf(ci bool, pats []string) []string {
+	if !ci {
+		return pats
+	}
+	out := make([]string, len(pats))
+	for i, p := range pats {
+		out[i] = strings.ToLower(p)
+	}
+	return out
+}
+
+func buildCommandsNone(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.CommandsNone) == 0 {
+		return nil, nil
+	}
+	set, err := d.expandSet(spec.CommandsNone, true)
+	return one(commandsNoneMatcher{set: set}, err)
+}
+
+func buildArgsNotExact(spec *RuleSpec, _ *deps) ([]matcher, error) {
+	if len(spec.ArgsNotExact) == 0 {
+		return nil, nil
+	}
+	return one(argsNotExactMatcher{vectors: spec.ArgsNotExact}, nil)
+}

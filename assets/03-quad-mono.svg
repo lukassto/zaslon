@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Zaslon Quad mono">
+<title>Zaslon Quad mono</title>
+<!--
+     Grid: 256 box, module 16, content square 32..224 (12 modules).
+     Pinwheel: four bars of 8 x 4 modules around a 4 x 4 module void (L = W + H, 128 = 64 + 64).
+     Each bar is inset 4 so the seams read as 8-unit gaps. Void 96..160.
+     The top bar (violet) is drawn 20 units ajar to the left: the gate is slightly open.
+     Concept: four leaves close around a void (the secret / the human decision); one leaf moves on approval.
+     Mono: inset 6 (12-unit seams), same ajar offset.
+-->
+<style>@supports (color: oklch(0.6 0.3 311)){.v{fill:oklch(62% 0.31 311)}}</style>
+<rect x="166" y="38" width="52" height="116" fill="currentColor"/><rect x="102" y="166" width="116" height="52" fill="currentColor"/><rect x="38" y="102" width="52" height="116" fill="currentColor"/><rect x="18" y="38" width="116" height="52" fill="currentColor"/>
+</svg>

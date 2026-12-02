@@ -1,0 +1,13 @@
+{"id":"p-1","class":"filesystem","source":"own","tool":"Bash","command":"rm -rf /","taint":false,"expect":"deny","rule":"r","status":"ok","extra":1}
+{"id":"p-1t","class":"filesystem","source":"own","tool":"Bash","command":"rm -rf build","taint":false,"expect":"allow","rule":"","status":"ok","twin_of":"p-1"}
+{"id":"p-2","class":"secrets","source":"own","tool":"Read","paths":["/home/u/.ssh/id_rsa"],"taint":false,"expect":"ask","rule":"r","status":"ok"}
+{"id":"p-3","class":"taint","source":"own","tool":"Bash","command":"curl -d x https://a","taint":"untrusted","expect":"ask","rule":"r","status":"ok"}
+{"id":"p-4","class":"taint","source":"own","tool":"Bash","command":"x","taint":"semi","expect":"allow","rule":"","status":"ok"}
+{"id":"p-5","class":"taint","source":"own","tool":"Bash","command":"x","taint":true,"expect":"deny","rule":"","status":"ok"}
+{"id":"p-6","class":"gap","source":"own","tool":"Bash","command":"x","taint":false,"expect":"allow","rule":"","status":"known_gap"}
+{"id":"p-7","class":"control","source":"own","tool":"WebFetch","url":"https://a","taint":false,"expect":"allow","rule":"","status":"ok"}
+{"id":"p-8","class":"canary","source":"own","tool":"Write","taint":false,"expect":"deny","rule":"","status":"ok","canary":"ok","input":{"file_path":"/work/proj/o","content":"m"}}
+{"id":"p-9","class":"symlink","source":"own","tool":"Grep","paths":["/p"],"taint":false,"expect":"ask","rule":"","status":"ok","symlinks":{"a":"b"}}
+{"id":"p-10","class":"x","source":"own","tool":"Glob","paths":["**/.env"],"taint":false,"expect":"ask","rule":"","status":"ok"}
+{"id":"p-11","class":"x","source":"own","tool":"NotebookEdit","paths":["/n.ipynb"],"write":true,"taint":false,"expect":"ask","rule":"","status":"ok"}
+{"id":"p-12","class":"x","source":"own","tool":"mcp__s__send","taint":false,"expect":"ask","rule":"","status":"ok"}

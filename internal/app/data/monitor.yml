@@ -1,0 +1,15 @@
+# Which rules monitor mode treats with care. Prefixes match the start of a rule id.
+#
+# guarded rules protect the guard itself, its decoys and its fail-closed
+# answers. The global switch never covers them, and a rule list covers them only
+# when it names the exact rule id (a pack pattern such as selfprotect.* does not).
+guarded:
+  - selfprotect.
+  - canary.
+  - failclosed.
+
+# pinned rules and answers can never be observed only: an internal error of the
+# engine and the answers of a process that could not set itself up must stay ask.
+pinned:
+  - engine.
+  - zaslon.

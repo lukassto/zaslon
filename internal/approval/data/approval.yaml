@@ -1,0 +1,30 @@
+# Limits and wording-free settings of typed approvals. Loading validates them.
+
+file_name: approvals.json
+id_length: 8              # hex characters of an approval id
+max_active: 50            # approvals in the file, expired ones count until pruned
+
+expiry:
+  default: 1h
+  min: 1m
+  max: 24h
+
+# A rule id with one of these prefixes can never be approved: the guard's own
+# rules, the rules that answer for a broken setup and the engine's internal answers.
+never_prefixes:
+  - selfprotect.
+  - selfdisable.
+  - canary.
+  - failclosed.
+  - zaslon.
+  - engine.
+  - policy.
+
+# A rule id is "<pack>.<name>". A pack scope covers every rule of the pack.
+pack_separator: "."
+
+shape:
+  literal_positionals: 2  # leading plain words (subcommands) kept as written
+  max_literal: 24         # bytes of a plain word kept as written
+  max_flag: 32            # bytes of a flag kept as written
+  max_shape: 240          # bytes of a whole shape

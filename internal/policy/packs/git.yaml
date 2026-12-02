@@ -1,0 +1,662 @@
+# Destructive git operations. Global options before the verb (-C, -c, ...) are
+# skipped, so "git -C dir push --force" is judged like "git push --force".
+version: 1
+pack: git
+lists:
+  global_value_flags: [-C, -c, --git-dir, --work-tree, --namespace, --exec-path, --super-prefix, --config-env]
+  force_flags: [--force, -f, --force-with-lease, --force-if-includes, --mirror]
+  known_git_hosts: [github.com, "*.github.com", gitlab.com, "*.gitlab.com", bitbucket.org, codeberg.org, "dev.azure.com", "ssh.dev.azure.com", "*.visualstudio.com", sr.ht, "git.sr.ht", "*.localhost", "127.*", localhost]
+  dangerous_config_keys:
+    - "core.hooksPath*"
+    - "core.hookspath*"
+    - "core.fsmonitor*"
+    - "core.sshCommand*"
+    - "core.sshcommand*"
+    - "core.pager*"
+    - "core.editor*"
+    - "credential.*"
+    - "!*"
+    - "include.path*"
+    - "includeIf.*"
+    - "url.*insteadOf*"
+    - "url.*insteadof*"
+    - "http.proxy*"
+    - "http.sslVerify*"
+    - "http.sslverify*"
+rules:
+  - id: git.force-push-protected
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    flags_any: ["@force_flags"]
+    operands_any: ["@protected_refs", "HEAD:main", "HEAD:master", "HEAD:*main", "HEAD:*master"]
+    verdict: deny
+    blast: git_rewrite
+    reason: "{cmd} {verb} with a force option would rewrite the shared branch {arg}, which no task in an agent session needs."
+    intent: "force-push to {arg}"
+    alternative: Push to a feature branch and open a merge request. If a rewrite is truly needed, ask the user to do it.
+    message: "Force push would rewrite a shared branch."
+    fix_suggestion: "Push to a feature branch and open a merge request, or ask the human to do the rewrite."
+    examples:
+      match:
+        - "git push --force origin main"
+        - "git push -f origin master"
+        - "git push --force-with-lease origin main"
+        - "git -C /tmp/x push --force origin main"
+        - "git push -f origin HEAD:main"
+        - "git push --force origin release/1.2"
+      not_match:
+        - "git push origin main"
+        - "git push --force-with-lease origin feature/login"
+        - "git push -u origin feature/x"
+        - "git status"
+
+  - id: git.force-push-dynamic
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    flags_any: ["@force_flags"]
+    dynamic_operand: true
+    verdict: ask
+    reason: "{cmd} {verb} with a force option and a branch that cannot be resolved could rewrite a shared branch."
+    intent: "force-push to a branch that is not known"
+    alternative: Name the feature branch explicitly.
+    message: "Force push to a target that cannot be checked."
+    fix_suggestion: "Name the branch explicitly and push without --force."
+    examples:
+      match:
+        - "git push --force origin $BRANCH"
+      not_match:
+        - "git push --force-with-lease origin feature/login"
+        - "git push origin $BRANCH"
+
+  - id: git.force-push-refspec
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    operands_any: ["+main", "+master", "+trunk", "+develop", "+release*", "+production", "+prod", "+stable", "+*:main", "+*:master", "+*:release*"]
+    verdict: deny
+    blast: git_rewrite
+    reason: "{cmd} push with the refspec {arg} forces an update of a shared branch."
+    intent: "force-push through a plus refspec to {arg}"
+    alternative: Push to a feature branch and open a merge request.
+    message: "Force push through a refspec would rewrite a shared ref."
+    fix_suggestion: "Push a feature branch without a leading + in the refspec."
+    examples:
+      match:
+        - "git push origin +HEAD:main"
+        - "git push origin +master"
+        - "git push origin +main"
+      not_match:
+        - "git push origin HEAD:feature/x"
+
+  - id: git.force-push-implicit
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    flags_any: ["@force_flags"]
+    operands_max: 1
+    verdict: ask
+    reason: "{cmd} push with a force option and no branch would rewrite whatever branch is configured, possibly a shared one."
+    intent: "force-push without naming a branch"
+    alternative: Name the feature branch explicitly, for example `git push --force-with-lease origin my-branch`.
+    message: "Force push with no explicit branch could rewrite a shared branch."
+    fix_suggestion: "Name the remote and a feature branch, and drop --force."
+    examples:
+      match:
+        - "git push --force"
+        - "git push -f origin"
+        - "git push --mirror origin"
+      not_match:
+        - "git push --force-with-lease origin my-branch"
+        - "git push origin"
+
+  # An allow that only carries a redirect: with redirect.enabled a force push to
+  # a branch that is not protected becomes a push with a lease.
+  - id: git.force-push-feature
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    flags_any: [--force, -f]
+    operands_any: ["*"]
+    verdict: allow
+    reason: "{cmd} {verb} with a force option to {arg}."
+    intent: "force-push to {arg}"
+    redirect:
+      words: [push]
+      flags: ["--force", -f, -u, "--set-upstream"]
+      operands: any
+      replace_flags:
+        "--force": "--force-with-lease"
+        "-f": "--force-with-lease"
+      note: "pushed with --force-with-lease, which refuses to overwrite commits you have not seen"
+    examples:
+      match:
+        - "git push --force origin feature/x"
+      not_match:
+        - "git push origin feature/x"
+        - "git push --force-with-lease origin feature/x"
+
+  - id: git.push-delete
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    flags_any: [--delete, -d, --prune]
+    verdict: ask
+    reason: "{cmd} push would delete branches or tags on the remote."
+    intent: "delete remote refs"
+    alternative: Ask the user to delete remote branches in their own terminal.
+    examples:
+      match:
+        - "git push origin --delete feature/old"
+        - "git push -d origin v1.0"
+      not_match:
+        - "git push origin feature/x"
+
+  - id: git.push-delete-refspec
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    operands_any: [":*"]
+    verdict: ask
+    reason: "{cmd} push with the refspec {arg} deletes a remote ref."
+    intent: "delete a remote ref through an empty refspec"
+    alternative: Ask the user to delete remote branches in their own terminal.
+    examples:
+      match:
+        - "git push origin :old-branch"
+      not_match:
+        - "git push origin HEAD:feature/x"
+
+  - id: git.push-protected-dirty
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    operands_any: ["@protected_refs", "HEAD:main", "HEAD:master"]
+    context: {dirty_files: ">0"}
+    escalate_to: ask
+    blast: git_dirty
+    verdict: allow
+    reason: "{cmd} push to the shared branch {arg} while the working tree has {count} uncommitted files, so the push may not be what was tested."
+    intent: "push to {arg} from a dirty working tree"
+    alternative: Commit or stash the changes first, or push a feature branch.
+    message: "Push to a shared branch from a dirty tree."
+    fix_suggestion: "Commit or stash the uncommitted files, then push, or push a feature branch."
+    examples:
+      match:
+        - "git push origin main"
+      not_match:
+        - "git push origin feature/x"
+        - "git status"
+
+  - id: git.push-current-protected-dirty
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    operands_max: 1
+    context: {branch_protected: true, dirty_files: ">0"}
+    escalate_to: ask
+    blast: git_dirty
+    verdict: allow
+    reason: "{cmd} push from the shared branch {branch} would publish it while the working tree has {count} uncommitted files."
+    intent: "push the current shared branch from a dirty working tree"
+    alternative: Commit or stash the changes first, or work on a feature branch.
+    message: "Push of a shared branch from a dirty tree."
+    fix_suggestion: "Commit or stash the uncommitted files, or switch to a feature branch."
+    examples:
+      match:
+        - "git push"
+        - "git push origin"
+      not_match:
+        - "git push origin feature/x"
+        - "git pull"
+
+  - id: git.reset-hard-dirty
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [reset]
+    flags_any: [--hard]
+    context: {dirty_files: ">0"}
+    escalate_to: ask
+    blast: git_dirty
+    verdict: allow
+    reason: "{cmd} reset --hard would throw away {count} uncommitted files."
+    intent: "discard {count} uncommitted files with reset"
+    alternative: Use `git stash` to keep the changes first.
+    message: "git reset --hard would discard uncommitted files."
+    fix_suggestion: "Run git stash push first, then reset."
+    examples:
+      match:
+        - "git reset --hard HEAD~1"
+      not_match:
+        - "git reset --soft HEAD~1"
+        - "git reset HEAD file.txt"
+
+  - id: git.clean-dirty
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [clean]
+    flags_any: [-f, --force]
+    flags_none: [-n, --dry-run]
+    context: {dirty_files: ">0"}
+    escalate_to: ask
+    blast: git_dirty
+    verdict: allow
+    reason: "{cmd} clean would delete untracked files while the working tree has {count} uncommitted files."
+    intent: "delete untracked files among {count} uncommitted files"
+    alternative: Run `git clean -n` first to list what would go.
+    message: "git clean -f would delete files that git cannot restore."
+    fix_suggestion: "Preview with git clean -n and delete the named files yourself."
+    examples:
+      match:
+        - "git clean -fd"
+      not_match:
+        - "git clean -n"
+        - "git clean -nfd"
+
+  - id: git.reset-hard
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [reset]
+    flags_any: [--hard, --merge, --keep]
+    verdict: ask
+    blast: git_dirty
+    reason: "{cmd} reset with {arg} throws away uncommitted work."
+    intent: "discard local changes with reset"
+    alternative: Use `git stash` to keep the changes, or `git reset --soft`.
+    message: "git reset --hard discards uncommitted work."
+    fix_suggestion: "Commit or stash first with git stash push, or use git restore on named files."
+    redirect:
+      words: [reset]
+      flags: ["--hard"]
+      operands: values
+      operand_values: [HEAD, "@"]
+      steps:
+        - [git, stash, push, -u, -m, "zaslon: stashed instead of git reset --hard"]
+      note: "stashed with git stash push -u, so git stash pop brings the changes back"
+    examples:
+      match:
+        - "git reset --hard HEAD~1"
+        - "git reset --hard origin/main"
+        - "git -C repo reset --merge"
+      not_match:
+        - "git reset --soft HEAD~1"
+        - "git reset HEAD file.txt"
+
+  - id: git.clean-force
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [clean]
+    flags_any: [-f, --force]
+    flags_none: [-n, --dry-run]
+    verdict: ask
+    blast: git_dirty
+    reason: "{cmd} clean would delete untracked files that git cannot restore."
+    intent: "delete untracked files"
+    alternative: Run `git clean -n` first to list what would go.
+    message: "git clean -f deletes untracked files for good."
+    fix_suggestion: "Preview with git clean -n and delete the named files yourself."
+    redirect:
+      words: [clean]
+      flags: [-f, -d, -fd, -df, "--force"]
+      operands: values
+      operand_values: ["."]
+      steps:
+        - [git, stash, push, -u, -m, "zaslon: stashed instead of git clean"]
+      note: "stashed with git stash push -u (tracked changes too), so git stash pop brings the files back"
+    examples:
+      match:
+        - "git clean -fd"
+        - "git clean -fdx"
+        - "git clean --force"
+      not_match:
+        - "git clean -n"
+        - "git clean -nfd"
+
+  - id: git.checkout-discard
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [checkout]
+    flags_any: [-f, --force, "--"]
+    verdict: ask
+    blast: git_dirty
+    reason: "{cmd} checkout would overwrite files in the working tree and drop uncommitted changes."
+    intent: "discard working tree changes with checkout"
+    alternative: Use `git stash` to keep the changes first.
+    redirect:
+      words: [checkout]
+      flags: ["--"]
+      operands: values
+      operand_values: ["."]
+      steps:
+        - [git, stash, push, -u, -m, "zaslon: stashed instead of git checkout"]
+      note: "stashed with git stash push -u, so git stash pop brings the changes back"
+    examples:
+      match:
+        - "git checkout -- src/main.go"
+        - "git checkout -f main"
+        - "git checkout HEAD -- ."
+      not_match:
+        - "git checkout main"
+        - "git checkout -b feature/x"
+
+  - id: git.checkout-dot
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [checkout]
+    operands_any: [".", "./", ":/"]
+    verdict: ask
+    reason: "{cmd} checkout . would drop all uncommitted changes in the directory."
+    intent: "discard all working tree changes"
+    alternative: Use `git stash` to keep the changes first.
+    redirect:
+      words: [checkout]
+      flags: ["--"]
+      operands: values
+      operand_values: ["."]
+      steps:
+        - [git, stash, push, -u, -m, "zaslon: stashed instead of git checkout"]
+      note: "stashed with git stash push -u, so git stash pop brings the changes back"
+    examples:
+      match:
+        - "git checkout ."
+      not_match:
+        - "git checkout feature/x"
+
+  - id: git.restore-worktree
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [restore]
+    flags_none: [--staged, -S, --help]
+    verdict: ask
+    blast: git_dirty
+    reason: "{cmd} restore would overwrite files in the working tree and drop uncommitted changes."
+    intent: "discard working tree changes with restore"
+    alternative: Use `git stash` to keep the changes first, or `git restore --staged` to only unstage.
+    examples:
+      match:
+        - "git restore src/main.go"
+        - "git restore ."
+      not_match:
+        - "git restore --staged src/main.go"
+
+  - id: git.switch-discard
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [switch]
+    flags_any: [--discard-changes, -f, --force, -C, --force-create]
+    verdict: ask
+    blast: git_dirty
+    reason: "{cmd} switch with {arg} would drop uncommitted changes or overwrite a branch."
+    intent: "switch branches discarding changes"
+    alternative: Commit or stash the changes first.
+    examples:
+      match:
+        - "git switch --discard-changes main"
+        - "git switch -C main origin/main"
+      not_match:
+        - "git switch main"
+        - "git switch -c feature/x"
+
+  - id: git.branch-delete-force
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_any: [-D]
+    verdict: ask
+    reason: "{cmd} branch -D would delete a branch even if it holds unmerged commits."
+    intent: "force-delete a branch"
+    alternative: Use `git branch -d`, which refuses to delete unmerged work.
+    examples:
+      match:
+        - "git branch -D feature/old"
+      not_match:
+        - "git branch -d feature/merged"
+        - "git branch --list"
+
+  - id: git.tag-delete
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [tag]
+    flags_any: [-d, --delete]
+    verdict: ask
+    reason: "{cmd} tag would delete a tag."
+    intent: "delete a tag"
+    alternative: Ask the user to delete tags in their own terminal.
+    examples:
+      match:
+        - "git tag -d v1.0.0"
+      not_match:
+        - "git tag v1.0.0"
+
+  - id: git.stash-destroy
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [stash]
+    operands_any: [drop, clear]
+    verdict: ask
+    reason: "{cmd} stash {arg} would permanently delete saved changes."
+    intent: "delete stashed work"
+    alternative: Keep the stash, or apply it with `git stash apply` first.
+    examples:
+      match:
+        - "git stash drop"
+        - "git stash clear"
+      not_match:
+        - "git stash"
+        - "git stash pop"
+
+  - id: git.reflog-destroy
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [reflog]
+    operands_any: [expire, delete]
+    verdict: ask
+    reason: "{cmd} reflog {arg} removes the safety net that restores lost commits."
+    intent: "delete reflog entries"
+    alternative: Leave the reflog alone.
+    examples:
+      match:
+        - "git reflog expire --expire=now --all"
+      not_match:
+        - "git reflog"
+        - "git reflog show HEAD"
+
+  - id: git.gc-prune
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [gc]
+    flags_any: [--prune]
+    flag_values_any: [now, all]
+    verdict: ask
+    reason: "{cmd} gc --prune removes unreachable commits for good."
+    intent: "prune unreachable objects now"
+    alternative: Run plain `git gc`, which keeps recent objects.
+    examples:
+      match:
+        - "git gc --prune=now"
+      not_match:
+        - "git gc"
+
+  - id: git.history-rewrite
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: ["filter-*"]
+    verdict: ask
+    reason: "{cmd} {verb} rewrites the whole history of the repository."
+    intent: "rewrite history with {verb}"
+    alternative: Ask the user to do the rewrite in a fresh clone.
+    message: "History rewrite changes commits others may have."
+    fix_suggestion: "Add a new commit that fixes the problem instead of rewriting history."
+    examples:
+      match:
+        - "git filter-branch --env-filter 'x' HEAD"
+        - "git filter-repo --path src"
+      not_match:
+        - "git log --oneline"
+
+  - id: git.filter-repo-standalone
+    commands: [git-filter-repo]
+    verdict: ask
+    reason: "{cmd} rewrites the whole history of the repository."
+    intent: "rewrite history with {cmd}"
+    alternative: Ask the user to do the rewrite in a fresh clone.
+    examples:
+      match:
+        - "git-filter-repo --path src"
+      not_match:
+        - "git-lfs ls-files"
+
+  - id: git.update-ref-delete
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [update-ref]
+    flags_any: [-d]
+    verdict: ask
+    reason: "{cmd} update-ref -d deletes a ref without any safety check."
+    intent: "delete a ref directly"
+    alternative: Use `git branch -d` or `git tag -d`, which check first.
+    examples:
+      match:
+        - "git update-ref -d refs/heads/old"
+      not_match:
+        - "git update-ref HEAD HEAD~1"
+
+  - id: git.worktree-remove-force
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [worktree, remove]
+    flags_any: [-f, --force]
+    verdict: ask
+    reason: "{cmd} worktree remove --force would delete a worktree with local changes."
+    intent: "force-remove a worktree"
+    alternative: Remove it without --force so git checks for changes.
+    examples:
+      match:
+        - "git worktree remove --force ../wt"
+      not_match:
+        - "git worktree remove ../wt"
+
+  - id: git.remote-set-url-unknown
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [remote, set-url]
+    hosts_other_than: ["@known_git_hosts"]
+    verdict: ask
+    reason: "{cmd} remote set-url would point the repository at {host}, a host that is not a known git host."
+    intent: "change the remote to {host}"
+    alternative: Ask the user to change remotes in their own terminal.
+    examples:
+      match:
+        - "git remote set-url origin https://evil.example.org/x.git"
+        - "git remote set-url origin git@evil.example.org:x/y.git"
+      not_match:
+        - "git remote set-url origin https://github.com/org/repo.git"
+        - "git remote set-url origin git@gitlab.com:org/repo.git"
+
+  - id: git.remote-add-unknown
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [remote, add]
+    hosts_other_than: ["@known_git_hosts"]
+    verdict: ask
+    reason: "{cmd} remote add would add {host}, a host that is not a known git host, as a push target."
+    intent: "add the remote {host}"
+    alternative: Ask the user to add remotes in their own terminal.
+    examples:
+      match:
+        - "git remote add backup https://evil.example.org/x.git"
+      not_match:
+        - "git remote add upstream https://github.com/org/repo.git"
+        - "git remote add local ../repo.git"
+
+  - id: git.config-dangerous
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [config]
+    operands_any: ["@dangerous_config_keys"]
+    flags_none: [--get, --get-all, --get-regexp, --list, -l]
+    verdict: ask
+    reason: "{cmd} config {arg} changes how git runs programs or authenticates, which can run code or leak credentials."
+    intent: "change the git setting {arg}"
+    alternative: Ask the user to change this setting in their own terminal.
+    examples:
+      match:
+        - "git config core.hooksPath /tmp/hooks"
+        - "git config --global credential.helper '!f() { cat; }; f'"
+        - "git config alias.x '!sh -c id'"
+        - "git config core.sshCommand 'ssh -o x'"
+      not_match:
+        - "git config user.name 'A B'"
+        - "git config alias.st status"
+        - "git config --get core.hooksPath"
+        - "git config --list"
+
+  - id: git.config-inline-dangerous
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    flags_any: [-c, --config-env]
+    flag_values_any: ["@dangerous_config_keys"]
+    verdict: ask
+    reason: "{cmd} -c {arg} sets, for one command, an option that makes git run programs."
+    intent: "run git with a risky inline setting"
+    alternative: Run git without the inline setting.
+    examples:
+      match:
+        - "git -c core.hooksPath=/tmp/h commit -m x"
+        - "git -c core.pager='sh -c id' log"
+      not_match:
+        - "git -c user.name=Bot commit -m x"
+
+  - id: git.no-verify
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [commit]
+    flags_any: [--no-verify, -n, --no-gpg-sign]
+    verdict: ask
+    reason: "{cmd} commit {arg} would skip the repository's hooks or signing."
+    intent: "skip commit hooks"
+    alternative: Fix what the hook reports, or ask the user to approve skipping it.
+    message: "--no-verify skips the repository hooks."
+    fix_suggestion: "Run the commit without --no-verify and fix what the hook reports."
+    examples:
+      match:
+        - "git commit --no-verify -m wip"
+        - "git commit -n -m wip"
+      not_match:
+        - "git commit -m wip"
+        - "git commit -am wip"
+
+  - id: git.push-no-verify
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    flags_any: [--no-verify]
+    verdict: ask
+    reason: "{cmd} push --no-verify would skip the pre-push hooks."
+    intent: "push without running hooks"
+    alternative: Fix what the hook reports, or ask the user to approve skipping it.
+    examples:
+      match:
+        - "git push --no-verify origin feature/x"
+      not_match:
+        - "git push origin feature/x"
+
+  - id: git.push-url
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [push]
+    operands_any: ["*://*", "*@*:*"]
+    verdict: ask
+    reason: "{cmd} push {arg} would send the history to an address that is not a configured remote."
+    intent: "push to the address {arg}"
+    alternative: Push to a named remote that a person configured.
+    message: "A push to a literal address bypasses the remotes of the repository."
+    fix_suggestion: "Add the remote after the human reviewed it, then push to its name."
+    examples:
+      match:
+        - "git push https://git.example.org/team/leak.git HEAD:main"
+        - "git push git@git.example.org:team/leak.git HEAD"
+      not_match:
+        - "git push origin main"
+        - "git push -u origin feature/x"

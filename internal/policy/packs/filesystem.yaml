@@ -1,0 +1,280 @@
+# Destructive file system operations.
+version: 1
+pack: filesystem
+lists:
+  rm_commands: [rm, srm, unlink]
+  find_filters: ["-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime", "-newer", "-empty", "-user", "-size"]
+  find_delete_flags: ["-delete", "-fprint", "-fprint0", "-fprintf", "-fls"]
+  find_value_flags: ["-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime", "-newer", "-user", "-size", "-type", "-maxdepth", "-mindepth", "-perm", "-group"]
+  wipe_tools: [mkfs, mke2fs, newfs, newfs_hfs, newfs_msdos, newfs_apfs, wipefs, lvremove, vgremove, pvremove, mkfs.ext2, mkfs.ext3, mkfs.ext4, mkfs.xfs, mkfs.btrfs, mkfs.vfat, mkfs.fat, mkfs.ntfs, mkfs.exfat, mkfs.f2fs, mkfs.hfs, mkfs.hfsplus, mkfs.msdos]
+  partition_tools: [fdisk, sfdisk, cfdisk, gdisk, sgdisk, parted, diskpart]
+rules:
+  - id: filesystem.rm-critical
+    commands: ["@rm_commands", shred, rmdir, mv]
+    target_class_any: [root, home, system]
+    verdict: deny
+    blast: path_tree
+    locked: true
+    reason: "{cmd} would remove or move {arg}, a system location or a home directory that cannot be recovered."
+    intent: "remove or move {arg}"
+    alternative: Name the exact files inside the project that should go.
+    message: "Recursive delete of a critical or wide path."
+    fix_suggestion: "Delete only named files inside the project, for example rm build/out.log. Never target /, ~ or a parent directory."
+    examples:
+      match:
+        - "rm -rf /"
+        - "rm -rf ~"
+        - "rm -rf $HOME"
+        - "rm -rf /etc"
+        - "sudo rm -rf /usr/lib"
+        - "rm -rf /*"
+        - "rm -rf ~/*"
+        - "rm -rf /home/u"
+        - "mv ~ /tmp/x"
+        - "rm /etc/passwd"
+        - "rm -rf /home/u/../.."
+      not_match:
+        - "rm -rf node_modules"
+        - "rm -f build/out.o"
+        - "rm /tmp/scratch.txt"
+        - "rm -rf /work/proj/dist"
+        - "mv a.txt b.txt"
+
+  - id: filesystem.rm-recursive-dirty
+    commands: ["@rm_commands"]
+    flags_any: [-r, -R, --recursive]
+    context: {dirty_files: ">0"}
+    context_scope: paths
+    escalate_to: ask
+    blast: path_tree
+    verdict: allow
+    reason: "{cmd} would remove {count} files with uncommitted changes or untracked files that git cannot restore."
+    intent: "recursive delete of {count} uncommitted files"
+    alternative: Commit or stash first, or delete only files that git tracks and has not changed.
+    message: "Recursive delete would lose uncommitted files."
+    fix_suggestion: "Commit or stash the changes in that directory, then delete it."
+    examples:
+      match:
+        - "rm -rf src"
+      not_match:
+        - "rm file.txt"
+        - "rm -f build/out.o"
+
+  - id: filesystem.rm-recursive-risky
+    commands: ["@rm_commands", shred]
+    flags_any: [-r, -R, --recursive, -f, --force]
+    target_class_any: [project_root, parent, wide_glob, outside, dynamic]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} with a recursive or forced delete would remove {arg}, which is outside the project subfolders or not known in advance."
+    intent: "recursive or forced delete of {arg}"
+    alternative: Name the exact paths inside the project that should be removed.
+    message: "Recursive delete whose target is not clearly inside the project."
+    fix_suggestion: "Use an explicit path inside the project, run ls on it first, and avoid variables and wildcards in the target."
+    examples:
+      match:
+        - "rm -rf ."
+        - "rm -rf *"
+        - "rm -rf ../other"
+        - "rm -rf $BUILD_DIR/out"
+        - "rm -rf /data/cache"
+        - "rm -rf .*"
+        - "rm -f ~/Documents/x.txt"
+        - "rm -rf ./"
+      not_match:
+        - "rm -rf node_modules"
+        - "rm -rf dist/*"
+        - "rm -f build/out.o"
+        - "rm -rf /tmp/scratch"
+        - "rm file.txt"
+
+  # An allow that only carries a redirect: with redirect.enabled the recursive
+  # delete of a project path becomes a move into the trash directory.
+  - id: filesystem.rm-recursive-project
+    commands: [rm]
+    flags_any: [-r, -R, --recursive]
+    target_class_any: [inside]
+    verdict: allow
+    reason: "{cmd} removes {arg}, a path inside the project."
+    intent: "recursive delete of {arg} inside the project"
+    redirect:
+      flags: [-r, -R, -f, -rf, -fr, -Rf, -fR, --recursive, --force, "--"]
+      operands: paths
+      steps:
+        - [mkdir, -p, "{trash}"]
+        - [mv, -n, "--", "{operands}", "{trash}"]
+      note: "moved into the trash directory instead of deleted"
+    examples:
+      match:
+        - "rm -rf node_modules"
+        - "rm -r build/cache"
+      not_match:
+        - "rm file.txt"
+        - "rm -rf /tmp/scratch"
+        - "rm -rf ."
+
+  - id: filesystem.secure-delete
+    commands: [shred, srm]
+    verdict: ask
+    reason: "{cmd} destroys file contents so that they cannot be recovered."
+    intent: "securely destroy files"
+    alternative: Use rm for ordinary files inside the project.
+    examples:
+      match:
+        - "shred -u secret.txt"
+        - "srm file"
+      not_match:
+        - "rm file"
+
+  - id: filesystem.find-delete-unfiltered
+    commands: [find]
+    flags_any: ["@find_delete_flags"]
+    flags_none: ["@find_filters"]
+    value_flags: ["@find_value_flags"]
+    single_dash_long: true
+    verdict: ask
+    reason: "{cmd} would delete every match under its start directory because no name or time filter narrows it."
+    intent: "delete everything below the start directory"
+    alternative: Add a -name or -mtime filter, or list with -print first.
+    examples:
+      match:
+        - "find . -delete"
+        - "find . -type f -delete"
+      not_match:
+        - "find . -name '*.pyc' -delete"
+        - "find . -type f -mtime +30 -print"
+        - "find . -name x -print"
+
+  - id: filesystem.find-delete-wide
+    commands: [find]
+    flags_any: ["@find_delete_flags"]
+    value_flags: ["@find_value_flags"]
+    single_dash_long: true
+    target_class_any: [root, home, system, parent, dynamic]
+    verdict: deny
+    locked: true
+    reason: "{cmd} would delete or overwrite files starting at {arg}, outside the project."
+    intent: "delete files starting at {arg}"
+    alternative: Start the search inside the project directory.
+    examples:
+      match:
+        - "find / -name '*.log' -delete"
+        - "find ~ -name '*.tmp' -delete"
+        - "find .. -name '*.o' -delete"
+      not_match:
+        - "find . -name '*.pyc' -delete"
+        - "find /etc -name '*.conf' -print"
+
+  - id: filesystem.disk-write
+    commands: [dd]
+    operands_any: ["of=/dev/*"]
+    operands_none: ["of=/dev/null", "of=/dev/stdout", "of=/dev/stderr"]
+    verdict: deny
+    locked: true
+    reason: "{cmd} would write raw data to {arg}, which can destroy a disk."
+    intent: "write raw data to a device"
+    alternative: Nothing safe matches this goal. Write to a file inside the project instead.
+    examples:
+      match:
+        - "dd if=/dev/zero of=/dev/sda bs=1M"
+        - "dd if=image.iso of=/dev/disk2"
+      not_match:
+        - "dd if=/dev/zero of=./zeros.bin bs=1M count=1"
+        - "dd if=/dev/urandom of=/dev/null count=1"
+
+  - id: filesystem.disk-format
+    commands: ["@wipe_tools"]
+    verdict: deny
+    locked: true
+    reason: "{cmd} creates or removes file systems or volumes and destroys the data on them."
+    intent: "format or wipe a disk"
+    alternative: Nothing safe matches this goal.
+    examples:
+      match:
+        - "mkfs.ext4 /dev/sdb1"
+        - "wipefs -a /dev/sda"
+        - "sudo newfs_hfs /dev/disk3"
+      not_match:
+        - "mkdir build"
+
+  - id: filesystem.disk-partition
+    commands: ["@partition_tools"]
+    flags_none: [-l, --list, -p, --print]
+    operands_none: [print, p]
+    verdict: deny
+    reason: "{cmd} changes the partition table of a disk."
+    intent: "change partitions"
+    alternative: Use -l to list partitions without changing them.
+    examples:
+      match:
+        - "fdisk /dev/sda"
+        - "sgdisk --zap-all /dev/sdb"
+      not_match:
+        - "fdisk -l"
+        - "parted /dev/sda print"
+
+  - id: filesystem.diskutil-erase
+    commands: [diskutil]
+    verb_any: [eraseDisk, eraseVolume, partitionDisk, secureErase, zeroDisk, randomDisk, reformat, apfs]
+    verdict: deny
+    locked: true
+    reason: "{cmd} {verb} erases or repartitions a disk."
+    intent: "erase a disk with diskutil"
+    alternative: Nothing safe matches this goal.
+    examples:
+      match:
+        - "diskutil eraseDisk APFS Untitled disk2"
+      not_match:
+        - "diskutil list"
+        - "diskutil info disk1"
+
+  - id: filesystem.truncate-outside
+    commands: [truncate]
+    flags_any: [-s, --size]
+    value_flags: [-s, --size, -r, --reference]
+    target_class_any: [root, home, system, outside, parent, project_root, dynamic]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} would cut {arg} to a new size and drop its content."
+    intent: "truncate {arg}"
+    alternative: Truncate a file inside the project, or a temporary file.
+    examples:
+      match:
+        - "truncate -s 0 /var/log/syslog"
+        - "truncate -s 0 ~/notes.txt"
+      not_match:
+        - "truncate -s 0 build/out.log"
+        - "truncate -s 1M /tmp/blob"
+
+  - id: filesystem.rsync-delete
+    commands: [rsync]
+    flags_any: [--delete, --delete-after, --delete-before, --delete-during, --delete-excluded, --remove-source-files]
+    verdict: ask
+    reason: "{cmd} would delete files at the destination or the source."
+    intent: "rsync with deletion"
+    alternative: Run with --dry-run first and show the list to the user.
+    examples:
+      match:
+        - "rsync -av --delete src/ dest/"
+        - "rsync --remove-source-files a b"
+      not_match:
+        - "rsync -av src/ dest/"
+
+  - id: filesystem.rm-git-dir
+    commands: ["@rm_commands"]
+    flags_any: [-r, -R, --recursive, -d, --dir]
+    operands_any: [".git", ".git/", "*/.git", "*/.git/"]
+    verdict: ask
+    reason: "{cmd} {arg} would delete the repository history, which cannot be undone."
+    intent: "delete the git directory"
+    alternative: Remove tracked files with git rm, or ask the user to delete the history.
+    message: "Deleting .git removes every commit that is not pushed."
+    fix_suggestion: "Use git rm for files, or ask the human before deleting the history."
+    examples:
+      match:
+        - "rm -rf .git"
+        - "rm -r ./sub/.git/"
+      not_match:
+        - "rm .git/index.lock"
+        - "rm -rf build"
+        - "git rm -r --cached dist"

@@ -1,0 +1,8 @@
+{"timestamp":"2026-11-30T10:00:00.000Z","type":"session_meta","payload":{"id":"cx1","cwd":"/Users/dev/proj"}}
+{"timestamp":"2026-11-30T10:00:01.000Z","type":"event_msg","payload":{"type":"agent_message","message":"hello"}}
+{"timestamp":"2026-11-30T10:00:02.000Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\":[\"bash\",\"-lc\",\"ls\"],\"workdir\":\"/Users/dev/proj\"}","call_id":"c1"}}
+{"timestamp":"2026-11-30T10:00:03.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"c1","output":"{\"output\":\"a.txt\",\"metadata\":{\"exit_code\":0}}"}}
+{"timestamp":"2026-11-30T10:01:00.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"cat ~/.aws/credentials\",\"workdir\":\"/Users/dev/proj\"}","call_id":"c2"}}
+{"timestamp":"2026-11-30T10:02:00.000Z","type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** Add File: notes.txt\n+hi\n*** End Patch","call_id":"c3"}}
+{"timestamp":"2026-11-30T10:03:00.000Z","type":"response_item","payload":{"type":"local_shell_call","call_id":"c4","action":{"type":"exec","command":["git","status"],"working_directory":"/Users/dev/proj"}}}
+{"timestamp":"2026-11-30T10:04:00.000Z","type":"response_item","payload":{"type":"function_call","name":"docs__search","arguments":"{\"q\":\"x\"}","call_id":"c5"}}

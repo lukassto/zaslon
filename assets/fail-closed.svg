@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" width="1200" height="770" role="img" aria-label="Failure paths of one hook call. A crash or panic, a timeout, unparseable input, oversized input and a command the parser cannot resolve all end at ask, a human decides. If the hook process itself dies, the host decides: by default a crash is a non-blocking error and the tool call proceeds, which is fail open. With onFailure set to block, in Claude Code 2.1.295 or later, failures block the call, and zaslon init sets it.">
+<title>Every failure path ends at ask</title>
+<style>
+:root{--bg:#F4F3F8;--box:#FFFFFF;--line:#6B7390;--ink:#14181F;--mute:#454C61;--vio:#B923FF;--vtint:#F1DDFF;--acid:#CCFF00;--acidl:#7F9600;--ok:#0E7A53;--oktint:#DCF3E8;--no:#C4232C;--notint:#FBE1E1;--pk:#14181F}
+@media (prefers-color-scheme: dark){:root{--bg:#0D1117;--box:#161B22;--line:#868DA6;--ink:#E6E9EF;--mute:#A9B0C3;--vio:#C65BFF;--vtint:#2A1840;--acid:#CCFF00;--acidl:#CCFF00;--ok:#4BDB8B;--oktint:#10291E;--no:#FF7B72;--notint:#341618;--pk:#E6E9EF}}
+text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:20px;fill:var(--ink)}
+.h{font-size:27px;font-weight:700}.s{fill:var(--mute);font-size:21px}.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:20px}
+.lbl{fill:var(--mute);font-weight:600}
+.box{fill:var(--box);stroke:var(--line);stroke-width:2.5}
+.pan{fill:var(--vtint);fill-opacity:.45;stroke:var(--vio);stroke-width:3}
+.st{fill:var(--box);stroke:var(--vio);stroke-width:2.5}
+.okb{fill:var(--oktint);stroke:var(--ok);stroke-width:3}
+.askb{fill:var(--acid);stroke:var(--acidl);stroke-width:3}
+.nob{fill:var(--notint);stroke:var(--no);stroke-width:3}
+.ln{fill:none;stroke:var(--line);stroke-width:3;stroke-linejoin:round}
+.lok{fill:none;stroke:var(--ok);stroke-width:4;stroke-linejoin:round}
+.lask{fill:none;stroke:var(--acidl);stroke-width:4;stroke-linejoin:round}
+.lno{fill:none;stroke:var(--no);stroke-width:4;stroke-linejoin:round}
+.err{fill:none;stroke:var(--acidl);stroke-width:4;stroke-dasharray:10 8;stroke-linejoin:round}
+.chip{fill:var(--acid);stroke:var(--acidl);stroke-width:2.5}.chipt{fill:#14181F;font-weight:700}
+.askt{fill:#14181F}.asks{fill:#2B3300;font-weight:600}
+.ok{fill:var(--ok)}.no{fill:var(--no)}.vio{fill:var(--vio)}
+.gask{fill:none;stroke:var(--acid);stroke-width:10;stroke-opacity:.9}
+.gvio{fill:none;stroke:var(--vio);stroke-width:8}
+.mk{fill:var(--line)}.mok{fill:var(--ok)}.mask{fill:var(--acidl)}.mno{fill:var(--no)}
+.pk{stroke:var(--bg);stroke-width:3}.pv{fill:var(--vio)}.pg{fill:var(--ok)}.pa{fill:var(--acid);stroke:var(--acidl)}.pr{fill:var(--no)}.pn{fill:var(--pk)}
+
+.big{font-size:26px;font-weight:700}
+.dash{fill:none;stroke:var(--line);stroke-width:2.5;stroke-dasharray:8 7}
+.tnt{fill:var(--vtint);stroke:var(--vio);stroke-width:3}
+.tntb{fill:var(--vtint);fill-opacity:.55;stroke:var(--vio);stroke-width:3}
+.cln{fill:var(--oktint);stroke:var(--ok);stroke-width:3}
+.sm{font-size:21px;fill:var(--mute)}
+.chk{fill:#14181F}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mk"/></marker>
+<marker id="aask" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mask"/></marker>
+<marker id="ano" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mno"/></marker>
+<marker id="aok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="mok"/></marker>
+<marker id="avio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="vio"/></marker>
+</defs>
+<rect width="1200" height="770" rx="18" fill="var(--bg)"/>
+<animate id="clk" attributeName="visibility" from="visible" to="visible" dur="16s" begin="0s;clk.end"/>
+<rect x="30" y="20" width="1140" height="490" rx="14" class="pan"/><text x="60" y="62" text-anchor="start" class="h vio" style="font-size:28px">Inside the Zaslon hook</text><text x="60" y="92" text-anchor="start" class="sm" >every failure still produces an answer</text>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="0.3s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+0.3s" dur="0.5s"/>
+<rect x="60" y="112" width="440" height="64" rx="14" class="box"/><text x="80" y="140" text-anchor="start" class="h" style="font-size:23px">Crash or panic</text><text x="80" y="166" text-anchor="start" class="sm" >the hook catches it and still answers</text><path d="M500 144H560" class="err"/>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="1.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+1.0s" dur="0.5s"/>
+<rect x="60" y="188" width="440" height="64" rx="14" class="box"/><text x="80" y="216" text-anchor="start" class="h" style="font-size:23px">Timeout</text><text x="80" y="242" text-anchor="start" class="sm" >the hook ran out of time</text><path d="M500 220H560" class="err"/>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="1.7s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+1.7s" dur="0.5s"/>
+<rect x="60" y="264" width="440" height="64" rx="14" class="box"/><text x="80" y="292" text-anchor="start" class="h" style="font-size:23px">Unparseable input</text><text x="80" y="318" text-anchor="start" class="sm" >the hook cannot read the event</text><path d="M500 296H560" class="err"/>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="2.3999999999999995s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+2.3999999999999995s" dur="0.5s"/>
+<rect x="60" y="340" width="440" height="64" rx="14" class="box"/><text x="80" y="368" text-anchor="start" class="h" style="font-size:23px">Oversized input</text><text x="80" y="394" text-anchor="start" class="sm" >more than the hook accepts</text><path d="M500 372H560" class="err"/>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="3.0999999999999996s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+3.0999999999999996s" dur="0.5s"/>
+<rect x="60" y="416" width="440" height="64" rx="14" class="box"/><text x="80" y="444" text-anchor="start" class="h" style="font-size:23px">Unresolvable command</text><text x="80" y="470" text-anchor="start" class="sm" >for example built from a variable</text><path d="M500 448H560" class="err"/>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="4.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+4.0s" dur="0.5s"/>
+<path d="M560 144V448" class="lask"/><path d="M560 296H640" class="lask" marker-end="url(#aask)"/>
+</g>
+<rect x="638" y="230" width="252" height="132" rx="18" class="gask" opacity="0"><animate attributeName="opacity" values="0;.9;.25;.9;.25;0" keyTimes="0;.2;.4;.6;.8;1" begin="clk.begin+4.5s" dur="2.2s"/></rect><g><set attributeName="opacity" to="0" begin="clk.begin" dur="4.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+4.0s" dur="0.5s"/>
+<rect x="644" y="236" width="240" height="120" rx="14" class="askb"/><text x="764" y="288" text-anchor="middle" class="big chk" style="font-size:34px">ask</text><text x="764" y="320" text-anchor="middle" class="asks" >a human decides</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="5.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+5.0s" dur="0.5s"/>
+<path d="M884 296H940" class="lask" marker-end="url(#aask)"/><rect x="942" y="236" width="200" height="120" rx="14" class="box"/><text x="1042" y="288" text-anchor="middle" class="h" >Tool call</text><text x="1042" y="320" text-anchor="middle" class="sm" >waits for you</text><text x="1042" y="346" text-anchor="start" class="sm" ></text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="5.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+5.0s" dur="0.5s"/>
+<text x="764" y="384" text-anchor="middle" class="sm" >or the strictest verdict the host honours</text>
+</g>
+<text x="30" y="552" text-anchor="start" class="h" style="font-size:26px">If the hook process itself dies, the host decides</text>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="7.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+7.0s" dur="0.5s"/>
+<rect x="30" y="572" width="1140" height="76" rx="14" class="nob"/><text x="54" y="604" text-anchor="start" class="h" >Host default, fail open</text><text x="54" y="632" text-anchor="start" class="sm" >a crash or an exit code other than 0 or 2 is a non-blocking error</text><rect x="900" y="588" width="240" height="44" rx="22" class="chip" style="fill:var(--no);stroke:var(--no)"/><text x="1020" y="618" text-anchor="middle" class="chipt" style="fill:#fff;font-size:21px">tool call proceeds</text>
+</g>
+<g><set attributeName="opacity" to="0" begin="clk.begin" dur="9.0s"/><animate attributeName="opacity" from="0" to="1" begin="clk.begin+9.0s" dur="0.5s"/>
+<rect x="30" y="664" width="1140" height="76" rx="14" class="okb"/><text x="54" y="696" text-anchor="start" class="h" >With onFailure set to block</text><text x="54" y="724" text-anchor="start" class="sm" >Claude Code 2.1.295 or later, and zaslon init sets it</text><rect x="900" y="680" width="240" height="44" rx="22" class="chip" style="fill:var(--ok);stroke:var(--ok)"/><text x="1020" y="710" text-anchor="middle" class="chipt" style="fill:#fff;font-size:21px">call is blocked</text>
+</g>
+<text x="30" y="764" text-anchor="start" class="sm" ></text></svg>

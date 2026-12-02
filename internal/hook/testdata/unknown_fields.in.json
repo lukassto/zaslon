@@ -1,0 +1,1 @@
+{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":"/etc/hosts","limit":10000000000000000001},"future_field":{"a":[1,2,3]},"agent_id":"sub1","agent_type":"Explore"}

@@ -1,0 +1,163 @@
+# Limits, timing, locations and classification of the taint store. Loading
+# validates every value, see load.go.
+
+limits:
+  max_sources: 64       # distinct (kind, ref) pairs kept per session
+  max_kind: 32          # bytes of a source kind
+  max_ref: 128          # bytes of a source ref
+  # What Get reads at most. 64 sources of at most 160 bytes of text, with JSON
+  # overhead, stay far below it, so a larger file was not written by us.
+  max_file_bytes: 131072  # 128 KiB
+  max_sidecar_bytes: 262144  # 256 KiB, what ReadSidecar reads at most
+
+files:
+  lock_name: ".lock"
+  tmp_prefix: ".tmp-"
+  session_suffix: ".json"  # the name is the SHA-256 of the session id plus this
+  # Per-session files of other packages: ".fp" holds the outbound secret
+  # fingerprints, ".prov.json" the argument provenance. They share the session
+  # hash, so Prune, Clear and ClearAll remove them with the state file. A test
+  # in package app keeps this list equal to the suffixes those packages write.
+  sidecar_suffixes: [".fp", ".prov.json"]
+  dir_mode: 0o700
+  lock_mode: 0o600
+
+# A hook must never hang the agent, so a stuck lock holder becomes an error.
+locks:
+  wait: 5s
+  backoff_start: 100us  # flock polling starts here and doubles
+  backoff_max: 5ms
+  stale_after: 10s      # portable fallback only: a lock file this old is abandoned
+  poll: 5ms             # portable fallback only
+
+# Where the state lives. First match wins: override variable, absolute XDG
+# variable, Windows variable, then a directory below the home directory.
+paths:
+  override_env: ZASLON_STATE_DIR
+  xdg_env: XDG_STATE_HOME
+  xdg_dir: zaslon
+  windows_env: LOCALAPPDATA
+  windows_dir: [zaslon, state]
+  home_env: HOME
+  home_env_windows: USERPROFILE
+  darwin_dir: [Library, Application Support, zaslon, state]
+  default_dir: [.local, state, zaslon]
+
+classify:
+  # Tools that bring content into the session. A rule matches a tool by exact
+  # name or by prefix. Bash and Read are not here on purpose: Bash depends on
+  # the command (the policy engine resolves it), Read on the path (see read).
+  tools:
+    - kind: web
+      tier: untrusted
+      names: [WebFetch, WebSearch]
+    - kind: mcp
+      tier: untrusted
+      prefix: "mcp__"   # an MCP server is third party code
+  # A file read outside the project. The path is deliberately not stored: it is
+  # not needed to decide anything and state files should carry no content.
+  read:
+    kind: file
+    ref: outside-project
+    tier: semi
+
+  # Shell commands whose output brings network content into the session. The
+  # app layer resolves the command line (wrappers, quoting, substitutions) and
+  # hands over each simple command, so a rule sees the command name and its
+  # arguments. A rule matches when the name is in commands and, if words is
+  # set, every word appears among the arguments that do not start with a dash,
+  # in that order. Flag values count as words too, which errs toward more
+  # taint: "kubectl -n prod logs web" still matches the words [logs].
+  #
+  # Tiers: untrusted for tools that print content anyone can write (a web page,
+  # an API answer, a log line, a package description). semi for tools that put
+  # fetched content on disk and print only progress: the session did not read
+  # it yet, but a later Read of it is a fresh chance for an injection.
+  #
+  # ref is "host" (the host of the first URL argument, else the command name)
+  # or "command" (always the command name). A label never holds a path, a
+  # query or credentials of a URL.
+  # remote_url: the rule needs an argument that is a URL (scheme://host or
+  # user@host:path) with a host outside local_hosts. A local path or file URL
+  # does not match, so "git clone ../repo" does not taint.
+  bash:
+    # URLs whose host is here are the machine itself. A match of a
+    # non-remote_url rule against only such hosts is downgraded to local_tier.
+    local_hosts: [localhost, 127.0.0.1, "::1", 0.0.0.0]
+    local_tier: semi
+    rules:
+      - kind: bash-network
+        tier: untrusted
+        ref: host
+        commands: [curl, wget, http, https, httpie, xh, aria2c, lynx, links, w3m]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [gh]
+        words: [api]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [npm, pnpm, yarn]
+        words: [view]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [npm, pnpm, yarn]
+        words: [info]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [pip, pip3, uv]
+        words: [download]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [pip, pip3, uv]
+        words: [index]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [kubectl, oc]
+        words: [logs]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [docker, podman]
+        words: [logs]
+      - kind: bash-network
+        tier: semi
+        ref: command
+        commands: [docker, podman]
+        words: [pull]
+      - kind: bash-network
+        tier: semi
+        ref: host
+        commands: [git]
+        words: [clone]
+        remote_url: true
+      - kind: bash-network
+        tier: semi
+        ref: command
+        commands: [git]
+        words: [fetch]
+      - kind: bash-network
+        tier: semi
+        ref: command
+        commands: [git]
+        words: [pull]
+      - kind: bash-network
+        tier: untrusted
+        ref: command
+        commands: [git]
+        words: [ls-remote]
+      - kind: bash-network
+        tier: semi
+        ref: command
+        commands: [go]
+        words: [get]
+      - kind: bash-network
+        tier: semi
+        ref: command
+        commands: [cargo]
+        words: [fetch]

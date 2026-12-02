@@ -1,0 +1,75 @@
+# Commands whose arguments the analysis follows, and the option tables that
+# are needed to find the part that gets executed.
+
+# Which follower handles which command name. The kinds are fixed by the code:
+# shell, eval, source, trap, ssh, docker, kube, find, watch, su, unset, printf
+# and read. A command name may appear under one kind only.
+followers:
+  shell: [bash, sh, zsh, dash, ksh, ash, mksh, rbash, rsh]
+  eval: [eval]
+  source: [source, "."]
+  trap: [trap]
+  ssh: [ssh]
+  docker: [docker, podman, nerdctl]
+  kube: [kubectl, oc]
+  find: [find]
+  watch: [watch]
+  su: [su]
+  unset: [unset]
+  printf: [printf]
+  read: [read, mapfile, readarray, getopts]
+
+# Builtins that evaluate array subscripts in their arguments as arithmetic,
+# and arithmetic evaluation runs command substitutions. That makes
+# test -v 'a[$(id)]' execute id although the substitution sits inside single
+# quotes.
+subscript_builtins: [test, "[", printf, unset, read, declare, typeset, local, export, readonly,
+  let, mapfile, readarray, getopts]
+
+# Shell options that consume the next word ("bash -o pipefail -c ...").
+shell:
+  opts_with_arg: ["-o", "+o", "-O", "+O"]
+
+ssh:
+  opts_with_arg: [-B, -b, -c, -D, -E, -e, -F, -I, -i, -J, -L, -l, -m, -O, -o, -p,
+    -Q, -R, -S, -W, -w]
+
+# "docker exec", "kubectl exec" and their relatives hand a command to a
+# container as an argument vector.
+container:
+  exec_subcommands: [exec, run]
+  # Subcommands of docker that group more subcommands, and the one among them
+  # that has options of its own before the subcommand.
+  nested_subcommands: [compose, container]
+  compose_subcommand: compose
+
+docker:
+  global_opts: [-H, --host, -c, --context, -l, --log-level, --config]
+  compose_global_opts: [-f, --file, -p, --project-name, --profile, --env-file,
+    --project-directory, --ansi, --parallel]
+  run_opts: [-e, --env, -u, --user, -w, --workdir, -v, --volume, -p, --publish, --name,
+    --network, --net, -l, --label, --mount, --entrypoint, --env-file, --cap-add, --cap-drop, --device,
+    --hostname, -h, --memory, -m, --cpus, --restart, --add-host, --dns, --pid, --ipc, --uts,
+    --group-add, --platform, --pull, --log-driver, --security-opt, --shm-size, --ulimit, --tmpfs,
+    --volumes-from, -c, --cidfile, --detach-keys, --expose, --gpus, -a, --attach, --runtime]
+  # The option that replaces the command word of the image.
+  entrypoint_opt: --entrypoint
+
+kube:
+  global_opts: [-n, --namespace, --context, --kubeconfig, -s, --server, --user, --cluster, --token,
+    --as, --as-group, --request-timeout, --cache-dir, --certificate-authority, --client-certificate,
+    --client-key, -v, --v]
+  exec_opts: [-c, --container, -n, --namespace, -f, --filename, --pod-running-timeout]
+
+# find runs commands through these options and ends them with a terminator.
+find:
+  exec_flags: [-exec, -execdir, -ok, -okdir]
+  terminators: [";", "+"]
+
+# Without the exec flag, watch hands the joined arguments to sh -c.
+watch:
+  opts_with_arg: [-n, --interval]
+  exec_flags: [-x, --exec]
+
+su:
+  command_flags: [-c, --command]

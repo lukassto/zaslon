@@ -1,0 +1,81 @@
+# Limits and patterns of the decoders. Everything the decoders tune is data, so a change
+# here is a data change. Every limit is a count of bytes or attempts, never a duration,
+# so the result for one input is always the same.
+
+# How many times a decoded text may be decoded again (base64 of hex of text is depth 2).
+max_depth: 2
+
+# Bytes of the leading text that are searched for encoded spans. Text beyond it is not
+# decoded; the plain scan still sees it.
+max_scan: 4194304
+
+# Decoding attempts per call, counted over all decoders and depths. When it is used up,
+# the remaining spans are not decoded.
+max_attempts: 65536
+
+# Total bytes of decoded text handed to the caller per call.
+max_decoded_bytes: 4194304
+
+# Longest encoded span that is decoded, in bytes.
+max_span: 262144
+
+# Shortest encoded span (characters) of the decoders that have no other marker, such as
+# base64, hex and reversed words. A shorter span cannot hold a credential.
+min_span: 16
+
+# Share of the decoded runes that must be printable text. Binary garbage from decoding
+# an arbitrary identifier is dropped before the caller sees it.
+min_printable: 0.9
+
+# Decoders whose output is not decoded again. Reversal yields a variant for every long word,
+# so decoding those further would multiply the work, and reversing twice only gives back the
+# input. A reversed text that is itself encoded is therefore a known gap.
+terminal: [reverse]
+
+# Order in which the decoders run.
+codecs: [base64, hex, percent, html, escape, utf16, unquote, reverse, invisible]
+
+# The reverse decoder only reverses words with at least this many digits. Credentials of
+# 16 characters or more nearly always hold one, ordinary identifiers and prose do not, and
+# a reversal costs a full scan of the word.
+reverse:
+  min_digits: 1
+
+# Characters of the spans that are found by a plain scan of runs. A run of at least min_span
+# of them is a candidate. Base64 runs may end in up to two padding characters. The reverse
+# decoder takes every run of non-blank characters.
+alphabets:
+  base64: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/_-'
+  base64_padding: '='
+  hex: '0123456789abcdefABCDEF'
+
+# The decoders below run only when a cheap check finds a marker of their form, so ordinary
+# text pays almost nothing: percent needs a '%', html a '&', escape a backslash, utf16 a NUL
+# byte or a byte order mark, unquote a joint and invisible any non-ASCII byte.
+patterns:
+  # A run of URL characters that holds at least one %XX.
+  percent: '[A-Za-z0-9._~:/?#@!$&''()*,;=+%-]*%[0-9A-Fa-f]{2}[A-Za-z0-9._~:/?#@!$&''()*,;=+%-]*'
+  # A run of non-space characters that holds at least one character reference.
+  html: '[^\s&;]*&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});[^\s]*'
+  # A run of non-space characters that holds at least one \uXXXX, \UXXXXXXXX or \xNN.
+  escape: '[^\s\\]*\\(?:u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|U[0-9a-fA-F]{8})[^\s]*'
+  # Pieces that a shell or a language joins: '' "" "a"+"b" and a backslash line break.
+  # {JOINT} in unquote is replaced by this expression.
+  joint: '''''|""|["'']\s*\+\s*["'']|\\\r?\n'
+  unquote: '["'']?[^\s''"\\]+(?:(?:{JOINT})[^\s''"\\]*)+["'']?'
+
+# UTF-16 text with no byte order mark is found as a run of printable ASCII units. A run
+# with a byte order mark may hold any printable character.
+utf16:
+  min_chars: 8
+
+# Characters removed by the invisible decoder, as inclusive code point ranges. Tag
+# characters and variation selectors are how text is smuggled.
+invisible:
+  - [0x00AD, 0x00AD]
+  - [0x200B, 0x200F]
+  - [0x2060, 0x2064]
+  - [0xFE00, 0xFE0F]
+  - [0xFEFF, 0xFEFF]
+  - [0xE0000, 0xE007F]
+  - [0xE0100, 0xE01EF]
