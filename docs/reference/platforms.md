@@ -33,6 +33,7 @@ These do not run on Windows. A skipped test names its reason in the skip message
 - Tests that need POSIX permission bits, symbolic links or `/bin/sh`, among them the permission checks of `zaslon update`.
 - Timing ratios of the fingerprint search, because the Windows clock is too coarse for them.
 - The tools under `internal/agentrun`, `internal/eval/zaslonguard` and `scripts/agentrun`: the tests that start a sandbox, a process group or a fake agent script (`check`, `hookcmd`, `orchestrate`, `sandbox`, the fixture builder and `resolveClaude`). The agent run tool drives Claude Code through process groups and needs a unix system, so on Windows it reports that and the tests skip. Their other tests run on Windows.
+- `TestBlastRadiusOfGitDiscard`: the blast radius line of a git discard (the number of files a reset would lose) is not verified on Windows. The verdict never depends on that line, and a failed measurement drops it silently.
 - `TestOSFS` of `internal/policy` skips the symbolic link assertion, because links are not resolved on Windows. It checks that the call fails instead.
 
 ## Windows

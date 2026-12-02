@@ -163,7 +163,9 @@ func TestCanaryPreAuditNamesRefIdAndPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"event":"canary"`, "canary.decoy-read", r.id, r.path} {
+	// The log is JSON, so a Windows path appears with doubled backslashes.
+	pathInLog := strings.ReplaceAll(r.path, `\`, `\\`)
+	for _, want := range []string{`"event":"canary"`, "canary.decoy-read", r.id, pathInLog} {
 		if !strings.Contains(string(auditFile), want) {
 			t.Errorf("audit log lacks %q: %s", want, auditFile)
 		}
