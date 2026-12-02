@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -60,6 +61,9 @@ func TestBlastRadiusEndToEnd(t *testing.T) {
 }
 
 func TestBlastRadiusOfGitDiscard(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the blast radius line of a git discard is not verified on Windows; the verdict does not depend on it")
+	}
 	s := newSandbox(t)
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")

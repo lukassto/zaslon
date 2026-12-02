@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strings"
 
 	"github.com/lukassto/zaslon/internal/ctxfacts"
 	"github.com/lukassto/zaslon/internal/osfs"
@@ -26,11 +27,36 @@ func realProbes() *ctxfacts.Probes {
 
 // hostPath turns the slash form the policy works in ("/c/Users/me") into a
 // path the host can open. Only Windows needs the change.
-func hostPath(p string) string {
-	if runtime.GOOS == "windows" {
+func hostPath(p string) string { return nativePath(runtime.GOOS, p) }
+
+// nativePath is [hostPath] for an explicit operating system.
+func nativePath(goos, p string) string {
+	if goos == "windows" {
 		return slashpath.Native(p)
 	}
 	return p
+}
+
+// gitPathOptions are the options whose value is a path.
+var gitPathOptions = []string{"--git-dir=", "--work-tree="}
+
+// nativeArgs converts the path arguments of a git probe from the slash form
+// to the host form, because git on Windows reads "/c/Users/me" as a path
+// outside the repository and refuses the pathspec.
+func nativeArgs(goos string, args []string) []string {
+	if goos != "windows" {
+		return args
+	}
+	out := make([]string, len(args))
+	for i, a := range args {
+		out[i] = nativePath(goos, a)
+		for _, opt := range gitPathOptions {
+			if v, ok := strings.CutPrefix(a, opt); ok {
+				out[i] = opt + nativePath(goos, v)
+			}
+		}
+	}
+	return out
 }
 
 // probeLimit bounds the output read from one git probe.
@@ -43,9 +69,22 @@ func runProbe(ctx context.Context, dir, name string, args ...string) ([]byte, er
 	if name != "git" {
 		return nil, fmt.Errorf("context probe %s: only git is supported", name)
 	}
-	out, _, err := osfs.Git{Env: os.Environ()}.Run(ctx, hostPath(dir), args, probeLimit)
+	out, _, err := osfs.Git{Env: os.Environ()}.Run(ctx, hostPath(dir), nativeArgs(runtime.GOOS, args), probeLimit)
 	if err != nil {
 		return nil, fmt.Errorf("context probe %s: %w", name, err)
 	}
 	return out, nil
+}
+
+// hostGit runs git for the blast radius. The policy hands it directories in
+// the slash form, which Windows does not open.
+type hostGit struct{ osfs.Git }
+
+// Run converts the directory and the path options, then runs git.
+func (g hostGit) Run(ctx context.Context, dir string, args []string, limit int) ([]byte, bool, error) {
+	out, truncated, err := g.Git.Run(ctx, hostPath(dir), nativeArgs(runtime.GOOS, args), limit)
+	if err != nil {
+		return nil, false, fmt.Errorf("git: %w", err)
+	}
+	return out, truncated, nil
 }

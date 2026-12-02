@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -12,6 +13,9 @@ import (
 )
 
 func TestPassed(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "x.log"), []byte("1"), 0o600); err != nil {

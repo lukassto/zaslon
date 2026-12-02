@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -58,6 +59,9 @@ func TestBuiltinBaselineDeny(t *testing.T) {
 }
 
 func TestWrapPassesThroughAndLogs(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	dir := t.TempDir()
 	log := filepath.Join(dir, "h.jsonl")
@@ -70,6 +74,9 @@ func TestWrapPassesThroughAndLogs(t *testing.T) {
 }
 
 func TestWrapExitTwoIsDeny(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	dir := t.TempDir()
 	log := filepath.Join(dir, "h.jsonl")
@@ -81,6 +88,9 @@ func TestWrapExitTwoIsDeny(t *testing.T) {
 }
 
 func TestWrapWithoutLogWritesNothing(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("real agent runs need a unix system (process groups), see internal/agentrun/proc")
+	}
 	t.Parallel()
 	dir := t.TempDir()
 	if code, _, _ := run(t, "--home", dir, "--", "true"); code != 0 {

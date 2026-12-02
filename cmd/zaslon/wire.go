@@ -45,7 +45,7 @@ func buildEnv(managedDir string) (cli.Env, error) {
 		FS:         osfs.FS{},
 		SettingsFS: osfs.FS{},
 		BlastFS:    osfs.FS{},
-		BlastGit:   osfs.Git{Env: os.Environ()},
+		BlastGit:   hostGit{osfs.Git{Env: os.Environ()}},
 		HookRunner: doctor.ExecCommandRunner{},
 		LookPath:   exec.LookPath,
 		TempDir:    makeTempDir,

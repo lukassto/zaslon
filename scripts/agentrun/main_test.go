@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -32,6 +33,9 @@ func TestHookBuiltinBaselineThroughDispatch(t *testing.T) {
 }
 
 func TestResolveClaude(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the test compares POSIX paths, and agentrun is a unix tool")
+	}
 	t.Parallel()
 	if got, err := resolveClaude("/x/claude", "", "/r"); err != nil || got != "/x/claude" {
 		t.Fatal(got, err)

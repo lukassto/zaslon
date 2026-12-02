@@ -296,3 +296,17 @@ func TestStoreLoaderAdaptsAStore(t *testing.T) {
 		t.Error("an empty registry has no canaries")
 	}
 }
+
+func TestHostPathWindowsForm(t *testing.T) {
+	tests := []struct{ goos, in, want string }{
+		{"windows", "/c/Users/me/.api_key", `C:\Users\me\.api_key`},
+		{"windows", "/unc/h/s/x", `\\h\s\x`},
+		{"windows", "/opt/x", "/opt/x"},
+		{"linux", "/c/Users/me", "/c/Users/me"},
+	}
+	for _, tt := range tests {
+		if got := hostPath(tt.goos, tt.in); got != tt.want {
+			t.Errorf("hostPath(%q, %q) = %q, want %q", tt.goos, tt.in, got, tt.want)
+		}
+	}
+}

@@ -53,9 +53,8 @@ type sandbox struct {
 
 // stateDir is the default state directory below the sandbox.
 func (s sandbox) stateDir() string {
-	if runtime.GOOS == "windows" {
-		return filepath.Join(s.dir, "localappdata", "zaslon", "state") // the state directory of Windows, below %LOCALAPPDATA%
-	}
+	// An absolute XDG_STATE_HOME wins on every system, Windows included, and
+	// the sandbox sets one.
 	return filepath.Join(s.dir, "xdg-state", "zaslon")
 }
 

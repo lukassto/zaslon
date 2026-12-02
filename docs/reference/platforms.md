@@ -22,6 +22,7 @@ The Windows leg of the test matrix runs these on a real Windows runner:
 - The end to end tests that start the built binary: the hook (`hook pre`, `hook post`), `explain`, `config`, `taint`, `canary`, `audit`, `allow`, `learn`, `improve`, `replay`, MCP pinning, session provenance and the upgrade check. The test starts the binary without a console (the process creation flag `DETACHED_PROCESS`), so a command that asks for a confirmation fails with "no console" instead of waiting for a person. The tests write `hook.timeout: 30s` to the config on Windows, because a cold start of the binary on a runner can exceed the default two seconds.
 - The smoke commands `zaslon version`, `zaslon doctor` (any exit code up to 2, no panic) and `zaslon try`.
 - The path normaliser (`internal/slashpath`) and the call builder with Windows inputs: drive letters, backslashes, `\\?\` and UNC prefixes, `~` expansion with a Windows home. These cases also run on Linux and macOS, because the normaliser does not look at the host.
+- The conversion from the slash form the policy works in to native paths, for the decoy path check and for the git probes (`status`, `rev-list`). The converters also run on Linux and macOS with Windows inputs.
 - The audit log with its torn line repair and the file locks, which behave differently on Windows (a handle opened for append cannot truncate, and a lock file that is being deleted answers "access denied").
 
 These do not run on Windows. A skipped test names its reason in the skip message:
@@ -31,6 +32,9 @@ These do not run on Windows. A skipped test names its reason in the skip message
 - Tests that lay out a POSIX file system: fixtures at `/p`, `/opt` or `/work`, the canary store, the settings installer plan, the doctor host checks and self test, the replay transcript discovery, the `try` sandbox, the rules store and the redirect rewrite (it builds `mv` and `mkdir` for a POSIX shell).
 - Tests that need POSIX permission bits, symbolic links or `/bin/sh`, among them the permission checks of `zaslon update`.
 - Timing ratios of the fingerprint search, because the Windows clock is too coarse for them.
+- The tools under `internal/agentrun`, `internal/eval/zaslonguard` and `scripts/agentrun`: the tests that start a sandbox, a process group or a fake agent script (`check`, `hookcmd`, `orchestrate`, `sandbox`, the fixture builder and `resolveClaude`). The agent run tool drives Claude Code through process groups and needs a unix system, so on Windows it reports that and the tests skip. Their other tests run on Windows.
+- `TestBlastRadiusOfGitDiscard`: the blast radius line of a git discard (the number of files a reset would lose) is not verified on Windows. The verdict never depends on that line, and a failed measurement drops it silently.
+- `TestOSFS` of `internal/policy` skips the symbolic link assertion, because links are not resolved on Windows. It checks that the call fails instead.
 
 ## Windows
 
