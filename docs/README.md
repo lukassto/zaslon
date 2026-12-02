@@ -46,7 +46,6 @@ Index of the Zaslon documentation.
 
 ## Project
 
-- [Roadmap](roadmap.md): the gate each version has to pass, what 0.2 works on and what is not planned.
 - [Architecture decisions](adr/): numbered records of decisions and their reasons.
 - [Glossary](glossary.md): terms used across the docs.
 - [Brand](brand.md): name, logo files and palette.
