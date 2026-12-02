@@ -88,6 +88,10 @@ jobs:
           cosign sign-blob --yes \
             --bundle "build/zaslon-rules_${version}.tar.gz.sigstore.json" \
             "build/zaslon-rules_${version}.tar.gz"
+          # The bundle is not an archive of a build, so GoReleaser does not
+          # catalog it. syft writes the SBOM here and GoReleaser attaches it.
+          syft "build/zaslon-rules_${version}.tar.gz" \
+            --output "spdx-json=build/zaslon-rules_${version}.tar.gz.sbom.json"
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: "~> v2"

@@ -64,20 +64,14 @@ checksum:
     # A glob that matches nothing is skipped, so a local snapshot still works.
     - glob: build/zaslon-rules_*.tar.gz
     - glob: build/zaslon-rules_*.tar.gz.sigstore.json
+    - glob: build/zaslon-rules_*.tar.gz.sbom.json
 
 sboms:
   - id: archives
     artifacts: archive
-  # The rules bundle is not an archive of a build, so syft is pointed at the
-  # file by name. Nothing is cataloged when the file does not exist.
-  - id: rules
-    artifacts: any
-    cmd: sh
-    args:
-      - -c
-      - 'f="build/zaslon-rules_{{ .Version }}.tar.gz"; [ -f "$f" ] && syft "$f" --output "spdx-json=$document" || echo "no rules bundle, no sbom" >&2'
-    documents:
-      - "zaslon-rules_{{ .Version }}.tar.gz.sbom.json"
+  # The SBOM of the rules bundle is written by the release workflow next to the
+  # bundle (build/), see .github/workflows/release-please.yml, and attached
+  # through the extra_files of checksum and release.
 
 # Keyless signature over checksums.txt. checksums.txt lists every archive, so
 # one signature covers all of them. The bundle holds the signature, the
@@ -114,3 +108,4 @@ release:
     - glob: scripts/install.sh
     - glob: build/zaslon-rules_*.tar.gz
     - glob: build/zaslon-rules_*.tar.gz.sigstore.json
+    - glob: build/zaslon-rules_*.tar.gz.sbom.json
