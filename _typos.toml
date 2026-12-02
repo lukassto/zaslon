@@ -15,6 +15,9 @@ extend-exclude = [
 [default.extend-words]
 # A deliberately misspelled key in a loader test.
 comands = "comands"
+# Typosquatting examples in the policy reference: names that imitate popular packages.
+lodahs = "lodahs"
+requets = "requets"
 # Project and product names that look like typos.
 Zaslon = "Zaslon"
 zaslon = "zaslon"
