@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/lukassto/zaslon/actions/workflows/ci.yml"><img src="https://github.com/lukassto/zaslon/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
   <a href="https://github.com/lukassto/zaslon/actions/workflows/secrets.yml"><img src="https://github.com/lukassto/zaslon/actions/workflows/secrets.yml/badge.svg" alt="secrets"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-B923FF" alt="License: Apache-2.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-B923FF" alt="License: MIT"></a>
   <a href="https://github.com/lukassto/zaslon/releases"><img src="https://img.shields.io/github/v/release/lukassto/zaslon?include_prereleases&color=868DA6" alt="release"></a>
 </p>
 
@@ -105,4 +105,4 @@ More: [how Zaslon differs](docs/explanation/comparison.md) and [what Zaslon does
 
 A call that passes adds no tokens: Zaslon answers silently and the host carries on. A question is shown to you and never reaches the agent. A denial returns one short message to the agent, with the rule and an allowed alternative if there is one. A secret that is redacted is replaced by a placeholder such as `[REDACTED:aws-access-key]`, which is shorter than the key it hides.
 
-[Contributing](CONTRIBUTING.md) | [Security policy](SECURITY.md) | [Code of conduct](CODE_OF_CONDUCT.md) | Apache-2.0, see [LICENSE](LICENSE)
+[Contributing](CONTRIBUTING.md) | [Security policy](SECURITY.md) | [Code of conduct](CODE_OF_CONDUCT.md) | MIT, see [LICENSE](LICENSE)

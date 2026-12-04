@@ -1,16 +1,18 @@
 # Licensing
 
-Zaslon is Apache-2.0. Third-party code and data keep their own notices, a generator writes them, and CI fails when they drift. `zaslon licenses` prints the notices of the binary.
+Zaslon is MIT-licensed. Third-party code and data keep their own notices, a generator writes them, and CI fails when they drift. `zaslon licenses` prints the notices of the binary.
 
 ## The project licence
 
-Zaslon is licensed under the [Apache License 2.0](../../LICENSE). We chose it for three reasons: it is permissive, so anyone can build on a security tool without legal review; it is common in the Go ecosystem, so dependencies and users rarely conflict with it; and it carries an explicit patent grant from contributors, which MIT does not.
+Zaslon is licensed under the [MIT License](../../LICENSE). It is permissive and short, so anyone can build on a security tool without legal review, and it matches the licence of most of the Go modules and data that Zaslon links.
+
+Releases up to 0.1.1 were published under the Apache License 2.0 and stay under it. Later releases are MIT.
 
 The root [NOTICE](../../NOTICE) file names the project and points to the third-party notices.
 
-## What the patent grant covers
+## Patent rights
 
-The Apache-2.0 patent licence covers our own contributions. MIT-licensed sources, such as the gitleaks rules, carry no express patent grant, and we do not claim to grant rights that we do not own. Data derived from an MIT source stays under its original notice, which is reproduced in `THIRD_PARTY_NOTICES.md`.
+MIT carries no express patent grant. Zaslon grants none beyond what the licence text says, and it does not claim rights that it does not own. Data derived from a third-party source stays under that source's notice, which is reproduced in `THIRD_PARTY_NOTICES.md`.
 
 ## Third-party notices
 
