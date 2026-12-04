@@ -52,7 +52,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 func TestIdentifyStandardTexts(t *testing.T) {
 	m := testMatcher(t)
-	apache, err := os.ReadFile("../../LICENSE")
+	apache, err := os.ReadFile("testdata/Apache-2.0.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
