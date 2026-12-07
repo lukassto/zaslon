@@ -1,21 +1,117 @@
 name: ci
 
+# Each distinct state of the code runs the checks once, on the pull request.
+#
+# There is no push trigger. A push to `main` after a squash merge would repeat the checks of the
+# pull request that was just merged, and the `pull_request` event is the one that gives the check
+# `gate` for the head commit of a pull request, so `push` would only duplicate every job.
+#
+# Two tiers, chosen by the `changes` job: a pull request into a branch other than `main` runs the
+# lean tier, and a pull request into `main`, the weekly schedule and a manual run run the full
+# tier. The schedule runs on `main`, the default branch, and catches drift in the toolchain, the
+# modules and the runner images without a change in this repository. A dispatch run does not
+# satisfy a required check, so a manual run is for diagnosis, except on the release pull
+# request: the release workflow starts the checks there this way, because a pull request that the
+# default token opens does not start them.
 on:
   pull_request:
-  push:
-    branches: [main]
-  # The release workflow starts the checks on the release pull request this way,
-  # because a pull request that the default token opens does not start them.
+    branches: [main, next]
+  schedule:
+    - cron: "41 4 * * 1"
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Decides the tier and what a change can skip. The jobs are skipped inside the workflow with
+  # `if:`, never with `paths:` on the trigger, because a path filter would leave the required
+  # `gate` waiting for a check that never starts. This job always runs and reports.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # list the files of the pull request
+    outputs:
+      full: ${{ steps.tier.outputs.full }}
+      code: ${{ steps.tier.outputs.code }}
+      release: ${{ steps.tier.outputs.release }}
+      platforms: ${{ steps.tier.outputs.platforms }}
+    steps:
+      # Two commits are enough to find the base: on a pull request HEAD is the merge commit, so
+      # HEAD^1 is the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          # Full tier: everything except a pull request into a branch other than main.
+          full=false
+          if [ "$EVENT" != pull_request ] || [ "$BASE_REF" = main ]; then full=true; fi
+
+          # `code` is false only for a lean pull request that touches nothing but prose and
+          # templates. The files come from the API, and 3000 is its limit, so a list that long
+          # counts as code. Two kinds of file look like prose and are not: docs/reference and
+          # docs/explanation are read by Go tests (the CLI page, the guarantees page and its
+          # heading links), and THIRD_PARTY_NOTICES.md is compared with generated text by the
+          # notices job. Both stay code.
+          code=true
+          if [ "$full" = false ]; then
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+            count=$(printf '%s\n' "$files" | grep -c . || true)
+            prose='^(docs/(adr|agents|tutorials)/|docs/[^/]+$|\.github/ISSUE_TEMPLATE/|\.github/PULL_REQUEST_TEMPLATE\.md$|(README|CONTRIBUTING|SECURITY|SUPPORT|CODE_OF_CONDUCT|CHANGELOG|AGENTS|CLAUDE)\.md$)'
+            if [ "$count" -gt 0 ] && [ "$count" -lt 3000 ] && ! printf '%s\n' "$files" | grep -qvE "$prose"; then
+              code=false
+            fi
+          fi
+
+          # Whether this change touches the release pipeline. Any run that is not a pull request
+          # (schedule, manual) rehearses, because there is no base to compare with.
+          release=true
+          if [ "$EVENT" = pull_request ] && git rev-parse --verify --quiet HEAD^1 >/dev/null; then
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+            printf '%s\n' "$changed"
+            pattern='^(\.goreleaser\.yaml|release-please-config\.json|\.release-please-manifest\.json|go\.mod'
+            pattern="$pattern"'|\.github/workflows/(release-please|reproducibility|verify-release|release-rehearsal)\.yml'
+            pattern="$pattern"'|scripts/mkrules/.*|scripts/release-[^/]*\.sh)$'
+            if ! printf '%s\n' "$changed" | grep -Eq "$pattern"; then
+              release=false
+            fi
+          fi
+
+          # The release ships Linux, macOS and Windows, so the full tier builds and tests all
+          # three. The race detector needs cgo and a C compiler, which the Windows runner does
+          # not promise, so Windows runs the tests without it. The lean tier runs Ubuntu only.
+          if [ "$full" = true ]; then
+            platforms='[{"os":"ubuntu-latest","race":"-race"},{"os":"macos-latest","race":"-race"},{"os":"windows-latest","race":""}]'
+          else
+            platforms='[{"os":"ubuntu-latest","race":"-race"}]'
+          fi
+
+          {
+            echo "full=$full"
+            echo "code=$code"
+            echo "release=$release"
+            echo "platforms=$platforms"
+          } >> "$GITHUB_OUTPUT"
+          echo "tier: full=$full code=$code release=$release" | tee -a "$GITHUB_STEP_SUMMARY"
+
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,10 +131,13 @@ jobs:
       # The seed corpus of every fuzz target runs as part of the normal tests.
       - run: go test -race -shuffle=on -cover ./...
 
-  # The release ships Linux, macOS and Windows, so all three build and test.
-  # Linux also runs the full test job above (tidy check, shuffle, coverage).
+  # Build and test per platform. The set comes from the `changes` job: Linux, macOS and Windows in
+  # the full tier, Linux in the lean tier. Linux also runs the test job above (tidy check, shuffle,
+  # coverage).
   platforms:
     name: platforms (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     permissions:
@@ -46,15 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            race: "-race"
-          - os: macos-latest
-            race: "-race"
-          # The race detector needs cgo and a C compiler, which the Windows
-          # runner does not promise, so Windows runs the tests without it.
-          - os: windows-latest
-            race: ""
+        include: ${{ fromJSON(needs.changes.outputs.platforms) }}
     defaults:
       run:
         shell: bash
@@ -88,6 +179,8 @@ jobs:
           "$bin" try
 
   lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -129,6 +222,8 @@ jobs:
           fail: true
 
   installer:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -147,6 +242,8 @@ jobs:
         run: bash tests/installer/test.sh
 
   e2e-docker:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -163,6 +260,8 @@ jobs:
         run: bash tests/e2e/init-docker.sh
 
   notices:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -179,42 +278,7 @@ jobs:
         run: go run ./scripts/notices --check
       - run: go test ./internal/notices/... ./scripts/notices/...
 
-  # Whether this change touches the release pipeline. A path filter on the
-  # rehearsal workflow would leave the required gate waiting for a check that
-  # never starts, so this job always runs and reports, and the rehearsal runs
-  # only when it says so. On a pull request HEAD is the merge commit, so HEAD^1
-  # is the base; on main every push is one squashed commit. A manual run (the
-  # release pull request) always rehearses.
-  changes:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    outputs:
-      release: ${{ steps.release.outputs.touched }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - id: release
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          touched=true
-          if [ "$EVENT" != workflow_dispatch ] && git rev-parse --verify --quiet HEAD^1 >/dev/null; then
-            changed="$(git diff --name-only HEAD^1 HEAD)"
-            printf '%s\n' "$changed"
-            pattern='^(\.goreleaser\.yaml|release-please-config\.json|\.release-please-manifest\.json|go\.mod'
-            pattern="$pattern"'|\.github/workflows/(release-please|reproducibility|verify-release|release-rehearsal)\.yml'
-            pattern="$pattern"'|scripts/mkrules/.*|scripts/release-[^/]*\.sh)$'
-            if ! printf '%s\n' "$changed" | grep -Eq "$pattern"; then
-              touched=false
-            fi
-          fi
-          echo "release files touched: $touched"
-          echo "touched=$touched" >> "$GITHUB_OUTPUT"
-
+  # Rehearses the release when release files changed and on every run that is not a pull request.
   release-rehearsal:
     needs: changes
     if: needs.changes.outputs.release == 'true'
@@ -222,35 +286,49 @@ jobs:
       contents: read
     uses: ./.github/workflows/release-rehearsal.yml # zizmor: ignore[self-repository] the ./ form is the documented one
 
+  # The one required check. It always reports. A job may be skipped only where the tier says so:
+  # the code jobs when `changes` found a docs-only change, the rehearsal when no release file
+  # changed. Everything else must succeed, so a skipped job that had to run (macOS in the full
+  # tier, for example) fails the gate.
   gate:
     if: always()
-    needs: [test, platforms, lint, docs, installer, e2e-docker, notices, changes, release-rehearsal]
+    needs: [changes, test, platforms, lint, docs, installer, e2e-docker, notices, release-rehearsal]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - env:
+          FULL: ${{ needs.changes.outputs.full }}
+          CODE: ${{ needs.changes.outputs.code }}
+          RELEASE: ${{ needs.changes.outputs.release }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          DOCS_RESULT: ${{ needs.docs.result }}
           TEST_RESULT: ${{ needs.test.result }}
           PLATFORMS_RESULT: ${{ needs.platforms.result }}
           LINT_RESULT: ${{ needs.lint.result }}
-          DOCS_RESULT: ${{ needs.docs.result }}
           INSTALLER_RESULT: ${{ needs.installer.result }}
           E2E_RESULT: ${{ needs.e2e-docker.result }}
           NOTICES_RESULT: ${{ needs.notices.result }}
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          RELEASE_TOUCHED: ${{ needs.changes.outputs.release }}
           REHEARSAL_RESULT: ${{ needs.release-rehearsal.result }}
         run: |
-          test "$TEST_RESULT" = success
-          test "$PLATFORMS_RESULT" = success
-          test "$LINT_RESULT" = success
-          test "$DOCS_RESULT" = success
-          test "$INSTALLER_RESULT" = success
-          test "$E2E_RESULT" = success
-          test "$NOTICES_RESULT" = success
-          test "$CHANGES_RESULT" = success
-          # Skipped is fine only when the release files are untouched.
-          if [ "$RELEASE_TOUCHED" = true ]; then
-            test "$REHEARSAL_RESULT" = success
-          else
-            test "$REHEARSAL_RESULT" = skipped
-          fi
+          fail=0
+          # Only the exact value `false` allows a skip, so a missing output (a failed `changes`)
+          # can never turn a skipped job into a pass.
+          check() { # name result skippable
+            if [ "$2" = success ]; then return; fi
+            if [ "$2" = skipped ] && [ "$3" = false ]; then return; fi
+            echo "$1: $2"
+            fail=1
+          }
+          check changes "$CHANGES_RESULT" never
+          check docs "$DOCS_RESULT" never
+          # The full tier always runs the code jobs.
+          if [ "$FULL" = true ] && [ "$CODE" != true ]; then echo "full tier without code: code=$CODE"; fail=1; fi
+          # The code jobs, skipped only when there is no code change.
+          for pair in "test=$TEST_RESULT" "platforms=$PLATFORMS_RESULT" "lint=$LINT_RESULT" \
+            "installer=$INSTALLER_RESULT" "e2e-docker=$E2E_RESULT" "notices=$NOTICES_RESULT"; do
+            check "${pair%%=*}" "${pair#*=}" "$CODE"
+          done
+          # The rehearsal, skipped only when no release file changed.
+          check release-rehearsal "$REHEARSAL_RESULT" "$RELEASE"
+          exit "$fail"
