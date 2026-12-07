@@ -1,6 +1,6 @@
 # 0005: Trunk based development, no staging branch
 
-Status: accepted, 2026-12-01. Builds on [0003](0003-conventional-commits-and-release-please.md) and [0004](0004-release-train.md).
+Status: superseded by [0010](0010-next-branch.md), 2026-12-07. Accepted 2026-12-01. Builds on [0003](0003-conventional-commits-and-release-please.md) and [0004](0004-release-train.md).
 
 ## Context
 

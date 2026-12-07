@@ -13,7 +13,7 @@ pre-commit install    # or: prek install
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`. Mark breaking changes with `!`.
-- PRs are squash-merged. The PR title becomes the commit message, so it must follow the format. CI checks it.
+- Open pull requests against `next`. They are squash-merged, and the PR title becomes the commit message, so it must follow the format. CI checks it. Maintainers promote `next` to `main`, see [ADR 0010](docs/adr/0010-next-branch.md).
 - Releases ride a weekly train, see [ADR 0004](docs/adr/0004-release-train.md). Your commit type decides the version bump.
 
 ## Checks
