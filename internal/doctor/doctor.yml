@@ -25,6 +25,10 @@ host:
   # the env block of any settings file into the environment of its hooks, so
   # a repository could set them. They belong in the user config file.
   guarded_env_prefix: ZASLON_
+  # The one Zaslon variable the hook does honour, see ZASLON_HOME in the CLI
+  # reference. A settings env block that sets it moves the guard's whole
+  # directory, so it gets its own finding.
+  home_env_name: ZASLON_HOME
   # Variables that move the hook's idea of its config, state or temporary
   # directories, or load code into it, without being Zaslon variables, and
   # the variables that context escalation reads as host facts (cloud profile,

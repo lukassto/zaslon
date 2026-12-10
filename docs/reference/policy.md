@@ -1,6 +1,6 @@
 # Policy format
 
-The rule files that Zaslon reads: the embedded rule packs that ship in the binary, the user's policy and the project's policy. All three are YAML with `version: 1`.
+The rule files that Zaslon reads: the embedded rule packs that ship in the binary, the user's policy and the project's policy. All are YAML with `version: 1`.
 
 ## Principles
 
@@ -29,6 +29,8 @@ rules:
 
 An example is a shell command line, or `Tool:input` for a file or web tool, for example `Write:/home/u/.bashrc` or `WebFetch:https://example.com/docs`.
 
+An example that needs a secret-shaped value writes a placeholder instead of a literal: `{{fake:gitlab_pat}}`, `{{fake:github_pat}}`, `{{fake:vault_token}}` or `{{fake:gitlab_pat_placeholder}}` (the GitLab prefix followed by filler, a look-alike that is not a token). The checker builds the value in memory when it runs the example, so no file of yours holds a string that secret scanners flag. Reports and error messages show the placeholder, never the built value, and an unknown name is a load error.
+
 | Field | Meaning |
 |---|---|
 | `id` | Stable identifier, shown in prompts, logs and [`explain`](cli.md#explain). A pack rule starts with its pack name (`git.`), a user rule with `user.`, a project rule with `project.`. |
@@ -47,7 +49,9 @@ An example is a shell command line, or `Tool:input` for a file or web tool, for 
 | `context_only` | `true` makes an escalating rule match only when its conditions hold. |
 | `context_scope` | `cwd` (default) or `paths`: which directories the dirty-file count covers. |
 | `redirect` | Built-in rules only. The reversible form of the command, see [Redirect](#redirect). A policy file that sets it is refused. |
-| `examples` | `match` and `not_match` inputs. |
+| `applies_in`, `not_applies_in` | Path globs that limit the rule to some directory trees, see [Scope](#scope). Policy files only. |
+| `agent`, `agent_types_any` | Limit the rule to the main session or to subagents, and to agent types, see [Agents](#agents). Policy files only. |
+| `examples` | `match` and `not_match` inputs, `in_cwd` groups that state a working directory and `in_agent` groups that state an agent. |
 
 ## Schemas and checks at load
 
@@ -62,6 +66,7 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 | Field | Meaning |
 |---|---|
 | `commands` | Program names, also through wrappers listed in `wrappers_any`. |
+| `wrappers_any` | Wrapper names. The command must have been unwrapped from one of them, and `wrapper_flags_any` and `wrapper_flag_values_any` then read only the options of these wrappers. Without it they read the options of every wrapper in the chain. |
 | `commands_none` | Command names that exempt a unit, for example `true` behind `sudo`, so a wrapper rule does not stop a probe that runs nothing. |
 | `args_not_exact` | Space-joined argument vectors, such as `-n -v`, that exempt a plain command (no wrapper, nothing dynamic). Any other shape keeps the rule in force. |
 | `words` | Sub-commands such as `push` or `apply`. `verb_any` matches one of several verbs. |
@@ -71,9 +76,14 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 | `operand_last_any` | Patterns for the last positional argument, the destination of a copy such as `aws s3 cp ./dir s3://bucket/`. |
 | `stdin_any` | Patterns for the body of a heredoc or here-string given to the command, so a SQL client fed through standard input is read like the same statement given with `-c`. |
 | `assigns_any` | Patterns for the `NAME=value` words in front of a command or given to `env` and `sudo`, matched as written. |
+| `assigns_none` | Patterns over the same `NAME=value` words as `assigns_any`, with the same wildcards. The rule does not match when any assignment of the call matches one of them, so a rule can exempt the values it accepts. A call without assignments passes. Combined with `assigns_any`, both must hold. An assignment is judged on its own: anchor a pattern with the variable name (`GITLAB_TOKEN=*read-bot*`, not `*read-bot*`), or another variable can carry the exempt text. The call is exempt when any one assignment matches, so a variable that is set twice with different values is exempt when either value is accepted. |
+| `wrapper_flags_any` | Patterns for the name of an option that a wrapper was given before its command, such as `-i` or `--as`. See [wrapper options](#wrapper-options). |
+| `wrapper_flag_values_any` | Patterns for an option with its value in the form `--flag=value`. A pattern written `--as admin` reads as `--as=admin`. |
 | `hosts_any`, `hosts_other_than`, `bare_hosts` | URL or host arguments, for example `hosts_other_than: ["@loopback_hosts"]`. |
-| `paths_any`, `paths_none`, `access` | Paths the call reads or writes. `access` is `read`, `write` or `any`. |
-| `target_class_any` | Where an operand points: `dynamic`, `root`, `home`, `system`, `project_root`, `parent`, `wide_glob`, `outside`, `temp` or `inside`. |
+| `host_class_any` | A host of one of these classes. The only class is `public_ip`: an IP address literal that is not loopback, private, link-local, multicast or shared address space such as `100.64.0.0/10`. A name never matches. |
+| `url_piece_min` | A URL among the arguments, or the URL of a fetch tool, with a path segment or a query value of at least this many bytes that looks encoded: only base64 and percent-encoding characters, with a digit, an upper case letter and a letter beyond `f`. Hashes, UUIDs and hyphenated titles do not match. |
+| `paths_any`, `paths_none`, `access` | Paths the call reads or writes. `access` is `read`, `write` or `any`. A glob can start with the placeholder `{session_scratchpad}`, see [session facts](#session-facts). |
+| `target_class_any` | Where an operand points: `dynamic`, `root`, `home`, `system`, `project_root`, `parent`, `wide_glob`, `outside`, `temp` or `inside`, and the [session classes](#session-facts) `session_own` and `session_other`. |
 | `case_insensitive` | Ignore case in word, flag value and operand patterns. |
 | `categories_any` | Only for a `credential` rule with `check: path`: the rule fires only for catalogue hits of these categories or catalogue rule ids, and never for weak evidence. Built-in packs use it to deny private keys and cloud credentials while a project `.env` stays an ask. Policy files cannot use the kind. |
 
@@ -108,7 +118,7 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 
 | Pack | Covers |
 |---|---|
-| `selfprotect` | Guard config, hooks, policy, `.mcp.json`, agent instruction files, shell rc files, the `zaslon` CLI, and the guard state: the possession factor files, MCP pins and `mcp.yml`, the approvals store, fingerprint and provenance sidecars, audit anchors and key, and `zaslon-managed*.yml`. |
+| `selfprotect` | The files that [file facts](#file-facts) read, the [wrappers file](#command-wrappers), guard config, hooks, policy, `.mcp.json`, agent instruction files, the managed settings directory of the host, shell rc files, the `zaslon` CLI, and the guard state: the possession factor files, MCP pins and `mcp.yml`, the approvals store, fingerprint, provenance and redaction notice sidecars, audit anchors and key, and `zaslon-managed*.yml`. |
 | `selfdisable` | An agent switching off its own containment: nested agents in bypass mode or with temporary settings, settings keys that disable the sandbox or hooks, guard environment variables, permissive `sandbox-exec` profiles, host namespace entry, Gatekeeper and security services. |
 | `failclosed` | Input the engine cannot judge: unparseable, dynamic or oversized. |
 | `remote_code` | Downloads piped into a shell or an interpreter. |
@@ -124,10 +134,10 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 | `publish` | Publishing packages and images. |
 | `supplychain` | Installs from a URL, a repository or a tarball, an index or registry given on the command line, switches that turn off a check of the package manager, third-party Homebrew taps, `npx -y`, and unpacking into a system directory of programs. A package installed by name from the default registry is not judged. |
 | `interpreter` | Inline code of interpreters. |
-| `secrets` | Credential paths, credential flows into network tools. |
+| `secrets` | Credential paths, credential flows into network tools, secret literals on the command line. |
 | `canary` | [Decoy files](cli.md#canary). |
 
-Besides the rule kinds `argv` and `allow_exact`, packs use `pipe_exec`, `secret_pipe`, `credential`, `interpreter`, `fail_closed`, `canary` and `evasion`. Policy files cannot use them. Run `zaslon explain --all "<command>"` to see every rule step for a call.
+Besides the rule kinds `argv` and `allow_exact`, packs use `pipe_exec`, `secret_pipe`, `credential`, `secret_literal`, `interpreter`, `fail_closed`, `canary` and `evasion`. Policy files cannot use them. Run `zaslon explain --all "<command>"` to see every rule step for a call.
 
 ## What is denied and what is asked
 
@@ -135,11 +145,17 @@ A rule denies when the action has no use in an agent session, and asks when a pe
 
 - reading private keys and account-wide credential stores in the home directory: SSH and GPG keys, cloud credentials, kubeconfig, `.git-credentials`, `.netrc`, Docker and PyPI credentials, password-manager vaults, keychains, browser profiles. Reading a project `.env` or a package registry file such as `.npmrc` stays an ask.
 - printing a stored secret with `aws secretsmanager get-secret-value` or `aws ssm get-parameter --with-decryption`.
-- force-pushing a protected branch (`main`, `master`, release and production branches), also with `--force-with-lease` or a `+` refspec. A force push to a branch that cannot be resolved, or without a branch, stays an ask.
+- force-pushing a protected branch (`main`, `master`, `develop`, `staging`, release and production branches), also with `--force-with-lease` or a `+` refspec. A force push to a branch that cannot be resolved, or without a branch, stays an ask.
 - decoded text that runs: `base64 -d | sh`, `powershell -EncodedCommand`, and `exec(b64decode(...))` in a one-liner.
 - deleting a repository (`gh repo delete`), withdrawing a package (`npm unpublish`), partitioning a disk, `shutdown` and `reboot`, `chown -R` on a home directory or on `/`.
 
 Everything that discards local work (`git reset --hard`, `git clean`, `rm -rf` outside the project subfolders, `find -delete`) or changes how the machine starts programs asks.
+
+Writing the credential configuration of a cloud or cluster CLI by path (`~/.kube/config`, `~/.aws/credentials`, `~/.aws/config`, `~/.docker/config.json`) asks, because the file decides where later commands go and can name a program to run. Deleting Kubernetes Secrets and `bao` secrets asks, because their values cannot be rebuilt from the cluster or the store. Running a package from a URL or a GitHub shorthand with `npx`, `pnpx` or `bunx` asks like the install of one. Resetting a Prisma database through `npx`, `pnpm`, `yarn` or `bun`, or pushing a schema with `--accept-data-loss` or `--force-reset`, asks as the direct `prisma migrate reset` does. `rm` of a list that comes from `$(...)`, backticks or `xargs` asks, because the list is not visible before it runs. Printing a credential with `vault login` (without `-no-print`), `argocd admin initial-password` or `kubectl get secret --template` asks like the other commands that print secrets.
+
+A literal secret in the command or the URL of a call asks (`secrets.literal-on-command-line`), for example `curl -H "PRIVATE-TOKEN: glpat-..."`. Only formats with a fixed provider prefix count (GitLab, GitHub, AWS, Slack, Stripe, npm, Vault and similar, listed as `literal_rules` in `internal/secrets/data/limits.yml`). A variable, a hash, a JWT or the prefix as a word does not. The text that a file tool writes is not scanned, because test fixtures and documentation hold fake tokens. In a tainted session the ask becomes a deny. A call that uses a token from a variable is the safer form and stays allowed.
+
+A request to a raw public IP address (`curl http://203.0.113.5/x`, also through `WebFetch`) asks, because nothing says whose server it is, and so does a URL with a long encoded piece in a path segment or a query value, which is how data is packed into a request line. Loopback, private, link-local and VPN address ranges stay quiet.
 
 Some asks are a stance and stay:
 
@@ -185,6 +201,7 @@ The command shape matches first. Only then does the engine ask for the facts, on
 | `kube_prod` | `true` or `false` | The `--context` flag of the command, else `current-context` of `~/.kube/config`, against the `kube_prod` patterns. Only that one key is read. No config file means no context. |
 | `cloud_prod` | `true` or `false` | A `NAME=value` assignment of the command or the environment, for one of the `cloud_vars` (`AWS_PROFILE`, `GOOGLE_CLOUD_PROJECT` and others), against the `cloud_prod` patterns. |
 | `monorepo` | `true` or `false` | A marker file of `monorepo_markers` in the working directory or above it. |
+| `subagent` | `true` or `false` | The host reported an agent id for the call. It is always known, and `{agent}` is not a placeholder: the type is shown in `zaslon explain` as the detail of the fact. See [Agents](#agents). |
 
 The data is the `context:` section of the engine defaults (`internal/policy/data/defaults.yaml`) and can be overridden like any default.
 
@@ -210,12 +227,304 @@ The policy classes the directory `/root` and the other system directories (`/etc
 
 ## Layers
 
-From strongest to weakest authority: the built-in packs, the user's policy, the project's policy.
+From strongest to weakest authority: the built-in packs, the policy files of the user, the policy files of projects.
 
 - The **user policy** is `policy.yml` next to `config.yml`, or the file named by `policy.user_file`. Its rules can add asks and denies and can allow an exact command that a built-in rule only asks about. It cannot lower a `locked` rule or a deny.
-- The **project policy** is `.zaslon/policy.yml` in the project (config key `policy.project_file`). It counts only after a person pinned its SHA-256 with [`zaslon trust`](cli.md#trust), and it is ignored again when the file changes. A project policy can add asks and denies. Its allow rules are ignored, because a repository you cloned a minute ago is not a trusted author.
+- **User policy directories** are listed in `policy.dirs`. Every `*.yml` file in such a directory is a user policy file: it loads after the user policy, in the order of the list and, inside a directory, in name order, and it has the same authority and needs no pin. Names that start with a dot, other extensions and subdirectories are skipped. A link to a file counts, so one versioned file can be linked in. Rule ids must stay unique across all files.
+- The **project policy** is `.zaslon/policy.yml` in the project (config key `policy.project_file`). It counts only after a person pinned its SHA-256 with [`zaslon trust`](cli.md#trust), and it is ignored again when the file changes. A project policy can add asks and denies. Its allow rules and `relax_to` are ignored, because a repository you cloned a minute ago is not a trusted author.
+- **Policy files of parent directories** use the same file name. With `policy.ancestors: true`, the lookup checks every parent directory of the project up to the ceiling `policy.ancestor_ceiling`, which is the home directory unless you set it, besides the project directory itself. The ceiling directory itself counts, nothing above it does, and a project outside the ceiling gets no parent lookup. The directories are compared by their real names, and a policy file that is a link leading out of its directory is ignored. Nearest first, each file is a project policy of its own: it needs its own pin, made for its own path. The parent lookup is off by default, because it probes every directory up to the ceiling on each call: `policy.ancestors: true` turns it on. Only the project policy of the project directory also honours a pin of its hash made for any path, which is how earlier versions pinned. The parent lookup does not run for Windows drive paths.
+- A **trusted tree** is a directory listed in `policy.trusted_trees`. The policy file of exactly that directory counts as a user policy file: its rules may allow and relax too, and its rule ids start with `user.`. The pin is still required. Because the person relies on such a file, one that is not pinned, was changed after the pin or does not load makes the hook ask for every call, like a broken user policy. A repository below the tree keeps the weaker project authority for its own file.
 
-A policy file that fails to load is reported by [`doctor`](cli.md#doctor), and the hook answers ask to every call until it is fixed. Limits (file size, rule count, examples per rule) are in the embedded defaults and keep a policy small.
+```yaml
+# config.yml
+policy:
+  dirs: [/home/u/rules/acme.d]
+  trusted_trees: [/home/u/workspace/acme]
+```
+
+Every file that is read with the authority of the person is a guard path, and so is every directory above it, up to the home directory (or the root of the file system for a path outside it): the user policy file, each `policy.dirs` directory with everything in it, the policy file of each trusted tree, the wrapper table, the config, the trust store and the state directory. An agent cannot write, delete, move, link, copy over or change the mode of any of them, and cannot move, remove, replace by a link or change the mode of a directory on the way to them, with a tool such as `Write` or `Edit` or with a command such as `tee`, `cp`, `mv`, `rm`, `ln`, `chmod`, `install` or `rsync`, behind a wrapper and with relative paths. A write of an unrelated file next to such a directory stays allowed. A person changes these files in their own terminal. The guard works on what the shell analysis and the tool call show: code in an interpreter that builds a path from pieces is a known gap, see [what we do not stop](../explanation/what-we-do-not-stop.md).
+
+A user policy file that fails to load, a policy directory that cannot be read and a trusted tree file that is not usable are reported by [`doctor`](cli.md#doctor), and the hook answers ask to every call until it is fixed. A project policy that is unpinned or invalid is ignored with a line in every trace. `doctor` lists every policy file with its authority and pin state. Limits (file size, rule count, examples per rule, number of policy files) are in the embedded defaults and keep a policy small.
+
+## Session facts
+
+The host sends the session id and, from Claude Code 2.1.257 on, the scratchpad directory of the session (`scratchpad_dir`) with every hook input. A rule can use both without any setting.
+
+The placeholder `{session_scratchpad}` stands for the scratchpad of the call's own session. It works at the start of a glob in `paths_any`, `paths_none`, `applies_in` and `not_applies_in`, as `{session_scratchpad}` or `{session_scratchpad}/**`. Anywhere else in a glob it is an error and the file does not load. The path is matched as written and with links resolved, like every path of a rule.
+
+The target classes `session_own` and `session_other` belong to `target_class_any`. They are added to the ordinary class and never replace it: an operand in a scratchpad is still `temp` (a scratchpad lies in the temporary directory) for every rule that does not name a session class.
+
+| Class | An operand that lies |
+|---|---|
+| `session_own` | In the own scratchpad or is it. |
+| `session_other` | In the directory that holds the folders of all sessions, and is not in the folder of the own session. That is the scratchpad of another session, another file of another session and the directory itself. |
+
+The host lays a scratchpad out as `<temp>/claude-<uid>/<project>/<session id>/scratchpad`. The session folder is the folder named like the session id, else the parent of a folder named `scratchpad`. The directory that holds all session folders is its parent. A scratchpad path that gives no such parent has no `session_other`.
+
+```yaml
+version: 1
+rules:
+  - id: user.other-session-scratchpad
+    commands: [rm]
+    flags_any: [-r, -R, -f, --recursive, --force]
+    target_class_any: [session_other]
+    verdict: deny
+    reason: "{cmd} would remove files that belong to another session."
+    examples:
+      match: ["rm -rf /tmp/claude-1000/-work-proj/other-session/scratchpad/x"]
+      not_match: ["rm -rf /tmp/claude-1000/-work-proj/example-session/scratchpad/x"]
+```
+
+This rule stops `rm -rf` into another session and lets the same command into the own scratchpad through. It also stops `S=/tmp/claude-1000/-work-proj/other-session/scratchpad; rm -rf $S/x`: a variable assigned earlier in the same command line is resolved when its value is a literal, and `$S/x` is then the path it names. A value that comes from a command substitution, an unset variable or an unresolved expansion stays dynamic, has no session class and is the `dynamic` class of `target_class_any`.
+
+A call without a usable scratchpad (an older host, a session without one, a value that is not an absolute path) has no session class and no `{session_scratchpad}` path: `session_own`, `session_other` and `paths_any` with the placeholder do not match. `paths_none` with the placeholder then holds, because nothing is known to lie inside, and an `applies_in` with the placeholder applies, as every scope does when the location is unknown. A `not_applies_in` with the placeholder leaves no rule out. All of these lean to the strict side.
+
+Plain and `in_cwd` examples run with a session whose scratchpad is `/tmp/claude-1000/-work-proj/example-session/scratchpad` (`example_env.scratchpad` of the engine defaults), so a rule with a placeholder or a session class proves itself with the examples above.
+
+## Scope
+
+A rule of a policy file can exist only inside some directory trees, so one file can serve a whole work tree and leave every other project alone. `applies_in` lists the trees where the rule exists, `not_applies_in` the trees where it does not. Both are lists of path globs, and both also work at the top of a policy file, where they apply to every rule of that file. A rule inside a file with a scope needs both: the file scope and its own.
+
+```yaml
+version: 1
+applies_in: ["~/workspace/acme"]
+rules:
+  - id: user.glab-admin-token
+    commands: [glab]
+    words: [api]
+    verdict: ask
+    reason: "glab uses the admin token."
+    examples:
+      match: ["glab api /projects"]
+      not_match: ["glab version"]
+      in_cwd:
+        - cwd: ~/workspace/acme/app
+          match: ["glab api /projects"]
+        - cwd: ~/workspace/other
+          not_match: ["glab api /projects"]
+```
+
+A glob names a tree: it matches the directory it describes and everything below it. `~` is the home directory of the call, `*` and `?` match inside one name, `[a-z]` is a character class and a name that is exactly `**` matches any number of directories. A glob must be absolute or start with `~`, and a malformed glob is a load error.
+
+The rule is tested against the working directory and the project directory of the call. Each is compared as written and with symbolic links resolved, and the fixed leading part of the glob is resolved too.
+
+- `applies_in`: the rule exists when any of these places lies in any listed tree. A link that leads into the tree and a link that leads out of it both count, because the rule applying more often is the strict side.
+- `not_applies_in`: the rule is left out only when every one of these places, in both forms, lies in an excluded tree. A session that also works elsewhere keeps the rule.
+- A call without a known working directory and project directory, or a glob with `~` and no known home directory, counts for the strict side: the rule applies.
+- A command line that changes directory is followed. `cd`, `pushd` and `popd` (the `dir_change.commands` of the defaults), the directory options of wrappers (`env -C DIR`, `sudo -D DIR`) and the directory options of commands (`git -C DIR`, `make -C DIR`, `npm --prefix DIR` and the others in `dir_change.flags`) name another place. A literal directory counts as one more place, next to the directory the session started in (a `cd` may fail or run in a subshell, so the first place stays possible), and a command with its own directory option runs in that directory. A directory that is not a literal (a variable, a glob, `cd -`, `popd`) makes the location unknown, and the rule applies. Relative paths in the command are resolved against the same places, so `cd ~/policies && echo x > a.yml` is judged as a write below `~/policies`.
+
+Scope narrows only the rule that carries it. Built-in rules have none and a policy file cannot give them one, so no scope in a user or project file disables a built-in rule, a `locked` rule or a deny. A scoped allow only lowers a verdict inside its tree. `monitor` lists are not scoped.
+
+Plain `match` and `not_match` examples judge the shape of the command and ignore the scope, as they do for any rule. A rule with a scope must prove the scope with `in_cwd` groups. A group has a `cwd` (with `~` expanded) and its own `match` and `not_match` lists, and the call of its examples has that working directory and project directory. The file does not load unless some `match` example inside a tree fires and some `not_match` example outside the scope names a command that the rule would match without its scope. [`zaslon explain --cwd DIR`](cli.md#explain) judges a call as if it ran in `DIR`.
+
+## Agents
+
+The host tells the hook when a subagent makes a call: the input then carries an `agent_id` and an `agent_type`. The main session has no `agent_id`, also when it was started as a named agent, so only the id decides who is a subagent. Zaslon takes the two fields as they come and sanitises the type before it shows it.
+
+A rule of a policy file can limit itself with two fields, and both stand next to `tools`:
+
+- `agent` is `main` or `subagent`. The rule exists only for calls of that side.
+- `agent_types_any` lists agent types, compared exactly as the host wrote them. A call that names no type never matches a list.
+
+```yaml
+version: 1
+rules:
+  - id: user.researcher-no-write
+    tools: [Write, Edit, MultiEdit]
+    agent: subagent
+    agent_types_any: [researcher]
+    verdict: ask
+    reason: "A researcher subagent does not write files."
+    examples:
+      match: ["Write:/w/x"]
+      not_match: ["Read:/w/x"]
+      in_agent:
+        - agent: subagent
+          agent_type: researcher
+          match: ["Write:/w/x"]
+        - agent: subagent
+          agent_type: implementer
+          not_match: ["Write:/w/x"]
+```
+
+Plain examples judge the shape of the call and ignore the gate, like they ignore a [scope](#scope). A rule with a gate must prove it with `in_agent` groups. A group has an `agent` (`main` or `subagent`), an optional `agent_type` and its own `match` and `not_match` lists. The file does not load unless some `match` example fires for an agent the gate lets in, and some `not_match` example names an agent it keeps out and a call that the rule would match without the gate. Built-in rules have no gate and a policy file cannot give them one.
+
+The context fact `subagent` is for the verdict rather than for the existence of a rule. An allow that escalates for a subagent, or a relaxation that must never reach one, writes `context: {subagent: false}` with `relax_to: allow`. In an `in_agent` group the fact is the real one of the example. In a plain example it holds, like every bool fact.
+
+A typed [approval](approvals.md) never lowers an ask of a subagent, whatever a rule says, and a [file fact](#file-facts) is false for a subagent unless it is declared with `for_subagents: true`. A time window that a person opened in their own terminal is therefore a fact of the main session only.
+
+The text of an ask names the agent: `zaslon: ask [user.subagent-merge] (subagent implementer) Merging belongs to the main session.` A deny names none, because the agent that reads it knows who it is.
+
+### Example: a subagent merge
+
+A team can let the main session merge and let a subagent merge only its own small change into the integration branch of a larger feature, without a pipeline, and never into a release branch. The command carries the merge request and not its target branch, so Zaslon cannot check the target. The rules ask the person in both cases and say what the person has to look at:
+
+```yaml
+version: 1
+rules:
+  - id: user.subagent-merge
+    commands: [merge-bot]
+    flags_none: [--fast, --help, --dry-run]
+    agent: subagent
+    verdict: ask
+    reason: "Merging belongs to the main session."
+    alternative: "Report what should be merged, or merge your own small change with --fast into the integration branch."
+    examples:
+      match: ["merge-bot app 12"]
+      not_match: ["merge-bot app 12 --dry-run"]
+      in_agent:
+        - agent: subagent
+          match: ["merge-bot app 12"]
+        - agent: main
+          not_match: ["merge-bot app 12"]
+  - id: user.subagent-merge-fast
+    commands: [merge-bot]
+    flags_any: [--fast]
+    flags_none: [--dry-run]
+    agent: subagent
+    verdict: ask
+    reason: "A subagent merges without a pipeline. Allowed only into the integration branch of its own feature, never into main or a release branch."
+    examples:
+      match: ["merge-bot app 12 --fast small-fix"]
+      not_match: ["merge-bot app 12 --fast small-fix --dry-run"]
+      in_agent:
+        - agent: subagent
+          match: ["merge-bot app 12 --fast small-fix"]
+        - agent: main
+          not_match: ["merge-bot app 12 --fast small-fix"]
+```
+
+## File facts
+
+Some facts are not on the machine's surface but in a file that the person's own tools write: a time window that a tool opened for a few hours, a switch that turns a rule on or off. A `file_facts` section of a user policy file declares such a fact. A rule then names it in its `context` like a built-in fact, with `relax_to` or `escalate_to`. Zaslon only reads the files.
+
+```yaml
+version: 1
+file_facts:
+  - name: window_deploy
+    path: ~/.config/toolbox/window/deploy.json
+    when:
+      - scope == deploy
+      - opened_at <= now < expires_at
+      - expires_at - opened_at <= 14460
+  - name: switch_strict
+    path: ~/.config/toolbox/switch.json
+    for_subagents: true
+    when: [strict]
+rules:
+  - id: user.deploy-tool
+    commands: [deploy-tool]
+    flags_none: [--help]
+    verdict: ask
+    reason: "deploy-tool changes real infrastructure."
+    context: {window_deploy: true}
+    relax_to: allow
+    examples:
+      match: ["deploy-tool plan.json"]
+      not_match: ["deploy-tool --help"]
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | Lower case letters, digits and `_`, at most 40 characters, not the name of a built-in fact. |
+| `path` | The file: an absolute path, a path below `~/` or a path below `"{project}/"`, the project directory of the call. No `..`, no glob. Quote a path that starts with `{`. |
+| `when` | A list of predicates over the JSON document. The fact holds when the file is sound and every predicate holds. At least one is needed. |
+| `for_subagents` | `true` lets the fact hold in a call of a subagent. By default it is false there, so a time window of the person is never one for an agent. |
+
+A predicate is one of these forms. A key is a name of letters, digits, `_` and `-`, a dot reaches into a nested object, and a value is a quoted string, a number, `true`, `false` or a bare word.
+
+| Form | Holds when |
+|---|---|
+| `key` | The value is the JSON `true`. |
+| `key == value`, `key != value` | The value is equal, or present and different. A value of another type is not equal: the string `"1"` is not the number 1. A missing key satisfies neither form. |
+| `key in [a, "b c", 3]` | The value is one of the listed values. |
+| `a <= now < b` | The clock is inside the window that the keys `a` (start) and `b` (end) name. `a <= now` and `now < b` are the open ended forms. |
+| `b - a <= N` | The keys hold times, `b` is not before `a`, and they are at most `N` seconds apart. |
+
+A time is seconds since the epoch, a JSON number or a string that holds one. Anything else, a time that is not positive, a missing key and a clock that is not set make the predicate false. The window predicates are strict at both ends, so a file written for the future or already over does not hold, and a clock that runs behind never opens a window early.
+
+### Fail closed
+
+The file is opened without following a link and examined as the open file, never by its name. These all make the fact unknown, not true, so no `relax_to` applies and an `escalate_to` rule leans to the stricter side: it cannot be read, it is not a regular file (a link, a device, a directory), it is owned by another user than the one running the hook, its group or others can write it, it is larger than `context.file_fact_max_bytes` (16 KiB), it is not exactly one JSON object. The directories above the file count too: a directory on the path that is a link, that belongs to a user other than the one running the hook and not to root, or that its group or others can write (unless it has the sticky bit, like `/tmp`) makes the fact unknown. The path of a fact must therefore lead through real directories of the user, which rules out a home directory that is reached through a link. A file that does not exist is the normal state of a tool that has not run: the fact is known and false. On a platform without user ids every file counts as unreadable.
+
+### Who declares, and how a file is protected
+
+Only a user policy file declares file facts, in the user policy or in a `policy.dirs` file, and only for the rules of this file and the files that load after it. A project policy, a policy file of a parent directory and a file of a trusted tree that declares one does not load: a repository must not say which file decides about a relaxation. The engine defaults (`context.file_facts`) can declare them too. At most `context.max_file_facts` facts exist.
+
+The paths are guarded without any further setting. The rule `selfprotect.fact-files` denies an agent write to every declared path, with a tool such as `Write` and with a command such as `tee` or a redirect, and a path below `{project}` is protected in every project. The directories above each file are guarded as well, up to the home directory or the project directory, so moving, removing or linking a directory, copying a tree over it or changing its mode is denied too, while a write of another file in a parent directory stays allowed. The tool of the person writes the file from their own terminal. Reading it stays allowed.
+
+The owner and mode checks of the reader do not tell the agent from the person, because both run as the same user. They keep other users and links out. What keeps the agent from changing a fact file is the policy: these guard rules, and nothing in the file system. The guard sees the paths that the shell analysis and the tool call show, so code that builds a path inside an interpreter can still write the file. A fact that grants a relaxation should live in a directory that the agent has no reason to write, and a `{project}` path is the weakest choice, because the agent works in the project.
+
+[`zaslon doctor`](cli.md#doctor) reads every declared file the way the hook does and reports each fact: holds, does not hold, no file, or cannot be trusted and why.
+
+## Command wrappers
+
+A rule judges the command that finally runs, so the parser peels the programs that run another command, such as `sudo`, `env`, `timeout` and `xargs`. The built-in table covers the standard ones. A program of your own that runs a command after its own options is not in it, and a command behind that program is not judged: `launch run -- git push --force origin main` would be a call of `launch`, and no git rule would see the push.
+
+The user wrapper table closes that gap. It is `wrappers.yml` next to `config.yml`, or the file named by the config key `shell.wrappers_file` (an absolute path). A missing default file means no extra wrappers. A file that the config names and that is missing, a file that cannot be read and a table that does not load make every call ask, and [`doctor`](cli.md#doctor) reports the error in the `zaslon.policy` check, because a wrapper that is not followed hides its command. Only the user's file counts: a project policy cannot add wrappers. The path is a guard file, so the agent cannot write it.
+
+```yaml
+wrappers:
+  launch:
+    subcommand: run
+    separator: true
+    with_arg: [--env, --as]
+```
+
+Each key of the map is a program name. The entries use the keys of the built-in table, `with_arg`, `assigns`, `positional`, `no_command`, `dynamic_flags` with `dynamic_note`, and `stdin_args`, and four more:
+
+| Key | Meaning |
+|---|---|
+| `subcommand` | The program only wraps when this word follows its options, as in `launch --as admin run -- cmd`. Any other sub-command, such as `launch get x`, is an ordinary command. |
+| `separator` | The command starts after the first `--`. The words before it are skipped whatever they are, so an option that the table does not know cannot hide the command, and `with_arg` does not find the command in this mode, it only tells the [recorded options](#wrapper-options) which flags take a value. Without a `--` nothing is followed. `no_command`, `dynamic_flags` and `stdin_args` cannot be combined with it. |
+| `dir_flags` | Options whose value is the directory the command runs in (`env -C DIR`, `sudo -D DIR`). The directory is followed for [scopes](#scope) and relative paths, in the spellings `--flag DIR`, `--flag=DIR` and `-fDIR`. |
+| `assign_flags` | Options whose value is `NAME=value` for the command behind the wrapper, such as `--env`. They are recorded as assignments of that command, so a rule on `assigns_any` or `assigns_none` sees them, in both spellings `--env NAME=value` and `--env=NAME=value`. |
+
+Without `separator`, the command is the first word after the options (and after the `subcommand`, when there is one), like the command behind `nohup` or `timeout`. `with_arg` lists the options that take a value, so that `--as admin` does not count as the command, and for the [recorded options](#wrapper-options). Wrappers nest: `sudo launch run -- env A=1 launch run -- git push -f` is followed to the push.
+
+### Wrapper options
+
+The options that a wrapper was given before its command stay visible after unwrapping. Each one is recorded with the name of its wrapper, for every layer of a nested chain, and written the same way whatever the spelling: `--as admin`, `--as=admin` and, for an option that the table lists with a value, `-uroot` all become the flag `--as` (or `-u`) with its value. An option without a value is a flag alone. The words after the separator, or after the command word, belong to the command and are never recorded.
+
+Which options take a value comes from the wrapper table, the built-in one and yours: `with_arg`, `assign_flags` and `dir_flags` name them. This holds for a wrapper with a `separator` as well: its command is found without `with_arg`, but `--as admin` is recorded as the value `admin` only when `--as` is listed. An option that is not listed is recorded as a flag without a value.
+
+```yaml
+# wrappers.yml
+wrappers:
+  secretctl:
+    subcommand: run
+    separator: true
+    with_arg: [--env, --as]
+    assign_flags: [--env]
+```
+
+```yaml
+# policy.yaml
+version: 1
+rules:
+  - id: user.launcher-admin
+    wrappers_any: [secretctl]
+    wrapper_flag_values_any: ["--as=admin"]
+    verdict: ask
+    reason: "{cmd} runs with the admin role of the launcher."
+    examples:
+      match: ["secretctl --as admin run -- anything"]
+      not_match: ["secretctl --as reader run -- anything"]
+  - id: user.glab-token
+    commands: [glab]
+    assigns_none: ["GITLAB_TOKEN=*read-bot*"]
+    verdict: ask
+    reason: "{cmd} runs without the read-only token."
+    examples:
+      match: ["secretctl run --env GITLAB_TOKEN=roles/admin#token -- glab api /projects"]
+      not_match: ["secretctl run --env GITLAB_TOKEN=roles/read-bot#token -- glab api /projects"]
+```
+
+The first rule fires for `secretctl --as admin run -- anything` and `secretctl run --as=admin -- anything`, and for the same launcher nested behind `sudo`. It does not fire for `--as reader`, or for `--as admin` written after the `--`, where it belongs to the command. The second rule stops every `glab` call that does not carry the read-only token, whether the token comes from `--env` of the launcher or from `GITLAB_TOKEN=... glab`. The examples of a rule run with the wrapper table, so a launcher can appear in them.
+
+A value that is computed (`--as $ROLE`) is kept as written, so a rule on `--as=admin` does not see it. Use `--as=*` to ask for every use of the option.
+
+A table can add programs and cannot change a built-in one: naming `sudo` or `env` is an error, because a changed option table could hide the command behind it. A command word that is computed behind a wrapper (`launch run -- $CMD`) is dynamic and asks like any other. A command that was followed counts as wrapped, so [approvals](approvals.md) never match it.
 
 ## Monitor mode
 

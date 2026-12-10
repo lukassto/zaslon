@@ -9,6 +9,13 @@ expiry:
   min: 1m
   max: 24h
 
+# A learned approval is created from a `zaslon learn` suggestion, so the audit
+# log evidence backs it. That is why it may live longer than a typed one. It is
+# ignored as soon as the rules it was made under change.
+learned_expiry:
+  default: 336h   # 14 days
+  max: 720h       # 30 days
+
 # A rule id with one of these prefixes can never be approved: the guard's own
 # rules, the rules that answer for a broken setup and the engine's internal answers.
 never_prefixes:

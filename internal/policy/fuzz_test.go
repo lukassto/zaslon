@@ -55,6 +55,7 @@ func FuzzPolicyFile(f *testing.F) {
 	f.Add([]byte("version: 1\nrules: []\n"))
 	f.Add([]byte("version: 1\nrules:\n  - id: user.x\n    commands: [x]\n    verdict: ask\n    reason: r\n    examples: {match: [x], not_match: [y]}\n"))
 	f.Add([]byte("a: &a [*a]\n"))
+	f.Add([]byte("version: 1\napplies_in: [\"~/ws\"]\nrules:\n  - id: user.x\n    commands: [x]\n    verdict: ask\n    reason: r\n    not_applies_in: [\"/a/**\"]\n    examples:\n      match: [x]\n      not_match: [y]\n      in_cwd:\n        - {cwd: \"~/ws\", match: [x]}\n        - {cwd: \"/a/b\", not_match: [x]}\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		fsys := &fakeFS{files: map[string]string{userPath: string(data)}}
 		e, err := New(Options{FS: fsys, Shell: testShell(t), Credentials: testCreds(t), UserPolicy: userPath})

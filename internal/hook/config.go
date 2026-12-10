@@ -32,6 +32,11 @@ type Config struct {
 		// line is shortened to fit, down to MinFixRunes.
 		MaxRunes    int `yaml:"max_runes"`
 		MinFixRunes int `yaml:"min_fix_runes"`
+		// MaxCommandRunes is the length of the Command line of an ask.
+		MaxCommandRunes int `yaml:"max_command_runes"`
+		// NoCommandRules are rule ids whose ask does not repeat the command,
+		// because the command carries a value that untrusted output planted.
+		NoCommandRules []string `yaml:"no_command_rules"`
 	} `yaml:"denial"`
 	// Events maps the command line event ("pre") to the host event name.
 	Events map[string]string `yaml:"events"`
@@ -76,8 +81,8 @@ func (c *Config) validate() error {
 	if c.Timeout.Default <= 0 || c.Timeout.Max < c.Timeout.Default {
 		errs = append(errs, errors.New("timeout.default must be positive and not above timeout.max"))
 	}
-	if c.Denial.MaxRunes <= 0 || c.Denial.MinFixRunes <= 0 {
-		errs = append(errs, errors.New("denial.max_runes and denial.min_fix_runes must be positive"))
+	if c.Denial.MaxRunes <= 0 || c.Denial.MinFixRunes <= 0 || c.Denial.MaxCommandRunes <= 0 {
+		errs = append(errs, errors.New("denial.max_runes, denial.min_fix_runes and denial.max_command_runes must be positive"))
 	}
 	if c.Timeout.Env == "" {
 		errs = append(errs, errors.New("timeout.env is empty"))

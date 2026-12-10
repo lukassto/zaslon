@@ -13,11 +13,10 @@ func (e *Engine) units(c *Call) []*unit {
 		u.kind, u.url = unitURL, c.URL
 		out = append(out, &u)
 	}
-	if e.canary != nil {
-		u := *base
-		u.kind = unitInput
-		out = append(out, &u)
-	}
+	// The input unit is judged once per call by the canary and secret literal rules.
+	u := *base
+	u.kind = unitInput
+	out = append(out, &u)
 	return out
 }
 
@@ -42,6 +41,7 @@ func (e *Engine) pathEnv(c *Call) *pathEnv {
 	return &pathEnv{
 		home: foldWindowsPath(home), cwd: foldWindowsPath(c.Cwd), project: foldWindowsPath(c.ProjectDir), temps: foldAll(temps),
 		fs: e.fs, fold: e.fold, maxPath: e.cfg.Limits.MaxPathBytes,
+		scratchRaw: c.Scratchpad, sessionID: c.Session,
 	}
 }
 
@@ -65,15 +65,19 @@ func (e *Engine) shellUnits(base *unit, command string) []*unit {
 	sh := *base
 	sh.kind, sh.an = unitShell, &an
 	out := []*unit{&sh}
+	flow := newDirFlow(&e.cfg.DirChange, base.env)
 	for i := range an.Commands {
 		if i >= e.cfg.Limits.MaxUnits {
 			return append(out, e.oversize(base, "number of commands"))
 		}
 		cu := *base
 		cu.kind, cu.an, cu.cmd, cu.index = unitCommand, &an, &an.Commands[i], i
+		cu.env = flow.envFor(cu.cmd)
+		flow.advance(cu.cmd)
 		sh.children = append(sh.children, &cu)
 		out = append(out, &cu)
 	}
+	sh.env = flow.wholeLine()
 	return out
 }
 

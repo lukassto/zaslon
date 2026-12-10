@@ -22,6 +22,10 @@ var apprNow = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
 const forcePush = `{"hook_event_name":"PreToolUse","session_id":"s","tool_use_id":"tu-1","cwd":"/work/proj","tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}`
 
+// forcePushSubagent is forcePush from a subagent. The twin in the test of the
+// approval is forcePush from the main session.
+const forcePushSubagent = `{"hook_event_name":"PreToolUse","session_id":"s","tool_use_id":"tu-1","cwd":"/work/proj","agent_id":"a1","agent_type":"implementer","tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}`
+
 // approvalRig is a rig whose judge asks for rule and that holds one approval.
 func approvalRig(t *testing.T, rule string, mod func(*approval.Approval)) *rig {
 	t.Helper()
@@ -74,6 +78,7 @@ func TestApprovalNeverApplies(t *testing.T) {
 		{"tainted session", "git.force-push", nil, taint.State{Tainted: true, Tier: taint.TierUntrusted}, policy.Ask, forcePush},
 		{"other project", "git.force-push", func(a *approval.Approval) { a.Project.Path = "/elsewhere" }, taint.State{}, policy.Ask, forcePush},
 		{"other shape", "git.force-push", func(a *approval.Approval) { a.Shape = "Bash git push <arg>" }, taint.State{}, policy.Ask, forcePush},
+		{"subagent", "git.force-push", nil, taint.State{}, policy.Ask, forcePushSubagent},
 		{"deny stays deny", "git.force-push", nil, taint.State{}, policy.Deny, forcePush},
 		{"guard rule", "selfprotect.guard-files", nil, taint.State{}, policy.Ask, forcePush},
 		{"canary rule", "canary.read", nil, taint.State{}, policy.Ask, forcePush},

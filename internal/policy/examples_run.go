@@ -58,7 +58,7 @@ func (r RuleReport) Passed() bool {
 // "project." and be unique across the built-in packs and the files. The
 // policy layers named in opts are not loaded, only the files given.
 func CheckRules(opts Options, files []RuleSource) ([]RuleReport, error) {
-	opts.UserPolicy, opts.ProjectPolicy = "", ""
+	opts.UserPolicy, opts.ProjectPolicy, opts.Lookup = "", "", Lookup{}
 	b, err := newBaseEngine(opts)
 	if err != nil {
 		return nil, err
@@ -67,7 +67,7 @@ func CheckRules(opts Options, files []RuleSource) ([]RuleReport, error) {
 	if err := base.loadRules(b.opts.Registry, d, b.opts); err != nil {
 		return nil, err
 	}
-	ld := &ruleLoader{base: base, reg: b.opts.Registry, seen: map[string]struct{}{}}
+	ld := &ruleLoader{base: base, reg: b.opts.Registry, seen: map[string]struct{}{}, scoped: true}
 	for _, r := range base.rules {
 		ld.seen[r.ID()] = struct{}{}
 	}
@@ -91,15 +91,26 @@ func (e *Engine) checkFile(f RuleSource, ld *ruleLoader, d *deps) []RuleReport {
 	if len(pf.Rules) > e.cfg.Limits.MaxRulesPerPolicy {
 		return []RuleReport{{File: f.Path, Err: fmt.Errorf("policy file has more than %d rules", e.cfg.Limits.MaxRulesPerPolicy)}}
 	}
+	file, err := scopeOf(pf.AppliesIn, pf.NotAppliesIn)
+	if err != nil {
+		return []RuleReport{{File: f.Path, Err: err}}
+	}
+	auth := AuthorityUser
+	if len(pf.Rules) > 0 && strings.HasPrefix(pf.Rules[0].ID, projectPrefix) {
+		auth = AuthorityProject
+	}
+	if err := e.declareFacts(pf.FileFacts, auth); err != nil {
+		return []RuleReport{{File: f.Path, Err: err}}
+	}
 	sd := d.scoped(pf.Lists)
 	reports := make([]RuleReport, 0, len(pf.Rules))
 	for i := range pf.Rules {
-		reports = append(reports, e.checkRule(f.Path, &pf.Rules[i], ld, sd))
+		reports = append(reports, e.checkRule(f.Path, &pf.Rules[i], ld, sd, file))
 	}
 	return reports
 }
 
-func (e *Engine) checkRule(path string, spec *RuleSpec, ld *ruleLoader, d *deps) RuleReport {
+func (e *Engine) checkRule(path string, spec *RuleSpec, ld *ruleLoader, d *deps, file *scope) RuleReport {
 	rep := RuleReport{File: path, ID: spec.ID}
 	prefix := userPrefix
 	if strings.HasPrefix(spec.ID, projectPrefix) {
@@ -109,7 +120,7 @@ func (e *Engine) checkRule(path string, spec *RuleSpec, ld *ruleLoader, d *deps)
 		rep.Err = err
 		return rep
 	}
-	r, err := ld.build(d, spec, prefix)
+	r, err := ld.buildIn(d, spec, prefix, file)
 	if err != nil {
 		rep.Err = err
 		return rep

@@ -48,6 +48,9 @@ type Deps struct {
 	Blast *Blast
 	// MCP is the MCP and agent tool hygiene. Nil means off.
 	MCP *MCP
+	// Wrappers is the user's table of extra command wrappers, see
+	// [shell.Options]. Nil means none.
+	Wrappers []byte
 }
 
 // Evaluator implements [hook.Evaluator] on top of a [Judge].
@@ -66,7 +69,7 @@ func New(d Deps) (*Evaluator, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Evaluator{d: d, sh: &analyzer{}, tools: tools}, nil
+	return &Evaluator{d: d, sh: &analyzer{wrappers: d.Wrappers}, tools: tools}, nil
 }
 
 var _ hook.Evaluator = (*Evaluator)(nil)

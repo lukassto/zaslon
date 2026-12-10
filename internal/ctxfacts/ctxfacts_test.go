@@ -317,3 +317,26 @@ func TestGlob(t *testing.T) {
 		}
 	}
 }
+
+func TestSubagentFact(t *testing.T) {
+	p := (&fakeWorld{}).probes()
+	for _, tc := range []struct {
+		name string
+		req  Request
+		want Value
+	}{
+		{"subagent", Request{Subagent: true, AgentType: "researcher"}, Value{Known: true, Bool: true, Text: "researcher"}},
+		{"main session", Request{}, Value{Known: true}},
+		{"benign twin: a type alone is no subagent", Request{AgentType: "researcher"}, Value{Known: true, Text: "researcher"}},
+	} {
+		if got := p.Probe(context.Background(), FactSubagent, tc.req, testSettings()); got != tc.want {
+			t.Errorf("%s: %+v, want %+v", tc.name, got, tc.want)
+		}
+	}
+	if k, ok := KindOf(FactSubagent); !ok || k != KindBool {
+		t.Errorf("KindOf = %v %v", k, ok)
+	}
+	if got := p.Probe(context.Background(), FactSubagent, Request{Subagent: true}, testSettings()); (Cond{Fact: FactSubagent, Want: true}).Eval(got) != Yes {
+		t.Error("condition subagent: true does not hold")
+	}
+}

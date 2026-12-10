@@ -27,5 +27,5 @@ func (b *builder) testSubscripts(cl *syntax.TestClause, c ctx) {
 		return
 	}
 	b.note(noteTestSubscript)
-	b.addCommand(Command{Name: "[[", Path: "[[", Dynamic: true, Wrappers: chainCopy(c.chain), Raw: b.raw(b.wordSrc(cl))}, c)
+	b.addCommand(Command{Name: "[[", Path: "[[", Dynamic: true, Wrappers: chainCopy(c.chain), WrapperOpts: optsCopy(c.wopts), Raw: b.raw(b.wordSrc(cl))}, c)
 }

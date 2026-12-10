@@ -1,9 +1,12 @@
 package hook
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/lukassto/zaslon/internal/secrets"
 )
 
 // Verdicts a Decision can carry.
@@ -65,6 +68,8 @@ const (
 	maxAltRunes     = 300
 	maxNoticeRunes  = 600
 	maxBlastRunes   = 200
+	// maxAgentTypeRunes keeps an agent type to a name.
+	maxAgentTypeRunes = 60
 )
 
 // FormatReason renders the message for a Decision with the embedded default
@@ -72,6 +77,28 @@ const (
 func FormatReason(d Decision, claimed string) string {
 	c := MustDefaults()
 	return c.FormatReason(d, claimed)
+}
+
+// AskContext is what the text of an ask knows about the call besides the
+// decision. Everything in it came from the host or the agent, so the text
+// sanitises it.
+type AskContext struct {
+	// Claimed is the reason the agent gave for its call.
+	Claimed string
+	// Shell says the call is a shell command, and Command is its text. An ask
+	// for such a call shows the command and says when no reason was given.
+	Shell   bool
+	Command string
+	// Subagent says that a subagent made the call and AgentType is the type the
+	// host named, which may be empty.
+	Subagent  bool
+	AgentType string
+}
+
+// AskContextOf reads the agent of an input and the claim of its command.
+func AskContextOf(in Input) AskContext {
+	cmd, shell := in.ToolInput["command"].(string)
+	return AskContext{Claimed: ClaimedReason(in), Shell: shell, Command: cmd, Subagent: in.AgentID != "", AgentType: in.AgentType}
 }
 
 // FormatReason renders the message for a Decision in the format of
@@ -84,6 +111,13 @@ func FormatReason(d Decision, claimed string) string {
 // denial.max_runes: the fix line is shortened first, so the rule id and the
 // cause always stay whole.
 func (c *Config) FormatReason(d Decision, claimed string) string {
+	return c.FormatAsk(d, AskContext{Claimed: claimed})
+}
+
+// FormatAsk is [Config.FormatReason] with what is known about the call. An ask
+// of a subagent names the agent type in its first line, so the human who sees
+// it knows which agent wants the call.
+func (c *Config) FormatAsk(d Decision, ac AskContext) string {
 	id := sanitizeRuleID(d.RuleID)
 	cause := d.Message
 	if cause == "" {
@@ -96,7 +130,7 @@ func (c *Config) FormatReason(d Decision, claimed string) string {
 	}
 	fix = Sanitize(fix, maxAltRunes)
 
-	head := formatHead(d, id, reason, claimed)
+	head := c.formatHead(d, id, reason, ac)
 	if blast := Sanitize(d.Blast, maxBlastRunes); blast != "" && head != "" {
 		head += "\n" + c.Text("denial.label_blast") + blast
 	}
@@ -114,13 +148,16 @@ func (c *Config) FormatReason(d Decision, claimed string) string {
 // formatHead renders the lines before the fix: outcome, rule id and cause,
 // and for an ask the intent and the unverified claim. It is empty for a
 // verdict that has no message.
-func formatHead(d Decision, id, reason, claimed string) string {
+func (c *Config) formatHead(d Decision, id, reason string, ac AskContext) string {
 	var head strings.Builder
 	switch d.Verdict {
 	case VerdictDeny:
 		head.WriteString("zaslon: denied [" + id + "]")
 	case VerdictAsk:
 		head.WriteString("zaslon: ask [" + id + "]")
+		if ac.Subagent {
+			head.WriteString(" " + c.subagentLabel(ac.AgentType))
+		}
 	default:
 		return ""
 	}
@@ -131,11 +168,35 @@ func formatHead(d Decision, id, reason, claimed string) string {
 		if intent := Sanitize(d.Intent, maxIntentRunes); intent != "" {
 			head.WriteString("\nIntent: " + intent)
 		}
-		if cl := Sanitize(strings.ReplaceAll(claimed, `"`, "'"), maxClaimedRunes); cl != "" {
+		switch cl := Sanitize(strings.ReplaceAll(redacted(ac.Claimed), `"`, "'"), maxClaimedRunes); {
+		case cl != "":
 			head.WriteString("\nReason \"" + cl + "\" (claimed by the agent, unverified)")
+		case ac.Shell:
+			head.WriteString("\n" + c.Text("denial.no_reason"))
+		}
+		if cmd := Sanitize(redacted(ac.Command), c.Denial.MaxCommandRunes); ac.Shell && cmd != "" && !slices.Contains(c.Denial.NoCommandRules, id) {
+			head.WriteString("\n" + c.Text("denial.label_command") + cmd)
 		}
 	}
 	return head.String()
+}
+
+// redacted removes the secrets from a text the agent wrote before the ask shows
+// it. The ask goes to the host's permission prompt and its transcript, so a
+// literal secret in the command (the very thing the secret rules ask about)
+// would be repeated there. The text keeps its shape: only the secret is
+// replaced by a label, and a text that cannot be scanned is replaced whole.
+func redacted(text string) string {
+	out, _ := secrets.Redact(text)
+	return out
+}
+
+// subagentLabel names the subagent in the first line of an ask.
+func (c *Config) subagentLabel(agentType string) string {
+	if t := Sanitize(agentType, maxAgentTypeRunes); t != "" {
+		return c.Text("denial.subagent", "type", t)
+	}
+	return c.Text("denial.subagent_untyped")
 }
 
 // fitFix shortens the fix text so that head, label and fix together stay

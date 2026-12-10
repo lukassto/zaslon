@@ -13,6 +13,9 @@ import (
 // maxClaimed bounds the claimed reason that is kept on a call.
 const maxClaimed = 200
 
+// maxAgentType bounds the agent type that is kept on a call.
+const maxAgentType = 60
+
 // Names of the host tools whose input shape is known.
 const (
 	toolBash       = "Bash"
@@ -37,17 +40,21 @@ type CallContext struct {
 
 // BuildCall maps the hook input to a policy call. Relative paths are resolved
 // against the working directory of the call and cleaned, so the engine sees
-// the file the host will touch. The claimed reason is sanitised. Input keeps
+// the file the host will touch. The claimed reason and the agent type are
+// sanitised, because both come from outside and end up in messages. Input keeps
 // the raw tool input for rules that need a field this mapping does not cover.
 func BuildCall(in hook.Input, cc CallContext) policy.Call {
 	call := policy.Call{
 		Tool:          in.ToolName,
 		Session:       in.SessionID,
+		Scratchpad:    in.ScratchpadDir,
 		Cwd:           in.Cwd,
 		ProjectDir:    cc.ProjectDir,
 		Home:          cc.Home,
 		ClaimedReason: hook.Sanitize(hook.ClaimedReason(in), maxClaimed),
 		Input:         in.ToolInput,
+		AgentID:       in.AgentID,
+		AgentType:     hook.Sanitize(in.AgentType, maxAgentType),
 	}
 	if call.ProjectDir == "" {
 		call.ProjectDir = in.Cwd

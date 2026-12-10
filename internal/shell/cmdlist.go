@@ -28,7 +28,7 @@ func (b *builder) nullCommand(rs []Redirect, assigns []string, c ctx, rawSrc str
 		return
 	}
 	cmd := Command{
-		Name: ":", Path: ":", Redirects: rs, Assigns: assigns, Wrappers: chainCopy(c.chain), Raw: rawSrc,
+		Name: ":", Path: ":", Redirects: rs, Assigns: assigns, Wrappers: chainCopy(c.chain), WrapperOpts: optsCopy(c.wopts), Raw: rawSrc,
 		Dynamic: unknownTarget(rs),
 	}
 	b.addCommand(cmd, c)

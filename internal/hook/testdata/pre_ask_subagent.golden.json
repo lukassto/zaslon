@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"zaslon: ask [db.sql.drop-table] (subagent implementer) Destructive SQL.\nIntent: psql: DROP TABLE tmp_import\nReason: (no reason given)\nCommand: psql \"$STAGING_URL\" -c \"DROP TABLE tmp_import\""}}

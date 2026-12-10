@@ -13,8 +13,8 @@ func messagePlaceholders() map[string][]string {
 		"default_allow":         nil,
 		"taint_escalated":       {"sources", "reason"},
 		"user_allow_applied":    {"rule"},
-		"project_unpinned":      {"hash"},
-		"project_invalid":       {"hash", "detail"},
+		"project_unpinned":      {"hash", "path"},
+		"project_invalid":       {"hash", "detail", "path"},
 		"project_allow_ignored": {"rule"},
 		"oversize_unit":         {"what"},
 		"internal_error":        nil,
@@ -49,6 +49,9 @@ func (c *Config) validate() error {
 	if len(c.Packs) == 0 || len(c.ShellTools) == 0 {
 		return errors.New("policy: config needs packs and shell_tools")
 	}
+	if err := c.Context.ValidateFileFacts(); err != nil {
+		return err
+	}
 	allowed := messagePlaceholders()
 	for name, text := range c.messageTexts() {
 		if text == "" {
@@ -64,7 +67,7 @@ func (c *Config) validate() error {
 func (l Limits) validate() error {
 	vals := map[string]int{
 		"max_command_bytes": l.MaxCommandBytes, "max_units": l.MaxUnits, "max_paths": l.MaxPaths,
-		"max_path_bytes": l.MaxPathBytes, "max_code_bytes": l.MaxCodeBytes, "max_policy_bytes": l.MaxPolicyBytes,
+		"max_path_bytes": l.MaxPathBytes, "max_code_bytes": l.MaxCodeBytes, "max_policy_bytes": l.MaxPolicyBytes, "max_policy_files": l.MaxPolicyFiles,
 		"max_rules_per_policy": l.MaxRulesPerPolicy, "max_placeholder_bytes": l.MaxPlaceholderBytes,
 		"max_trace_steps": l.MaxTraceSteps, "max_list_depth": l.MaxListDepth, "max_examples_per_rule": l.MaxExamplesPerRule,
 		"max_redirect_operands": l.MaxRedirectOperands,

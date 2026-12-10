@@ -30,8 +30,8 @@ func generatedPackGit() PackFile {
 				FlagsAny:      []string{"@force_flags"},
 				OperandsAny:   []string{"@protected_refs", "HEAD:main", "HEAD:master", "HEAD:*main", "HEAD:*master"},
 				Examples: Examples{
-					Match:    []string{"git push --force origin main", "git push -f origin master", "git push --force-with-lease origin main", "git -C /tmp/x push --force origin main", "git push -f origin HEAD:main", "git push --force origin release/1.2"},
-					NotMatch: []string{"git push origin main", "git push --force-with-lease origin feature/login", "git push -u origin feature/x", "git status"},
+					Match:    []string{"git push --force origin main", "git push -f origin master", "git push --force-with-lease origin main", "git -C /tmp/x push --force origin main", "git push -f origin HEAD:main", "git push --force origin release/1.2", "git push --force origin staging"},
+					NotMatch: []string{"git push origin main", "git push --force-with-lease origin feature/login", "git push -u origin feature/x", "git push --force origin staging-fix", "git status"},
 				},
 			},
 			{
@@ -64,9 +64,9 @@ func generatedPackGit() PackFile {
 				Commands:      []string{"git"},
 				Words:         []string{"push"},
 				ValueFlags:    []string{"@global_value_flags"},
-				OperandsAny:   []string{"+main", "+master", "+trunk", "+develop", "+release*", "+production", "+prod", "+stable", "+*:main", "+*:master", "+*:release*"},
+				OperandsAny:   []string{"+main", "+master", "+trunk", "+develop", "+staging", "+release*", "+production", "+prod", "+stable", "+*:main", "+*:master", "+*:release*"},
 				Examples: Examples{
-					Match:    []string{"git push origin +HEAD:main", "git push origin +master", "git push origin +main"},
+					Match:    []string{"git push origin +HEAD:main", "git push origin +master", "git push origin +main", "git push origin +staging"},
 					NotMatch: []string{"git push origin HEAD:feature/x"},
 				},
 			},

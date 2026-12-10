@@ -5,5 +5,6 @@
 // Only a drive letter or a UNC prefix triggers the change, because on Linux and
 // macOS a backslash is an ordinary file name character and "a:b" is a plain
 // name. The functions are pure and behave the same on every host, so rules and
-// tests can use Windows inputs on Linux.
+// tests can use Windows inputs on Linux. [Glob] matches a directory tree against
+// a pattern in the same form.
 package slashpath
