@@ -43,6 +43,10 @@ A user-owned private repository cannot create attestations (GitHub answers "Feat
 - After the build, a separate job downloads the published assets and runs the same checks you run below. A daily job repeats them for the latest release.
 - A second workflow rebuilds the tag on a fresh runner and compares the SHA-256 of every archive with the release. Builds use `CGO_ENABLED=0`, `-trimpath`, and file times taken from the commit.
 
+## Why updates are explicit
+
+A guard that replaces itself from the network is a supply-chain target: whoever controls the update channel controls what every agent may do. So there is no automatic update and no background process, the hook never uses the network, and `zaslon update` is a command a person runs. The agent cannot run it, because the self-protection rules deny the `zaslon` CLI to the agent.
+
 ## What the installer and `zaslon update` check
 
 `scripts/install.sh` and `zaslon update` run one chain with the same subjects, flags and identity, in this order:
@@ -79,7 +83,7 @@ Maintainers can also run `gh release verify <tag>` and `gh release verify-asset 
 - **A malicious dependency or build tool.** Provenance says where the build ran, not that the inputs were good. Dependencies are pinned and scanned, the reproducible rebuild catches tampering of the build machine but not of the source.
 - **Reproducibility is checked, not proven.** The rebuild uses the same Go toolchain version and the same GoReleaser configuration. It runs on GitHub's infrastructure too, so it does not give an independent second builder.
 - **SLSA level 3.** The attestation is made by a step inside the same workflow that runs the build, not by an isolated reusable workflow. GitHub documents this as SLSA build level 2. We do not claim level 3.
-- **A user who skips verification.** Nothing forces the three commands. `zaslon update` and the installer verify the signature, the checksum and the attestation themselves, see [ADR 0006](../adr/0006-updates-are-explicit.md).
+- **A user who skips verification.** Nothing forces the three commands. `zaslon update` and the installer verify the signature, the checksum and the attestation themselves.
 - **Transparency log monitoring by you.** The log records what was signed, but someone has to watch it. Maintainers monitor our signing identity. Users usually do not.
 
 ## Platform signatures

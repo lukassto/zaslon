@@ -1,0 +1,20 @@
+---
+import { href } from '../../config/site.ts';
+import { LINKS } from '../../data/landing.ts';
+import FlowFigure from './FlowFigure.astro';
+import Section from './Section.astro';
+---
+
+<Section id="how" eyebrow="How it works" title="Every tool call passes through the hook twice." lead="Before the tool runs, Zaslon parses the call and checks it against rules and what it knows about the session, and the verdict is allow, ask or deny. After the tool ran, it masks secrets in the output before the agent sees them. If anything goes wrong on the way, the answer is ask." layout="stack">
+  <a slot="aside" class="text-link" href={href(LINKS.howItWorks)}>The walk through one call</a>
+  <FlowFigure />
+  <div class="more">
+    <p>Most calls pass without a word. A few are asked, and a few are denied outright, such as edits to the guard's own configuration. Secrets stay out of the transcript: the redactor replaces keys and tokens in tool output with placeholders such as <code>[REDACTED:aws-access-key]</code>.</p>
+    <a class="text-link" href={href(LINKS.architecture)}>Architecture</a>
+  </div>
+</Section>
+
+<style>
+  .more { display: grid; gap: var(--space-4); justify-items: start; margin-top: var(--space-6); }
+  .more p { margin: 0; max-width: 46rem; font-size: var(--text-md); line-height: 1.6; color: var(--text-secondary); }
+</style>

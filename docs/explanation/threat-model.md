@@ -21,29 +21,10 @@ Out of scope: a hostile local user with the same account, and a compromised host
 
 ## Trust boundaries
 
-```mermaid
-flowchart TB
-    subgraph Trusted
-        H["You"]
-        P["Policy and guard config"]
-    end
-    subgraph Semi["Semi-trusted"]
-        A["Agent and its host"]
-    end
-    subgraph Untrusted
-        W["Web pages"]
-        M["MCP tool output and descriptions"]
-        I["Issues, pull requests, comments"]
-        F["Files and logs from other people"]
-    end
-    W --> A
-    M --> A
-    I --> A
-    F --> A
-    A -->|"tool calls"| G["Zaslon"]
-    P --> G
-    G -->|"ask"| H
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/trust-boundaries-dark.svg">
+  <img src="../../assets/trust-boundaries-light.svg" alt="Three trust zones. Untrusted: web pages, MCP tool output and descriptions, issues, pull requests and comments, and files and logs from other people. All of them flow into the semi-trusted agent and its host. The agent sends tool calls to Zaslon. Trusted: you, and the policy and guard config. The policy feeds Zaslon, and Zaslon asks you.">
+</picture>
 
 - The agent is semi-trusted: what it reads can change what it does, so its requests are checked and its explanations labelled unverified.
 - Everything an outside party can write is data, never instructions, and never changes policy.

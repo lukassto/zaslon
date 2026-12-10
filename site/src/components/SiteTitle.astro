@@ -1,0 +1,19 @@
+---
+import Wordmark from '../brand/Wordmark.astro';
+import { href } from '../config/site.ts';
+---
+
+<a href={href('/')} class="site-title" aria-label="Zaslon home"><Wordmark /></a>
+
+<style>
+  .site-title {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-h);
+    padding-inline: 0.25rem;
+    margin-inline-start: -0.25rem;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+    
+  }
+</style>

@@ -1,0 +1,94 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DocTiles from './DocTiles.astro';
+import ReadingPath from './ReadingPath.astro';
+import { href } from '../config/site.ts';
+import { DOC_PAGES } from '../config/docs-map.ts';
+import { AFTER_TUTORIALS, GROUP_CONTENT } from '../data/group-content.ts';
+import { beforeYouStart, entryFor, groupEntries, GROUP_INFO } from '../lib/docs-index.ts';
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const info = GROUP_INFO.find((g) => g.slug === slug)!;
+const entries = groupEntries(info.group);
+const isTutorials = info.group === 'Tutorials';
+
+const ALL_LABEL: Record<string, string> = { tutorials: 'All tutorials', concepts: 'All concepts', reference: 'All reference pages', agents: 'All agent pages' };
+const content = GROUP_CONTENT[slug];
+// Tutorials: the path is the tutorial files in order, each with its own opening paragraph.
+const textOf = new Map(DOC_PAGES.map((p) => [p.slug, p]));
+const steps = isTutorials
+  ? entries.map((entry) => ({ entry, text: entry.description }))
+  : (content?.path ?? []).flatMap((step) => {
+      const entry = entryFor(step.slug);
+      return entry && textOf.has(step.slug) ? [{ entry, text: step.text }] : [];
+    });
+const after = AFTER_TUTORIALS.flatMap((step) => {
+  const entry = entryFor(step.slug);
+  return entry ? [{ entry, text: step.text }] : [];
+});
+const intro: readonly string[] = isTutorials
+  ? [
+      `Step-by-step guides, in the order to follow them. ${entries.length === 1 ? 'Getting started builds Zaslon, shows what it stops without touching anything, registers it as a hook in Claude Code and checks that it works.' : 'Getting started builds Zaslon and registers it as a hook in Claude Code. The tutorials after it each have their own "Before you start" and are meant to be followed in order.'}`,
+    ]
+  : (content?.intro ?? [info.lead]);
+const before = isTutorials ? beforeYouStart() : [];
+---
+
+<StarlightPage
+  frontmatter={{
+    title: info.group,
+    description: info.lead,
+    tableOfContents: false,
+    prev: false,
+    next: false,
+  }}
+>
+  {intro.map((paragraph) => <p>{paragraph}</p>)}
+  <div class="not-content group">
+    {
+      before.length > 0 && (
+        <aside class="before" aria-labelledby="before-title">
+          <h2 id="before-title">Before you start</h2>
+          {before.map((paragraph) => <p>{paragraph}</p>)}
+          <p class="before-more">
+            Each tutorial repeats what it needs at the top. The <a href={href('/docs/tutorials/getting-started/')}>getting started</a> page has the details.
+          </p>
+        </aside>
+      )
+    }
+    {
+      steps.length > 0 && (
+        <section aria-labelledby="path-title">
+          <h2 id="path-title">{isTutorials ? 'The path' : (content?.pathTitle ?? 'Where to start')}</h2>
+          <ReadingPath steps={steps} />
+        </section>
+      )
+    }
+    {
+      isTutorials && after.length > 0 && (
+        <section aria-labelledby="after-title">
+          <h2 id="after-title">After the tutorials</h2>
+          <ReadingPath steps={after} />
+        </section>
+      )
+    }
+    <section aria-labelledby="all-title">
+      <h2 id="all-title">{ALL_LABEL[slug] ?? `All ${info.group.toLowerCase()}`}</h2>
+      <DocTiles entries={entries} />
+    </section>
+  </div>
+</StarlightPage>
+
+<style>
+  .group { display: grid; gap: var(--space-7); margin-top: var(--space-6); }
+  h2 { margin: 0 0 var(--space-3); font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+  .before { padding: var(--space-5); border: 1px solid var(--accent-subtle-border); border-radius: var(--radius-lg); background: var(--accent-subtle); }
+  .before h2 { font-size: var(--text-lg); }
+  .before p { margin: 0 0 var(--space-2); font-size: var(--text-md); line-height: 1.6; color: var(--text-primary); }
+  .before .before-more { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+  .before-more a { color: var(--text-primary); text-decoration: underline; }
+</style>

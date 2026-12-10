@@ -42,13 +42,20 @@ Two readers use these docs. If you are an agent working under Zaslon, start with
 - [Platforms](docs/reference/platforms.md): what is supported and tested on Linux, macOS and Windows.
 - [Compatibility](docs/reference/compatibility.md): what stays stable, deprecation and migration, file format versions, roll back.
 
-## Decisions
-
-- [Architecture decision records](docs/adr/): one page per decision with context and consequences, from the choice of Go to how updates work.
-
 ## Optional
 
 - [Getting started](docs/tutorials/getting-started.md): build the binary and try it.
+- [Your first ask](docs/tutorials/first-ask.md): see a destructive command stopped and read the prompt.
+- [Write your first rule](docs/tutorials/write-your-first-rule.md): a user rule with examples, tested with `zaslon test`.
+- [Tune a rule with monitor mode](docs/tutorials/tune-a-rule-with-monitor-mode.md): observe a rule before it is enforced.
+- [Rules in depth](docs/tutorials/rules-in-depth.md): deny, expiring allow, context conditions.
+- [Look back with replay](docs/tutorials/look-back-with-replay.md): judge past sessions against a policy.
+- [Repeated asks](docs/tutorials/repeated-asks.md): approvals and learn suggestions.
+- [Untrusted content in practice](docs/tutorials/untrusted-content-in-practice.md): taint after a web fetch.
+- [Keep secrets out of the agent's context](docs/tutorials/keep-secrets-out-of-context.md): redaction and canaries.
+- [Review MCP servers](docs/tutorials/review-mcp-servers.md): MCP policy and tool pins.
+- [Project rules for a team](docs/tutorials/project-rules-for-a-team.md): shared rules pinned with `zaslon trust`.
+- [Check the audit log](docs/tutorials/check-the-audit-log.md): verify the chain and anchors.
 - [Glossary](docs/glossary.md): taint, verdict, hook, rule, corpus, host.
 - [Brand](docs/brand.md): name, logo files and palette.
 - [Security policy](SECURITY.md): how to report a vulnerability in Zaslon itself.

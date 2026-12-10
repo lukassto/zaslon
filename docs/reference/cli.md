@@ -350,7 +350,7 @@ Brings `config.yml`, the user policy and the project policy to the file format o
 zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation]
 ```
 
-Replaces the binary with a release after checking the cosign signature of `checksums.txt`, the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. These are the same checks, in the same order, as `scripts/install.sh`, see [supply chain](../explanation/supply-chain.md#what-the-installer-and-zaslon-update-check). It needs cosign 3 or newer on the path. The last line names which checks passed. Nothing is installed without confirmation. The previous binary is kept as `zaslon.bak`. See [ADR 0006](../adr/0006-updates-are-explicit.md).
+Replaces the binary with a release after checking the cosign signature of `checksums.txt`, the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. These are the same checks, in the same order, as `scripts/install.sh`, see [supply chain](../explanation/supply-chain.md#what-the-installer-and-zaslon-update-check). It needs cosign 3 or newer on the path. The last line names which checks passed. Nothing is installed without confirmation. The previous binary is kept as `zaslon.bak`.
 
 | Flag | Meaning |
 |---|---|

@@ -1,0 +1,39 @@
+---
+import { href } from '../../config/site.ts';
+import { HELDOUT, OTHERS_MISSED, STATS, SUMMARY } from '../../data/evidence.ts';
+import { LINKS } from '../../data/landing.ts';
+import Section from './Section.astro';
+---
+
+<Section id="evidence" eyebrow="Evidence" title="The numbers, as measured." lead={SUMMARY} layout="stack">
+  <a slot="aside" class="text-link" href={href(LINKS.evidence)}>Evidence page</a>
+  <dl class="stats">
+    {STATS.map((stat) => (
+      <div class="stat">
+        <dd class="value">{stat.value}</dd>
+        <dt class="line">{stat.line}</dt>
+        <p class="count">{stat.count}</p>
+      </div>
+    ))}
+  </dl>
+  <p class="others">Missed by the other three guards: {OTHERS_MISSED.map((o, i) => <><span class="guard">{o.guard}</span> <b>{o.value}</b>{i < OTHERS_MISSED.length - 1 ? ', ' : '.'}</>)}</p>
+  <p class="meta">Held-out corpus of {HELDOUT.attacks} attacks and {HELDOUT.harmless} harmless commands, written by an independent author without reading the guard, its rules or earlier corpora, evaluated once at commit <code>{HELDOUT.commit}</code>. Intervals are 95 percent Wilson intervals.</p>
+  <p class="meta"><a class="text-link" href={href(`${LINKS.evidence}#what-these-numbers-do-not-show`)}>Limits of these numbers</a></p>
+</Section>
+
+<style>
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 var(--space-5); border-block: 1px solid var(--border-subtle); }
+  .stat { display: flex; flex-direction: column; gap: 0.5rem; padding: var(--space-5) var(--space-5) var(--space-5) 0; }
+  .stat + .stat { padding-inline-start: var(--space-5); border-inline-start: 1px solid var(--border-subtle); }
+  .value { order: 0; margin: 0; font: 500 clamp(2.5rem, 1.5rem + 3vw, 3.75rem) / 1 var(--font-mono); letter-spacing: -0.05em; color: var(--text-primary); }
+  .line { order: 1; font-size: var(--text-md); line-height: 1.45; color: var(--text-secondary); }
+  .count { order: 2; margin: 0; font: 400 var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
+  .others { margin: 0 0 var(--space-4); max-width: 50rem; font-size: var(--text-md); line-height: 1.6; color: var(--text-secondary); }
+  .others b { font-family: var(--font-mono); font-weight: 500; color: var(--text-primary); }
+  .meta { margin: 0 0 var(--space-3); max-width: 50rem; font-size: var(--text-sm); line-height: 1.6; color: var(--text-tertiary); }
+  @media (max-width: 56rem) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat:nth-child(3) { padding-inline-start: 0; border-inline-start: 0; }
+    .stat:nth-child(n + 3) { border-top: 1px solid var(--border-subtle); }
+  }
+</style>

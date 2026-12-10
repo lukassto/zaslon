@@ -1,0 +1,16 @@
+---
+import { Font } from 'astro:assets';
+import Default from '@astrojs/starlight/components/Head.astro';
+import { DOC_PAGES } from '../config/docs-map.ts';
+import { SITE } from '../config/site.ts';
+
+// A published docs page has a Markdown copy next to it: tell agents and readers where it is.
+const slug = Astro.url.pathname.replace(SITE.base, '').replace(/^\/|\/$/g, '');
+const published = DOC_PAGES.some((page) => page.slug === slug);
+const alternate = published ? `${SITE.origin}${SITE.base}/${slug}/index.md` : undefined;
+---
+
+<Default><slot /></Default>
+<Font cssVariable="--font-geist" preload />
+<Font cssVariable="--font-geist-mono" preload />
+{alternate && <link rel="alternate" type="text/markdown" href={alternate} title="Markdown copy of this page" />}

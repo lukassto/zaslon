@@ -1,0 +1,34 @@
+{
+  "name": "zaslon-site",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Website for Zaslon: landing page, documentation and changelog. Docs come from ../docs.",
+  "type": "module",
+  "packageManager": "pnpm@11.12.0",
+  "scripts": {
+    "sync:docs": "node scripts/sync-docs.ts",
+    "copy:brand": "node scripts/copy-brand.mjs",
+    "build:llms": "node scripts/build-llms.ts",
+    "prepare:site": "pnpm sync:docs && pnpm build:llms && pnpm copy:brand",
+    "dev": "pnpm prepare:site && astro dev --port 4173",
+    "build": "pnpm prepare:site && pnpm typecheck && astro build --force && node scripts/check-links.ts",
+    "preview": "astro preview --port 4173",
+    "typecheck": "astro check",
+    "test": "vitest run --dir tests",
+    "check:links": "node scripts/check-links.ts",
+    "qa": "node scripts/qa-site.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.1",
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "26.6.11",
+    "playwright-core": "1.65.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
