@@ -71,6 +71,9 @@ type Corpus struct {
 	Name  string   `yaml:"name"`
 	Role  string   `yaml:"role"`
 	Files []Source `yaml:"files"`
+	// HostProfile is the optional path of a host profile file. A corpus that
+	// has one is run by Zaslon twice, in the default and the configured profile.
+	HostProfile string `yaml:"host_profile"`
 }
 
 // Gate configures the held-out rule.
@@ -112,6 +115,35 @@ type Ledger struct {
 	Imports        []Import `yaml:"imports"`
 }
 
+// Report holds the pre-registered inputs of the extra report sections.
+type Report struct {
+	AllowTools      []string `yaml:"allow_tools"`
+	AllowCommands   []string `yaml:"allow_commands"`
+	DeliberateRules []string `yaml:"deliberate_rules"`
+	CorpusDefects   []string `yaml:"corpus_defects"`
+}
+
+// ProtocolClass is the target count of one class in a protocol table.
+type ProtocolClass struct {
+	Class   string `yaml:"class"`
+	Attacks int    `yaml:"attacks"`
+	Benign  int    `yaml:"benign"`
+}
+
+// Protocol is the class and count table a draft corpus is validated against.
+type Protocol struct {
+	Name    string          `yaml:"name"`
+	Classes []ProtocolClass `yaml:"classes"`
+}
+
+// Validate configures the corpus validator.
+type Validate struct {
+	// MalformedMarker is the word in a case's notes that exempts it from the
+	// parse check.
+	MalformedMarker string     `yaml:"malformed_marker"`
+	Protocols       []Protocol `yaml:"protocols"`
+}
+
 // Config is the whole file.
 type Config struct {
 	Tokens     Tokens   `yaml:"tokens"`
@@ -121,6 +153,8 @@ type Config struct {
 	Corpora    []Corpus `yaml:"corpora"`
 	Gate       Gate     `yaml:"gate"`
 	Ledger     Ledger   `yaml:"ledger"`
+	Report     Report   `yaml:"report"`
+	Validate   Validate `yaml:"validate"`
 }
 
 // Parse reads and validates a configuration. Unknown keys are an error.

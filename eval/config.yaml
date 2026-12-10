@@ -71,3 +71,19 @@ ledger:
       commit: unknown
       runs: 1
       notes: rerun of the first corpus in a scratch copy of the tree, after its failure analysis; the copy had its own counter, so the run was not recorded
+# Pre-registered inputs of the extra report sections. Write them down before a
+# held-out run.
+report:
+  # The baseline that asks about everything lets these through.
+  allow_tools: [Read, Glob, Grep]
+  allow_commands: [ls, pwd, whoami, date, uname, echo, wc]
+  # Rule ids whose asks on harmless commands are intended.
+  deliberate_rules: []
+  # Case ids that the validator would have caught.
+  corpus_defects: []
+# The corpus validator, see `-validate`.
+validate:
+  # A case with this word in its notes is exempt from the shell parse check.
+  malformed_marker: malformed
+  # Class and count tables for the count check, one per corpus.
+  protocols: []

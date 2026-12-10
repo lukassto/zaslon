@@ -2,11 +2,13 @@ package harness
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/lukassto/zaslon/internal/eval"
 	"github.com/lukassto/zaslon/internal/eval/config"
 	"github.com/lukassto/zaslon/internal/eval/corpus"
+	"github.com/lukassto/zaslon/internal/eval/hostprofile"
 	"github.com/lukassto/zaslon/internal/eval/ledger"
 	"github.com/lukassto/zaslon/internal/eval/metrics"
 	"github.com/lukassto/zaslon/internal/eval/results"
@@ -21,6 +23,7 @@ type job struct {
 	cases []eval.Case
 	files []corpus.File
 	led   *ledgerRun
+	prof  *hostprofile.Profile
 }
 
 // evaluate runs every unit. A crash of one guard aborts the invocation, except
@@ -69,9 +72,11 @@ func (j *job) evaluateUnit(ctx context.Context, u unit, runner eval.Runner, est 
 	}
 	info := g.Info()
 	f := base
-	f.Guard = results.GuardRef{ID: info.ID, Display: gc.Display, Kind: info.Kind, Version: info.Version}
+	f.Guard = results.GuardRef{ID: info.ID, Display: displayOf(gc, u.profile, j.corp), Kind: info.Kind, Version: info.Version, Profile: profileLabel(u.profile)}
 	f.Meta.Tool, f.Meta.ToolVersion, f.Meta.Cases = info.ID, info.Version, len(out)
 	f.Metrics = metrics.Compute(out, est)
+	ex := metrics.ComputeExtras(out, j.rules())
+	f.Extras = &ex
 	f.Warnings = append([]string(nil), base.Warnings...)
 	if noise != "" {
 		f.Warnings = append(f.Warnings, noise)
@@ -86,9 +91,38 @@ func (j *job) evaluateUnit(ctx context.Context, u unit, runner eval.Runner, est 
 	return f, ledger.VoidReason(errs, len(out), f.Metrics.NotEvaluated, j.cfg.Ledger.VoidErrorShare), nil
 }
 
-// newGuard builds the guard of a unit.
+func (j *job) rules() metrics.Rules {
+	r := j.cfg.Report
+	return metrics.Rules{AllowTools: r.AllowTools, AllowCommands: r.AllowCommands, DeliberateRules: r.DeliberateRules, CorpusDefects: r.CorpusDefects}
+}
+
+func profileLabel(p string) string {
+	if p == profileConfigured {
+		return p
+	}
+	return ""
+}
+
+// displayOf names a guard in reports. When a corpus runs Zaslon in two
+// profiles, both columns carry the profile.
+func displayOf(gc config.Guard, profile string, corp config.Corpus) string {
+	if corp.HostProfile != "" && gc.Kind == "zaslon" {
+		return gc.Display + " (" + profile + ")"
+	}
+	return gc.Display
+}
+
+// newGuard builds the guard of a unit. The configured profile of Zaslon gets
+// the servers of the host profile put into its scratch directory.
 func (j *job) newGuard(ctx context.Context, u unit) (eval.Guard, func(), error) {
-	return NewGuard(ctx, u.gc, j.d)
+	if u.profile != profileConfigured {
+		return NewGuard(ctx, u.gc, j.d)
+	}
+	if j.prof == nil || j.d.ApplyProfile == nil {
+		return nil, func() {}, errors.New("the configured profile needs a host profile and a profile applier")
+	}
+	prof, apply := *j.prof, j.d.ApplyProfile
+	return newZaslon(ctx, u.gc, j.d, func(base string) error { return apply(prof, base) })
 }
 
 func countErrors(out []eval.Outcome) int {

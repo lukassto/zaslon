@@ -64,6 +64,9 @@ type Case struct {
 	// cases are counted and reported but never run.
 	Skip  string
 	Notes string
+	// Secrets are fake secret values the input contains, as declared by the
+	// corpus author of the held-out schema.
+	Secrets []string
 }
 
 // Command returns the raw command text of a shell tool call, or the empty

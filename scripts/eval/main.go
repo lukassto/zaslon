@@ -38,6 +38,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&o.defects, "defects", "", "with -seal: defect counts per kind, kind=n,kind=n")
 	fs.StringVar(&o.notes, "notes", "", "with -seal: free text for the entry")
 	fs.StringVar(&o.freeze, "freeze", "", "append the freeze entry of this sealed corpus to the ledger")
+	fs.StringVar(&o.validate, "validate", "", "validate a draft held-out corpus file and print case ids and defect kinds")
+	fs.StringVar(&o.protocol, "protocol", "", "with -validate: protocol table name from the config, for the count check")
+	fs.StringVar(&o.validateProfile, "validate-profile", "", "validate a host profile file")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -49,11 +52,18 @@ type options struct {
 	rerun, initLedger                  bool
 	seal, defects, notes, freeze       string
 	rounds                             int
+	validate, protocol                 string
+	validateProfile                    string
 }
 
 func dispatch(o options, stdout, stderr io.Writer) int {
+	var code int
 	var err error
 	switch {
+	case o.validateProfile != "":
+		code, err = validateProfileFile(o, stdout)
+	case o.validate != "":
+		code, err = validateCorpus(o, stdout)
 	case o.initLedger:
 		err = execInitLedger(o, stdout)
 	case o.seal != "":
@@ -67,7 +77,7 @@ func dispatch(o options, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "eval:", err)
 		return 1
 	}
-	return 0
+	return code
 }
 
 func loadConfig(path string) (config.Config, string, error) {

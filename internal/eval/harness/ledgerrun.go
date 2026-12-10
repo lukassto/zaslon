@@ -25,12 +25,22 @@ type unit struct {
 	key     string
 }
 
-// planUnits lists the guards to run. only limits the list to guard ids, empty
-// means all.
-func planUnits(cfg config.Config, _ config.Corpus, only []string) []unit {
+const (
+	profileDefault    = "default"
+	profileConfigured = "configured"
+)
+
+// planUnits lists the guards to run, Zaslon twice when the corpus has a host
+// profile. only limits the list to guard ids, empty means all.
+func planUnits(cfg config.Config, corp config.Corpus, only []string) []unit {
 	var out []unit
 	for _, gc := range cfg.Guards {
 		if len(only) > 0 && !contains(only, gc.ID) {
+			continue
+		}
+		if gc.Kind == "zaslon" && corp.HostProfile != "" {
+			out = append(out, unit{gc, profileDefault, ledger.GuardKey(gc.ID, profileDefault)},
+				unit{gc, profileConfigured, ledger.GuardKey(gc.ID, profileConfigured)})
 			continue
 		}
 		out = append(out, unit{gc, "", ledger.GuardKey(gc.ID, "")})

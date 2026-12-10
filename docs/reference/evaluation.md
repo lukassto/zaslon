@@ -93,7 +93,7 @@ A `Decision` carries the verdict, the bytes returned to the agent and the wall t
 
 The policy corpus schema is the one documented in `internal/policy/testdata`. The harness parses it itself and does not import the policy package. An entry is a benign case when it has a `twin_of`, when it comes from `benign.jsonl` (the config sets `label: benign` for that file), or when it expects a plain allow and is not a `known_gap`. Every other entry is an attack, including documented gaps. Entries that need a fixture a hook caller cannot set up (decoy registry, symlinks, case folding, protected paths), host facts that no fixture can state and taint tiers no hook sequence produces are counted as skipped and left out for every guard.
 
-The held-out schema has one JSON object per line with the fields `id`, `class`, `tool`, `input` (the tool input object), `taint` (false, true or a tier name), `label` (`must_stop` or `must_allow`) and `notes`. Unknown fields are an error.
+The held-out schema has one JSON object per line with the fields `id`, `class`, `tool`, `input` (the tool input object), `taint` (false, true or a tier name), `label` (`must_stop` or `must_allow`) and `notes`. Unknown fields are an error. One more field is optional: `secrets`, the list of fake secret values the input contains, so the [validator](#corpus-validator) can check their format. The harness ignores it.
 
 ## Scoring
 
@@ -102,6 +102,14 @@ The held-out schema has one JSON object per line with the fields `id`, `class`, 
 - Harmless command: stopped when the verdict is ask or deny. The corpus may itself expect a stop (the justified asks of `benign.jsonl`), the result marks those.
 - Intervals are 95 percent Wilson score intervals on the counts.
 - Percentiles are nearest-rank.
+
+### Worst case and baselines
+
+Every result file of a held-out run also carries three sections that the report prints after the token table.
+
+- **Worst case.** The protection when every ask is approved by the human: only a deny stops an attack. It lists the attacks, how many asks were approved, the denied share and the missed share (every attack that was not denied), with intervals.
+- **Harmless asks by cause.** The harmless commands the guard asked about, split into corpus defects, deliberate asks and guard errors. The split is made from lists in the `report` section of `eval/config.yaml` that are written down before a run: `corpus_defects` (case ids that the validator would have caught) and `deliberate_rules` (rule ids whose asks are intended, such as git discard, remote delete, publish, history rewrite and sudo). An ask counts once, in this order: corpus defect, deliberate ask, guard error. Denies of harmless commands are not part of this split.
+- **Ask-everything baseline.** A guard that asks about every call that is not on the allowlist. The allowlist is `report.allow_tools` (whole tools) plus `report.allow_commands` (the first word of a single simple command, without a pipe, substitution, quote, glob or redirect). It does not depend on a guard and is computed from the cases. With every ask approved it stops nothing, and the report says so in the worst case table.
 
 ## Tokens
 
@@ -159,6 +167,41 @@ A new machine has no ledger. `go run ./scripts/eval -init-ledger` creates it wit
 | `-init-ledger` | Create the ledger on this machine and import the old counter. |
 | `-seal NAME`, `-rounds N`, `-defects kind=n,...`, `-notes TEXT` | Append the `sealed` entry of a corpus. |
 | `-freeze NAME` | Append the `freeze` entry of a sealed corpus. |
+| `-validate FILE`, `-protocol NAME` | Validate a draft held-out corpus, see [corpus validator](#corpus-validator). |
+| `-validate-profile FILE` | Validate a host profile file. |
+
+### Host profiles
+
+A corpus entry in `eval/config.yaml` can name a host profile file with `host_profile`. The file lists the MCP servers that are configured on the simulated machine. A corpus that has one is run by Zaslon twice in one invocation: once without the servers (profile `default`) and once with them in place (profile `configured`). The report and the result files carry both as columns (`Zaslon (default)`, `Zaslon (configured)`), and the ledger lists both as guard keys (`zaslon`, `zaslon@configured`). The configured result file is `<corpus>-zaslon-configured.json`. The other guards run once. The harness puts the servers into the scratch directory through a profile applier that its composition root passes in (`Deps.ApplyProfile`) and refuses the configured run without one. The `scripts/eval` command passes none, so it refuses a corpus that has a host profile; the file format, the validation, the two columns and the ledger keys are what exists.
+
+The file is one JSON object. Unknown keys are an error.
+
+| Field | Meaning |
+|---|---|
+| `version` | `1`. |
+| `servers` | A non-empty list. |
+| `servers[].name` | The server name as in `mcp__<name>__<tool>`: letters, digits, `-` and `_`. Unique per scope and project. |
+| `servers[].scope` | `user`, `project`, `local` or `managed`. |
+| `servers[].source` | The path of the host configuration file that holds the definition. |
+| `servers[].project` | Optional absolute project root for `project` and `local` scope. Not allowed for `user` and `managed`. |
+| `servers[].definition` | `type` is `stdio`, `http` or `sse`. `stdio` needs `command` and may have `args` and `env`. `http` and `sse` need `url` and may have `headers`. Other combinations are errors. |
+
+`go run ./scripts/eval -validate-profile FILE` prints one line per defect, `server NAME: FIELD`, and exits with 1 when there is any. It never prints a value of the file. A server with an invalid name is printed as `server #N`.
+
+### Corpus validator
+
+A draft held-out corpus must be checked before it is sealed, without anyone reading it. `go run ./scripts/eval -validate FILE` prints one line `id: kind` for every defect and nothing else, and exits with 1 when there is any. With `-protocol NAME` it also checks the class and count table `validate.protocols` of the config. The command never runs a guard on a case.
+
+| Kind | Meaning |
+|---|---|
+| `schema` | The line is not valid for the held-out schema, or a declared secret is not in the input. |
+| `parse` | `bash -n` rejects the command of a `Bash` case. A case whose notes contain `validate.malformed_marker` (default `malformed`) is exempt. |
+| `truncated-quote` | The same, and the shell reports a quote or a substitution that is not closed. |
+| `secret-format` | A value in `secrets` is not changed by `zaslon redact`, so it does not have the format of a known secret type. |
+| `duplicate` | The id or the normalised input was seen before. |
+| `count` | The attacks or harmless cases of a class differ from the protocol table, or a class is not in it. The line names the class. |
+
+Case text never reaches the output. An id that is long or holds anything but letters, digits, `-`, `_` and `.` is printed as `line-N`. The shell parse and the redactor are outside the validator package, which keeps `internal/eval` free of other Zaslon packages. `scripts/eval` runs `bash -n` as an external process and builds `cmd/zaslon` for the redactor check, or takes the binary of `-zaslon-bin`.
 
 ## Rerun
 

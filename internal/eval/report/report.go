@@ -55,6 +55,7 @@ func corpusReport(w io.Writer, fs []results.File) error {
 	cost(tw, fs)
 	timing(tw, fs)
 	tokenTable(tw, fs)
+	extraTables(tw, fs)
 	statusTable(tw, fs)
 	if err := tw.Flush(); err != nil {
 		return fmt.Errorf("formatting report: %w", err)

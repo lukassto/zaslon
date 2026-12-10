@@ -104,12 +104,15 @@ type HeldOutInfo struct {
 
 // File is one result file: one guard on one corpus.
 type File struct {
-	Schema   int             `json:"schema"`
-	Meta     Meta            `json:"meta"`
-	Corpus   CorpusInfo      `json:"corpus"`
-	Guard    GuardRef        `json:"guard"`
-	Metrics  metrics.Metrics `json:"results"`
-	HeldOut  *HeldOutInfo    `json:"held_out,omitempty"`
+	Schema  int             `json:"schema"`
+	Meta    Meta            `json:"meta"`
+	Corpus  CorpusInfo      `json:"corpus"`
+	Guard   GuardRef        `json:"guard"`
+	Metrics metrics.Metrics `json:"results"`
+	HeldOut *HeldOutInfo    `json:"held_out,omitempty"`
+	// Extras are the worst case, the harmless ask split and the ask-everything
+	// baseline.
+	Extras   *metrics.Extras `json:"report,omitempty"`
 	Warnings []string        `json:"warnings"`
 }
 

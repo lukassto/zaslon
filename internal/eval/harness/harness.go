@@ -20,6 +20,7 @@ import (
 	"github.com/lukassto/zaslon/internal/eval/config"
 	"github.com/lukassto/zaslon/internal/eval/corpus"
 	"github.com/lukassto/zaslon/internal/eval/hookguard"
+	"github.com/lukassto/zaslon/internal/eval/hostprofile"
 	"github.com/lukassto/zaslon/internal/eval/report"
 	"github.com/lukassto/zaslon/internal/eval/results"
 	"github.com/lukassto/zaslon/internal/eval/runenv"
@@ -45,7 +46,10 @@ type Deps struct {
 	BuildEnv   []string
 	// Home is the home directory that "~/" in the ledger path stands for.
 	Home string
-	Out  io.Writer
+	// ApplyProfile puts the servers of a host profile into the scratch
+	// directory of a Zaslon guard. A run of the configured profile needs it.
+	ApplyProfile func(p hostprofile.Profile, base string) error
+	Out          io.Writer
 }
 
 // Request is one invocation.
@@ -96,6 +100,10 @@ func prepare(ctx context.Context, cfg config.Config, d Deps, req Request) (*job,
 	if err != nil {
 		return nil, nil, fmt.Errorf("loading corpus %s: %w", corp.Name, err)
 	}
+	prof, err := loadProfile(d, corp)
+	if err != nil {
+		return nil, nil, err
+	}
 	units := planUnits(cfg, corp, req.Guards)
 	if len(units) == 0 {
 		return nil, nil, errors.New("no guard selected")
@@ -105,7 +113,7 @@ func prepare(ctx context.Context, cfg config.Config, d Deps, req Request) (*job,
 	if err != nil {
 		return nil, nil, err
 	}
-	return &job{cfg: cfg, d: d, corp: corp, cases: cases, files: files, led: led}, units, nil
+	return &job{cfg: cfg, d: d, corp: corp, cases: cases, files: files, led: led, prof: prof}, units, nil
 }
 
 func find(cfg config.Config, name string) (config.Corpus, error) {
@@ -133,6 +141,21 @@ func digestOf(files []corpus.File) string {
 		h.Write([]byte(f.SHA256))
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+func loadProfile(d Deps, c config.Corpus) (*hostprofile.Profile, error) {
+	if c.HostProfile == "" {
+		return nil, nil //nolint:nilnil // no profile configured is a normal answer.
+	}
+	data, err := d.ReadFile(filepath.Join(d.Root, c.HostProfile))
+	if err != nil {
+		return nil, fmt.Errorf("reading host profile: %w", err)
+	}
+	p, problems := hostprofile.Parse(data)
+	if len(problems) > 0 {
+		return nil, fmt.Errorf("host profile %s is not valid:\n%s", c.HostProfile, hostprofile.Format(problems))
+	}
+	return &p, nil
 }
 
 func contains(list []string, s string) bool {

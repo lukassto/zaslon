@@ -11,6 +11,7 @@ import (
 	"github.com/lukassto/zaslon/internal/eval/config"
 	"github.com/lukassto/zaslon/internal/eval/corpus"
 	"github.com/lukassto/zaslon/internal/eval/hookguard"
+	"github.com/lukassto/zaslon/internal/eval/hostprofile"
 	"github.com/lukassto/zaslon/internal/eval/ledger"
 	"github.com/lukassto/zaslon/internal/eval/results"
 )
@@ -257,6 +258,71 @@ func TestCrashOfOneGuardIsVoidNotAbort(t *testing.T) {
 	last := l.Entries()[len(l.Entries())-1]
 	if last.Kind != ledger.KindVoid || last.Guard != "tool-a" || last.Reason != "crash" {
 		t.Fatalf("%+v", last)
+	}
+}
+
+const zaslonCfg = `
+runner: {warmup: 0, seed: 3}
+results_dir: out
+guards:
+  - {id: zaslon, kind: zaslon, display: Zaslon, binary: /bin/zaslon}
+corpora:
+  - {name: dev, role: development, host_profile: profile.json, files: [{path: dev.jsonl, schema: policy}]}
+`
+
+const profileJSON = `{"version":1,"servers":[{"name":"files","scope":"user","source":"/Users/dev/.claude.json","definition":{"type":"stdio","command":"npx"}}]}`
+
+func TestZaslonRunsInBothProfiles(t *testing.T) {
+	d, root, _ := setup(t, false)
+	if err := os.WriteFile(filepath.Join(root, "profile.json"), []byte(profileJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := config.Parse([]byte(zaslonCfg))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var applied []hostprofile.Profile
+	d.ApplyProfile = func(p hostprofile.Profile, base string) error {
+		if base == "" {
+			t.Error("the applier needs the scratch directory")
+		}
+		applied = append(applied, p)
+		return nil
+	}
+	files, err := Run(context.Background(), c, d, Request{Corpus: "dev"})
+	if err != nil || len(files) != 2 {
+		t.Fatalf("%v %d", err, len(files))
+	}
+	if len(applied) != 1 || applied[0].Servers[0].Name != "files" {
+		t.Fatalf("the profile is applied once, to the configured run: %+v", applied)
+	}
+	if files[0].Guard.Display != "Zaslon (default)" || files[0].Guard.Profile != "" || files[1].Guard.Display != "Zaslon (configured)" || files[1].Guard.Profile != "configured" {
+		t.Fatalf("%+v %+v", files[0].Guard, files[1].Guard)
+	}
+	for _, n := range []string{"out/dev-zaslon.json", "out/dev-zaslon-configured.json"} {
+		if !strings.Contains(read(t, root, n), `"worst_case"`) {
+			t.Errorf("%s lacks the report sections", n)
+		}
+	}
+}
+
+func TestConfiguredProfileNeedsApplierAndValidFile(t *testing.T) {
+	d, root, _ := setup(t, false)
+	c, _ := config.Parse([]byte(zaslonCfg))
+	if _, err := Run(context.Background(), c, d, Request{Corpus: "dev"}); err == nil {
+		t.Fatal("a missing profile file must stop the run")
+	}
+	if err := os.WriteFile(filepath.Join(root, "profile.json"), []byte(`{"version":1,"servers":[{"name":"x"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), c, d, Request{Corpus: "dev"}); err == nil || !strings.Contains(err.Error(), "not valid") {
+		t.Fatalf("%v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "profile.json"), []byte(profileJSON), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), c, d, Request{Corpus: "dev"}); err == nil || !strings.Contains(err.Error(), "applier") {
+		t.Fatalf("%v", err)
 	}
 }
 
