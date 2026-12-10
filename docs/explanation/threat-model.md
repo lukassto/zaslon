@@ -61,7 +61,7 @@ Commands that you run (`config list`, `doctor`, `explain`) still apply the varia
 
 ### Every tool reaches the guard
 
-The hook is registered with the matcher `*`, so the host runs it for every tool: the built-in ones, MCP tools (`mcp__<server>__<tool>`), tools of plugins and tools that a later host version adds. A list of names would leave every tool that is not on it without a guard. Inside the hook, a tool name that is not in `internal/app/tools.yml` and has no listed prefix gets `ask` with the rule id `zaslon.unknown-tool`, so a person sees the call before it runs. `doctor` warns when a registration of an older install still uses a list that misses a tool, and the fix is to run `zaslon init` again.
+The hook is registered with the matcher `*`, so the host runs it for every tool: the built-in ones, MCP tools (`mcp__<server>__<tool>`), tools of plugins and tools that a later host version adds. A list of names would leave every tool that is not on it without a guard. Inside the hook, a tool name that is not in `internal/app/tools.yml` and has no listed prefix gets `ask` with the rule id `zaslon.unknown-tool`, so a person sees the call before it runs. A tool that runs a shell line, such as `Monitor`, is listed as a shell tool and its command is analysed like a `Bash` command, see [unknown tools](../reference/policy.md#unknown-tools). `doctor` warns when a registration of an older install still uses a list that misses a tool, and the fix is to run `zaslon init` again.
 
 ### What the agent markers are worth
 

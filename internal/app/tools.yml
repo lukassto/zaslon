@@ -3,12 +3,25 @@
 # allowed without a person seeing it. The hook is registered for every tool,
 # see internal/settings/defaults.yml.
 
-# Tools that reach the policy engine. The first group has a known input shape,
-# the second group is host tools that have no file, command or network input
-# of their own (they only manage the session or hand work to a sub agent).
-known_tools:
+# Tools whose input has a "command" field that the host runs as a shell line.
+# The guard builds the same call for each of them and so judges the command
+# with the same rules, packs and taint, redacts a secret in the output of the
+# same shapes and asks when the command is missing or not a string. Monitor is
+# one of them: it runs its command in the background and streams the output,
+# with the same permission rules as Bash (a Monitor call can instead carry a
+# "ws" WebSocket source and no command, which asks).
+# Checked against https://code.claude.com/docs/en/tools-reference#monitor-tool
+# and https://code.claude.com/docs/en/agent-sdk/typescript on 2026-12-10.
+shell_tools:
   - Bash
   - PowerShell
+  - Monitor
+
+# Tools that reach the policy engine, besides the shell tools. The first group
+# has a known input shape, the second group is host tools that have no file,
+# command or network input of their own (they only manage the session, read an
+# MCP resource or hand work to a sub agent).
+known_tools:
   - Read
   - Edit
   - Write
@@ -58,12 +71,16 @@ known_tools:
   - SuggestPluginInstall
   - SubagentHandback
   - ShareOnboardingGuide
+  - ReadMcpResourceDirTool
+  - ShowOnboardingRolePicker
 
-# Checked against https://code.claude.com/docs/en/tools-reference on 2026-12-02.
-# Left out on purpose, so that they ask: tools that run code or a command
-# (REPL, Monitor, Workflow, CronCreate), publish or send local content
-# (Artifact, ArtifactData, ArtifactComments, SendUserFile, SendFeedback) or
-# reach a remote service (RemoteTrigger). The guard has no rule for their input.
+# Checked against https://code.claude.com/docs/en/tools-reference on 2026-12-10.
+# Left out on purpose, so that they ask: tools that run code (REPL, Workflow,
+# CronCreate, which schedules a prompt and can persist it to a file), publish
+# or send local content (Artifact, ArtifactData, ArtifactComments, Projects,
+# SendUserFile, SendFeedback) or reach a remote service (RemoteTrigger). Also
+# left out because their input is not documented: propose_skills,
+# RefreshMcpTools. The guard has no rule for their input.
 
 # Tools of MCP servers are named mcp__<server>__<tool>.
 known_prefixes:

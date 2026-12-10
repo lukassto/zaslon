@@ -16,18 +16,18 @@ const maxClaimed = 200
 // maxAgentType bounds the agent type that is kept on a call.
 const maxAgentType = 60
 
-// Names of the host tools whose input shape is known.
+// Names of the host tools that rules and mappings need by name. The tools that
+// run a shell line are listed in tools.yml, see isShellTool.
 const (
-	toolBash       = "Bash"
-	toolPowerShell = "PowerShell"
-	toolRead       = "Read"
-	toolEdit       = "Edit"
-	toolWrite      = "Write"
-	toolMultiEdit  = "MultiEdit"
-	toolNotebook   = "NotebookEdit"
-	toolGrep       = "Grep"
-	toolGlob       = "Glob"
-	toolWebFetch   = "WebFetch"
+	toolBash      = "Bash"
+	toolRead      = "Read"
+	toolEdit      = "Edit"
+	toolWrite     = "Write"
+	toolMultiEdit = "MultiEdit"
+	toolNotebook  = "NotebookEdit"
+	toolGrep      = "Grep"
+	toolGlob      = "Glob"
+	toolWebFetch  = "WebFetch"
 )
 
 // CallContext is what BuildCall needs besides the hook input.
@@ -83,9 +83,11 @@ func fillTool(call *policy.Call, in hook.Input) {
 		call.Paths, call.Write = resolveAll(*call, str(in.ToolInput, field)), write
 		return
 	}
-	switch in.ToolName {
-	case toolBash, toolPowerShell:
+	if isShellTool(in.ToolName) {
 		call.Command = str(in.ToolInput, "command")
+		return
+	}
+	switch in.ToolName {
 	case toolGrep:
 		call.Paths = searchRoot(*call)
 	case toolGlob:

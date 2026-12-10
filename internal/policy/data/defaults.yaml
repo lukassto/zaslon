@@ -25,6 +25,10 @@ packs:
   - canary
 
 shell_tools: [Bash, bash, Shell, shell, run_shell_command, exec_command, execute_bash, terminal]
+# A host tool that follows the rules of another: the Monitor tool runs its
+# command like Bash (https://code.claude.com/docs/en/tools-reference#monitor-tool).
+tool_aliases:
+  Monitor: Bash
 url_tools: [WebFetch, fetch, web_fetch]
 pattern_tools: [Glob]
 policy_kinds: [argv, allow_exact]

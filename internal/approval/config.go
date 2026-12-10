@@ -48,6 +48,10 @@ type ShapeCfg struct {
 	MaxLiteral         int `yaml:"max_literal"`
 	MaxFlag            int `yaml:"max_flag"`
 	MaxShape           int `yaml:"max_shape"`
+	// ShellTools are the tools whose command is a Bash command line. They
+	// share the shapes of Bash, so one approval covers the command in either.
+	// Bash itself needs no entry.
+	ShellTools []string `yaml:"shell_tools"`
 }
 
 // DefaultConfig returns the embedded, validated configuration.
