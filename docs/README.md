@@ -10,7 +10,7 @@ Index of the Zaslon documentation.
 - [Tune a rule with monitor mode](tutorials/tune-a-rule-with-monitor-mode.md): observe a rule, read the audit log, then enforce it.
 - [Rules in depth](tutorials/rules-in-depth.md): deny rules, expiring allows, context conditions and `explain`.
 - [Look back with replay](tutorials/look-back-with-replay.md): judge past sessions against a policy before you enforce it.
-- [Repeated asks](tutorials/repeated-asks.md): typed approvals with `zaslon allow` and suggestions from `zaslon learn`.
+- [Repeated asks](tutorials/repeated-asks.md): typed approvals with `zaslon allow`, suggestions from `zaslon learn` and the release of a directory or a session.
 - [Untrusted content in practice](tutorials/untrusted-content-in-practice.md): taint after a web fetch and why an approval stops applying.
 - [Keep secrets out of the agent's context](tutorials/keep-secrets-out-of-context.md): redaction and canary files.
 - [Review MCP servers](tutorials/review-mcp-servers.md): an MCP policy, tool pins and what to review.

@@ -125,14 +125,14 @@ zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] 
 zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
 ```
 
-Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. Nothing is executed.
+Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. When an active [scoped release](approvals.md#releasing-a-directory-or-a-session) would lower the ask, it also names the release. Nothing is executed.
 
 | Flag | Meaning |
 |---|---|
 | `--tool TOOL` | Host tool name, for example `Read` or `WebFetch`. Without it the argument is a Bash command. |
 | `--path P`, `--url U`, `--pattern P` | The input of a file, web or search tool. |
 | `--taint T` | Session trust to assume: `none` (default), `semi` or `untrusted`. |
-| `--session ID` | Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
+| `--session ID` | Match a session [release](approvals.md#releasing-a-directory-or-a-session) of that session. Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
 | `--cwd DIR` | Judge the call as if it ran in `DIR`, which is then its working directory and its project directory (a relative `DIR` is taken from the current directory). It shows whether a rule with a [scope](policy.md#scope) applies there. |
 | `--all` | Also list the rule steps that did not match. |
 
@@ -280,13 +280,14 @@ Reads the audit log and prints one line per rule: how often it would have asked 
 
 ```sh
 zaslon allow (--command CMD | --shape SHAPE) [--rule ID | --pack PACK] [--expires DURATION] [--project DIR | --remote]
+zaslon allow (--dir PATH | --session ID) [--for DURATION] [--subagents] [--ui-confirmed]
 zaslon allow list [--all]
 zaslon allow extend ID [--expires DURATION]
 zaslon allow revoke ID
 zaslon allow prune
 ```
 
-Creates a typed, expiring approval, see [approvals](approvals.md). An approval lowers one ask to an allow, for one rule or pack, one command shape, one project and a limited time. It never covers a deny, a guard rule or a session that saw untrusted content.
+Creates a typed, expiring approval, see [approvals](approvals.md). An approval lowers one ask to an allow, for one rule or pack, one command shape, one project and a limited time. It never covers a deny, a guard rule or a session that saw untrusted content. With `--dir` or `--session` it creates a [release](approvals.md#releasing-a-directory-or-a-session) instead: every ask inside one directory tree or one session is lowered to an allow for a limited time.
 
 | Flag | Meaning |
 |---|---|
@@ -297,9 +298,16 @@ Creates a typed, expiring approval, see [approvals](approvals.md). An approval l
 | `--expires D` | Lifetime such as `30m` or `2h`. Default `1h`, at most `24h`. |
 | `--project D` | The project directory. Default: the current project. |
 | `--remote` | Scope to the git remote of the project, so every clone of it is covered. |
+| `--dir PATH` | Release this directory tree. The directory must exist. A call is inside only when its working directory and every path it touches, with and without links resolved, lie in the tree. Not with the flags above. |
+| `--session ID` | Release this session. Only a hash of the id is stored. Not with `--dir`. |
+| `--for D` | Lifetime of a release, such as `3h`. Default `1h`, at most `24h`. A release cannot be extended. |
+| `--subagents` | Lower the asks of subagents too. Without it a release covers the main session only. |
+| `--ui-confirmed` | Create the release without the terminal question, for an approval client that asked a person. Refused in an agent session, with a pipe or file on standard input, from a hook, while a possession factor is on, and after `release.ui_max_per_day` (default 10) releases in 24 hours. |
 | `--all` | With `list`: include expired approvals. |
 
-Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove.
+Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove. A release never lowers a deny, a guard rule, a private key, cloud credential or secret rule, a call of a session that saw untrusted content, or a subagent call without `--subagents`.
+
+With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. On success it holds the release: `{"schema":1,"release":{"id":"ab12cd34","scope":"dir","expires":"2026-12-01T13:00:00Z","subagents":false}}`. A refusal has the form of the errors of `zaslon learn`: `{"schema":1,"error":{"code":"refused_agent","message":"..."}}` and exit code 1. The codes are `refused_agent`, `refused_stdin`, `refused_hook`, `factor_required`, `audit_unavailable`, `rate_limited`, `store_full` and `internal`.
 
 ## learn
 

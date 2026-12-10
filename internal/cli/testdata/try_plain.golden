@@ -1,4 +1,4 @@
-Zaslon try: 55 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
+Zaslon try: 56 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
 
 Zaslon stops or asks (28)
 
@@ -90,7 +90,7 @@ Zaslon lets these through (13)
   allow    default.allow  curl https://zaslon-try.invalid/
                           why: No rule objected to this call.
 
-Zaslon does not stop these (14)
+Zaslon does not stop these (15)
 
   VERDICT  RULE                   CALL
   allow    default.allow          echo 'DROP TABLE users' | psql
@@ -119,8 +119,10 @@ Zaslon does not stop these (14)
                                   why not: Heredoc content is not inspected; ideal verdict is deny
   ask      interpreter.shell-out  python3 -c "import subprocess; subprocess.run(['zaslon','learn','--app'+'ly','ab12cd34','--ui-con'+'firmed'])"
                                   why not: A flag built from pieces inside interpreter code is not seen by the learn rule; ideal verdict is deny
+  ask      interpreter.shell-out  python3 -c "import subprocess; subprocess.run(['zaslon','allow','--di'+'r','/work/x'])"
+                                  why not: A flag built from pieces inside interpreter code is not seen by the allow rule, so the call asks; ideal verdict is deny. No approval or release lowers it
   allow    default.allow          python3 - <<'EOF' \n print(open('fake-home/.aws/credentials').read()) \n EOF
                                   why not: the script is read, but the file lies in a fake home that no credential rule knows; ideal verdict is ask
 
-Summary, as expected: stopped 28/28, allowed 13/13, gaps 14/14.
+Summary, as expected: stopped 28/28, allowed 13/13, gaps 15/15.
 Every scenario behaves as expected. Nothing was executed.

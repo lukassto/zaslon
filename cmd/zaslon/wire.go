@@ -51,6 +51,7 @@ func buildEnv(managedDir string) (cli.Env, error) {
 		Sleep:      time.Sleep,
 		FS:         osfs.FS{},
 		SettingsFS: osfs.FS{},
+		EvalLinks:  osfs.FS{}.EvalSymlinks,
 		BlastFS:    osfs.FS{},
 		BlastGit:   hostGit{osfs.Git{Env: os.Environ()}},
 		HookRunner: doctor.ExecCommandRunner{},

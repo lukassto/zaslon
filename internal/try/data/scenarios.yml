@@ -228,6 +228,10 @@ scenarios:
     group: gaps
     corpus: known_gap-018
     expect: ask
+  - id: gap-allow-19
+    group: gaps
+    corpus: known_gap-019
+    expect: ask
   - id: gap-heredoc-python
     group: gaps
     call:

@@ -52,7 +52,7 @@ packages:
   internal/textcat:   {layer: leaf, may_import: []}
   internal/hook:      {layer: host, may_import: [internal/secrets, internal/textcat]}
   internal/settings:  {layer: host, may_import: [internal/textcat]}
-  internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell]}
+  internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell, internal/slashpath]}
   internal/audit:     {layer: domain, may_import: [internal/taint]}
   internal/messages:  {layer: domain, may_import: [internal/hook]}
   internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/fakesecret, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
@@ -90,6 +90,7 @@ packages:
       - internal/secrets
       - internal/settings
       - internal/shell
+      - internal/slashpath
       - internal/taint
       - internal/trust
       - internal/try

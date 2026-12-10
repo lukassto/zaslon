@@ -68,6 +68,7 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	an := c.analyse(call)
 	d := judge.Explain(call, st)
 	c.printDecision(d, f.all)
+	c.explainRelease(res.Config, judge, call, d, st)
 	c.explainRedirect(judge, res.Config, call, d, st)
 	c.printBlast(ctx, res.Config, d, call, an)
 	if f.session != "" {
