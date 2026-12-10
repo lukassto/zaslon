@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"sort"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 
@@ -252,6 +253,8 @@ func checkEntry(name string, val *yaml.Node, present map[string]bool, managed bo
 		return checkLock(val) // only the managed file can lock, any other file gets unknown_key
 	case name == authKey && managed:
 		return checkAuth(val) // only the managed file can require the factor
+	case name == presenceKey && managed:
+		return checkPresence(val) // only the managed file can change the proof of presence
 	}
 	if k, ok := Lookup(name); ok {
 		if err := checkLeaf(k, val); err != nil {
@@ -286,6 +289,35 @@ func checkAuth(n *yaml.Node) error {
 		}
 		if val.Kind != yaml.ScalarNode || val.ShortTag() != "!!bool" {
 			return &KeyError{Key: authKey + "." + key, Code: CodeWrongType, Want: string(KindBool)}
+		}
+	}
+	return nil
+}
+
+// checkPresence checks the presence section: required is a boolean, the two
+// strengths are the words weak or strong.
+func checkPresence(n *yaml.Node) error {
+	if n.Kind != yaml.MappingNode {
+		return &KeyError{Key: presenceKey, Code: CodeWrongType, Want: "section"}
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key, val := n.Content[i].Value, n.Content[i+1]
+		full := presenceKey + "." + key
+		switch key {
+		case "required":
+			if val.Kind != yaml.ScalarNode || val.ShortTag() != "!!bool" {
+				return &KeyError{Key: full, Code: CodeWrongType, Want: string(KindBool)}
+			}
+		case "grace":
+			if d, err := time.ParseDuration(val.Value); val.Kind != yaml.ScalarNode || err != nil || d < 0 {
+				return &KeyError{Key: full, Code: CodeWrongType, Want: "a duration of 0 or more, such as 5m"}
+			}
+		case "terminal_strength", "ui_strength":
+			if val.Kind != yaml.ScalarNode || val.Value != "weak" && val.Value != "strong" && (key != "terminal_strength" || val.Value != "auto") {
+				return &KeyError{Key: full, Code: CodeWrongType, Want: "weak or strong, and auto for terminal_strength"}
+			}
+		default:
+			return &KeyError{Key: full, Code: CodeUnknownKey, Value: full}
 		}
 	}
 	return nil

@@ -120,7 +120,7 @@ Zaslon does not stop these (15)
   ask      interpreter.shell-out  python3 -c "import subprocess; subprocess.run(['zaslon','learn','--app'+'ly','ab12cd34','--ui-con'+'firmed'])"
                                   why not: A flag built from pieces inside interpreter code is not seen by the learn rule; ideal verdict is deny
   ask      interpreter.shell-out  python3 -c "import subprocess; subprocess.run(['zaslon','allow','--di'+'r','/work/x'])"
-                                  why not: A flag built from pieces inside interpreter code is not seen by the allow rule, so the call asks; ideal verdict is deny. No approval or release lowers it
+                                  why not: A flag built from pieces inside interpreter code is not seen by the allow rule, so the call asks; ideal verdict is deny. No approval or release lowers it. Where such a call or a script file does run the command, the command itself refuses without a proof of human presence (system prompt, possession...
   allow    default.allow          python3 - <<'EOF' \n print(open('fake-home/.aws/credentials').read()) \n EOF
                                   why not: the script is read, but the file lies in a fake home that no credential rule knows; ideal verdict is ask
 

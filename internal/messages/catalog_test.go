@@ -161,6 +161,8 @@ func dynamicKeys(t *testing.T) []string {
 		"cli.allow.err.factor_required", "cli.allow.err.rate_limited",
 		"cli.learn.err.audit_off", "cli.learn.err.dismissed", "cli.learn.err.factor_required", "cli.learn.err.not_dismissed", "cli.learn.err.not_valid",
 		"cli.learn.err.rate_limited", "cli.learn.err.refused_hook", "cli.learn.err.refused_stdin", "cli.learn.err.unknown",
+		// Proof of presence: the refusal is chosen by how the check ended.
+		"cli.presence.none", "cli.presence.denied", "cli.presence.err.required", "cli.presence.err.denied",
 		// Possession factor: prompts chosen by the method, questions passed to ttyAnswer.
 		// Rules bundles: questions passed to ttyAnswer and error wording chosen by the error class.
 		"cli.rules.confirm", "cli.rules.confirm_weaken", "cli.rules.err_binary", "cli.rules.err_invalid", "cli.rules.err_schema", "cli.rules.err_store_downgrade",

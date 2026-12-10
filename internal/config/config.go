@@ -48,6 +48,28 @@ type authConfig struct {
 	Required bool `yaml:"required"`
 }
 
+// presenceKey is the top-level section of the managed file that sets the proof
+// of human presence. Like lock and auth it is read from the managed file only:
+// a user file can be written by a script the agent runs, so it must not be able
+// to switch the proof off.
+const presenceKey = "presence"
+
+// presenceConfig is the managed-only presence section. A field that is not set
+// keeps the default of internal/presence.
+type presenceConfig struct {
+	// Required is false only where an administrator turned the proof off.
+	Required *bool `yaml:"required"`
+	// TerminalStrength and UIStrength raise the weakest provider that counts
+	// for a command typed on a terminal and for an approval client. Only
+	// "weak" and "strong" are valid.
+	// Grace is the longest time a proof stays good, a duration such as 2m, and
+	// 0 turns the grace window off. Empty leaves the default. The embedded
+	// maximum caps it.
+	Grace            string `yaml:"grace"`
+	TerminalStrength string `yaml:"terminal_strength"`
+	UIStrength       string `yaml:"ui_strength"`
+}
+
 // Config is the complete set of settings. The yaml tags are the key names
 // that users see, with the nesting joined by dots (hook.timeout).
 type Config struct {
@@ -60,8 +82,10 @@ type Config struct {
 	Lock bool `yaml:"lock" key:"-"`
 	// Auth is read from the managed file only, like Lock: it has no key,
 	// no environment variable and no flag.
-	Auth   authConfig `yaml:"auth" key:"-"`
-	Preset string     `yaml:"preset"`
+	Auth authConfig `yaml:"auth" key:"-"`
+	// Presence is read from the managed file only, like Auth.
+	Presence presenceConfig `yaml:"presence" key:"-"`
+	Preset   string         `yaml:"preset"`
 	// Mode is "enforce" or "monitor". In monitor mode the guard evaluates and
 	// audits every call but the hook answers allow, see internal/app.
 	Mode string `yaml:"mode"`

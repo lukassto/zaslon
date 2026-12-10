@@ -263,7 +263,11 @@ func (c learnCmd) applyUI(cfg config.Config, o learnOpts, an analysis) int {
 	if n := uiApplies(an.entries, c.Now()); n >= an.lc.UI.MaxAppliesPerDay {
 		return c.failMsg(o, learn.CodeRateLimited, "cli.learn.err.rate_limited", "count", itoa(n), "max", itoa(an.lc.UI.MaxAppliesPerDay))
 	}
-	return c.createLearned(cfg, o, an, s)
+	code, key, kv, grace := c.uiPresence("learn", c.Msg.Text("cli.presence.text.learn", "shape", s.Shape), o.graceFd)
+	if code != "" {
+		return c.failMsg(o, code, key, kv...)
+	}
+	return c.createLearned(cfg, o, an, s, grace)
 }
 
 // channelRefusal checks that the process was not started the way a hook is.
@@ -351,7 +355,7 @@ func uiApplies(entries []audit.Entry, now time.Time) int {
 
 // createLearned stores the approval and the audit entry. Without the entry
 // there is no approval: the entry is the rate limit and the record.
-func (c learnCmd) createLearned(cfg config.Config, o learnOpts, an analysis, s learn.Suggestion) int {
+func (c learnCmd) createLearned(cfg config.Config, o learnOpts, an analysis, s learn.Suggestion, grace *learn.GraceDoc) int {
 	store, err := c.approvalStore(cfg, an.ac)
 	if err != nil {
 		return c.failJSON(o, learn.CodeInternal, err)
@@ -380,7 +384,7 @@ func (c learnCmd) createLearned(cfg config.Config, o learnOpts, an analysis, s l
 		_ = store.Revoke(a.ID)
 		return c.failJSON(o, learn.CodeInternal, err)
 	}
-	return c.jsonOut(learn.ApplyOut{Schema: learn.Schema, Approval: approvalDoc(a, basis)}, ExitOK)
+	return c.jsonOut(learn.ApplyOut{Schema: learn.Schema, Approval: approvalDoc(a, basis), Grace: grace}, ExitOK)
 }
 
 // match is `--match`: the suggestion that fits one call, or none. Every

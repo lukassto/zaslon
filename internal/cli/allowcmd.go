@@ -80,6 +80,7 @@ func (c allowCmd) createFlags(args []string) (f allowFlags, done bool, code int)
 	fs.DurationVar(&f.release.lifetime, "for", 0, "")
 	fs.BoolVar(&f.release.subagents, "subagents", false, "")
 	fs.BoolVar(&f.release.uiConfirmed, "ui-confirmed", false, "")
+	fs.IntVar(&f.release.graceFd, "grace-fd", 0, "")
 	if done, code := c.parse(fs, args, "cli.usage.allow"); done {
 		return f, true, code
 	}
@@ -113,7 +114,7 @@ func (c allowCmd) create(args []string) int {
 	}
 	c.printf(c.Out, "cli.allow.preview", "scope", n.Scope.Kind+" "+n.Scope.Value, "shape", n.Shape,
 		"project", projectText(n.Project), "expires", ttlText(n.TTL, su.ac))
-	if !c.ttyWeaken("allow", "cli.allow.confirm") {
+	if !c.ttyWeakenFor("allow", c.Msg.Text("cli.presence.text.allow", "scope", n.Scope.Kind+" "+n.Scope.Value, "shape", n.Shape), "cli.allow.confirm") {
 		return ExitFail
 	}
 	a, err := su.store.Add(n, c.Now())

@@ -1,0 +1,58 @@
+# Proof of human presence for commands that create an approval or weaken the
+# guard. Loading validates every value, see config.go.
+
+version: 1
+
+# Every such command needs a proof. Only the managed file can set this to
+# false, because any user file is writable by a script the agent runs.
+required: true
+
+# The weakest provider that counts, per way of calling the command.
+#   terminal: the person typed the command and answered on the terminal. auto
+#             means strong where this machine can show a strong prompt (Touch ID
+#             or password on macOS, polkit with a running agent on Linux), so a
+#             script that opens its own pseudo terminal cannot type the yes. The
+#             plain yes counts only where no strong provider exists.
+#   ui:       an approval client (a popup) passed --ui-confirmed, no terminal
+# Providers are weak or strong. A weak provider cannot tell a person from a
+# pseudo terminal that a script opened, so the ui channel never accepts one.
+min_strength:
+  terminal: auto   # strong where a strong provider is available, else weak
+  ui: strong
+
+# How long a system prompt may stay open before the check fails.
+timeout: 120s
+
+# Tried in this order. goos lists the systems a provider runs on, empty means
+# every system. A provider without code on the running system is skipped.
+providers:
+  - {name: localauth, strength: strong, goos: [darwin]}   # Touch ID or account password
+  - {name: polkit,    strength: strong, goos: [linux]}    # pkcheck with an authentication agent
+  - {name: terminal,  strength: weak,   goos: []}         # the yes on /dev/tty, needs a controlling terminal
+
+# A proof stays good for a short time, so that several approvals in a row ask
+# once. It is bound to who gave it: for a command typed on a terminal, to that
+# controlling terminal (device, session, user and boot), so a process without it
+# gets nothing; for an approval client, to a token that only the client holds in
+# memory. A window never grows by use. Only a strong proof opens one. The
+# managed file can set a shorter window or 0 to switch it off. max is the
+# longest window any setting or record can have.
+grace:
+  default: 5m
+  max: 15m
+  file: presence-grace.json   # in the user config directory, next to auth.json
+  max_records: 8
+  token_bytes: 32
+  clock_skew: 1m              # a record created later than now plus this is not valid
+
+# The text of a system prompt: prefix, then the action, cut at max_length.
+reason:
+  prefix: "Zaslon: "
+  max_length: 120
+
+localauth:
+  tool: /usr/bin/osascript     # absolute: a PATH set by the caller must not pick the program
+
+polkit:
+  tool: /usr/bin/pkcheck
+  action_id: org.freedesktop.policykit.exec
