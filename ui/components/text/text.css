@@ -1,0 +1,22 @@
+@layer components {
+  [data-mono] {
+    font-family: var(--ff-mono);
+    font-variant-ligatures: none;
+  }
+  [data-num] {
+    font-variant-numeric: tabular-nums;
+  }
+  .z-text[data-tone="note"] {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-text[data-tone="dim"] {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-console__top .z-text[data-tone="dim"] {
+    font-family: var(--ff-ui);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}

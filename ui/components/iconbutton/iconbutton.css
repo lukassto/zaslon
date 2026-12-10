@@ -1,0 +1,13 @@
+@layer components {
+  .z-iconbutton {
+    border-radius: var(--r-md);
+    color: var(--c-text-2);
+    display: grid;
+    height: var(--sz-26);
+    place-items: center;
+    width: var(--sz-26);
+  }
+  .z-iconbutton:hover {
+    background: var(--c-hover);
+  }
+}

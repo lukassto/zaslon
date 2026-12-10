@@ -1,0 +1,41 @@
+# Dashboard front end
+
+The front end of the dashboard: plain ES modules and plain CSS, no build step in the shipped files. A Go server embeds the committed files with `go:embed`. Node and pnpm are only used to generate tokens and to check the code, and nothing under `node_modules` ships.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `tokens/*.tokens.json` | Design tokens in the DTCG 2025.10 format. The only hand-edited source of values. |
+| `css/tokens.css`, `tokens.manifest.json` | Generated from the tokens and committed. `pnpm tokens:check` fails when they differ from a fresh build. |
+| `css/layers.css`, `base.css`, `motion.css` | Layer order (`tokens, base, components, utilities`), element defaults, keyframes and the motion modes. |
+| `components/<name>/` | One folder per component: `<name>.js`, `<name>.css`, `index.js`. |
+| `lib/` | DOM construction (`h`, `s`), the clock, motion mode, key helpers and formatting. |
+| `manifest.js` | The closed catalogue: every component with its variants, states, parts and a sample. |
+| `index.js` | The entry for pages: `ui.Button({ label: 'Save' })`. |
+| `gallery/` | A static page that renders every component, variant and state in every theme. |
+| `test/` | Unit tests (`node --test` with happy-dom) and the lint fixtures. |
+
+## Tokens
+
+Three tiers: primitives (`--p-*`, only inside `tokens.css`), semantic tokens (`--c-*` colour, `--sp-*` space, `--sz-*` size, `--r-*` radius, `--fs-*`, `--lh-*`, `--fw-*`, `--ls-*`, `--ff-*`, `--sh-*`, `--cp-*`, `--z-*`, `--dur-*`, `--ease-*`, `--bw-*`, `--op-*`) and component-local `--_name` custom properties. Themes swap the semantic colours: `:root` and `[data-theme="dark"]`, `[data-theme="light"]` and the custom example `harbor-light` and `harbor-dark`. Density (`data-density`) and motion (`data-motion`: `full`, `reduced`, `off`) swap their own tokens. Components never read a primitive and never branch on the theme.
+
+Values that DTCG has no type for (shadows, easings, `color-mix()` tints, clip paths, `em` letter spacing) are CSS fragments marked with `"$extensions": { "zaslon.css": true }`. Tints that depend on theme colours live in `derived.tokens.json` and are declared again inside every theme block.
+
+Scripts hand a dynamic value to CSS through a component-local custom property (`setLocal(el, 'grow', 3)` and `flex-grow: var(--_grow)`). Nothing sets `element.style.x`.
+
+## The catalogue
+
+Pages create DOM only through `ui.*`. A component takes plain props, no `class`, `style` or `attrs`. Variants and states are data attributes (`data-variant`, `data-size`, `[data-state~="open"]`), and the frozen maps in the component file are the single source for the types, the CSS, the gallery and the tests. A new component needs a proposal that names two usages, and an entry in `manifest.js` in the same change.
+
+## Checks
+
+`make ui-check` runs `pnpm --dir ui run check`: token drift, stylelint, ESLint, `tsc --checkJs` and the tests. Run `pnpm --dir ui install --frozen-lockfile` first. `pnpm --dir ui gallery` serves the gallery on 127.0.0.1.
+
+- stylelint: no raw colour, length or time outside `tokens.css`, logical properties only, `z-<block>` class names, layer names, the three page-level breakpoints (980, 760 and 560 px; components use container queries).
+- ESLint: no raw values, no `style` writes, no markup strings, no interactive elements outside the catalogue, file and function size limits. Inline `eslint-disable` comments are ignored.
+- Tests: every component renders for every variant and state inside the catalogue, behaviour and keyboard paths, the Needs-you queue on a fake clock, the stylesheet rules (one owner per block, declared parts, token use) and the lint configs against fixtures that must pass or fail.
+
+## Licences
+
+Everything that ships is written here. The tools run during development only: ESLint, stylelint and plugins, Style Dictionary, PostCSS, TypeScript and happy-dom are MIT, BSD, ISC or Apache-2.0. Transitive dev-only packages also carry 0BSD (tslib), BlueOak-1.0.0 (glob and friends), CC0-1.0 (mdn-data), MIT-0 and PSF-2.0 (argparse). No package with a copyleft licence is installed. Fonts are system stacks.

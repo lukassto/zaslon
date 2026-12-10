@@ -1,0 +1,30 @@
+@layer components {
+  .z-switch {
+    background: var(--c-surface-2);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-10);
+    flex: none;
+    height: var(--sz-20);
+    position: relative;
+    transition: background var(--dur-mid) var(--ease-out);
+    width: var(--sz-34);
+  }
+  .z-switch__knob {
+    background: var(--c-text-2);
+    border-radius: var(--r-round);
+    height: var(--sz-14);
+    inset-inline-start: var(--sp-2);
+    position: absolute;
+    top: var(--sp-2);
+    transition: transform var(--dur-mid) var(--ease-spring), background var(--dur-mid);
+    width: var(--sz-14);
+  }
+  .z-switch[aria-checked="true"] {
+    background: var(--c-accent);
+    border-color: transparent;
+  }
+  .z-switch[aria-checked="true"] .z-switch__knob {
+    background: var(--c-accent-ink);
+    transform: translateX(var(--sp-14));
+  }
+}

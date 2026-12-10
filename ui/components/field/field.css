@@ -1,0 +1,13 @@
+@layer components {
+  .z-field {
+    display: grid;
+    gap: var(--sp-4);
+  }
+  .z-field > span {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+  }
+  .z-field small {
+    color: var(--c-text-3);
+  }
+}

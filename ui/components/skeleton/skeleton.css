@@ -1,0 +1,23 @@
+@layer components {
+  .z-skeleton__wrap {
+    display: grid;
+    gap: var(--sp-10);
+    padding: var(--sp-8) 0;
+  }
+  .z-skeleton {
+    animation: z-shim var(--dur-s-1-4) linear infinite;
+    background: linear-gradient(90deg, var(--c-surface) 0%, var(--c-surface-2) 50%, var(--c-surface) 100%);
+    background-size: 200% 100%;
+    border-radius: var(--r-md);
+    height: var(--sz-28);
+    width: var(--_w);
+  }
+  :root[data-motion="reduced"] .z-skeleton {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) .z-skeleton {
+      animation: none;
+    }
+  }
+}

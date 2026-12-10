@@ -1,0 +1,35 @@
+@layer components {
+  .z-drawer {
+    background: var(--c-surface);
+    border-inline-start: var(--bw-1) solid var(--c-border);
+    bottom: 0;
+    box-shadow: var(--sh-side);
+    display: flex;
+    flex-direction: column;
+    inset-inline-end: 0;
+    position: absolute;
+    top: 0;
+    transform: translateX(104%);
+    transition: transform var(--dur-180) var(--ease-in), visibility var(--dur-0) linear var(--dur-180);
+    visibility: hidden;
+    width: min(var(--sz-440), 100vw);
+    z-index: var(--z-5);
+  }
+  .z-drawer[data-state~="open"] {
+    transform: none;
+    transition: transform var(--dur-drawer) var(--ease-spring), visibility var(--dur-0);
+    visibility: visible;
+  }
+  .z-drawer__head {
+    align-items: center;
+    border-bottom: var(--bw-1) solid var(--c-border);
+    display: flex;
+    justify-content: space-between;
+    padding: var(--sp-12) var(--sp-16);
+  }
+  .z-drawer__body {
+    flex: 1;
+    overflow: auto;
+    padding: var(--sp-16);
+  }
+}

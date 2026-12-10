@@ -1,0 +1,18 @@
+@layer components {
+  .z-stats {
+    align-items: center;
+    color: var(--c-text-2);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--fs-12-5);
+    gap: var(--sp-8) var(--sp-16);
+  }
+  .z-stats > span {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--sp-6);
+  }
+  .z-stats__by {
+    flex-basis: 100%;
+  }
+}

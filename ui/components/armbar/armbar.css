@@ -1,0 +1,54 @@
+@layer components {
+  .z-armbar {
+    align-items: center;
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-pill);
+    display: inline-flex;
+    font-size: var(--fs-12);
+    gap: var(--sp-10);
+    padding: var(--sp-3) var(--sp-10) var(--sp-3) var(--sp-8);
+    transition: border-color var(--dur-mid), background var(--dur-mid);
+  }
+  .z-armbar[data-state~="armed"] {
+    background: var(--c-signal-10-surface);
+    border-color: var(--c-signal);
+  }
+  .z-armbar__lock {
+    background: var(--c-text-3);
+    clip-path: var(--cp-lock);
+    height: var(--sz-11);
+    width: var(--sz-10);
+  }
+  [data-state~="armed"] .z-armbar__lock {
+    background: var(--c-signal);
+    clip-path: var(--cp-unlock);
+  }
+  .z-armbar__state {
+    font-weight: var(--fw-600);
+  }
+  .z-armbar__label {
+    align-items: center;
+    color: var(--c-text-2);
+    cursor: pointer;
+    display: inline-flex;
+    gap: var(--sp-7);
+  }
+  .z-armbar__idle {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+  }
+  .z-armbar[data-state~="nudge"] {
+    animation: z-nudge var(--dur-400) var(--ease-out);
+  }
+  @container (max-width: 760px) {
+    .z-armbar__idle {
+      display: none;
+    }
+  }
+  @container (max-width: 560px) {
+    .z-armbar__state {
+      display: none;
+    }
+  }
+}

@@ -1,0 +1,27 @@
+@layer components {
+  .z-link {
+    color: var(--c-accent);
+    text-decoration: none;
+  }
+  .z-link:hover {
+    text-decoration: underline;
+  }
+  .z-link[data-variant="quiet"] {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+    text-decoration: underline;
+    text-underline-offset: var(--sp-3);
+  }
+  .z-link[data-variant="quiet"]:hover {
+    color: var(--c-text);
+  }
+  .z-drawer__head .z-link[data-variant="quiet"] {
+    margin-inline-end: var(--sp-12);
+    margin-inline-start: auto;
+  }
+  .z-console__top .z-link[data-variant="quiet"] {
+    font-family: var(--ff-ui);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}

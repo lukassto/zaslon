@@ -1,0 +1,31 @@
+@layer components {
+  .z-livedot[data-variant="live"] {
+    animation: z-live var(--dur-s-2) ease-in-out infinite;
+    background: var(--c-allow);
+    border-radius: var(--r-round);
+    display: inline-block;
+    flex: none;
+    height: var(--sz-7);
+    width: var(--sz-7);
+  }
+  .z-livedot[data-variant="off"] {
+    border: var(--bw-1) solid var(--c-text-3);
+    border-radius: var(--r-round);
+    display: inline-block;
+    flex: none;
+    height: var(--sz-7);
+    width: var(--sz-7);
+  }
+  .z-feed[data-state~="paused"] .z-livedot[data-variant="live"] {
+    animation: none;
+    background: var(--c-ask);
+  }
+  :root[data-motion="reduced"] .z-livedot[data-variant="live"] {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) .z-livedot[data-variant="live"] {
+      animation: none;
+    }
+  }
+}

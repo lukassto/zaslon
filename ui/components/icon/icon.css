@@ -1,0 +1,11 @@
+@layer components {
+  @container (max-width: 560px) {
+    .z-console__toggle .z-icon {
+      margin: 0;
+    }
+  }
+  .z-allclear__mark .z-icon {
+    height: var(--sz-26);
+    width: var(--sz-26);
+  }
+}

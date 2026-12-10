@@ -1,0 +1,36 @@
+@layer components {
+  .z-cli {
+    align-items: center;
+    background: var(--c-text-6);
+    border-radius: var(--r-md);
+    color: var(--c-text-2);
+    display: inline-flex;
+    font: var(--fs-12) var(--ff-mono);
+    gap: var(--sp-8);
+    max-width: 100%;
+    padding: var(--sp-4) var(--sp-8);
+    transition: background var(--dur-fast);
+  }
+  .z-cli:hover {
+    background: var(--c-press);
+    color: var(--c-text);
+  }
+  .z-cli code {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-cli__prefix {
+    color: var(--c-text-3);
+  }
+  .z-cli__copy {
+    color: var(--c-text-3);
+    font-size: var(--fs-10);
+    opacity: 0;
+    text-transform: uppercase;
+    transition: opacity var(--dur-mid);
+  }
+  .z-cli:hover .z-cli__copy {
+    opacity: 1;
+  }
+}

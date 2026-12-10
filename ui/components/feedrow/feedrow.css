@@ -1,0 +1,81 @@
+@layer components {
+  .z-feed__item[data-state~="new"] .z-feedrow {
+    animation: z-flash var(--dur-600) var(--ease-out);
+  }
+  .z-feedrow {
+    align-items: center;
+    border-radius: var(--r-md);
+    display: grid;
+    gap: var(--sp-10);
+    grid-template-columns: var(--sz-62) var(--sz-52) minmax(var(--sz-120), var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+    min-height: var(--sz-row);
+    padding: 0 var(--sp-pad);
+    text-align: start;
+    transition: background var(--dur-fast) var(--ease-out);
+    width: 100%;
+  }
+  .z-feedrow:hover {
+    background: var(--c-hover);
+  }
+  .z-feedrow:active {
+    background: var(--c-press);
+  }
+  .z-feedrow > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-feedrow__time {
+    color: var(--c-text-3);
+  }
+  .z-feedrow__rule {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+  }
+  .z-feedrow__cmd {
+    font-size: var(--fs-12-5);
+  }
+  .z-feedrow__by {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+  }
+  .z-feedrow__session {
+    color: var(--c-text-3);
+    font-size: var(--fs-11-5);
+  }
+  .z-feedrow[data-state~="tainted"] .z-feedrow__session::after {
+    color: var(--c-ask);
+    content: " T";
+    font-weight: var(--fw-700);
+  }
+  .z-card .z-feedrow {
+    grid-template-columns: var(--sz-58) var(--sz-48) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
+  }
+  .z-card .z-feedrow .z-feedrow__session {
+    display: none;
+  }
+  .z-feedrow[data-state~="sel"] {
+    background: var(--c-accent-soft);
+    box-shadow: var(--sh-inset-accent);
+  }
+  .z-card .z-feedrow,
+  .z-feedrow {
+    grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
+  }
+  .z-feed__audit .z-feedrow {
+    grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+  }
+  @media (max-width: 760px) {
+    .z-feedrow {
+      grid-template-columns: var(--sz-56) var(--sz-48) 1fr;
+    }
+  }
+  @media (max-width: 760px) {
+    .z-feedrow__rule,
+    .z-feedrow__by,
+    .z-feedrow__session {
+      display: none;
+    }
+  }
+}

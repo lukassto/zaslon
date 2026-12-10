@@ -1,0 +1,11 @@
+@layer components {
+  .z-tag {
+    background: var(--c-surface-2);
+    border-radius: var(--r-10);
+    color: var(--c-text-2);
+    display: inline-block;
+    font-size: var(--fs-11);
+    margin: 0 var(--sp-4) var(--sp-4) 0;
+    padding: var(--sp-1) var(--sp-7);
+  }
+}

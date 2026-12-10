@@ -1,0 +1,47 @@
+@layer components {
+  .z-formrow__form {
+    display: grid;
+    gap: var(--sp-20);
+  }
+  .z-formrow__section {
+    display: grid;
+    gap: var(--sp-2);
+  }
+  .z-formrow__section h3 {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    letter-spacing: var(--ls-06);
+    margin-bottom: var(--sp-4);
+    text-transform: uppercase;
+  }
+  .z-formrow {
+    align-items: center;
+    border-bottom: var(--bw-1) solid var(--c-border-55);
+    display: flex;
+    gap: var(--sp-24);
+    justify-content: space-between;
+    padding: var(--sp-9) 0;
+  }
+  .z-formrow__label {
+    display: grid;
+    gap: var(--sp-1);
+    min-width: 0;
+  }
+  .z-formrow__label span {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-formrow .z-formrow__number {
+    width: var(--sz-90);
+  }
+  .z-formrow__static {
+    color: var(--c-text-2);
+  }
+  @media (max-width: 760px) {
+    .z-formrow {
+      align-items: stretch;
+      flex-direction: column;
+      gap: var(--sp-6);
+    }
+  }
+}

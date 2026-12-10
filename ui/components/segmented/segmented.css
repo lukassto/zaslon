@@ -1,0 +1,24 @@
+@layer components {
+  .z-segmented {
+    background: var(--c-bg);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    display: inline-flex;
+    gap: var(--sp-2);
+    padding: var(--sp-2);
+  }
+  .z-segmented__item {
+    border-radius: calc(var(--r-md) - var(--r-2));
+    color: var(--c-text-2);
+    padding: var(--sp-3) var(--sp-10);
+    transition: background var(--dur-fast), color var(--dur-fast);
+  }
+  .z-segmented__item:hover {
+    background: var(--c-hover);
+  }
+  .z-segmented__item[data-state~="on"] {
+    background: var(--c-surface-2);
+    box-shadow: var(--sh-inset-border);
+    color: var(--c-text);
+  }
+}
