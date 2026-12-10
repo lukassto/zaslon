@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"sort"
 )
 
@@ -59,16 +58,13 @@ type canon struct {
 	Env           []envPair `json:"env"`
 }
 
-// reference matches a value that is exactly one variable reference. Such a
-// value is digested as written, so the digest survives a rotated secret. A
-// value with anything around the reference, or a default after it, may carry
-// a literal secret and is keyed like any other literal.
-var reference = regexp.MustCompile(`^\$\{[A-Za-z_][A-Za-z0-9_]*\}$`)
-
-// Identify computes the identity of a definition. The key is the local random
-// key of the state directory: a literal environment value enters the digest
-// only as an HMAC under it, so the digest alone cannot be used to test guesses
-// of a token.
+// Identify computes the identity of a definition. The digest is an HMAC under
+// the local random key of the state directory, over the whole canonical text.
+// A plain hash would let anyone who reads a stored digest test guesses of a
+// short token in an argument, a URL query or an environment value; the keyed
+// digest cannot be tested without the key. Environment values enter the text as
+// written, so a rotated literal token changes the digest and a ${VAR}
+// reference does not.
 func Identify(d Definition, key []byte, lim Limits) (Entry, error) {
 	if len(key) < lim.MinKeyBytes {
 		return Entry{}, ErrKey
@@ -80,7 +76,7 @@ func Identify(d Definition, key []byte, lim Limits) (Entry, error) {
 	}
 	c := canon{
 		V: canonVersion, Type: normalizedType(d), Command: d.Command, Args: nonNil(d.Args), URL: d.URL,
-		HeaderNames: nonNil(d.HeaderNames), HeadersHelper: d.HeadersHelper, Env: envPairs(d.Env, key),
+		HeaderNames: nonNil(d.HeaderNames), HeadersHelper: d.HeadersHelper, Env: envPairs(d.Env),
 	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -88,8 +84,9 @@ func Identify(d Definition, key []byte, lim Limits) (Entry, error) {
 	if err := enc.Encode(c); err != nil {
 		return Entry{}, fmt.Errorf("mcphost: canonical form: %w", err)
 	}
-	sum := sha256.Sum256(buf.Bytes())
-	e.Digest = hex.EncodeToString(sum[:])
+	mac := hmac.New(sha256.New, key)
+	mac.Write(buf.Bytes())
+	e.Digest = hex.EncodeToString(mac.Sum(nil))
 	return e, nil
 }
 
@@ -114,16 +111,10 @@ func summarize(d Definition) Summary {
 	}
 }
 
-func envPairs(env map[string]string, key []byte) []envPair {
+func envPairs(env map[string]string) []envPair {
 	pairs := make([]envPair, 0, len(env))
 	for name, value := range env {
-		if reference.MatchString(value) {
-			pairs = append(pairs, envPair{name, "ref:" + value})
-			continue
-		}
-		mac := hmac.New(sha256.New, key)
-		mac.Write([]byte(name + "=" + value))
-		pairs = append(pairs, envPair{name, "hmac:" + hex.EncodeToString(mac.Sum(nil))})
+		pairs = append(pairs, envPair{name, value})
 	}
 	sort.Slice(pairs, func(i, j int) bool { return pairs[i].Name < pairs[j].Name })
 	return pairs

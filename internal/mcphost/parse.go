@@ -141,14 +141,9 @@ func (p *parser) servers(scope Scope, project string) ([]Definition, error) {
 	}
 	var defs []Definition
 	for p.dec.More() {
-		nameTok, err := p.dec.Token()
-		name, ok := nameTok.(string)
-		if err != nil || !ok {
-			return nil, fmt.Errorf("%w: bad server name", ErrMalformed)
-		}
-		var raw json.RawMessage
-		if err := p.dec.Decode(&raw); err != nil {
-			return nil, fmt.Errorf("%w: bad server entry", ErrMalformed)
+		name, raw, err := p.entry()
+		if err != nil {
+			return nil, err
 		}
 		def := parseServer(scope, project, name, raw, p.lim)
 		if i := slices.IndexFunc(defs, func(d Definition) bool { return d.Name == name }); i >= 0 {
@@ -161,6 +156,20 @@ func (p *parser) servers(scope Scope, project string) ([]Definition, error) {
 		}
 	}
 	return defs, p.expect('}')
+}
+
+// entry reads one name and the raw value behind it.
+func (p *parser) entry() (string, json.RawMessage, error) {
+	tok, err := p.dec.Token()
+	name, ok := tok.(string)
+	if err != nil || !ok {
+		return "", nil, fmt.Errorf("%w: bad server name", ErrMalformed)
+	}
+	var raw json.RawMessage
+	if err := p.dec.Decode(&raw); err != nil {
+		return "", nil, fmt.Errorf("%w: bad server entry", ErrMalformed)
+	}
+	return name, raw, nil
 }
 
 // skip consumes one value of any kind without keeping it.

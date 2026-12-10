@@ -55,7 +55,7 @@ func BenchmarkHostResolverMissRealFile(b *testing.B) {
 	if path == "" {
 		b.Skip("ZASLON_BENCH_HOST_CONFIG is not set")
 	}
-	data, err := os.ReadFile(path) //nolint:gosec // the benchmark reads the file the caller names
+	data, err := os.ReadFile(path)
 	if err != nil {
 		b.Fatal(err)
 	}

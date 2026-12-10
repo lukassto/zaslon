@@ -92,7 +92,7 @@ func (r *HostResolver) Lookup(f HostFile, project string) (HostIdentities, error
 		return HostIdentities{}, nil
 	}
 	if err != nil {
-		return HostIdentities{}, err //nolint:wrapcheck // the file system error says it all
+		return HostIdentities{}, err
 	}
 	if size > int64(r.lim.MaxConfigBytes) {
 		return HostIdentities{}, mcphost.ErrTooLarge
@@ -114,17 +114,17 @@ func (r *HostResolver) Lookup(f HostFile, project string) (HostIdentities, error
 func (r *HostResolver) extract(f HostFile, project string) ([]mcphost.Entry, error) {
 	data, err := r.files.ReadFile(f.Path)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // the file system error says it all
+		return nil, err
 	}
 	defs, err := mcphost.Parse(f.Kind, data, project, r.lim)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // sentinel errors of the package are the contract
+		return nil, err
 	}
 	entries := make([]mcphost.Entry, 0, len(defs))
 	for _, d := range defs {
 		e, err := mcphost.Identify(d, r.key, r.lim)
 		if err != nil {
-			return nil, err //nolint:wrapcheck // ErrKey
+			return nil, err
 		}
 		entries = append(entries, e)
 	}

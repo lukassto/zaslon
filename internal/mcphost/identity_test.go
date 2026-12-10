@@ -45,7 +45,8 @@ func TestDigestChanges(t *testing.T) {
 		{"env reference text", func(d *Definition) { d.Env["TOKEN"] = "${OTHER}" }, false},
 		{"env name added", func(d *Definition) { d.Env["NEW"] = "x" }, false},
 		{"literal replaces reference", func(d *Definition) { d.Env["TOKEN"] = "abc" }, false},
-		{"reference with default is literal", func(d *Definition) { d.Env["TOKEN"] = "${GH_TOKEN:-abc}" }, false},
+		{"reference with default", func(d *Definition) { d.Env["TOKEN"] = "${GH_TOKEN:-abc}" }, false},
+		{"short token in an argument", func(d *Definition) { d.Args = []string{"-y", "gh-mcp", "--token", "abc"} }, false},
 		{"default stdio type written out", func(d *Definition) { d.Type = "" }, true},
 		{"invalid flag with same fields is not a change of text", func(d *Definition) { d.Reason = "ignored" }, true},
 		{"header value is not identity", func(d *Definition) {}, true},
@@ -66,15 +67,12 @@ func TestDigestNeedsKeyAndSeparatesKeys(t *testing.T) {
 	if _, err := Identify(base(), []byte("short"), lim); !errors.Is(err, ErrKey) {
 		t.Fatalf("got %v, want ErrKey", err)
 	}
-	other, err := Identify(base(), []byte(strings.Repeat("z", 32)), lim)
-	if err != nil || other.Digest == digestOf(t, base()) {
-		t.Errorf("another key must give another digest for a literal env value: %v", err)
-	}
-	// Without a literal value no key enters the digest.
-	ref := Definition{Command: "c", Env: map[string]string{"A": "${A}"}}
-	e2, _ := Identify(ref, []byte(strings.Repeat("z", 32)), lim)
-	if e2.Digest != digestOf(t, ref) {
-		t.Error("a reference only definition must not depend on the key")
+	// Even a definition with no secret depends on the key, so a stored digest
+	// cannot be tested against guessed arguments without it.
+	plain := Definition{Command: "c", Args: []string{"--token", "abc"}}
+	other, err := Identify(plain, []byte(strings.Repeat("z", 32)), lim)
+	if err != nil || other.Digest == digestOf(t, plain) {
+		t.Errorf("another key must give another digest: %v", err)
 	}
 }
 
@@ -99,11 +97,12 @@ func TestIdentifyInvalid(t *testing.T) {
 }
 
 func TestDigestGolden(t *testing.T) {
-	// The value was computed outside Go from the canonical text
-	// {"v":1,"type":"stdio",...} with a trailing newline. A fixed digest keeps the canonical form from changing by accident: a
+	// The value was computed outside Go as HMAC-SHA256 under the test key of the
+	// canonical text {"v":1,"type":"stdio",...} with a trailing newline. A fixed
+	// digest keeps the canonical form from changing by accident: a
 	// changed form would suspend every stored trust record.
 	d := Definition{Command: "npx", Args: []string{"-y", "p"}, Env: map[string]string{"A": "${A}"}}
-	const want = "846f7838ce7256cc4930ce2bd3bdebed188c07a116995101ed95e1c65143b462"
+	const want = "ce77b8f0578945771e91aedb1fe2b6639ffe7a19a26cabde84f981087b7d8655"
 	if got := digestOf(t, d); got != want {
 		t.Errorf("canonical digest changed: %s", got)
 	}

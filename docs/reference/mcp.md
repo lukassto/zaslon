@@ -85,6 +85,12 @@ The input strings of MCP tools, WebSearch, Task, Agent, Skill and NotebookEdit a
 
 Zaslon cannot tell whether a package was seen before, so a launcher with a plain package name is not flagged. The engine already protects some config files of the host (`selfprotect.*`), and its deny stays.
 
+## Launch identity of servers
+
+The identity of a server is the definition the host starts it from, read from the host config files: the user and local entries of the per-user file, the `.mcp.json` of a project and the managed file. It covers the transport, command and arguments or URL, header names, the headers helper and the environment, as written, with `${VAR}` references left unexpanded. The digest is an HMAC-SHA256 under a random key of the state directory over that text, so a stored digest cannot be used to test guesses of a token in an argument, a URL or an environment value. A rotated literal token changes the digest; a `${VAR}` reference does not. A definition that cannot be read has no identity and fails closed for its own name only. A file over the size cap has no identity at all.
+
+When one name is defined in several scopes, local beats project and project beats user. A managed file makes it the only scope. Tool names are split at the first double underscore, so a server name that contains `__` cannot be told from a shorter server name: such a name makes the shorter one ambiguous and neither has an identity.
+
 ## Results of MCP tools
 
 The output of every MCP tool taints the session at the untrusted tier, because a server relays text from outside. `result_tier: semi` in the user or managed file lowers that to semi-trusted for one server, which matters under the `strict` preset. The output is also searched for hidden text and secrets as described in [untrusted content](../explanation/untrusted-content.md). A hit of an injection detector is a signal, not a proof.

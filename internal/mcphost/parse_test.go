@@ -20,7 +20,7 @@ const userFile = `{
 }`
 
 func names(defs []Definition) string {
-	var parts []string
+	parts := make([]string, 0, len(defs))
 	for _, d := range defs {
 		parts = append(parts, string(d.Scope)+":"+d.Name)
 	}

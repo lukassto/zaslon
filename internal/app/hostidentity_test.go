@@ -77,7 +77,7 @@ func hostRig(t *testing.T, text string) (*hostFS, *HostResolver) {
 }
 
 func names(es []mcphost.Entry) string {
-	var out []string
+	out := make([]string, 0, len(es))
 	for _, e := range es {
 		out = append(out, string(e.Scope)+":"+e.Name)
 	}

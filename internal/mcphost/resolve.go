@@ -1,6 +1,9 @@
 package mcphost
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // Set is every definition found for one project, with the information that
 // decides which of them the host starts.
@@ -35,8 +38,15 @@ func (s Set) precedence() []Scope {
 // Resolve finds the definition behind the server part of a tool name. The
 // scopes are tried local, project, user, and the first one that has the name
 // wins. Two names of that scope that the host turns into the same server part
-// are ambiguous, and so is no answer at all.
+// are ambiguous, and so is no answer at all. A tool name is split at the first
+// double underscore, so a definition named "a__b" cannot be told from a tool
+// "b" of the server "a": when any definition has a name that starts with
+// server plus a double underscore, the answer is ambiguous too, whatever
+// scope it is in.
 func (s Set) Resolve(server string) (Resolution, error) {
+	if s.hasDoubleUnderscoreExtension(server) {
+		return Resolution{}, ErrAmbiguous
+	}
 	var res Resolution
 	found := false
 	for _, scope := range s.precedence() {
@@ -53,15 +63,27 @@ func (s Set) Resolve(server string) (Resolution, error) {
 		}
 		res.Effective, found = matches[len(matches)-1], true
 	}
-	for _, d := range s.defs {
-		if d.Name != "" && NormalizeName(d.Name) == server && !slices.ContainsFunc(s.precedence(), func(c Scope) bool { return c == d.Scope }) {
-			res.Shadowed = append(res.Shadowed, d)
-		}
-	}
+	res.Shadowed = append(res.Shadowed, s.outsidePrecedence(server)...)
 	if !found {
 		return Resolution{}, ErrNotFound
 	}
 	return res, nil
+}
+
+func (s Set) hasDoubleUnderscoreExtension(server string) bool {
+	return slices.ContainsFunc(s.defs, func(d Definition) bool { return strings.HasPrefix(NormalizeName(d.Name), server+"__") })
+}
+
+// outsidePrecedence returns the definitions of the name that sit in a scope the
+// host does not start from, which is every other scope when a managed file exists.
+func (s Set) outsidePrecedence(server string) []Definition {
+	var out []Definition
+	for _, d := range s.defs {
+		if NormalizeName(d.Name) == server && !slices.Contains(s.precedence(), d.Scope) {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 func (s Set) named(scope Scope, server string) []Definition {
