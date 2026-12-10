@@ -13,7 +13,7 @@ flowchart TD
     domain["domain: audit, messages"]
     host["host: hook, settings"]
     leaf["leaf: shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version"]
-    base["base: migrate, decode, semver, slashpath"]
+    base["base: migrate, decode, semver, slashpath, fakesecret"]
     cmd --> cli
     leaf --> base
     cli --> app

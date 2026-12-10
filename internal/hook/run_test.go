@@ -29,6 +29,8 @@ func TestRunGolden(t *testing.T) {
 		golden string
 	}{
 		{"pre ask", "pre", "pre_bash.in.json", askEval(), Options{}, "pre_ask.golden.json"},
+		{"pre ask without a reason", "pre", "pre_bash_noreason.in.json", askEval(), Options{}, "pre_ask_noreason.golden.json"},
+		{"pre ask of a subagent without a reason", "pre", "pre_bash_subagent.in.json", askEval(), Options{}, "pre_ask_subagent.golden.json"},
 		{"pre deny with alternative", "pre", "pre_bash.in.json", &fakeEvaluator{pre: func(context.Context, Input) Decision {
 			return Decision{Verdict: "deny", RuleID: "db.sql.drop-table", Reason: "DROP TABLE on a non-scratch database is blocked by policy.", Alternative: "run the statement against the local scratch database."}
 		}}, Options{}, "pre_deny_alternative.golden.json"},

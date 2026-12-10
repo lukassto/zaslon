@@ -17,19 +17,28 @@ var configYAML []byte
 
 // Config holds the limits of approvals.
 type Config struct {
-	FileName      string   `yaml:"file_name"`
-	IDLength      int      `yaml:"id_length"`
-	MaxActive     int      `yaml:"max_active"`
-	Expiry        Expiry   `yaml:"expiry"`
-	NeverPrefixes []string `yaml:"never_prefixes"`
-	PackSeparator string   `yaml:"pack_separator"`
-	Shape         ShapeCfg `yaml:"shape"`
+	FileName  string `yaml:"file_name"`
+	IDLength  int    `yaml:"id_length"`
+	MaxActive int    `yaml:"max_active"`
+	Expiry    Expiry `yaml:"expiry"`
+	// LearnedExpiry bounds the lifetime of a learned approval. Its maximum
+	// is above the typed maximum because the audit log evidence backs it.
+	LearnedExpiry LearnedExpiry `yaml:"learned_expiry"`
+	NeverPrefixes []string      `yaml:"never_prefixes"`
+	PackSeparator string        `yaml:"pack_separator"`
+	Shape         ShapeCfg      `yaml:"shape"`
 }
 
 // Expiry bounds the lifetime of an approval.
 type Expiry struct {
 	Default time.Duration `yaml:"default"`
 	Min     time.Duration `yaml:"min"`
+	Max     time.Duration `yaml:"max"`
+}
+
+// LearnedExpiry bounds the lifetime of a learned approval.
+type LearnedExpiry struct {
+	Default time.Duration `yaml:"default"`
 	Max     time.Duration `yaml:"max"`
 }
 
@@ -86,6 +95,9 @@ func (c Config) badExpiry() string {
 	if c.Expiry.Min <= 0 || c.Expiry.Default < c.Expiry.Min || c.Expiry.Max < c.Expiry.Default {
 		return "expiry needs 0 < min <= default <= max"
 	}
+	if l := c.LearnedExpiry; l.Default < c.Expiry.Min || l.Max < l.Default {
+		return "learned_expiry needs expiry.min <= default <= max"
+	}
 	return ""
 }
 
@@ -123,6 +135,18 @@ func (c Config) ClampExpiry(d time.Duration) (time.Duration, error) {
 	}
 	if d < c.Expiry.Min || d > c.Expiry.Max {
 		return 0, fmt.Errorf("expiry %s is outside %s to %s", d, c.Expiry.Min, c.Expiry.Max)
+	}
+	return d, nil
+}
+
+// ClampLearned returns d, or the learned default for zero, and an error
+// outside the bounds of a learned approval.
+func (c Config) ClampLearned(d time.Duration) (time.Duration, error) {
+	if d == 0 {
+		return c.LearnedExpiry.Default, nil
+	}
+	if d < c.Expiry.Min || d > c.LearnedExpiry.Max {
+		return 0, fmt.Errorf("expiry %s is outside %s to %s", d, c.Expiry.Min, c.LearnedExpiry.Max)
 	}
 	return d, nil
 }

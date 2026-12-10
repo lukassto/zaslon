@@ -197,6 +197,27 @@ func goldenCases() []golden {
 		{"pod-env-pair", one("env:\n- name: DB_PASSWORD\n  value: ", pw, "\n- name: LOG_LEVEL\n  value: debug\n"), []string{"env-secret"}},
 		{"pod-env-pair-benign", plain("env:\n- name: LOG_LEVEL\n  value: debug\n- name: TOKEN_FILE\n  value: /var/run/t\n"), nil},
 
+		// Bare Telegram bot token and short Vault/OpenBao tokens. Values are built from parts so
+		// the repository secret scan stays quiet.
+		{"telegram-bare", one("bot id ", cat(digits(90, 10), ":", "A", rnd(91, alphaB64URL, 34)), " end"), []string{"telegram-bot-token-bare"}},
+		{"telegram-bare-in-url", one("https://api.test/bot", cat(digits(92, 9), ":", "A", rnd(93, alphaB64URL, 34)), "/getMe"), []string{"telegram-bot-token-bare"}},
+		{"telegram-with-keyword", one("TELEGRAM_BOT_TOKEN=", cat(digits(103, 10), ":", "A", rnd(104, alphaB64URL, 34)), "\n"), []string{"telegram-bot-api-token"}},
+		{"telegram-clock-benign", plain("started 12:30:45 and 20231115:A short note, ratio 123456789:ABC"), nil},
+		{"telegram-wrong-length-benign", plain(cat(digits(94, 10), ":", "A", rnd(95, alphaB64URL, 20))), nil},
+		{"vault-hvs-short", one("token: ", cat("hv", "s.", rnd(97, alphaB64URL, 24)), "\n"), []string{"vault-token-short"}},
+		{"vault-hvb-medium", one("VAULT=", cat("hv", "b.", rnd(98, alphaB64URL, 60)), " "), []string{"vault-token-short"}},
+		{"vault-hvr", one("recovery ", cat("hv", "r.", rnd(99, alphaB64URL, 22)), "\n"), []string{"vault-token-short"}},
+		{"vault-prefix-word-benign", plain("see hvs.configurationmanager and hvs.yaml, hvb.txt, hvr.12"), nil},
+		{"vault-too-short-benign", plain(cat("hv", "s.", rnd(100, alphaB64URL, 12))), nil},
+
+		// oauth2_refresh_token is named like a credential: the value is redacted.
+		{"oauth2-refresh-token-json", func() (string, []string) {
+			v := rnd(101, alphaB64URL, 40)
+			return `{"oauth2_refresh_token": "` + v + `"}`, []string{v}
+		}, []string{"secret-assignment"}},
+		{"oauth2-refresh-token-yaml", one("oauth2_refresh_token: ", rnd(102, alphaB64URL, 40), "\n"), []string{"secret-assignment"}},
+		{"oauth2-refresh-token-type-benign", plain("oauth2_refresh_token_type: Bearer\noauth2_refresh_token_expiry: 3600\n"), nil},
+
 		// Benign text that must survive: hashes, UUIDs, lockfile digests, own placeholders.
 		{"git-sha-and-uuid-benign", plain("commit " + rnd(80, alphaHex, 40) + " id 123e4567-e89b-12d3-a456-426614174000"), nil},
 		{"lockfile-integrity-benign", plain(`"integrity": "sha512-` + b64(81, 86) + `=="`), nil},

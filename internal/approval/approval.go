@@ -36,6 +36,28 @@ type Approval struct {
 	// Created and Expires are UTC, RFC 3339.
 	Created string `json:"created"`
 	Expires string `json:"expires"`
+	// Kind is empty for an approval a person typed and [KindLearned] for one
+	// made from a learn suggestion. Only the second kind carries the fields below.
+	Kind string `json:"kind,omitempty"`
+	// Basis names the rules the approval was made under, see [Query.Basis].
+	Basis string `json:"basis,omitempty"`
+	// Suggestion is the id of the learn suggestion the approval came from.
+	Suggestion string `json:"suggestion,omitempty"`
+	// Evidence is what the suggestion showed when it was accepted.
+	Evidence *Evidence `json:"evidence,omitempty"`
+}
+
+// KindLearned marks an approval that was created from a learn suggestion. It
+// lives longer than a typed one because it needs the evidence of the audit
+// log, and it stops counting when the rules it was made under change.
+const KindLearned = "learned"
+
+// Evidence is the audit log evidence behind a learned approval.
+type Evidence struct {
+	Runs  int    `json:"runs"`
+	Days  int    `json:"days"`
+	First string `json:"first"`
+	Last  string `json:"last"`
 }
 
 // ExpiresAt parses Expires. An unreadable value counts as expired.
@@ -52,7 +74,11 @@ func (a Approval) Active(now time.Time) bool {
 
 // makeID derives a short stable id from the content and the creation time.
 func makeID(a Approval, n int) string {
-	sum := sha256.Sum256([]byte(strings.Join([]string{a.Scope.Kind, a.Scope.Value, a.Shape, a.Project.Path, a.Project.Remote, a.Created}, "\x00")))
+	parts := []string{a.Scope.Kind, a.Scope.Value, a.Shape, a.Project.Path, a.Project.Remote, a.Created}
+	if a.Kind != "" { // a typed approval keeps the id it always had
+		parts = append(parts, a.Kind)
+	}
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:])[:n]
 }
 
@@ -64,7 +90,11 @@ type Query struct {
 	// Remote returns the git remote of the project, called only when a
 	// remote-scoped approval is the last chance to match.
 	Remote func() string
-	Now    time.Time
+	// Basis names the rules in force now. A learned approval made under other
+	// rules is ignored, and so is every learned approval when Basis is empty:
+	// an unknown basis never matches.
+	Basis string
+	Now   time.Time
 }
 
 // Match returns the first active approval that covers the query. The caller
@@ -75,11 +105,16 @@ func (c Config) Match(list []Approval, q Query) (Approval, bool) {
 	}
 	remote := lazyRemote(q.Remote)
 	for _, a := range list {
-		if a.Active(q.Now) && a.Shape == q.Shape && c.coversRule(a.Scope, q.Rule) && a.Project.covers(q.Project, remote) {
+		if a.Active(q.Now) && a.basisOK(q.Basis) && a.Shape == q.Shape && c.coversRule(a.Scope, q.Rule) && a.Project.covers(q.Project, remote) {
 			return a, true
 		}
 	}
 	return Approval{}, false
+}
+
+// basisOK says whether the approval may match under the rules in force.
+func (a Approval) basisOK(basis string) bool {
+	return a.Kind != KindLearned || (basis != "" && a.Basis == basis)
 }
 
 // covers says whether the project of an approval is the project of the call.

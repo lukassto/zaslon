@@ -47,13 +47,23 @@ type Shaper struct {
 	once sync.Once
 	az   *shell.Analyzer
 	err  error
+	// wrappers is the user's wrapper table, so that a command behind a user
+	// wrapper counts as wrapped and has no shape.
+	wrappers []byte
 }
 
 // NewShaper returns a shaper with the limits of cfg.
 func NewShaper(cfg Config) *Shaper { return &Shaper{cfg: cfg.Shape} }
 
+// NewShaperWith is NewShaper for a session that has a user wrapper table, see
+// [shell.Options]. A table that does not load leaves every shell command
+// without a shape.
+func NewShaperWith(cfg Config, wrappers []byte) *Shaper {
+	return &Shaper{cfg: cfg.Shape, wrappers: wrappers}
+}
+
 func (s *Shaper) analyzer() (*shell.Analyzer, error) {
-	s.once.Do(func() { s.az, s.err = shell.New(shell.Options{}) })
+	s.once.Do(func() { s.az, s.err = shell.New(shell.Options{Wrappers: s.wrappers}) })
 	return s.az, s.err
 }
 

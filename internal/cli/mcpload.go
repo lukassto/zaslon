@@ -39,7 +39,7 @@ func (s shared) mcpLayers(c config.Config) ([]mcp.Layer, error) {
 		layers = append(layers, mcp.Layer{Name: path, Data: data, Tighten: tighten})
 		return nil
 	}
-	if err := add(filepath.Join(s.Platform.ConfigDir, configFolder, mcpFileName), false, false); err != nil {
+	if err := add(filepath.Join(s.configRoot(), mcpFileName), false, false); err != nil {
 		return nil, err
 	}
 	project := filepath.Join(s.projectDir(), filepath.Dir(c.Policy.ProjectFile), mcpFileName)

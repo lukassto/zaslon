@@ -19,10 +19,10 @@ func (s shared) authService(ctx context.Context) (auth.Service, error) {
 	if err != nil {
 		return auth.Service{}, err
 	}
-	if s.Platform.ConfigDir == "" {
+	if s.Platform.ConfigDir == "" && s.Platform.ZaslonHome == "" {
 		return auth.Service{}, errors.New(s.Msg.Text("cli.auth.no_config_dir"))
 	}
-	dir := filepath.Join(s.Platform.ConfigDir, configFolder)
+	dir := s.configRoot()
 	file := anchor.FileVault{FS: s.FS, Path: filepath.Join(dir, cfg.Files.Secret), Mode: cfg.Files.Mode}
 	var vault auth.Vault = file
 	if s.Exec != nil {

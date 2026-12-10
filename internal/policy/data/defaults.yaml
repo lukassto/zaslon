@@ -36,6 +36,8 @@ limits:
   max_path_bytes: 1024
   max_code_bytes: 600
   max_policy_bytes: 262144
+  # Policy files of the user directories and of the project lookup together.
+  max_policy_files: 64
   max_rules_per_policy: 500
   max_placeholder_bytes: 300
   max_trace_steps: 600
@@ -53,6 +55,10 @@ example_env:
   cwd: /work/proj
   project_dir: /work/proj
   home: /home/u
+  # The session of an example call. Its scratchpad has the layout of the host:
+  # <temp>/claude-<uid>/<project>/<session id>/scratchpad.
+  session: example-session
+  scratchpad: /tmp/claude-1000/-work-proj/example-session/scratchpad
   # The example registry: one decoy file and one marker. The marker is no
   # secret, it only has to be a string the examples can mention.
   canary_paths: [/home/u/decoy/credentials.bak]
@@ -61,6 +67,32 @@ example_env:
   # The example context: every fact holds, so a match example shows the rule shape and the escalation.
   context_count: 3
   context_name: example
+
+# What moves a command to another directory. Scopes (applies_in, not_applies_in)
+# and relative paths are judged where the command works, so a line that changes
+# directory is followed: a literal directory is resolved, anything else makes the
+# location unknown, which counts for the strict side. Flags that also mean
+# something else (git commit -C) only widen the answer.
+dir_change:
+  commands: [cd, pushd, popd, chdir]
+  flags:
+    git: [-C]
+    make: [-C, --directory]
+    gmake: [-C, --directory]
+    ninja: [-C]
+    go: [-C]
+    tar: [-C, --directory]
+    npm: [--prefix]
+    pnpm: [-C, --dir, --prefix]
+    yarn: [--cwd]
+    bun: [--cwd]
+    uv: [--directory, --project]
+    just: [--working-directory, -d]
+    gradle: [-p, --project-dir]
+    terraform: [-chdir]
+    tofu: [-chdir]
+    docker: [--project-directory]
+    ansible-playbook: [--playbook-dir]
 
 example_tools:
   write: [Write, Edit, MultiEdit, NotebookEdit]
@@ -71,8 +103,8 @@ messages:
   default_allow: No rule objected to this call.
   taint_escalated: "Untrusted content entered this session ({sources}), so the bar is higher: {reason}"
   user_allow_applied: The policy of the user allows this exact command ({rule}).
-  project_unpinned: "The project policy was ignored because a person has not pinned it (sha256 {hash})."
-  project_invalid: "The project policy was ignored because it is invalid (sha256 {hash}): {detail}"
+  project_unpinned: "The project policy {path} was ignored because a person has not pinned it (sha256 {hash})."
+  project_invalid: "The project policy {path} was ignored because it is invalid (sha256 {hash}): {detail}"
   project_allow_ignored: "The project policy rule {rule} was ignored because a project policy may only ask or deny."
   oversize_unit: "The input is too large to check ({what})."
   internal_error: The guard hit an internal error and cannot judge this call.
@@ -102,7 +134,7 @@ quick_reject:
 context:
   timeout_ms: 1000
   # The default branch of the repository is protected as well.
-  protected_branches: [main, master, trunk, develop, "release/*", "releases/*", production, stable]
+  protected_branches: [main, master, trunk, develop, staging, "release/*", "releases/*", production, stable]
   dirty_cap: 50
   cap_mark: "+"
   max_paths: 8
@@ -115,6 +147,9 @@ context:
   cloud_vars: [AWS_PROFILE, AWS_DEFAULT_PROFILE, GOOGLE_CLOUD_PROJECT, CLOUDSDK_CORE_PROJECT, AZURE_SUBSCRIPTION_ID]
   cloud_prod: ["*prod*", "*prd*", "*live*"]
   monorepo_markers: [pnpm-workspace.yaml, lerna.json, nx.json, turbo.json, go.work, WORKSPACE, WORKSPACE.bazel, rush.json]
+  # File facts: how many may be declared, and the largest file behind one.
+  max_file_facts: 32
+  file_fact_max_bytes: 16384
   # relax_to may never lower a rule of these packs.
   relax_forbidden: [selfprotect., selfdisable., canary., failclosed., taint.]
   git:
