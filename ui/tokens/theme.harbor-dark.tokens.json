@@ -1,0 +1,53 @@
+{
+  "c": {
+    "$type": "color",
+    "bg": {
+      "$value": "{p.color.deep-950}"
+    },
+    "surface": {
+      "$value": "{p.color.deep-900}"
+    },
+    "surface-2": {
+      "$value": "{p.color.deep-800}"
+    },
+    "border": {
+      "$value": "{p.color.mint-300-a30}"
+    },
+    "text": {
+      "$value": "{p.color.mint-100}"
+    },
+    "text-2": {
+      "$value": "{p.color.mint-100-a64}"
+    },
+    "text-3": {
+      "$value": "{p.color.mint-400}"
+    },
+    "accent": {
+      "$value": "{p.color.teal-300}"
+    },
+    "accent-ink": {
+      "$value": "{p.color.deep-950}"
+    },
+    "signal": {
+      "$value": "{p.color.orange-400}"
+    },
+    "signal-ink": {
+      "$value": "{p.color.deep-950}"
+    },
+    "allow": {
+      "$value": "{p.color.green-300}"
+    },
+    "ask": {
+      "$value": "{p.color.amber-300}"
+    },
+    "ask-ink": {
+      "$value": "{p.color.deep-950}"
+    },
+    "deny": {
+      "$value": "{p.color.rose-400}"
+    },
+    "deny-ink": {
+      "$value": "{p.color.deep-950}"
+    }
+  }
+}

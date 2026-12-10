@@ -1,0 +1,7 @@
+{
+  "ease": {
+    "spring": {
+      "$value": "{p.easing.spring-linear}"
+    }
+  }
+}
