@@ -12,7 +12,7 @@ flowchart TD
     policy["policy: verdict engine"]
     domain["domain: audit, messages"]
     host["host: hook, settings"]
-    leaf["leaf: shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version"]
+    leaf["leaf: shell, secrets, fingerprint, taint, mcp, mcphost, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version"]
     base["base: migrate, decode, semver, slashpath"]
     cmd --> cli
     leaf --> base
@@ -31,7 +31,7 @@ Dependencies point down only. A package imports a package of a lower layer, and 
 | Layer | What it may know |
 |---|---|
 | base | Nothing else of Zaslon. The file format migration shared by the loaders, the version parser and the path normaliser that reads Windows and POSIX paths in one slash form. |
-| leaf | Base packages only. Parsing, secret catalogue, session secret fingerprints, taint state and its value provenance record, config, trust pins, canaries, the context probes of rules (git branch, uncommitted files, kube context, SSH session). |
+| leaf | Base packages only. Parsing, secret catalogue, session secret fingerprints, taint state and its value provenance record, MCP hygiene (`mcp`) and the launch identity of MCP servers from the host config files (`mcphost`, which parses bytes it is given and reads no file), config, trust pins, canaries, the context probes of rules (git branch, uncommitted files, kube context, SSH session). |
 | host | Leaf packages. The adapter for Claude Code hooks and the settings installer. |
 | domain | Leaf and host packages. The audit log and the message catalogue. |
 | policy | Leaf packages. Turns a normalised call into allow, ask or deny. |
@@ -66,7 +66,7 @@ depguard sees direct imports in source files. `archtest` sees the whole dependen
 
 The hook path never touches the network. Only two things do: the explicit `zaslon update` and `zaslon rules update` commands and the opt-in version check in `zaslon doctor`. Both are started by a person.
 
-The binary does link `net/http`, because the update command lives in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
+The binary does link `net/http`, because the update command lives in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `mcp`, `mcphost`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
 
 - One checks that list of packages against the dependency graph and prints the import chain of any offender.
 - One checks the claim from the other side: across the whole module, only `internal/update` and `cmd` reach the network, and `internal/cli` reaches it only through `internal/update`.

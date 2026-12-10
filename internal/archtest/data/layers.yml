@@ -41,6 +41,7 @@ packages:
   internal/fingerprint: {layer: leaf, may_import: [internal/decode]}
   internal/taint:     {layer: leaf, may_import: [internal/slashpath]}
   internal/mcp:       {layer: leaf, may_import: []}
+  internal/mcphost:   {layer: leaf, may_import: []}
   internal/untrusted: {layer: leaf, may_import: [internal/decode]}
   internal/try:       {layer: leaf, may_import: []}
   internal/archtest:  {layer: leaf, may_import: []}
@@ -56,7 +57,7 @@ packages:
   internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
   internal/app:
     layer: app
-    may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/untrusted]
+    may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/mcphost, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/untrusted]
   internal/learn:     {layer: app, may_import: [internal/approval, internal/audit]}
   internal/improve:   {layer: app, may_import: [internal/approval, internal/secrets]}
   internal/doctor:    {layer: app, may_import: [internal/hook, internal/settings, internal/textcat]}
@@ -79,6 +80,7 @@ packages:
       - internal/improve
       - internal/learn
       - internal/mcp
+      - internal/mcphost
       - internal/messages
       - internal/migrate
       - internal/notices
@@ -119,6 +121,7 @@ rules:
       - internal/secrets
       - internal/fingerprint
       - internal/mcp
+      - internal/mcphost
       - internal/taint
       - internal/audit
       - internal/canary

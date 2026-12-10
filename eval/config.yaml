@@ -52,5 +52,6 @@ gate:
     - internal/ctxfacts
     - internal/app
     - internal/mcp
+    - internal/mcphost
     - eval/baselines
   counter: eval/results/heldout-runs.json
