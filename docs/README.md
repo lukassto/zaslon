@@ -5,6 +5,7 @@ Index of the Zaslon documentation.
 ## Tutorials
 
 - [Getting started](tutorials/getting-started.md): build the binary, see what it stops, register the hooks, check the installation.
+- [Stop the same ask from repeating](tutorials/repeated-asks.md): learned approvals, one approved command, and the release of a directory or a session.
 
 ## Explanation
 

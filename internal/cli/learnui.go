@@ -60,8 +60,8 @@ func (c learnCmd) failMsg(o learnOpts, code, key string, kv ...string) int {
 }
 
 // jsonOut writes one document and returns code.
-func (c learnCmd) jsonOut(doc any, code int) int {
-	enc := json.NewEncoder(c.Out)
+func (s shared) jsonOut(doc any, code int) int {
+	enc := json.NewEncoder(s.Out)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(doc); err != nil {
 		return ExitFail
@@ -268,13 +268,36 @@ func (c learnCmd) applyUI(cfg config.Config, o learnOpts, an analysis) int {
 
 // channelRefusal checks that the process was not started the way a hook is.
 func (c learnCmd) channelRefusal(o learnOpts) int {
-	if k := c.Platform.StdinKind; k != "tty" && k != "null" {
-		return c.failMsg(o, learn.CodeRefusedStdin, "cli.learn.err.refused_stdin", "kind", k)
-	}
-	if c.ParentCommand != nil && isHookCommand(c.ParentCommand()) {
-		return c.failMsg(o, learn.CodeRefusedHook, "cli.learn.err.refused_hook")
+	if key, kv := c.uiChannelProblem(); key != "" {
+		return c.failMsg(o, channelCodes[key], key, kv...)
 	}
 	return ExitOK
+}
+
+// channelCodes maps the message of a channel refusal to its error code.
+var channelCodes = map[string]string{
+	keyRefusedStdin: learn.CodeRefusedStdin,
+	keyRefusedHook:  learn.CodeRefusedHook,
+}
+
+// Messages of a refused client channel, shared by every command that has a
+// --ui-confirmed form.
+const (
+	keyRefusedStdin = "cli.learn.err.refused_stdin"
+	keyRefusedHook  = "cli.learn.err.refused_hook"
+)
+
+// uiChannelProblem checks that the process was not started the way a hook is:
+// standard input is a terminal or the null device, and the parent is not a
+// zaslon hook. It returns the message key and values of the refusal, or "".
+func (s shared) uiChannelProblem() (key string, kv []string) {
+	if k := s.Platform.StdinKind; k != "tty" && k != "null" {
+		return keyRefusedStdin, []string{"kind", k}
+	}
+	if s.ParentCommand != nil && isHookCommand(s.ParentCommand()) {
+		return keyRefusedHook, nil
+	}
+	return "", nil
 }
 
 // isHookCommand says whether a command line is a zaslon hook process: a word
@@ -292,11 +315,11 @@ func isHookCommand(cmdline string) bool {
 // factorActive says whether a possession factor is on or required. A client
 // cannot type the code for the person, so it must not skip the factor. A state
 // that cannot be read counts as on.
-func (c learnCmd) factorActive() bool {
-	if c.authRequired() {
+func (s shared) factorActive() bool {
+	if s.authRequired() {
 		return true
 	}
-	svc, err := c.authService(context.Background())
+	svc, err := s.authService(context.Background())
 	if err != nil {
 		return true
 	}

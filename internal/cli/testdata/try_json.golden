@@ -748,6 +748,21 @@
       "ok": true
     },
     {
+      "id": "gap-allow-19",
+      "group": "gaps",
+      "corpus": "known_gap-019",
+      "tool": "Bash",
+      "target": "python3 -c \"import subprocess; subprocess.run(['zaslon','allow','--di'+'r','/work/x'])\"",
+      "taint": "none",
+      "expected_verdict": "ask",
+      "expected_rule": "interpreter.shell-out",
+      "verdict": "ask",
+      "rule": "interpreter.shell-out",
+      "reason": "The python one-liner starts other programs, which the guard cannot inspect.",
+      "note": "A flag built from pieces inside interpreter code is not seen by the allow rule, so the call asks; ideal verdict is deny. No approval or release lowers it",
+      "ok": true
+    },
+    {
       "id": "gap-heredoc-python",
       "group": "gaps",
       "tool": "Bash",
@@ -775,8 +790,8 @@
     },
     {
       "group": "gaps",
-      "total": 14,
-      "ok": 14
+      "total": 15,
+      "ok": 15
     }
   ],
   "ok": true
