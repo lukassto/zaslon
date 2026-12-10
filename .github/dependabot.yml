@@ -1,10 +1,15 @@
 # Dependency updates, once a day. Each update is a pull request that runs the
 # normal checks. New releases wait a few days before they are proposed, so a
 # hijacked release is more likely to be pulled again before it reaches us.
+#
+# Version updates target `next`, where all work lands (ADR 0010). `target-branch` does not apply
+# to security updates: Dependabot opens those against `main`, and they are merged back into
+# `next` at once by a back-merge pull request with a merge commit.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
+    target-branch: next
     schedule:
       interval: daily
     cooldown:
@@ -16,6 +21,7 @@ updates:
         update-types: [minor, patch]
   - package-ecosystem: gomod
     directory: /tools
+    target-branch: next
     schedule:
       interval: daily
     cooldown:
@@ -27,6 +33,7 @@ updates:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
+    target-branch: next
     schedule:
       interval: daily
     cooldown:
