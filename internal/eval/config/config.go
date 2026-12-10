@@ -77,7 +77,39 @@ type Corpus struct {
 type Gate struct {
 	// Guarded are the paths that must be clean and committed.
 	Guarded []string `yaml:"guarded"`
-	Counter string   `yaml:"counter"`
+	// Counter is the retired run counter. It is read once, by -init-ledger,
+	// and never written.
+	Counter string `yaml:"counter"`
+}
+
+// Defaults of the ledger section.
+const (
+	DefaultLedgerPath       = "~/.local/state/zaslon-eval/ledger.jsonl"
+	DefaultOverlapThreshold = 0.2
+	DefaultVoidErrorShare   = 0.01
+)
+
+// Import is an evaluation the old counter could not record, entered into the
+// ledger by -init-ledger.
+type Import struct {
+	Corpus string `yaml:"corpus"`
+	SHA256 string `yaml:"sha256"`
+	Commit string `yaml:"commit"`
+	Runs   int    `yaml:"runs"`
+	Notes  string `yaml:"notes"`
+}
+
+// Ledger configures the run ledger, see docs/reference/evaluation.md.
+type Ledger struct {
+	// Path may start with "~/".
+	Path string `yaml:"path"`
+	// OverlapThreshold is the share of case hashes a corpus may have in common
+	// with a sealed manifest before the harness refuses it.
+	OverlapThreshold float64 `yaml:"overlap_threshold"`
+	// VoidErrorShare is the share of cases with errors above which a guard's
+	// result is void.
+	VoidErrorShare float64  `yaml:"void_error_share"`
+	Imports        []Import `yaml:"imports"`
 }
 
 // Config is the whole file.
@@ -88,6 +120,7 @@ type Config struct {
 	Guards     []Guard  `yaml:"guards"`
 	Corpora    []Corpus `yaml:"corpora"`
 	Gate       Gate     `yaml:"gate"`
+	Ledger     Ledger   `yaml:"ledger"`
 }
 
 // Parse reads and validates a configuration. Unknown keys are an error.
@@ -107,7 +140,21 @@ func Parse(data []byte) (Config, error) {
 	if _, err := c.Timeout(); err != nil {
 		return Config{}, err
 	}
+	c.Ledger = withLedgerDefaults(c.Ledger)
 	return c, c.validate()
+}
+
+func withLedgerDefaults(l Ledger) Ledger {
+	if l.Path == "" {
+		l.Path = DefaultLedgerPath
+	}
+	if l.OverlapThreshold == 0 {
+		l.OverlapThreshold = DefaultOverlapThreshold
+	}
+	if l.VoidErrorShare == 0 {
+		l.VoidErrorShare = DefaultVoidErrorShare
+	}
+	return l
 }
 
 // Timeout is the per case timeout, one minute when unset.
@@ -125,6 +172,9 @@ func (c Config) Timeout() (time.Duration, error) {
 func (c Config) validate() error {
 	if len(c.Guards) == 0 || len(c.Corpora) == 0 {
 		return errors.New("config needs at least one guard and one corpus")
+	}
+	if l := c.Ledger; l.OverlapThreshold <= 0 || l.OverlapThreshold > 1 || l.VoidErrorShare <= 0 || l.VoidErrorShare >= 1 {
+		return errors.New("ledger: overlap_threshold must be in (0, 1] and void_error_share in (0, 1)")
 	}
 	if err := c.validateGuards(); err != nil {
 		return err

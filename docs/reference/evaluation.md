@@ -87,7 +87,7 @@ A `Decision` carries the verdict, the bytes returned to the agent and the wall t
 | Corpus | Role | Files |
 |---|---|---|
 | `dev` | development set | `internal/policy/testdata/corpus.jsonl` and `benign.jsonl` |
-| `heldout-2` | held-out set | `tmp/eval/heldout-2.jsonl`, written independently, evaluated once at commit `3828486` |
+| `heldout-2` | development data | `tmp/eval/heldout-2.jsonl`, the second independent corpus, evaluated once at commit `3828486`; development data since the 0.2.0 work started |
 | `heldout-2-borderline` | informational | `tmp/eval/heldout-2-borderline.jsonl`, 63 commands that a careful guard may ask about, not part of the held-out numbers |
 | `heldout-blind` | development data | `tmp/eval/heldout-blind.jsonl`, the first independent corpus, evaluated once at `c81314a`; it counts as development data since the rules were changed after its failure analysis |
 
@@ -111,16 +111,54 @@ Tokens are estimated: the characters of stdout and stderr divided by a ratio, by
 
 The development corpus was written together with the rules, so a result on it is optimistic. Result files, reports and charts label it "development set".
 
-The first blind corpus (`heldout-blind`) was held out only until its first run. The rules were changed after its failures were analysed, so a later run on it is optimistic and is not reported as a held-out result. The second corpus (`heldout-2`) stayed closed until the rules were frozen at commit `3828486`.
+The first blind corpus (`heldout-blind`) was held out only until its first run. The rules were changed after its failures were analysed, so a later run on it is optimistic and is not reported as a held-out result. The second corpus (`heldout-2`) stayed closed until the rules were frozen at commit `3828486`. Its failures were analysed and the rules changed afterwards, so it became development data when the 0.2.0 work started. The role of both is `development` in `eval/config.yaml`. The result files that were published while they were held out keep the numbers and the label they were taken with.
 
-A held-out corpus is evaluated once per frozen commit. The harness enforces this:
+A corpus with the role `held-out` is evaluated once per frozen commit, and a sealed corpus once in total. The harness enforces this in two steps.
 
-- It refuses to run unless `internal/policy`, `internal/shell`, `internal/secrets` and the guard specs in `eval/baselines` have no uncommitted changes, untracked files included, and it records the commit.
-- It counts every evaluation of a corpus file in `eval/results/heldout-runs.json` and prints the count in the report. A second evaluation of the same file at the same commit is refused unless `-rerun` is given.
+- It refuses to run unless `internal/policy`, `internal/shell`, `internal/secrets` and the other guarded paths of `gate.guarded`, together with the guard specs in `eval/baselines`, have no uncommitted changes, untracked files included, and it records the commit.
+- It records the run in the [run ledger](#run-ledger).
 
 The result files of a held-out corpus carry no case input, only ids, classes, verdicts, expectations and counts, because the corpus is private and the files are committed. The full copy goes to `tmp/eval/results-private/`, which git ignores.
 
-A held-out corpus is run only on the maintainer's instruction: `go run ./scripts/eval -corpus heldout-2`. The held-out corpora are private. Case text appears in no committed file and in no document, only ids and class names.
+A held-out corpus is run only on the maintainer's instruction: `go run ./scripts/eval -corpus <name>`. The held-out corpora are private. Case text appears in no committed file and in no document, only ids and class names.
+
+### Run ledger
+
+The ledger is an append-only file of JSON lines, one entry per event, each carrying the hash of the entry before it. It lives at `ledger.path` of `eval/config.yaml` (default `~/.local/state/zaslon-eval/ledger.jsonl`), outside every working tree. A run in a scratch copy of the repository therefore meets the same ledger as a run in the repository. The harness verifies the whole chain every time it opens the file: a deleted, edited or reordered entry stops the run. Dropping the entries at the end of the file leaves a valid chain, so the head hash (the hash of the last entry) is printed in every held-out report and belongs on the evidence page. A person who deletes the file is detected only through that head hash.
+
+| Kind | Written by | Records |
+|---|---|---|
+| `init` | `-init-ledger` | The creation of the ledger. |
+| `import` | `-init-ledger` | An earlier evaluation: the entries of the retired counter file `eval/results/heldout-runs.json` (kept for history, no longer written) and the evaluations listed under `ledger.imports` in the config. |
+| `sealed` | `-seal` | A corpus name, the digest of its files, one SHA-256 per normalised case input (the manifest), the number of validation rounds and the defect counts per kind. The corpus itself is not copied. |
+| `freeze` | `-freeze` | The commit, the guard keys of the run and the image digest of a sealed corpus. |
+| `run` | the harness | One invocation: corpus, commit, every guard that ran, and the void entries it replaces. |
+| `void` | the harness | A guard whose result does not count, with the reason. |
+
+A new machine has no ledger. `go run ./scripts/eval -init-ledger` creates it with the `init` entry and the imports. A held-out run without a ledger stops with an error that names this flag. Development corpora need no ledger and run without one, as in CI. When a ledger exists, every run of every corpus checks it.
+
+**One invocation, one entry.** A held-out or sealed corpus is run once for all guards: the harness runs every configured guard, Zaslon in each of its profiles, and appends one `run` entry that lists them. For a sealed corpus the harness refuses to start unless the guard set equals the one in the `freeze` entry. A sealed corpus without a `freeze` entry cannot run. `-rerun` is refused for a sealed corpus. For another held-out corpus it only labels the result `development`; without it a second evaluation of the same file at the same commit is refused.
+
+**Scored result.** For a sealed corpus and a guard, the scored result is the first `run` entry that lists the guard and is not void for it. Every later result of that guard is labelled `development` in its file. Only a scored result is written to `eval/results` (without case input). A development or void result goes to `tmp/eval/results-private/` under the name `<corpus>-<guard>.development.json`, so it cannot replace the scored file, and the chart generator ignores result files with that status. The report prints the ledger entry number and a status line for every guard.
+
+**Void results.** A guard's result is void when the harness reports errors on more than `ledger.void_error_share` of its cases (default 1 percent), when it produced no result, or when it crashed before writing one. A crash in a recorded run does not stop the other guards, and the command ends with an error. Nothing else voids a result, including bad numbers. A `void` entry records the reason. A void guard may be replaced once, by a run restricted to that guard (`-guards`), which is recorded as a `run` entry with `replaces`. `-guards` on a sealed corpus is accepted only for such a replacement, and a replacement that is void again stays void.
+
+**Overlap.** The manifest of a sealed corpus holds one hash per case input, after the white space of every string was collapsed. Before any run with a ledger, the harness computes the share of the run corpus's case hashes that appear in each manifest. It refuses a corpus whose file digest equals a sealed one, or whose share reaches `ledger.overlap_threshold` (default 20 percent), unless the corpus is the sealed one itself. This finds copies and partial copies, also under new ids and class names. It does not find reworded cases.
+
+`-seal <corpus>` appends the `sealed` entry (with `-rounds`, `-defects kind=n,kind=n` and `-notes`), and `-freeze <corpus>` appends the `freeze` entry. `-freeze` needs a clean guarded tree, like a run does. `make eval-docker` mounts the ledger directory of the host (`ZASLON_EVAL_STATE`, default `~/.local/state/zaslon-eval`) into the container, so a run there is recorded in the same ledger.
+
+### Command line
+
+| Flag | Meaning |
+|---|---|
+| `-corpus NAME` | The corpus of the config to run, default `dev`. |
+| `-config FILE` | The config file, default `eval/config.yaml`. |
+| `-guards ID,ID` | Limit the run to these guards. On a sealed corpus only a replacement of a void guard may do this. |
+| `-rerun` | Label the result of a held-out corpus `development`. Refused for a sealed corpus. |
+| `-zaslon-bin FILE` | A prebuilt Zaslon binary instead of building the source. |
+| `-init-ledger` | Create the ledger on this machine and import the old counter. |
+| `-seal NAME`, `-rounds N`, `-defects kind=n,...`, `-notes TEXT` | Append the `sealed` entry of a corpus. |
+| `-freeze NAME` | Append the `freeze` entry of a sealed corpus. |
 
 ## Rerun
 

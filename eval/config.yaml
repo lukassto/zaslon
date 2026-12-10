@@ -24,16 +24,16 @@ corpora:
     files:
       - {path: internal/policy/testdata/corpus.jsonl, schema: policy}
       - {path: internal/policy/testdata/benign.jsonl, schema: policy, label: benign}
-  # Evaluated once per frozen commit, only on the maintainer's instruction.
+  # Both earlier independent corpora are development data: the rules were
+  # changed after reading the failures of each. The numbers published for them
+  # stay what they were when they were taken. A held-out corpus is added here
+  # with role held-out, see docs/reference/evaluation.md.
   - name: heldout-blind
-    role: held-out
+    role: development
     files:
       - {path: tmp/eval/heldout-blind.jsonl, schema: heldout}
-  # The first blind corpus was used for a failure analysis after its single
-  # evaluation, so it counts as development data from then on. This second one
-  # was written by another independent author and gives the clean numbers.
   - name: heldout-2
-    role: held-out
+    role: development
     files:
       - {path: tmp/eval/heldout-2.jsonl, schema: heldout}
   # Commands where a careful guard may reasonably ask. Not counted as false
@@ -53,4 +53,21 @@ gate:
     - internal/app
     - internal/mcp
     - eval/baselines
+  # The retired run counter. It is kept for history, read once by
+  # -init-ledger and no longer written.
   counter: eval/results/heldout-runs.json
+# The run ledger lives outside every working tree, so a run in a scratch copy
+# of the repository cannot go unrecorded.
+ledger:
+  path: ~/.local/state/zaslon-eval/ledger.jsonl
+  # Share of a corpus's case hashes that may appear in a sealed manifest.
+  overlap_threshold: 0.2
+  # A guard's result is void with more errors than this share of the cases.
+  void_error_share: 0.01
+  # Evaluations the counter could not record, entered by -init-ledger.
+  imports:
+    - corpus: heldout-blind
+      sha256: f1017743949b38c2c20f04e5137865a25d8100245924a96111f00e70e48fcfce
+      commit: unknown
+      runs: 1
+      notes: rerun of the first corpus in a scratch copy of the tree, after its failure analysis; the copy had its own counter, so the run was not recorded
