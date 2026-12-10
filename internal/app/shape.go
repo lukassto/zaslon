@@ -31,8 +31,10 @@ const (
 // Replacement is limited to shapes the host documents or does not validate,
 // checked against https://code.claude.com/docs/en/hooks on 2026-12-01:
 //
-//   - Bash and PowerShell: an object with string stdout, stderr and the flags
-//     interrupted and isImage. The replacement keeps the whole object and
+//   - The shell tools of tools.yml (Bash, PowerShell): an object with string
+//     stdout, stderr and the flags interrupted and isImage. Monitor answers
+//     with a task id and no stdout, so its response has no secrets to replace
+//     and a replacement is never attempted. The replacement keeps the whole object and
 //     changes only strings, so the shape is the one the host sent.
 //   - mcp__* tools: "passed through without schema validation", so the
 //     structure is kept and only strings change.
@@ -102,7 +104,7 @@ func shapeKnown(tool string, v any) bool {
 	switch {
 	case strings.HasPrefix(tool, "mcp__"):
 		return true
-	case tool == toolBash || tool == toolPowerShell:
+	case isShellTool(tool):
 		m, ok := v.(map[string]any)
 		if !ok {
 			return false

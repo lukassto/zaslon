@@ -29,7 +29,7 @@ func (e *Evaluator) findingReason(code, tool string) string {
 func (e *Evaluator) mcpInstall(m *MCP, in hook.Input, call policy.Call, d policy.Decision) policy.Decision {
 	var f mcp.Finding
 	switch {
-	case in.ToolName == toolBash || in.ToolName == toolPowerShell:
+	case isShellTool(in.ToolName):
 		f = e.inspectCommand(m.Catalog, call.Command)
 	case containsStr(m.Catalog.Install.Writers, in.ToolName) && len(call.Paths) > 0:
 		f = m.Catalog.InspectConfigEdit(call.Paths[0], editText(m.Catalog, in.ToolInput))

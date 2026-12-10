@@ -3,6 +3,7 @@ package approval
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -76,7 +77,12 @@ func (s *Shaper) Shape(c Call) (string, bool) {
 	if c.Tool == "" || strings.ContainsAny(c.Tool, " \t\n") {
 		return "", false
 	}
-	if c.Tool != toolBash {
+	if c.Tool != toolBash && !slices.Contains(s.cfg.ShellTools, c.Tool) {
+		if c.Command != "" {
+			// A command of another tool (PowerShell) is not read as Bash, and a
+			// shape without it would approve every command of that tool.
+			return "", false
+		}
 		parts := []string{c.Tool}
 		if c.HasPath {
 			parts = append(parts, phPath)

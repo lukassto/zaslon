@@ -18,6 +18,10 @@ type Config struct {
 	Packs   []string `yaml:"packs"`
 	// ShellTools are the tool names whose Command is a shell line.
 	ShellTools []string `yaml:"shell_tools"`
+	// ToolAliases maps a host tool to the tool whose rules also apply to it.
+	// Monitor runs its command like Bash, so a rule that names Bash in `tools`
+	// also judges a Monitor call.
+	ToolAliases map[string]string `yaml:"tool_aliases"`
 	// URLTools are the tool names whose URL field is fetched.
 	URLTools []string `yaml:"url_tools"`
 	// PatternTools are the tools whose Input "pattern" is a glob over paths.
