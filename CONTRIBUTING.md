@@ -28,6 +28,8 @@ Docker is enough for these, nothing else has to be installed. `make docs-docker`
 
 A change to the release files (`.goreleaser.yaml`, the release-please files, the release, reproducibility and verify workflows, `scripts/mkrules` or `scripts/release-*.sh`) can only fail for real when a release runs. Run `make release-rehearsal` before you push such a change: it builds the release twice in a pinned GoReleaser container and needs only Docker. CI runs the same rehearsal on every pull request that touches these files and on its weekly and manual runs, and the `gate` check requires it. What it proves is described in [supply chain](docs/explanation/supply-chain.md#release-rehearsal).
 
+A minor release needs at least three `feat` commits since the last release, otherwise it is a patch. The job `version-rule` checks this on pull requests into `main` and on manual runs, with `scripts/release-version-rule.sh`. When it fails, release a patch: an empty commit with the footer `Release-As: x.y.z` in the squash message of a pull request into `next`.
+
 ## Rules and tests
 
 - Every rule needs golden cases: a match, a no-match and a benign twin.
