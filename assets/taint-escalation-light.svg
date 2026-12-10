@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d"><title id="t">Same command, different session</title><desc id="d">Same command, different session. In a clean session, cat .env is ask. After the agent read a web page, the session is tainted and the same cat .env is deny. A web fetch taints the session. Text from outside can steer the agent, so while the session is tainted risky calls get one step stricter, until a person clears the taint.</desc><defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FBFAFD"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#14181F" fill-opacity="0.07"/></pattern></defs><rect width="1200" height="640" rx="20" fill="#F4F3F8"/><rect width="1200" height="640" rx="20" fill="url(#dots)"/><text x="40" y="72" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="38" font-weight="600" fill="#14181F">Same command. Different session.</text>
+<rect x="40" y="121" width="420" height="360" rx="20" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="40" y="118" width="420" height="360" rx="20" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="72" y="174" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F">Clean session</text>
+<rect x="72" y="214" width="356" height="76" rx="14" fill="#ECEBF3" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="250" y="263" font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace' font-size="32" font-weight="600" fill="#14181F" text-anchor="middle">cat .env</text>
+<rect x="72" y="338" width="356" height="100" rx="50" fill="#CCFF00" stroke="none" stroke-width="1.5"/>
+<text x="250" y="404" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="48" font-weight="700" fill="#14181F" text-anchor="middle" letter-spacing="2">ASK</text>
+<rect x="740" y="121" width="420" height="360" rx="20" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="740" y="118" width="420" height="360" rx="20" fill="url(#sf)" stroke="#B923FF" stroke-width="2.5"/>
+<text x="772" y="174" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F">After the agent read a web page</text>
+<rect x="772" y="214" width="356" height="76" rx="14" fill="#ECEBF3" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="950" y="263" font-family='ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace' font-size="32" font-weight="600" fill="#14181F" text-anchor="middle">cat .env</text>
+<rect x="772" y="338" width="356" height="100" rx="50" fill="#C9252D" stroke="none" stroke-width="1.5"/>
+<text x="950" y="404" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="48" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="2">DENY</text>
+<path d="M480,252 L711,252" fill="none" stroke="#B923FF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="720,252 709.0,258.5 709.0,245.5" fill="#B923FF"/>
+<text x="600" y="212" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#B923FF" text-anchor="middle">web fetch</text>
+<text x="600" y="236" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#B923FF" text-anchor="middle">taints the session</text>
+<text x="40" y="548" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="400" fill="#14181F">Text from outside can steer the agent, so while a session is tainted, risky calls get one step stricter.</text>
+<text x="40" y="582" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="400" fill="#5B627B">Only a human action clears the taint, nothing the agent says.</text></svg>

@@ -1,0 +1,73 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { SITE, href } from '../config/site.ts';
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+---
+
+{hasSidebar && <Default><slot /></Default>}
+
+<div class="site-footer not-content">
+  <p>
+    Released under the MIT License. <a class="inline" href={href(SITE.licensePath)}>Licensing</a>.
+  </p>
+  <nav aria-label="Footer">
+    <a href={href('/docs/')}>Docs</a>
+    <a href={href('/changelog/')}>Changelog</a>
+    <a href={SITE.repoUrl}>GitHub</a>
+    <a href={SITE.releasesUrl}>Releases</a>
+    <a href={href(SITE.llmsPath)}>For AI agents: llms.txt</a>
+  </nav>
+</div>
+
+<style>
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    margin-top: var(--space-8);
+    padding-block: var(--space-5);
+    border-top: 1px solid var(--border-subtle);
+    font-size: var(--text-sm);
+    color: var(--text-tertiary);
+  }
+
+  .site-footer {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .site-footer p {
+    margin: 0;
+    max-width: 52rem;
+  }
+
+  .inline {
+    display: inline;
+    min-height: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-color: var(--border-strong);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: var(--text-primary);
+  }
+
+
+</style>

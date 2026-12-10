@@ -1,0 +1,39 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import Closing from '../components/landing/Closing.astro';
+import Compared from '../components/landing/Compared.astro';
+import Evidence from '../components/landing/Evidence.astro';
+import Facts from '../components/landing/Facts.astro';
+import Hero from '../components/landing/Hero.astro';
+import How from '../components/landing/How.astro';
+import What from '../components/landing/What.astro';
+import Why from '../components/landing/Why.astro';
+import { SITE } from '../config/site.ts';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: SITE.tagline,
+    description: SITE.description,
+    template: 'splash',
+    tableOfContents: false,
+    pagefind: false,
+  }}
+>
+  <div class="not-content landing">
+    <Hero />
+    <Facts />
+    <What />
+    <Why />
+    <How />
+    <Evidence />
+    <Compared />
+    <Closing />
+  </div>
+</StarlightPage>
+
+<style>
+  .landing {
+    overflow-x: clip;
+  }
+</style>

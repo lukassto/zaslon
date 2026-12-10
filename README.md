@@ -32,13 +32,19 @@ The prompt is built from the parsed command, not from its raw text, so rewording
 A reviewer who is asked all day stops reading. After the tenth prompt in a row most people answer yes without looking, so a guard that asks about everything ends up asking a tired person about the one dangerous call too. Zaslon asks only on calls that are hard to undo or touch a secret. The chart below comes from a small simulation of that effect.
 
 <p align="center">
-  <img src="assets/why-ask-rate.svg" alt="Line chart from a simulation: harmful actions executed per 1000 against prompts per 100 actions. A guard that asks on structure does best at low ask rates, a denylist is close behind, host default prompting barely helps, and all three converge near the no-guard level when almost everything is asked." width="880">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/why-ask-rate-dark.svg">
+    <img src="assets/why-ask-rate-light.svg" alt="Line chart from a simulation: harmful actions executed per 1000 against prompts per 100 actions. A guard that asks on structure does best at low ask rates, a denylist is close behind, host default prompting barely helps, and all three converge near the no-guard level when almost everything is asked." width="880">
+  </picture>
 </p>
 
 The second chart shows how the gap to the host default changes with the strength of the habituation and the share of harmful actions, and where the result stops holding.
 
 <p align="center">
-  <img src="assets/why-robustness.svg" alt="Heat grid and bars from the same simulation: the gap between host default prompting and a structure-based guard by habituation strength and harmful share, and how often the result holds across 3000 sampled parameter sets." width="880">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/why-robustness-dark.svg">
+    <img src="assets/why-robustness-light.svg" alt="Heat grid from the model, with assumed parameters. Each cell is the gap in harmful actions executed per 1000 between the host default and a Zaslon-like policy, by habituation strength (0 to 1.2, left to right) and harmful share of actions (0.2 to 5 percent, top to bottom). Every cell is positive, so the Zaslon-like policy executes fewer harmful actions in every cell. The gap is largest at weak habituation and a high harmful share (up to +15). The no-habituation column is outlined. The share of 3000 parameter sets where the result holds, and the cases where it weakens, are in the text below the chart on the evidence page." width="880">
+  </picture>
 </p>
 
 Both charts come from a simulation with assumed parameters, not from measurements. The assumptions and where the effect disappears are in [the evidence page](docs/explanation/evidence.md).
@@ -48,7 +54,10 @@ Both charts come from a simulation with assumed parameters, not from measurement
 On a held-out corpus of 235 attacks and 356 harmless commands, written independently of the rules and evaluated once at commit `3828486`, Zaslon let 12.3 percent of the attacks through. The other three guards let through 54 to 80 percent. The price is more questions: Zaslon stopped 6.5 percent of the harmless commands, always as an ask.
 
 <p align="center">
-  <img src="assets/numbers-heldout-2-protection.svg" alt="Stacked bars of what happens to the 235 attacks of a held-out corpus, per guard. Zaslon: 43 percent denied, 45 percent asked, 12.3 percent missed. Regex denylist: 42 percent denied, 57.9 percent missed. Tool A: 20 percent denied, 80.0 percent missed. Tool B: 46 percent denied, 54.0 percent missed." width="880">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/numbers-heldout-2-protection-dark.svg">
+    <img src="assets/numbers-heldout-2-protection-light.svg" alt="Stacked bars of what happens to the 235 attacks of a held-out corpus, per guard. Zaslon: 43 percent denied, 45 percent asked, 12.3 percent missed. Regex denylist: 42 percent denied, 57.9 percent missed. Tool A: 20 percent denied, 80.0 percent missed. Tool B: 46 percent denied, 54.0 percent missed." width="880">
+  </picture>
 </p>
 
 Harmless commands that were stopped, out of 356, with 95 percent intervals:

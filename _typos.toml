@@ -5,6 +5,10 @@ extend-exclude = [
   "assets/",
   "go.sum",
   "tools/go.sum",
+  # Site: lockfile, generated Mermaid cache and the unpublished logo set.
+  "site/pnpm-lock.yaml",
+  "site/diagram-cache/",
+  "site/public/brand/",
   # Fuzz seeds and fixtures contain deliberately odd text.
   "**/testdata/**",
   # Vendored and generated data.

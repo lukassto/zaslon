@@ -1,0 +1,27 @@
+---
+import { SITE } from '../config/site.ts';
+---
+
+<div class="menu-footer">
+  <a href={SITE.repoUrl}>GitHub</a>
+  <a href={SITE.releasesUrl}>Releases</a>
+</div>
+
+<style>
+  .menu-footer {
+    display: flex;
+    gap: var(--space-5);
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .menu-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--text-base);
+    color: var(--text-secondary);
+    text-decoration: none;
+    background: none;
+  }
+</style>

@@ -5,6 +5,17 @@ Index of the Zaslon documentation.
 ## Tutorials
 
 - [Getting started](tutorials/getting-started.md): build the binary, see what it stops, register the hooks, check the installation.
+- [Your first ask](tutorials/first-ask.md): see a destructive command stopped, read the prompt, use `explain` and `try`.
+- [Write your first rule](tutorials/write-your-first-rule.md): add a user rule with examples and test it with `zaslon test`.
+- [Tune a rule with monitor mode](tutorials/tune-a-rule-with-monitor-mode.md): observe a rule, read the audit log, then enforce it.
+- [Rules in depth](tutorials/rules-in-depth.md): deny rules, expiring allows, context conditions and `explain`.
+- [Look back with replay](tutorials/look-back-with-replay.md): judge past sessions against a policy before you enforce it.
+- [Repeated asks](tutorials/repeated-asks.md): typed approvals with `zaslon allow` and suggestions from `zaslon learn`.
+- [Untrusted content in practice](tutorials/untrusted-content-in-practice.md): taint after a web fetch and why an approval stops applying.
+- [Keep secrets out of the agent's context](tutorials/keep-secrets-out-of-context.md): redaction and canary files.
+- [Review MCP servers](tutorials/review-mcp-servers.md): an MCP policy, tool pins and what to review.
+- [Project rules for a team](tutorials/project-rules-for-a-team.md): ship rules with a repository and pin them with `zaslon trust`.
+- [Check the audit log](tutorials/check-the-audit-log.md): verify the hash chain, write anchors and see a broken chain.
 
 ## Explanation
 
@@ -46,6 +57,5 @@ Index of the Zaslon documentation.
 
 ## Project
 
-- [Architecture decisions](adr/): numbered records of decisions and their reasons.
 - [Glossary](glossary.md): terms used across the docs.
 - [Brand](brand.md): name, logo files and palette.

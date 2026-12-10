@@ -1,0 +1,7 @@
+{/* Dark first: without a stored choice the site is dark, whatever the system says. Inlined to avoid a flash. */}
+<script is:inline>
+	(() => {
+		const stored = typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		document.documentElement.dataset.theme = stored === 'light' ? 'light' : 'dark';
+	})();
+</script>
