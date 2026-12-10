@@ -223,6 +223,41 @@ func TestWrapperOptionsAreRecordedPerLayer(t *testing.T) {
 	}
 }
 
+func TestWrapperOptionEdgeForms(t *testing.T) {
+	a := overlayAnalyzer(t, overlayTable)
+	tests := []struct {
+		name, src string
+		want      []string
+	}{
+		{"separator with a value", "vault-run run --=0 -- 00", []string{"vault-run:--=0"}},
+		{"separator with an empty value", "vault-run run --= -- ls", []string{"vault-run:--="}},
+		{"bare separator is no option", "vault-run run -- ls", nil},
+		{"three dashes with a value", "vault-run run ---x=1 -- ls", []string{"vault-run:---x=1"}},
+		{"three dashes without a value", "vault-run run ---x -- ls", []string{"vault-run:---x"}},
+		{"lone dash with a value", "vault-run run -=1 -- ls", []string{"vault-run:-=1"}},
+		{"empty value keeps the flag", "vault-run run --as= -- ls", []string{"vault-run:--as="}},
+		{"value with a further equals sign", "vault-run run --as=a=b -- ls", []string{"vault-run:--as=a=b"}},
+		{"before the sub-command", "vault-run --=0 run -- ls", []string{"vault-run:--=0"}},
+		{"built-in wrapper", "sudo --=0 ls", []string{"sudo:--=0"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			an := a.Analyze(tt.src)
+			checkInvariantsWith(t, a, tt.src, an)
+			for _, c := range an.Commands {
+				for _, o := range c.WrapperOpts {
+					if o.Flag == "--" || !strings.HasPrefix(o.Flag, "-") {
+						t.Errorf("%q: malformed option %+v", tt.src, o)
+					}
+				}
+			}
+			if got := normalOpts(an.Commands[len(an.Commands)-1]); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("%q: options %q, want %q", tt.src, got, tt.want)
+			}
+		})
+	}
+}
+
 func FuzzWrapperOptions(f *testing.F) {
 	for _, s := range []string{
 		"vault-run --as admin run -- ls", "vault-run run --as=admin --env A=1 -- ls", "sudo -u root -uroot env -i -u X ls",

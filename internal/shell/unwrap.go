@@ -239,6 +239,15 @@ func (spec *wrapperSpec) takesValue(flag string) bool {
 	return spec.withArg[flag] || spec.assignFlags[flag] || spec.dirFlags[flag]
 }
 
+// validOptionName reports whether name can be the flag of a NAME=VALUE option
+// word. A lone dash, the end-of-options marker "--" and a name with three or
+// more dashes are not flag names, so "--=x" is kept whole as an unknown flag
+// without a value: splitting it would report the separator as an option with
+// a value, which no shell does, and the unresolved word stays visible to rules.
+func validOptionName(name string) bool {
+	return len(name) > 1 && name != "--" && !strings.HasPrefix(name, "---")
+}
+
 // recordOption normalises the option at words[i] and adds it to the options of
 // the wrapper being read. It returns how many following words it consumed as
 // the value. Dynamic words are kept as written, so a rule on the value sees
@@ -248,7 +257,7 @@ func (spec *wrapperSpec) recordOption(words []field, i int, st *unwrapped) int {
 	opt := WrapperOption{Wrapper: st.cur, Flag: t}
 	used := 0
 	switch name, value, ok := strings.Cut(t, "="); {
-	case ok:
+	case ok && validOptionName(name):
 		opt.Flag, opt.Value, opt.HasValue = name, value, true
 	case spec.takesValue(t):
 		if i+1 < len(words) {
