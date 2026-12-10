@@ -1114,6 +1114,8 @@ cli.auth.locked: "zaslon: {command}: too many wrong codes, try again after {unti
 doctor.zaslon.auth.title: "Possession factor"
 doctor.zaslon.auth.fix: "Fix or remove the auth state file in the zaslon config directory, then run zaslon auth enable again."
 doctor.zaslon.auth.off.detail: "Not enabled. Weakening commands rely on the terminal confirmation alone."
+doctor.zaslon.auth.weak_terminal.detail: "No strong prompt is available on this machine, so a command typed in a terminal is confirmed by a plain yes, which a script that opens its own pseudo terminal can type."
+doctor.zaslon.auth.weak_terminal.fix: "Enable the possession factor with zaslon auth enable, or install polkit with an authentication agent on Linux. On macOS the prompt needs a signed-in session with Touch ID or a password."
 doctor.zaslon.auth.on.detail: "Enabled with method {method}."
 doctor.zaslon.auth.weak.detail: "Enabled, but the secret is in a file in the {store} store that any process of your user can read."
 doctor.zaslon.auth.weak.fix: "Use a machine with the macOS Keychain or secret-tool, or switch to a passphrase with zaslon auth enable --passphrase."
@@ -1321,3 +1323,16 @@ doctor.zaslon.rules.ok.detail: "Bundle {version} installed ({age}), layered over
 doctor.zaslon.rules.newer.detail: "Bundle {version} installed ({age}). A newer bundle {available} was found {checked}. Run zaslon rules update."
 doctor.zaslon.rules.unusable.detail: "The installed rules bundle cannot be used and the built-in rules apply: {detail}"
 doctor.zaslon.rules.unusable.fix: "Run zaslon rules update to install a bundle that fits this binary, or zaslon rules rollback."
+
+# ---- proof of human presence (internal/presence, internal/cli/presencegate.go) ----
+cli.presence.none: >-
+  zaslon: {command} needs proof that a person is at the machine, and no
+  provider could give it ({tried}). Run it in a terminal outside the agent, or
+  enable the possession factor with zaslon auth enable.
+cli.presence.denied: "zaslon: {command} was not confirmed by {provider}, nothing changed."
+cli.presence.err.required: "refused: no proof that a person is present. Providers: {tried}. Run the command in a terminal, or sign in to a session that can show a system prompt"
+cli.presence.err.denied: "refused: the system prompt was declined or timed out ({provider})"
+cli.presence.text.command: "{command}"
+cli.presence.text.allow: "allow {scope} {shape}"
+cli.presence.text.release: "release {what} for {ttl}"
+cli.presence.text.learn: "allow {shape} (learned)"

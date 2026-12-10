@@ -37,6 +37,7 @@ type releaseFlags struct {
 	lifetime     time.Duration
 	subagents    bool
 	uiConfirmed  bool
+	graceFd      int
 }
 
 // on says that the command creates a release.
@@ -49,8 +50,8 @@ func (f allowFlags) validRelease() bool {
 	typed := f.rule != "" || f.pack != "" || f.command != "" || f.shape != "" || f.project != "" || f.expires != 0 || f.remote
 	switch {
 	case !r.on():
-		return r.lifetime == 0 && !r.subagents && !r.uiConfirmed
-	case typed, r.dir != "" && r.session != "":
+		return r.lifetime == 0 && !r.subagents && !r.uiConfirmed && r.graceFd == 0
+	case typed, r.dir != "" && r.session != "", r.graceFd < 0, r.graceFd != 0 && !r.uiConfirmed:
 		return false
 	}
 	return true
@@ -65,8 +66,9 @@ type releaseDoc struct {
 }
 
 type releaseOut struct {
-	Schema  int        `json:"schema"`
-	Release releaseDoc `json:"release"`
+	Schema  int             `json:"schema"`
+	Release releaseDoc      `json:"release"`
+	Grace   *learn.GraceDoc `json:"grace,omitempty"`
 }
 
 // newRelease turns the flags into a release request.
@@ -122,13 +124,13 @@ func (c allowCmd) createRelease(su allowSetup, f allowFlags) int {
 		return c.releaseFail(f.release, learn.CodeInternal, err)
 	}
 	if f.release.uiConfirmed {
-		return c.releaseUI(su, n, f.release.session)
+		return c.releaseUI(su, n, f.release)
 	}
 	if c.refuseAgent("allow", su.cfg) {
 		return ExitFail
 	}
 	c.printf(c.Out, "cli.allow.release_preview", "what", releaseWhat(n.Release), "subagents", yesNo(n.Release.Subagents), "expires", ttlText(releaseTTL(n.TTL, su.ac), su.ac))
-	if !c.ttyWeaken("allow", "cli.allow.release_confirm") {
+	if !c.ttyWeakenFor("allow", c.releasePresenceText(n), "cli.allow.release_confirm") {
 		return ExitFail
 	}
 	a, err := c.storeRelease(su, n, confirmedByCLI, f.release.session)
@@ -137,6 +139,28 @@ func (c allowCmd) createRelease(su allowSetup, f allowFlags) int {
 	}
 	c.printf(c.Out, "cli.allow.release_created", "id", a.ID, "expires", a.Expires)
 	return ExitOK
+}
+
+// releasePresenceText is what a system prompt says about a release.
+func (c allowCmd) releasePresenceText(n approval.NewRelease) string {
+	ac, err := c.approvalConfig()
+	if err != nil {
+		return c.Msg.Text("cli.presence.text.release", "what", releaseWhat(n.Release), "ttl", shortDuration(n.TTL))
+	}
+	return c.Msg.Text("cli.presence.text.release", "what", releaseWhat(n.Release), "ttl", shortDuration(releaseTTL(n.TTL, ac)))
+}
+
+// shortDuration writes 4h0m0s as 4h and 1h30m0s as 1h30m, for a prompt that a
+// person reads.
+func shortDuration(d time.Duration) string {
+	s := d.String()
+	if strings.HasSuffix(s, "m0s") {
+		s = strings.TrimSuffix(s, "0s")
+	}
+	if strings.HasSuffix(s, "h0m") {
+		s = strings.TrimSuffix(s, "0m")
+	}
+	return s
 }
 
 func releaseTTL(d time.Duration, ac approval.Config) time.Duration {
@@ -186,7 +210,7 @@ func (c allowCmd) storeRelease(su allowSetup, n approval.NewRelease, by, session
 // releaseUI is `allow --dir|--session --ui-confirmed`: a release without the
 // terminal question, for a client that asked a person. It answers with one
 // JSON document. What this channel can and cannot prove is in learnui.go.
-func (c allowCmd) releaseUI(su allowSetup, n approval.NewRelease, sessionID string) int {
+func (c allowCmd) releaseUI(su allowSetup, n approval.NewRelease, r releaseFlags) int {
 	if name, ok := c.agentVar(su.cfg); ok {
 		return c.releaseFailMsg(learn.CodeRefusedAgent, "cli.refuse_agent", "command", "allow", "variable", name)
 	}
@@ -202,7 +226,11 @@ func (c allowCmd) releaseUI(su allowSetup, n approval.NewRelease, sessionID stri
 	if count, max := c.uiReleases(su), su.ac.Release.UIMaxPerDay; count >= max {
 		return c.releaseFailMsg(learn.CodeRateLimited, "cli.allow.err.rate_limited", "count", itoa(count), "max", itoa(max))
 	}
-	a, err := c.storeRelease(su, n, confirmedByUI, sessionID)
+	code, key, kv, grace := c.uiPresence("allow", c.releasePresenceText(n), r.graceFd)
+	if code != "" {
+		return c.releaseFailMsg(code, key, kv...)
+	}
+	a, err := c.storeRelease(su, n, confirmedByUI, r.session)
 	if err != nil {
 		code := learn.CodeInternal
 		if strings.Contains(err.Error(), "prune or revoke") {
@@ -210,7 +238,7 @@ func (c allowCmd) releaseUI(su allowSetup, n approval.NewRelease, sessionID stri
 		}
 		return c.releaseFailDoc(code, err)
 	}
-	return c.jsonOut(releaseOut{Schema: releaseSchema, Release: releaseDoc{ID: a.ID, Scope: a.Release.Scope(), Expires: a.Expires, Subagents: a.Release.Subagents}}, ExitOK)
+	return c.jsonOut(releaseOut{Schema: releaseSchema, Release: releaseDoc{ID: a.ID, Scope: a.Release.Scope(), Expires: a.Expires, Subagents: a.Release.Subagents}, Grace: grace}, ExitOK)
 }
 
 // uiReleases counts the releases a client created in the 24 hours before now.
