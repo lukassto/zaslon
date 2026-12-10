@@ -1,6 +1,6 @@
 GO_TOOL := go tool -modfile=tools/go.mod
 
-.PHONY: check test lint fmt fuzz vuln docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs release-rehearsal
+.PHONY: check test lint fmt fuzz vuln ui-check docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs release-rehearsal
 
 # Everything CI checks, in one command.
 check: fmt generate-check lint test docs
@@ -21,6 +21,11 @@ fuzz:
 
 vuln:
 	$(GO_TOOL) govulncheck ./...
+
+# Front end checks: token drift, stylelint, ESLint, types and tests. Needs Node 22 or newer and pnpm.
+ui-check:
+	pnpm --dir ui install --frozen-lockfile
+	pnpm --dir ui run check
 
 # Needs the vale binary: https://vale.sh/docs/install
 docs:
