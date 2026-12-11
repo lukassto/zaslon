@@ -158,12 +158,13 @@ linters:
           files:
             - "!$test"
             - "!**/internal/update/**"
+            - "!**/internal/notifysend/**"
             - "!**/cmd/zaslon/**"
           deny:
             - pkg: net/http
-              desc: network code lives in internal/update only, the hook path never touches the network
+              desc: network code lives in internal/update and internal/notifysend only, the hook path never touches the network
             - pkg: net
-              desc: network code lives in internal/update only, the hook path never touches the network
+              desc: network code lives in internal/update and internal/notifysend only, the hook path never touches the network
         no-test-frameworks-in-prod:
           files:
             - "!$test"

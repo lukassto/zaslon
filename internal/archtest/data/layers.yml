@@ -65,6 +65,7 @@ packages:
   internal/doctor:    {layer: app, may_import: [internal/hook, internal/settings, internal/textcat]}
   internal/replay:    {layer: app, may_import: []}
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
+  internal/notifysend: {layer: app, may_import: [internal/notify]}
   internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
   internal/cli:
     layer: cli
@@ -143,7 +144,7 @@ rules:
       - internal/trust
       - internal/notify
     # May reach the network in any way.
-    network_any: [internal/update, cmd]
+    network_any: [internal/update, internal/notifysend, cmd]
     # May reach the network only through internal/update. internal/cli is one
     # package that wires the hook and the update command, so the hook files
     # cannot be checked alone.
