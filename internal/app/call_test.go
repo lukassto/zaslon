@@ -26,6 +26,8 @@ func TestBuildCall(t *testing.T) {
 	}{
 		{"bash", mk("Bash", "/w", `{"command":"ls -la"}`), "ls -la", nil, false, ""},
 		{"powershell", mk("PowerShell", "/w", `{"command":"Get-ChildItem"}`), "Get-ChildItem", nil, false, ""},
+		{"monitor", mk("Monitor", "/w", `{"command":"tail -f build.log","description":"d","timeout_ms":1000}`), "tail -f build.log", nil, false, ""},
+		{"monitor websocket has no command", mk("Monitor", "/w", `{"ws":{"url":"wss://x.example/f"}}`), "", nil, false, ""},
 		{"read absolute", mk("Read", "/w", `{"file_path":"/etc/hosts"}`), "", []string{"/etc/hosts"}, false, ""},
 		{"read relative", mk("Read", "/w/sub", `{"file_path":"../.env"}`), "", []string{"/w/.env"}, false, ""},
 		{"read tilde", mk("Read", "/w", `{"file_path":"~/.aws/credentials"}`), "", []string{"/home/u/.aws/credentials"}, false, ""},
@@ -124,4 +126,45 @@ func FuzzBuildCall(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestBuildCallCarriesTheAgent(t *testing.T) {
+	cc := CallContext{Home: "/home/u"}
+	tests := []struct {
+		name, extra, wantID, wantType string
+		sub                           bool
+	}{
+		{"subagent", `,"agent_id":"a1","agent_type":"researcher"`, "a1", "researcher", true},
+		{"main session", ``, "", "", false},
+		{"main session started as an agent", `,"agent_type":"researcher"`, "", "researcher", false},
+		{"the type is sanitised", `,"agent_id":"a1","agent_type":"x\ny"`, "a1", "x y", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := `{"hook_event_name":"PreToolUse","session_id":"s","cwd":"/w","tool_name":"Bash","tool_input":{"command":"ls"}` + tt.extra + `}`
+			c := BuildCall(input(t, doc), cc)
+			if c.AgentID != tt.wantID || c.AgentType != tt.wantType || c.Subagent() != tt.sub {
+				t.Errorf("agent = %q %q subagent %v", c.AgentID, c.AgentType, c.Subagent())
+			}
+		})
+	}
+}
+
+func TestBuildCallCarriesTheScratchpad(t *testing.T) {
+	cc := CallContext{Home: "/home/u"}
+	tests := []struct {
+		name, extra, want string
+	}{
+		{"sent by the host", `,"scratchpad_dir":"/tmp/claude-1000/-w/s/scratchpad"`, "/tmp/claude-1000/-w/s/scratchpad"},
+		{"older host", ``, ""},
+		{"null", `,"scratchpad_dir":null`, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := `{"hook_event_name":"PreToolUse","session_id":"s","cwd":"/w","tool_name":"Bash","tool_input":{"command":"ls"}` + tt.extra + `}`
+			if c := BuildCall(input(t, doc), cc); c.Scratchpad != tt.want || c.Session != "s" {
+				t.Errorf("scratchpad %q session %q, want %q", c.Scratchpad, c.Session, tt.want)
+			}
+		})
+	}
 }

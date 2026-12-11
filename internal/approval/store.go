@@ -12,16 +12,37 @@ import (
 	"github.com/lukassto/zaslon/internal/migrate"
 )
 
-// FormatVersion is the on-disk version of the approvals file ("v"). A newer
-// file is refused, and every approval counts as absent until the binary is
-// updated. A change of the format needs a step in internal/migrate.
-const FormatVersion = 1
+// FormatVersion is the newest on-disk version of the approvals file ("v") this
+// binary reads and writes. A newer file is refused, and every approval counts
+// as absent until the binary is updated. A change of the format needs a step
+// in internal/migrate.
+//
+// Version 1 is what 0.1.x wrote. Version 2 adds the scoped release
+// ([KindRelease]). The file is written as version 2 only while it holds a
+// release, and as version 1 otherwise, so a file without a release stays
+// byte-compatible with 0.1.x. A 0.1.x binary refuses a version 2 file, which
+// is the strict side: it can never read a release as a broader approval.
+const FormatVersion = 2
+
+// versionFor is the lowest version that can hold the approvals.
+func versionFor(list []Approval) int {
+	for _, a := range list {
+		if a.Kind == KindRelease || a.Release != nil {
+			return 2
+		}
+	}
+	return 1
+}
 
 const fileMode = 0o600
 
 // ErrCorrupt means the file exists but cannot be trusted. Readers treat it as
 // "no approvals", writers refuse to overwrite it.
 var ErrCorrupt = errors.New("approval: corrupt approvals file")
+
+// ErrLearnedExtend means a learned approval cannot be extended: its evidence
+// is a point in time, a new suggestion replaces it.
+var ErrLearnedExtend = errors.New("approval: a learned approval cannot be extended, accept a new suggestion")
 
 // ErrNotFound means no approval has the given id.
 var ErrNotFound = errors.New("approval: no approval with that id")
@@ -64,7 +85,7 @@ func (s *Store) List() ([]Approval, error) {
 	if err := migrate.CheckKnown("approvals", s.path, f.Version, FormatVersion); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrCorrupt, err)
 	}
-	if f.Version != FormatVersion {
+	if f.Version < 1 {
 		return nil, ErrCorrupt
 	}
 	return f.Approvals, nil
@@ -75,7 +96,7 @@ func (s *Store) save(list []Approval) error {
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false) // shapes hold "<arg>", which a person reads in this file
 	enc.SetIndent("", "  ")
-	if err := enc.Encode(file{Version: FormatVersion, Approvals: list}); err != nil {
+	if err := enc.Encode(file{Version: versionFor(list), Approvals: list}); err != nil {
 		return fmt.Errorf("approval: encode: %w", err)
 	}
 	if err := s.fs.WriteFile(s.path, buf.Bytes(), fileMode); err != nil {
@@ -96,11 +117,39 @@ type NewApproval struct {
 // the expiry bounds, so no caller can create an approval the engine would
 // refuse to honour.
 func (s *Store) Add(n NewApproval, now time.Time) (Approval, error) {
-	if err := s.check(n); err != nil {
-		return Approval{}, err
-	}
 	ttl, err := s.cfg.ClampExpiry(n.TTL)
 	if err != nil {
+		return Approval{}, err
+	}
+	return s.add(n, ttl, Approval{}, now)
+}
+
+// Learned is what a learned approval records besides the usual fields.
+type Learned struct {
+	// Suggestion is the learn suggestion id.
+	Suggestion string
+	// Basis names the rules in force, see [Query.Basis]. It must not be empty.
+	Basis    string
+	Evidence Evidence
+}
+
+// AddLearned stores an approval of kind [KindLearned]. The lifetime is checked
+// against the learned bounds, and every other check of [Store.Add] applies.
+func (s *Store) AddLearned(n NewApproval, l Learned, now time.Time) (Approval, error) {
+	if l.Suggestion == "" || l.Basis == "" {
+		return Approval{}, errors.New("approval: a learned approval needs a suggestion id and a rules basis")
+	}
+	ttl, err := s.cfg.ClampLearned(n.TTL)
+	if err != nil {
+		return Approval{}, err
+	}
+	ev := l.Evidence
+	return s.add(n, ttl, Approval{Kind: KindLearned, Basis: l.Basis, Suggestion: l.Suggestion, Evidence: &ev}, now)
+}
+
+// add checks and stores one approval. base carries the fields of its kind.
+func (s *Store) add(n NewApproval, ttl time.Duration, base Approval, now time.Time) (Approval, error) {
+	if err := s.check(n); err != nil {
 		return Approval{}, err
 	}
 	list, err := s.List()
@@ -110,13 +159,11 @@ func (s *Store) Add(n NewApproval, now time.Time) (Approval, error) {
 	if len(list) >= s.cfg.MaxActive {
 		return Approval{}, fmt.Errorf("approval: %d approvals are stored, prune or revoke some first", len(list))
 	}
-	a := Approval{
-		Scope: n.Scope, Shape: n.Shape, Project: n.Project,
-		Created: now.UTC().Format(time.RFC3339), Expires: now.UTC().Add(ttl).Format(time.RFC3339),
-	}
+	a := base
+	a.Scope, a.Shape, a.Project = n.Scope, n.Shape, n.Project
+	a.Created, a.Expires = now.UTC().Format(time.RFC3339), now.UTC().Add(ttl).Format(time.RFC3339)
 	a.ID = makeID(a, s.cfg.IDLength)
-	list = append(slices.DeleteFunc(list, func(o Approval) bool { return o.ID == a.ID }), a)
-	return a, s.save(list)
+	return a, s.save(replaceByID(list, a))
 }
 
 func (s *Store) check(n NewApproval) error {
@@ -152,6 +199,12 @@ func (s *Store) Extend(id string, ttl time.Duration, now time.Time) (Approval, e
 	if i < 0 {
 		return Approval{}, ErrNotFound
 	}
+	if list[i].Kind == KindLearned {
+		return Approval{}, ErrLearnedExtend
+	}
+	if list[i].Kind == KindRelease {
+		return Approval{}, ErrReleaseExtend
+	}
 	list[i].Expires = now.UTC().Add(ttl).Format(time.RFC3339)
 	return list[i], s.save(list)
 }
@@ -186,3 +239,9 @@ func (s *Store) Prune(now time.Time) (int, error) {
 
 // Count renders n for messages.
 func Count(n int) string { return itoa(n) }
+
+// replaceByID returns list with a in place of any approval of the same id,
+// appended at the end.
+func replaceByID(list []Approval, a Approval) []Approval {
+	return append(slices.DeleteFunc(list, func(o Approval) bool { return o.ID == a.ID }), a)
+}

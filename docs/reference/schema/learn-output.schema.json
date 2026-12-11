@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "approval": {
+      "additionalProperties": false,
+      "properties": {
+        "created": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "in_force": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string"
+        },
+        "suggestion": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "rule",
+        "shape",
+        "project",
+        "created",
+        "expires",
+        "suggestion",
+        "in_force"
+      ],
+      "type": "object"
+    },
+    "approvals": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "created": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "in_force": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "shape": {
+            "type": "string"
+          },
+          "suggestion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "rule",
+          "shape",
+          "project",
+          "created",
+          "expires",
+          "suggestion",
+          "in_force"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "dismissed": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "shape": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "shape",
+          "project",
+          "at",
+          "active"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "dismissed_one": {
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string"
+        },
+        "until": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "shape",
+        "project",
+        "at",
+        "active"
+      ],
+      "type": "object"
+    },
+    "error": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "match": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "distinct_days": {
+              "type": "integer"
+            },
+            "first_seen": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "last_seen": {
+              "type": "string"
+            },
+            "pack": {
+              "type": "string"
+            },
+            "project": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            },
+            "runs": {
+              "type": "integer"
+            },
+            "shape": {
+              "type": "string"
+            },
+            "suggested_lifetime_seconds": {
+              "type": "integer"
+            },
+            "tool": {
+              "type": "string"
+            },
+            "why_suggested": {
+              "additionalProperties": false,
+              "properties": {
+                "min_distinct_days": {
+                  "type": "integer"
+                },
+                "min_runs": {
+                  "type": "integer"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "window_days": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "text",
+                "min_runs",
+                "min_distinct_days",
+                "window_days"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "id",
+            "rule",
+            "pack",
+            "shape",
+            "project",
+            "tool",
+            "runs",
+            "distinct_days",
+            "first_seen",
+            "last_seen",
+            "suggested_lifetime_seconds",
+            "reason",
+            "why_suggested"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema": {
+      "type": "integer"
+    },
+    "suggestions": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "distinct_days": {
+            "type": "integer"
+          },
+          "first_seen": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_seen": {
+            "type": "string"
+          },
+          "pack": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "integer"
+          },
+          "shape": {
+            "type": "string"
+          },
+          "suggested_lifetime_seconds": {
+            "type": "integer"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "why_suggested": {
+            "additionalProperties": false,
+            "properties": {
+              "min_distinct_days": {
+                "type": "integer"
+              },
+              "min_runs": {
+                "type": "integer"
+              },
+              "text": {
+                "type": "string"
+              },
+              "window_days": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "text",
+              "min_runs",
+              "min_distinct_days",
+              "window_days"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "pack",
+          "shape",
+          "project",
+          "tool",
+          "runs",
+          "distinct_days",
+          "first_seen",
+          "last_seen",
+          "suggested_lifetime_seconds",
+          "reason",
+          "why_suggested"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "undismissed": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema"
+  ],
+  "title": "Output of zaslon learn --format json",
+  "type": "object"
+}

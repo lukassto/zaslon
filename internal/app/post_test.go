@@ -28,6 +28,8 @@ func TestPostMarksTaint(t *testing.T) {
 		{"webfetch", post("WebFetch", `{"url":"https://x"}`, `{"result":"hi"}`), "web", taint.TierUntrusted},
 		{"websearch", post("WebSearch", `{"query":"q"}`, `{"results":[]}`), "web", taint.TierUntrusted},
 		{"mcp", post("mcp__srv__t", `{}`, `{"content":[]}`), "mcp", taint.TierUntrusted},
+		{"powershell fetch", post("PowerShell", `{"command":"curl https://x.example"}`, `{"stdout":"x","stderr":""}`), "bash-network", taint.TierUntrusted},
+		{"monitor fetch", post("Monitor", `{"command":"curl -N https://x.example/stream"}`, `{"taskId":"t1","timeoutMs":1000}`), "bash-network", taint.TierUntrusted},
 		{"read outside project", post("Read", `{"file_path":"/etc/hosts"}`, `{"file":{}}`), "file", taint.TierSemi},
 	}
 	for _, tt := range tests {
@@ -54,7 +56,8 @@ func TestPostDoesNotMarkTrustedContent(t *testing.T) {
 		"bash local":      post("Bash", `{"command":"ls -la && git status"}`, `{"stdout":"x","stderr":""}`),
 		"bash empty":      post("Bash", `{}`, `{"stdout":"x","stderr":""}`),
 		"bash dynamic":    post("Bash", `{"command":"$CMD https://x.example"}`, `{"stdout":"x","stderr":""}`),
-		"powershell":      post("PowerShell", `{"command":"curl https://x.example"}`, `{"stdout":"x","stderr":""}`),
+		"monitor local":   post("Monitor", `{"command":"tail -f build.log"}`, `{"taskId":"t1","timeoutMs":1000}`),
+		"monitor ws":      post("Monitor", `{"ws":{"url":"wss://x.example/f"}}`, `{"taskId":"t1","timeoutMs":1000}`),
 		"edit":            post("Edit", `{"file_path":"/etc/x"}`, `{}`),
 		"read no path":    post("Read", `{}`, `{}`),
 	} {
@@ -191,8 +194,12 @@ func FuzzRedactResponse(f *testing.F) {
 	f.Add("Bash", []byte(`{"stdout":"x","stderr":""}`))
 	f.Add("mcp__a__b", []byte(`[1,"`+secretValue+`",{"k":null}]`))
 	f.Add("Read", []byte(`"`+secretValue+`"`))
+	tools, err := loadToolCatalog(toolsYAML)
+	if err != nil {
+		f.Fatal(err)
+	}
 	f.Fuzz(func(t *testing.T, tool string, raw []byte) {
-		rep, counts, out := redactResponse(tool, json.RawMessage(raw))
+		rep, counts, out := redactResponse(tools, tool, json.RawMessage(raw))
 		switch out {
 		case outReplaced:
 			if rep == nil || len(counts) == 0 {

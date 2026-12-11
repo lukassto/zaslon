@@ -1,0 +1,54 @@
+---
+interface Props {
+  id: string;
+  eyebrow: string;
+  title: string;
+  lead: string;
+  /** `split` puts the text beside the example on wide screens, `stack` above it. */
+  layout?: 'split' | 'stack';
+}
+
+const { id, eyebrow, title, lead, layout = 'stack' } = Astro.props;
+---
+
+<section class="section wrap" data-layout={layout} aria-labelledby={`${id}-title`} id={id}>
+  <header class="section-head">
+    <p class="eyebrow">{eyebrow}</p>
+    <h2 class="section-title" id={`${id}-title`}>{title}</h2>
+    <p class="section-lead">{lead}</p>
+    <slot name="aside" />
+  </header>
+  <div class="section-body"><slot /></div>
+</section>
+
+<style>
+  .section {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: clamp(3.5rem, 8vw, 6.5rem) 0;
+    scroll-margin-top: var(--nav-h);
+  }
+
+  .section-head {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+
+  .section-body {
+    min-width: 0;
+  }
+
+  @media (min-width: 60rem) {
+    .section[data-layout='split'] {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: var(--space-8);
+      align-items: start;
+    }
+
+    .section[data-layout='split'] .section-head {
+      position: sticky;
+      top: calc(var(--nav-h) + var(--space-6));
+    }
+  }
+</style>

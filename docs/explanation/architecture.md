@@ -2,36 +2,28 @@
 
 How the Go packages are layered, who may import whom, and how a test enforces it.
 
+## One call in the architecture
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/architecture-dark.svg">
+  <img src="../../assets/architecture-light.svg" alt="Architecture of one hook call: agent, hook, parser, policy and verdict in a row. Policy is made stricter by the session taint state, which is raised after web, MCP and issue text. Allow runs the tool, ask goes to the human who decides and sees why, yes runs the tool. Tool output passes the redactor, which masks secrets, and returns to the agent. The hook path has no network code." width="880">
+</picture>
+
+The hook path has no network code, see [the network, precisely](#the-network-precisely).
+
 ## The layers
 
-```mermaid
-flowchart TD
-    cmd["cmd: composition root"]
-    cli["cli: commands and output"]
-    app["app: use cases, doctor, replay, rulestore, update"]
-    policy["policy: verdict engine"]
-    domain["domain: audit, messages"]
-    host["host: hook, settings"]
-    leaf["leaf: shell, secrets, fingerprint, taint, mcp, mcphost, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version"]
-    base["base: migrate, decode, semver, slashpath"]
-    cmd --> cli
-    leaf --> base
-    cli --> app
-    app --> policy
-    app --> domain
-    policy --> leaf
-    domain --> host
-    host --> leaf
-    domain --> leaf
-    app --> host
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/layers-dark.svg">
+  <img src="../../assets/layers-light.svg" alt="Dependency graph of the Go packages from top to bottom. cmd, the composition root, depends on cli (commands and output), which depends on app (use cases, doctor, replay, rulestore, update). App depends on policy (verdict engine), domain (audit, messages) and host (hook, settings). Policy depends on leaf, domain on host and leaf, and host on leaf. Leaf (shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version) depends on base (migrate, decode, semver, slashpath, fakesecret).">
+</picture>
 
 Dependencies point down only. A package imports a package of a lower layer, and only if its entry in `internal/archtest/data/layers.yml` lists it.
 
 | Layer | What it may know |
 |---|---|
 | base | Nothing else of Zaslon. The file format migration shared by the loaders, the version parser and the path normaliser that reads Windows and POSIX paths in one slash form. |
-| leaf | Base packages only. Parsing, secret catalogue, session secret fingerprints, taint state and its value provenance record, MCP hygiene (`mcp`) and the launch identity of MCP servers from the host config files (`mcphost`, which parses bytes it is given and reads no file), config, trust pins, canaries, the context probes of rules (git branch, uncommitted files, kube context, SSH session). |
+| leaf | Base packages only. Parsing, secret catalogue, session secret fingerprints, taint state and its value provenance record, config, trust pins, canaries, the context probes of rules (git branch, uncommitted files, kube context, SSH session). |
 | host | Leaf packages. The adapter for Claude Code hooks and the settings installer. |
 | domain | Leaf and host packages. The audit log and the message catalogue. |
 | policy | Leaf packages. Turns a normalised call into allow, ask or deny. |
@@ -66,11 +58,11 @@ depguard sees direct imports in source files. `archtest` sees the whole dependen
 
 The hook path never touches the network. Only two things do: the explicit `zaslon update` and `zaslon rules update` commands and the opt-in version check in `zaslon doctor`. Both are started by a person.
 
-The binary does link `net/http`, because the update command lives in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `mcp`, `mcphost`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
+The binary does link `net/http`, because the update command lives in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
 
 - One checks that list of packages against the dependency graph and prints the import chain of any offender.
 - One checks the claim from the other side: across the whole module, only `internal/update` and `cmd` reach the network, and `internal/cli` reaches it only through `internal/update`.
 
 `internal/cli` is a single package that wires both the hook command and the update command, so the hook files cannot be checked alone. The stronger property, no network at all, is asserted for the packages the hook calls.
 
-See [how it works](how-it-works.md) for the flow of a call and [ADR 0006](../adr/0006-updates-are-explicit.md) for why updates are explicit.
+See [how it works](how-it-works.md) for the flow of a call and [`zaslon update`](../reference/cli.md#update) for how updates work.

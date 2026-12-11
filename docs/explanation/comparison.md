@@ -8,7 +8,7 @@ Zaslon is a hook guard. Most neighbours work at a different layer, which matters
 
 | Project | Layer | Decides on | When it cannot tell | Telemetry and network | Licence | Maturity |
 |---|---|---|---|---|---|---|
-| Zaslon | Hook, Claude Code first | Parsed shell syntax tree, credential paths, rule packs | Ask, also on internal errors | No telemetry. No network code in the policy, hook or app packages | Apache-2.0 | No release yet |
+| Zaslon | Hook, Claude Code first | Parsed shell syntax tree, credential paths, rule packs | Ask, also on internal errors | No telemetry. No network code in the policy, hook or app packages | MIT (releases up to 0.1.1: Apache-2.0) | Pre-alpha, v0.1.1, 2026-12-02 |
 | [dcg](https://github.com/Dicklesworthstone/destructive_command_guard) | Hook | Compiled regex packs; tree-sitter for heredocs and inline scripts | Timeouts and oversize commands ask or block; malformed hook input is allowed unless `fail_closed` is set | Not stated | MIT with a rider that grants no rights to OpenAI, Anthropic and their affiliates | v0.17.2, 2026-11-26 |
 | [cc-safety-net](https://github.com/kenryu42/claude-code-safety-net) | Hook | "Parses what the command does" | Not stated | Not stated | MIT | v2.9.0, 2026-11-28 |
 | [nah](https://github.com/manuelschipper/nah) | Hook | Deterministic guards over typed effects, no LLM | Obfuscated or unresolved execution is blocked; everything else goes to the host's own permission flow | Not stated | MIT | v1.8.0, 2026-11-13 |

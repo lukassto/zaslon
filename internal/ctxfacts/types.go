@@ -11,6 +11,9 @@ const (
 	FactKubeProd        = "kube_prod"
 	FactCloudProd       = "cloud_prod"
 	FactMonorepo        = "monorepo"
+	// FactSubagent holds when the call comes from a subagent. The host tells
+	// the hook, so the fact is always known, see Request.Subagent.
+	FactSubagent = "subagent"
 )
 
 // Kind is the type of a fact value.
@@ -25,7 +28,7 @@ const (
 // KindOf returns the kind of a fact, and false for a name that is no fact.
 func KindOf(fact string) (Kind, bool) {
 	switch fact {
-	case FactBranchProtected, FactSSH, FactRoot, FactKubeProd, FactCloudProd, FactMonorepo:
+	case FactBranchProtected, FactSSH, FactRoot, FactKubeProd, FactCloudProd, FactMonorepo, FactSubagent:
 		return KindBool, true
 	case FactDirtyFiles:
 		return KindNumber, true
@@ -49,6 +52,13 @@ type Request struct {
 	// GitDir and WorkTree are the repository a git command names with
 	// --git-dir and --work-tree. Empty means the repository found above Dir.
 	GitDir, WorkTree string
+	// Subagent says the host reported a subagent for the call, AgentType is the
+	// type it named, already sanitised. A main session has neither.
+	Subagent  bool
+	AgentType string
+	// Project is the project directory of the call, for a file fact whose path
+	// starts with {project}.
+	Project string
 }
 
 // Value is the answer of one probe.
@@ -99,6 +109,12 @@ type Settings struct {
 	RelaxForbidden []string `yaml:"relax_forbidden"`
 	// Git holds the words of the git probes.
 	Git GitWords `yaml:"git"`
+	// FileFacts declare facts that are read from JSON files, see [FileFact].
+	FileFacts []FileFact `yaml:"file_facts"`
+	// MaxFileFacts bounds how many facts are declared.
+	MaxFileFacts int `yaml:"max_file_facts"`
+	// FileFactMaxBytes is the largest size of a file behind a file fact.
+	FileFactMaxBytes int `yaml:"file_fact_max_bytes"`
 }
 
 // GitWords are the names the git probes use.

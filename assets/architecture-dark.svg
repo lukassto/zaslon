@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 632" width="1200" height="632" role="img" aria-labelledby="t d"><title id="t">Zaslon architecture</title><desc id="d">Architecture of one hook call: agent, hook, parser, policy and verdict in a row. Policy is made stricter by the session taint state, which is raised after web, MCP and issue text. Allow runs the tool, ask goes to the human who decides and sees why, yes runs the tool. Tool output passes the redactor, which masks secrets, and returns to the agent. The hook path has no network code.</desc><defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171D27"/><stop offset="1" stop-color="#121820"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#FFFFFF" fill-opacity="0.07"/></pattern></defs><rect width="1200" height="632" rx="20" fill="#0D1117"/><rect width="1200" height="632" rx="20" fill="url(#dots)"/><path d="M740,468 L144,468 Q130,468 130,454 L130,161" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="3 7"/>
+<polygon points="130,152 136.5,163.0 123.5,163.0" fill="#868DA6"/>
+<path d="M500,264 L500,202 Q500,188 514,188 L762.5,188 Q776,188 776,174.5 L776,161" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="3 7"/>
+<polygon points="776,152 782.5,163.0 769.5,163.0" fill="#868DA6"/>
+<path d="M1020,152 L1020,194 Q1020,208 1006,208 L894,208 Q880,208 880,222 L880,255" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="880,264 873.5,253.0 886.5,253.0" fill="#868DA6"/>
+<path d="M1124,152 L1124,255" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1124,264 1117.5,253.0 1130.5,253.0" fill="#868DA6"/>
+<path d="M976,308 L941,308" fill="none" stroke="#C65BFF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="932,308 943.0,301.5 943.0,314.5" fill="#C65BFF"/>
+<path d="M836,352 L836,415" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="836,424 829.5,413.0 842.5,413.0" fill="#868DA6"/>
+<path d="M224,108 L259,108" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="268,108 257.0,114.5 257.0,101.5" fill="#868DA6"/>
+<path d="M460,108 L495,108" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="504,108 493.0,114.5 493.0,101.5" fill="#868DA6"/>
+<path d="M696,108 L731,108" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="740,108 729.0,114.5 729.0,101.5" fill="#868DA6"/>
+<path d="M932,108 L967,108" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="976,108 965.0,114.5 965.0,101.5" fill="#868DA6"/>
+<rect x="32" y="64" width="192" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="128" y="100.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Agent</text>
+<text x="128" y="128.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">wants a tool call</text>
+<rect x="268" y="64" width="192" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="364" y="100.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Hook</text>
+<text x="364" y="128.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">one process per call</text>
+<rect x="504" y="64" width="192" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="600" y="100.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Parser</text>
+<text x="600" y="128.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">shell to syntax tree</text>
+<rect x="740" y="64" width="192" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="836" y="100.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Policy</text>
+<text x="836" y="128.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">rules, taint, modes</text>
+<rect x="976" y="64" width="192" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="1072" y="100.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Verdict</text>
+<text x="1072" y="128.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">allow, ask, deny</text>
+<rect x="216" y="264" width="368" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="400" y="300.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Session taint state</text>
+<text x="400" y="328.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">raised after web, MCP, issue text</text>
+<rect x="740" y="264" width="192" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="836" y="300.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Tool runs</text>
+<text x="836" y="328.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">only after allow</text>
+<rect x="976" y="264" width="192" height="88" rx="14" fill="#1C1430" stroke="#C65BFF" stroke-width="2"/>
+<text x="1072" y="300.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Human</text>
+<text x="1072" y="328.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">decides, sees why</text>
+<rect x="740" y="424" width="192" height="88" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="836" y="460.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5" text-anchor="middle">Redactor</text>
+<text x="836" y="488.6" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8" text-anchor="middle">secrets masked</text>
+<rect x="607.96" y="166" width="84.08" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="650" y="182" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">stricter</text>
+<rect x="921.475" y="186" width="57.05" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="950" y="202" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">allow</text>
+<text x="1138" y="214" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">ask</text>
+<text x="954" y="292" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="600" fill="#C65BFF" text-anchor="middle">yes</text>
+<text x="850" y="396" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">output</text>
+<rect x="275.335" y="452" width="309.33" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="430" y="468" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">redacted output back to the agent</text>
+<text x="36" y="580" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="400" fill="#9AA1B8">The hook path has no network code. Only zaslon update and the opt-in version check of doctor use the network.</text></svg>

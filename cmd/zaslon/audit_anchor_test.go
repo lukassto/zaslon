@@ -104,10 +104,12 @@ func TestAuditAnchorEndToEnd(t *testing.T) {
 		t.Errorf("a cut tail must fail with the anchor: %d %s", code, out)
 	}
 
-	if err := os.Remove(log); err != nil { // whole file rewrite: a fresh chain of five entries
+	if err := os.Remove(log); err != nil { // whole file rewrite: a fresh chain at least as long as the anchored log
 		t.Fatal(err)
 	}
-	for range 5 {
+	// The commands that made the anchor wrote an auth or presence entry each, so
+	// the anchored log held more than the five calls: write enough to pass its count.
+	for range 10 {
 		s.run(t, s.pre("Bash", `{"command":"ls"}`), "hook", "pre")
 	}
 	if _, _, code := s.run(t, "", "audit", "verify"); code != 0 {

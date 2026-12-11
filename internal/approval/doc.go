@@ -9,6 +9,11 @@
 // holds no secret and "git push --force origin main" and
 // "git push --force origin topic" share one shape.
 //
+// A scoped release is the second kind: it lowers every ask inside one directory
+// tree or one session for a limited time, without a rule or a shape. It never
+// covers what an approval never covers, nor the credential and secret rules
+// that [ReleaseCfg] names, and it cannot be extended, see [Config.MatchRelease].
+//
 // The package reads and writes files through a small interface and takes the
 // time from its caller. It has no network code.
 package approval

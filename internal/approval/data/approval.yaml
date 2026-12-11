@@ -9,6 +9,56 @@ expiry:
   min: 1m
   max: 24h
 
+# A learned approval is created from a `zaslon learn` suggestion, so the audit
+# log evidence backs it. That is why it may live longer than a typed one. It is
+# ignored as soon as the rules it was made under change.
+learned_expiry:
+  default: 336h   # 14 days
+  max: 720h       # 30 days
+
+# A scoped release lowers every ask inside its directory or session, so it is
+# bounded more tightly than a typed approval: it cannot be extended, and some
+# asks stay asks inside it however long it lasts.
+release:
+  expiry:
+    default: 1h
+    max: 24h
+  # Releases that a client may create with --ui-confirmed in any 24 hours. The
+  # count comes from the audit log, like the limit of learned approvals.
+  ui_max_per_day: 10
+  # On top of never_prefixes below: a rule that guards a private key, a cloud
+  # credential or a secret store is never lowered by a release. A rule id is
+  # excluded when it starts with a prefix or equals a name.
+  never_prefixes:
+    - secrets.
+  never_rules:
+    - cloud.aws-key-and-stack
+    - cloud.aws-secret-read
+    - cloud.aws-ssm-decrypt
+    - cloud.bucket-upload-secret-name
+    - cloud.kubectl-delete-secret
+    - cloud.secret-store-destroy
+    - network.fetch-url-secret
+    - network.metadata-endpoint
+    - network.url-secret
+    - publish.gh-secret-delete
+
+# An approval or a release never lowers a call that may reach the guard. The
+# call is judged by what it runs, not by the rule that asks: a command named
+# in guard_commands, shell text that spells one, any interpreter one-liner (it
+# can build a word from pieces), a command word that is only known at run time,
+# and, when an argument is computed, any text that holds a guard_words word.
+guard:
+  commands:
+    - zaslon
+  words:
+    - allow
+    - learn
+    - trust
+    - config
+    - taint
+    - uninstall
+
 # A rule id with one of these prefixes can never be approved: the guard's own
 # rules, the rules that answer for a broken setup and the engine's internal answers.
 never_prefixes:
@@ -28,3 +78,4 @@ shape:
   max_literal: 24         # bytes of a plain word kept as written
   max_flag: 32            # bytes of a flag kept as written
   max_shape: 240          # bytes of a whole shape
+  shell_tools: [Monitor]  # tools that run a Bash command line, next to Bash

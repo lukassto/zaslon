@@ -4,11 +4,18 @@ import "strings"
 
 // unwrapped is the state while wrappers are peeled off.
 type unwrapped struct {
-	words     []field
-	chain     []string
+	words []field
+	chain []string
+	// wopts are the options of every wrapper peeled so far, and cur is the
+	// name of the wrapper being read.
+	wopts     []WrapperOption
+	cur       string
 	assigns   []string
 	stdinArgs bool
 	dynamic   bool
+	// dirs and dirDynamic are the directories wrappers moved the command to.
+	dirs       []string
+	dirDynamic bool
 }
 
 // simpleCommand peels wrappers off the fields, records the command that
@@ -23,13 +30,14 @@ func (b *builder) simpleCommand(fields []field, c ctx, in cmdInput) {
 	}
 	inner := c
 	inner.chain = st.chain
+	inner.wopts = st.wopts
 	b.follow(&followCall{idx: idx, name: cmd.Name, args: st.words[1:], c: inner, in: in})
 }
 
 // peel removes wrappers from the front of the words until the command that
 // runs is found, or the chain is too long to follow.
 func (b *builder) peel(fields []field, c ctx) unwrapped {
-	st := unwrapped{words: fields, chain: chainCopy(c.chain)}
+	st := unwrapped{words: fields, chain: chainCopy(c.chain), wopts: optsCopy(c.wopts)}
 	for len(st.words) > 0 && !st.words[0].dyn && !st.words[0].glob {
 		if len(st.chain) >= b.lim.MaxWrapperChain {
 			st.dynamic = true
@@ -50,7 +58,7 @@ func (b *builder) peel(fields []field, c ctx) unwrapped {
 // unwrapping, and notes why the command word could not be resolved.
 func (b *builder) buildCommand(st *unwrapped, in cmdInput) Command {
 	cmd := Command{
-		Wrappers: st.chain, Redirects: in.redirs, StdinArgs: st.stdinArgs, Dynamic: st.dynamic, Raw: in.raw,
+		Wrappers: st.chain, WrapperOpts: st.wopts, Redirects: in.redirs, StdinArgs: st.stdinArgs, Dynamic: st.dynamic, Raw: in.raw, Dirs: st.dirs, DirDynamic: st.dirDynamic,
 		Assigns: append(append([]string(nil), in.assigns...), st.assigns...),
 	}
 	b.nameCommand(&cmd, st.words[0])

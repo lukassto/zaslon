@@ -34,14 +34,26 @@ Files carry their own format version, separate from the version of the binary: a
 | `config.yml` | `version` | 1 |
 | Policy files (user and project) | `version` | 1 |
 | Trust store (`trust.json`) | `v` | 1 |
+| Approvals (`approvals.json`) | `v` | 2, written only while the file holds a scoped release, else 1 |
 | Audit log (`audit.jsonl`), per line | `v` | 1 |
 | Rules bundle (`manifest.json`) | `schema` | 1 |
 
+- `approvals.json` stays at version 1 as long as it holds no [scoped release](approvals.md#releasing-a-directory-or-a-session), so it is the same file as before. The first release makes it version 2, and revoking or pruning the last one writes version 1 again. A 0.1.x binary refuses a version 2 file the way a newer format is refused, so it never reads a release as a broader approval. Every approval of that file counts as absent for it until the binary is updated or the release is revoked.
 - A file without a version field in `config.yml` is version 0, the shape before versioning. Policy files, the trust store and the audit log have been at version 1 from the start.
 - A binary reads every older version through a chain of small steps, in memory. The hook never writes a user file.
 - A file with a newer version than the binary knows is refused. The hook answers ask and names the file, its version and the version the binary reads. Commands print the same message and fail.
 - `zaslon migrate` writes the upgrade to disk: it shows a diff, keeps a timestamped backup next to the file and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade, `--dry-run` only shows the diff. Only a person can run it, and it asks on the terminal.
 - The audit log is never rewritten, because every line is part of a hash chain. A new line format needs a reader for the old one.
+
+## Proof of human presence
+
+Existing approvals and releases stay valid, and no flag or exit code changes. What changes is what a command needs before it creates one:
+
+- `--ui-confirmed` no longer works on its own. An older popup that passes it now gets the system prompt of the command (Touch ID or the account password on macOS, polkit on Linux). Where no prompt can be shown, the command exits with 1 and the code `presence_required`. The flag keeps its meaning as the audit label `confirmed_by: ui`.
+- A command typed on a terminal no longer accepts the plain yes on a machine that can show a strong prompt (always on macOS, with `pkcheck` on Linux). It asks for Touch ID, the password or the possession factor as well. A headless macOS session therefore refuses until the managed file sets `presence: {terminal_strength: weak}`.
+- The managed config file accepts a `presence` section. A user config file that holds one is refused, like any unknown key.
+- The audit log gets `presence` entries. They use only fields of the 0.1.x layout, so an older binary still verifies the chain.
+- `--grace-fd` and the `grace` member of the client documents are new and optional. `presence-grace.json` joins the guard state files.
 
 ## Roll back
 

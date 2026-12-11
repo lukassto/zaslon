@@ -102,3 +102,27 @@ func (idx *ruleIndex) compileAll() error {
 	}
 	return nil
 }
+
+// literalSet returns the rules with the given ids. An id that names no rule is
+// skipped here and caught by the data test.
+func (idx *ruleIndex) literalSet(ids []string) map[*rule]struct{} {
+	want := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		want[id] = struct{}{}
+	}
+	out := make(map[*rule]struct{}, len(ids))
+	add := func(r *rule) {
+		if _, ok := want[r.def.ID]; ok {
+			out[r] = struct{}{}
+		}
+	}
+	for _, r := range idx.always {
+		add(r)
+	}
+	for _, k := range idx.keywords {
+		for _, r := range k.rules {
+			add(r)
+		}
+	}
+	return out
+}

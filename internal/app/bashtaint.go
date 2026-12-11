@@ -18,10 +18,13 @@ type analyzer struct {
 	once sync.Once
 	a    *shell.Analyzer
 	err  error
+	// wrappers is the user's wrapper table, so that a fetch behind a user
+	// wrapper is seen.
+	wrappers []byte
 }
 
 func (z *analyzer) get() (*shell.Analyzer, error) {
-	z.once.Do(func() { z.a, z.err = shell.New(shell.Options{}) })
+	z.once.Do(func() { z.a, z.err = shell.New(shell.Options{Wrappers: z.wrappers}) })
 	return z.a, z.err
 }
 

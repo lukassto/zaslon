@@ -15,6 +15,20 @@ func DefaultDir(getenv func(string) string) (string, error) {
 	return cfg.StateDir(getenv, runtime.GOOS)
 }
 
+// DefaultDirUnder is DefaultDir for a process that has a validated ZASLON_HOME:
+// the override variable still wins, then homeState, the state folder below the
+// home. An empty homeState means the platform default.
+func DefaultDirUnder(getenv func(string) string, homeState string) (string, error) {
+	cfg, err := DefaultConfig()
+	if err != nil {
+		return "", err
+	}
+	if d := getenv(cfg.Paths.OverrideEnv); d != "" || homeState == "" {
+		return cfg.StateDir(getenv, runtime.GOOS)
+	}
+	return homeState, nil
+}
+
 // StateDir resolves the state directory for goos. The override variable wins
 // when set. Otherwise an absolute XDG variable is used as <xdg>/<xdg_dir>.
 // Without it: a directory below the home directory (the one macOS documents

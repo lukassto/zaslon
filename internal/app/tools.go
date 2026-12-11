@@ -16,6 +16,8 @@ var toolsYAML []byte
 
 // toolCatalog says which tool names the guard recognises.
 type toolCatalog struct {
+	// Shell are the tools whose "command" input is a shell line.
+	Shell    []string `yaml:"shell_tools"`
 	Tools    []string `yaml:"known_tools"`
 	Prefixes []string `yaml:"known_prefixes"`
 }
@@ -27,16 +29,19 @@ func loadToolCatalog(data []byte) (toolCatalog, error) {
 	if err := dec.Decode(&c); err != nil {
 		return toolCatalog{}, fmt.Errorf("app tools: %w", err)
 	}
-	if len(c.Tools) == 0 {
-		return toolCatalog{}, errors.New("app tools: known_tools is empty")
+	if len(c.Tools) == 0 || len(c.Shell) == 0 {
+		return toolCatalog{}, errors.New("app tools: known_tools and shell_tools must not be empty")
 	}
 	return c, nil
 }
 
+// shell reports whether the tool runs its "command" input as a shell line.
+func (c toolCatalog) shell(name string) bool { return slices.Contains(c.Shell, name) }
+
 // known reports whether the name is a listed tool or has a listed prefix. The
 // match is exact and case sensitive, like the host's own.
 func (c toolCatalog) known(name string) bool {
-	if slices.Contains(c.Tools, name) {
+	if slices.Contains(c.Tools, name) || c.shell(name) {
 		return true
 	}
 	for _, p := range c.Prefixes {
@@ -45,4 +50,25 @@ func (c toolCatalog) known(name string) bool {
 		}
 	}
 	return false
+}
+
+// isShell reports whether the tool's input is a shell line. The evaluator
+// hands its catalog (parsed once) to the calls it builds. A context without
+// one, as the one-shot commands build, parses the embedded tools.yml on the
+// spot. When that does not load (New refuses to start then), every tool counts
+// as a shell tool, so a command is analysed rather than skipped.
+func (cc CallContext) isShell(name string) bool {
+	if cc.tools != nil {
+		return cc.tools.shell(name)
+	}
+	c, err := loadToolCatalog(toolsYAML)
+	return err != nil || c.shell(name)
+}
+
+// commandOf returns the shell line of a shell tool call and whether it is a
+// usable one: a non empty string. A call without one has nothing the guard can
+// judge, so it asks (see Evaluator.judge).
+func commandOf(input map[string]any) (string, bool) {
+	s, ok := input["command"].(string)
+	return s, ok && strings.TrimSpace(s) != ""
 }

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" width="1200" height="1000" role="img" aria-labelledby="t d"><title id="t">Package layers of Zaslon</title><desc id="d">Layered dependency graph of the Go packages. cmd, the composition root, depends on cli, which depends on app. App depends on policy, domain and host. Policy depends on leaf, domain on host and leaf, host on leaf. Leaf depends on base.</desc><defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FBFAFD"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#14181F" fill-opacity="0.07"/></pattern></defs><rect width="1200" height="1000" rx="20" fill="#F4F3F8"/><rect width="1200" height="1000" rx="20" fill="url(#dots)"/><path d="M600,120 L600,159" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="600,168 593.5,157.0 606.5,157.0" fill="#868DA6"/>
+<path d="M600,248 L600,287" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="600,296 593.5,285.0 606.5,285.0" fill="#868DA6"/>
+<path d="M470,376 L470,388 Q470,400 458,400 L297.5,400 Q290,400 290,407.5 L290,415" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="290,424 283.5,413.0 296.5,413.0" fill="#868DA6"/>
+<path d="M730,376 L730,388 Q730,400 742,400 L882.5,400 Q890,400 890,407.5 L890,415" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="890,424 883.5,413.0 896.5,413.0" fill="#868DA6"/>
+<path d="M840,336 L1120,336 Q1136,336 1136,352 L1136,578.5 Q1136,592 1122.5,592 L1109,592" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1100,592 1111.0,585.5 1111.0,598.5" fill="#868DA6"/>
+<path d="M980,504 L980,543" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="980,552 973.5,541.0 986.5,541.0" fill="#868DA6"/>
+<path d="M290,504 L290,687" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="290,696 283.5,685.0 296.5,685.0" fill="#868DA6"/>
+<path d="M760,504 L760,687" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="760,696 753.5,685.0 766.5,685.0" fill="#868DA6"/>
+<path d="M1000,632 L1000,687" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1000,696 993.5,685.0 1006.5,685.0" fill="#868DA6"/>
+<path d="M620,808 L620,863" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="620,872 613.5,861.0 626.5,861.0" fill="#868DA6"/>
+<rect x="450" y="43" width="300" height="80" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="450" y="40" width="300" height="80" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="600" y="73.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">cmd</text>
+<text x="600" y="101.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">composition root</text>
+<rect x="450" y="171" width="300" height="80" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="450" y="168" width="300" height="80" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="600" y="201.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">cli</text>
+<text x="600" y="229.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">commands and output</text>
+<rect x="340" y="299" width="520" height="80" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="340" y="296" width="520" height="80" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="600" y="329.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">app</text>
+<text x="600" y="357.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">use cases, doctor, replay, rulestore, update</text>
+<rect x="140" y="427" width="300" height="80" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="140" y="424" width="300" height="80" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="290" y="457.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">policy</text>
+<text x="290" y="485.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">verdict engine</text>
+<rect x="720" y="427" width="340" height="80" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="720" y="424" width="340" height="80" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="890" y="457.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">domain</text>
+<text x="890" y="485.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">audit, messages</text>
+<rect x="840" y="555" width="260" height="80" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="840" y="552" width="260" height="80" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="970" y="585.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">host</text>
+<text x="970" y="613.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">hook, settings</text>
+<rect x="200" y="699" width="840" height="112" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="200" y="696" width="840" height="112" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="620" y="731.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">leaf</text>
+<text x="620" y="759.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">shell, secrets, fingerprint, taint, untrusted, config, trust,</text>
+<text x="620" y="787.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">canary, osfs, blast, ctxfacts, banner, version</text>
+<rect x="400" y="875" width="440" height="80" rx="14" fill="#14181F" stroke="none" stroke-width="1.5" fill-opacity="0.06"/>
+<rect x="400" y="872" width="440" height="80" rx="14" fill="url(#sf)" stroke="#D6D8E4" stroke-width="1.5"/>
+<text x="620" y="905.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#14181F" text-anchor="middle">base</text>
+<text x="620" y="933.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#5B627B" text-anchor="middle">migrate, decode, semver, slashpath</text></svg>

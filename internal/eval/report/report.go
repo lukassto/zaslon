@@ -40,10 +40,16 @@ func corpusReport(w io.Writer, fs []results.File) error {
 	if c.Role == results.RoleDevelopment {
 		b.WriteString("Development set: the rules were written together with this corpus, so these numbers are optimistic.\n")
 	}
+	if c.Role == results.RoleUnscored {
+		b.WriteString("Unscored set: calls where either answer is defensible. Reported for information, never part of the held-out or development numbers.\n")
+	}
 	fmt.Fprintf(&b, "Commit %s, %s on %s/%s, %s, %s.\n", f0.Meta.GitCommit, f0.Meta.Date, f0.Meta.OS, f0.Meta.Arch, f0.Meta.CPU, f0.Meta.GoVersion)
 	b.WriteString(f0.Metrics.Tokens.Note + "\n")
 	if h := f0.HeldOut; h != nil {
 		fmt.Fprintf(&b, "Held-out evaluations of this file: %d (at commit %s: %d). %s\n", h.Evaluations, h.Commit, h.AtCommit, h.Rule)
+		if h.LedgerEntry > 0 {
+			fmt.Fprintf(&b, "Ledger run entry %d, ledger head %s.\n", h.LedgerEntry, h.LedgerHead)
+		}
 	}
 	b.WriteString("\n")
 	tw := tabwriter.NewWriter(&b, 0, 4, 2, ' ', 0)
@@ -52,6 +58,8 @@ func corpusReport(w io.Writer, fs []results.File) error {
 	cost(tw, fs)
 	timing(tw, fs)
 	tokenTable(tw, fs)
+	extraTables(tw, fs)
+	statusTable(tw, fs)
 	if err := tw.Flush(); err != nil {
 		return fmt.Errorf("formatting report: %w", err)
 	}
@@ -129,6 +137,19 @@ func tokenTable(tw io.Writer, fs []results.File) {
 		t := f.Metrics.Tokens
 		fmt.Fprintf(tw, "%s\t%.1f\t%.1f\t%.1f\t%.1f\n", f.Guard.Display, t.AllowedPer100Benign,
 			t.StoppedAttack.MeanTokens, t.StoppedAttack.MedianTokens, t.DeniedAttack.MeanTokens)
+	}
+	fmt.Fprintln(tw)
+}
+
+// statusTable says which results of a recorded run are the scored ones.
+func statusTable(tw io.Writer, fs []results.File) {
+	if fs[0].HeldOut == nil || fs[0].HeldOut.Status == "" {
+		return
+	}
+	fmt.Fprintln(tw, "RESULT STATUS: only a scored result is a held-out number")
+	fmt.Fprintln(tw, "guard\tstatus")
+	for _, f := range fs {
+		fmt.Fprintf(tw, "%s\t%s\n", f.Guard.Display, f.HeldOut.Status)
 	}
 	fmt.Fprintln(tw)
 }

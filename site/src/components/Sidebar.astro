@@ -1,0 +1,48 @@
+---
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import { NAV, href, isCurrent } from '../config/site.ts';
+
+const path = Astro.url.pathname;
+---
+
+{/* On small screens the header links move to the top of the menu. */}
+<div class="primary">
+  {
+    NAV.map((link) => (
+      <a href={href(link.path)} aria-current={isCurrent(link, path) ? 'true' : undefined}>
+        {link.label}
+      </a>
+    ))
+  }
+</div>
+<Default><slot /></Default>
+
+<style>
+  .primary {
+    display: grid;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .primary a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.625rem;
+    font-size: var(--text-md);
+    font-weight: 550;
+    color: var(--text-primary);
+    text-decoration: none;
+    background: none;
+  }
+
+  @media (min-width: 50rem) {
+    .primary {
+      display: none;
+    }
+  }
+
+  .primary a[aria-current='true'] {
+    color: var(--accent-text);
+  }
+</style>

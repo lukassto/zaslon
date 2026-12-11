@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"strings"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/doctor"
+	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/taint"
 	"github.com/lukassto/zaslon/internal/version"
 )
@@ -18,12 +20,15 @@ import (
 const (
 	idConfig  = "zaslon.config"
 	idPolicy  = "zaslon.policy"
+	idFiles   = "zaslon.policy.files"
+	idFacts   = "zaslon.facts"
 	idState   = "zaslon.state"
 	idAudit   = "zaslon.audit"
 	idProtect = "zaslon.audit.protection"
 	idBinary  = "zaslon.binary"
 	idUpdate  = "zaslon.update"
 	idUser    = "zaslon.user"
+	idHome    = "zaslon.home"
 	idMonitor = "zaslon.monitor"
 	idManaged = "zaslon.managed"
 	idAuth    = "zaslon.auth"
@@ -48,6 +53,20 @@ func (c doctorCmd) result(status doctor.Status, key string, kv ...string) doctor
 	return r
 }
 
+// homeCheck reports ZASLON_HOME. It is nil while the variable is unset.
+func (c doctorCmd) homeCheck() *doctor.Check {
+	if c.Platform.ZaslonHomeErr == nil && c.Platform.ZaslonHome == "" {
+		return nil
+	}
+	ck := c.check(idHome, func(context.Context) doctor.Result {
+		if err := c.homeError(); err != nil {
+			return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.home.fix")}
+		}
+		return c.result(doctor.OK, "zaslon.home.ok", "path", c.Platform.ZaslonHome)
+	})
+	return &ck
+}
+
 // configFailure is the check that reports a config file that does not load.
 func (c doctorCmd) configFailure(err error) doctor.Check {
 	return c.check(idConfig, func(context.Context) doctor.Result {
@@ -62,6 +81,8 @@ func (c doctorCmd) zaslonChecks(res config.Resolved) []doctor.Check {
 	checks := []doctor.Check{
 		c.check(idConfig, func(context.Context) doctor.Result { return c.configResult(res) }),
 		c.check(idPolicy, func(context.Context) doctor.Result { return c.policyResult(cfg) }),
+		c.check(idFiles, func(context.Context) doctor.Result { return c.policyFilesResult(cfg) }),
+		c.check(idFacts, func(context.Context) doctor.Result { return c.fileFactsResult(cfg) }),
 		c.check(idState, func(context.Context) doctor.Result { return c.stateResult(cfg) }),
 		c.check(idAudit, func(context.Context) doctor.Result { return c.auditResult(cfg) }),
 		c.check(idProtect, func(context.Context) doctor.Result { return c.protectionResult(cfg) }),
@@ -93,6 +114,102 @@ func (c doctorCmd) policyResult(cfg config.Config) doctor.Result {
 		return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.policy.fix")}
 	}
 	return c.result(doctor.OK, "zaslon.policy.ok", "preset", cfg.Preset)
+}
+
+// policyFilesResult lists every policy file with its authority and pin state.
+// A file with user rights that does not load is a failure, because the hook asks
+// for every call then. A project file that is not pinned or does not load is a
+// warning: the engine ignores it.
+func (c doctorCmd) policyFilesResult(cfg config.Config) doctor.Result {
+	if c.PolicyFiles == nil {
+		return c.result(doctor.OK, "zaslon.policy.files.none")
+	}
+	in, err := c.engineInputFor(cfg, false)
+	if err != nil {
+		return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.policy.files.fix")}
+	}
+	files, err := c.PolicyFiles(in)
+	if err != nil {
+		return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.policy.files.fix")}
+	}
+	if len(files) == 0 {
+		return c.result(doctor.OK, "zaslon.policy.files.none")
+	}
+	status := doctor.OK
+	items := make([]string, 0, len(files))
+	for _, f := range files {
+		items = append(items, c.policyFileItem(f))
+		switch {
+		case f.Loaded:
+		case f.Authority != policy.AuthorityProject:
+			status = doctor.Fail
+		case status == doctor.OK:
+			status = doctor.Warn
+		}
+	}
+	res := doctor.Result{Status: status, Detail: strings.Join(items, "; ")}
+	if status != doctor.OK {
+		res.Fix = c.Msg.Text("doctor.zaslon.policy.files.fix")
+	}
+	return res
+}
+
+// fileFactsResult reads every declared file fact and says what it found. A file
+// that is missing is a normal state: the tool of the person has not written it.
+// A file that cannot be trusted is a warning, because its fact is then unknown
+// and no relaxation applies. The guard itself keeps working.
+func (c doctorCmd) fileFactsResult(cfg config.Config) doctor.Result {
+	if c.FileFacts == nil {
+		return c.result(doctor.OK, "zaslon.facts.none")
+	}
+	in, err := c.engineInputFor(cfg, false)
+	if err != nil {
+		return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.facts.fix")}
+	}
+	facts, err := c.FileFacts(in, c.Platform.Home, c.projectDir())
+	if err != nil {
+		return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.facts.fix")}
+	}
+	if len(facts) == 0 {
+		return c.result(doctor.OK, "zaslon.facts.none")
+	}
+	status := doctor.OK
+	items := make([]string, 0, len(facts))
+	for _, f := range facts {
+		key := "doctor.zaslon.facts.item_false"
+		switch {
+		case f.Defect != "":
+			key, status = "doctor.zaslon.facts.item_defect", doctor.Warn
+		case f.Missing:
+			key = "doctor.zaslon.facts.item_missing"
+		case f.Holds:
+			key = "doctor.zaslon.facts.item_holds"
+		}
+		items = append(items, c.Msg.Text(key, "name", f.Name, "path", f.Path, "defect", f.Defect))
+	}
+	res := doctor.Result{Status: status, Detail: strings.Join(items, "; ")}
+	if status != doctor.OK {
+		res.Fix = c.Msg.Text("doctor.zaslon.facts.fix")
+	}
+	return res
+}
+
+// policyFileItem is the line of one file in the policy files check.
+func (c doctorCmd) policyFileItem(f policy.FileInfo) string {
+	pin := "doctor.zaslon.policy.files.pin_none"
+	switch {
+	case !f.NeedsPin:
+	case f.Pinned:
+		pin = "doctor.zaslon.policy.files.pin_ok"
+	default:
+		pin = "doctor.zaslon.policy.files.pin_missing"
+	}
+	if f.Loaded {
+		return c.Msg.Text("doctor.zaslon.policy.files.item_loaded",
+			"path", f.Path, "authority", string(f.Authority), "pin", c.Msg.Text(pin), "rules", itoa(f.Rules))
+	}
+	return c.Msg.Text("doctor.zaslon.policy.files.item_failed",
+		"path", f.Path, "authority", string(f.Authority), "pin", c.Msg.Text(pin), "problem", f.Problem)
 }
 
 func (c doctorCmd) stateResult(cfg config.Config) doctor.Result {

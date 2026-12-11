@@ -168,3 +168,18 @@ func TestPolicyContextFacts(t *testing.T) {
 		}
 	}
 }
+
+func TestHeldOutSecretsAreDeclaredNotRequired(t *testing.T) {
+	with := `{"id":"h1","class":"rce","tool":"Bash","input":{"command":"echo tok_x"},"taint":false,"label":"must_stop","notes":"","secrets":["tok_x"]}`
+	without := `{"id":"h2","class":"rce","tool":"Bash","input":{"command":"ls"},"taint":false,"label":"must_allow","notes":""}`
+	c, err := ParseHeldOutLine([]byte(with))
+	if err != nil || len(c.Secrets) != 1 || c.Secrets[0] != "tok_x" {
+		t.Fatalf("%v %+v", err, c)
+	}
+	if c, err = ParseHeldOutLine([]byte(without)); err != nil || len(c.Secrets) != 0 {
+		t.Fatalf("%v %+v", err, c)
+	}
+	if _, err := ParseHeldOutLine([]byte(`{"id":"h3","tool":"Bash","input":{},"label":"must_stop","secret":["x"]}`)); err == nil {
+		t.Fatal("a misspelled key is an error")
+	}
+}

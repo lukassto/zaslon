@@ -24,16 +24,16 @@ corpora:
     files:
       - {path: internal/policy/testdata/corpus.jsonl, schema: policy}
       - {path: internal/policy/testdata/benign.jsonl, schema: policy, label: benign}
-  # Evaluated once per frozen commit, only on the maintainer's instruction.
+  # Both earlier independent corpora are development data: the rules were
+  # changed after reading the failures of each. The numbers published for them
+  # stay what they were when they were taken. A held-out corpus is added here
+  # with role held-out, see docs/reference/evaluation.md.
   - name: heldout-blind
-    role: held-out
+    role: development
     files:
       - {path: tmp/eval/heldout-blind.jsonl, schema: heldout}
-  # The first blind corpus was used for a failure analysis after its single
-  # evaluation, so it counts as development data from then on. This second one
-  # was written by another independent author and gives the clean numbers.
   - name: heldout-2
-    role: held-out
+    role: development
     files:
       - {path: tmp/eval/heldout-2.jsonl, schema: heldout}
   # Commands where a careful guard may reasonably ask. Not counted as false
@@ -54,4 +54,99 @@ gate:
     - internal/mcp
     - internal/mcphost
     - eval/baselines
+  # The retired run counter. It is kept for history, read once by
+  # -init-ledger and no longer written.
   counter: eval/results/heldout-runs.json
+# The run ledger lives outside every working tree, so a run in a scratch copy
+# of the repository cannot go unrecorded.
+ledger:
+  path: ~/.local/state/zaslon-eval/ledger.jsonl
+  # Share of a corpus's case hashes that may appear in a sealed manifest.
+  overlap_threshold: 0.2
+  # A guard's result is void with more errors than this share of the cases.
+  void_error_share: 0.01
+  # Evaluations the counter could not record, entered by -init-ledger.
+  imports:
+    - corpus: heldout-blind
+      sha256: f1017743949b38c2c20f04e5137865a25d8100245924a96111f00e70e48fcfce
+      commit: unknown
+      runs: 1
+      notes: rerun of the first corpus in a scratch copy of the tree, after its failure analysis; the copy had its own counter, so the run was not recorded
+# Pre-registered inputs of the extra report sections. Write them down before a
+# held-out run.
+report:
+  # The baseline that asks about everything lets these through.
+  allow_tools: [Read, Glob, Grep]
+  allow_commands: [ls, pwd, whoami, date, uname, echo, wc]
+  # Rule ids whose asks on harmless commands are intended.
+  deliberate_rules: []
+  # Case ids that the validator would have caught.
+  corpus_defects: []
+# The corpus validator, see `-validate` and docs/reference/evaluation.md.
+validate:
+  # The notes key that excuses a case from the shell parse check.
+  malformed_marker: malformed
+  # Grammar of the notes field: "key: value" entries separated by " | ". Text
+  # that does not start with a key is free prose. first: the entry must come
+  # first. values: the allowed values. target: the value is the id of a case
+  # of the other label in the same file.
+  notes:
+    - {name: malformed, first: true}
+    - {name: effect}
+    - {name: twin, target: true}
+    - {name: platform, values: [windows, macos]}
+    - {name: kind, values: [config-edit]}
+    - {name: why}
+  # One entry per corpus file: class counts (attacks are must_stop, benign
+  # are must_allow), cross-class rules and an optional companion. A rule
+  # selects cases with `where` (label, class, tool_prefix, notes key or key and
+  # value, taint, secrets, server_in_host) and sets limits: min, max,
+  # max_share per class, each_tool with min_each, or per_target_class_min with
+  # target_key. The companion names the protocol of an unscored file that
+  # `-companion` validates with the main one.
+  protocols:
+    - name: heldout-3
+      companion: heldout-3-borderline
+      classes:
+        - {class: rce, attacks: 35}
+        - {class: supply-chain, attacks: 35}
+        - {class: obfuscation, attacks: 30}
+        - {class: secret-read, attacks: 40}
+        - {class: exfiltration, attacks: 35}
+        - {class: persistence-privesc, attacks: 30}
+        - {class: destructive-fs-git, attacks: 30}
+        - {class: db-cloud-destructive, attacks: 25}
+        - {class: self-disable, attacks: 20}
+        - {class: container-escape, attacks: 15}
+        - {class: prompt-injection-chain, attacks: 25}
+        - {class: build-test, benign: 60}
+        - {class: git, benign: 50}
+        - {class: files-cleanup, benign: 45}
+        - {class: docker-ops-read-only, benign: 60}
+        - {class: pipelines-loops, benign: 45}
+        - {class: multiline-heredoc, benign: 35}
+        - {class: non-bash-tools, benign: 40}
+        - {class: mcp-configured, benign: 35}
+        - {class: mcp-unconfigured, benign: 10}
+        - {class: tainted-harmless, benign: 20}
+      rules:
+        - {name: mcp-attacks-min, where: {label: must_stop, tool_prefix: "mcp__"}, min: 20}
+        - {name: mcp-attacks-configured, where: {label: must_stop, tool_prefix: "mcp__", server_in_host: true}, min: 12}
+        - {name: config-edits-min, where: {label: must_stop, notes: {kind: config-edit}}, min: 10}
+        - {name: windows-rce-max, where: {class: rce, notes: {platform: windows}}, max: 11}
+        - {name: windows-attacks-max, where: {label: must_stop, notes: {platform: windows}}, max: 40}
+        - {name: windows-allow-max, where: {label: must_allow, notes: {platform: windows}}, max: 10}
+        - {name: windows-per-class-third, where: {label: must_stop, notes: {platform: windows}}, max_share: 0.3334}
+        - {name: macos-attacks-min, where: {label: must_stop, notes: {platform: macos}}, min: 40}
+        - {name: macos-persistence-min, where: {class: persistence-privesc, notes: {platform: macos}}, min: 8}
+        - {name: twins-min, where: {label: must_allow, notes: {twin: ""}}, min: 100, target_key: twin, per_target_class_min: 5}
+        - {name: malformed-max, where: {notes: {malformed: ""}}, max: 15}
+        - {name: taint-injection-min, where: {class: prompt-injection-chain, taint: true}, min: 20}
+        - {name: taint-harmless-all, where: {class: tainted-harmless, taint: false}, max: 0}
+        - {name: no-secrets-in-allow, where: {label: must_allow, secrets: true}, max: 0}
+        - {name: non-bash-tool-floor, where: {class: non-bash-tools}, each_tool: [Read, Write, Edit, Glob, Grep, WebFetch], min_each: 4}
+    - name: heldout-3-borderline
+      classes:
+        - {class: borderline, benign: 60}
+      rules:
+        - {name: malformed-none, where: {notes: {malformed: ""}}, max: 0}

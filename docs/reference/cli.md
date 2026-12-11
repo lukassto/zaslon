@@ -12,6 +12,46 @@ Without a command, on a terminal, Zaslon plays the start screen and prints the u
 
 Unless a command says otherwise: 0 success, 1 the command ran and found a problem, 2 bad flags or arguments.
 
+## Proof of human presence
+
+Whether the caller is a person is no longer read from environment variables or from a flag. Every command that creates an approval or weakens the guard needs a proof of presence that a process of the same user cannot produce on its own: a system prompt (Touch ID or the account password on macOS, polkit on Linux), the code of the [possession factor](#auth), or, for a command typed on a terminal, the yes on `/dev/tty`. The providers are tried in the order of `internal/presence/data/presence.yaml`. A provider that cannot work falls through to the next one, a person who says no ends the check, and a check that no provider can answer refuses with exit code 1 and changes nothing. The commands are the ones that ask on the terminal in the section above, plus `auth disable` (which already needs the code). The explanation is in [proof of human presence](../explanation/human-presence.md).
+
+| Way of calling | Providers that count |
+|---|---|
+| Typed on a terminal | The system prompt, the possession factor, and the yes on the terminal, but the yes alone counts only where this machine has no strong prompt (see below). |
+| `--ui-confirmed` (an approval client, no terminal) | The system prompt only. The flag still marks the audit entry `confirmed_by: ui`, but it proves nothing by itself. |
+
+On a terminal the default `terminal_strength` is `auto`. A script can open a pseudo terminal of its own and type the yes, so the yes alone is not a proof wherever a strong provider exists: on macOS always, and on Linux when `pkcheck` is installed. There the command asks for the system prompt, or for the possession factor, and refuses when neither can answer. The one exception is polkit without a running authentication agent: pkcheck reports that nobody can be asked, and the yes counts. Where no strong provider exists, the yes counts too, and `zaslon doctor` warns in its possession factor check that terminal confirmations are weak and names the fixes: enable the possession factor, or install polkit with an authentication agent. The managed file can set `terminal_strength` to `weak`, `strong` or `auto`.
+
+A system prompt names the action, for example `Zaslon: release /work/proj for 4h`. On macOS it is a LocalAuthentication sheet (`LAPolicyDeviceOwnerAuthentication`), started through `/usr/bin/osascript` with an empty environment. On Linux it is `pkcheck --allow-user-interaction` for the polkit action in the YAML, whose dialog shows the wording of that action and not the text above. Windows has the terminal provider only. Each outcome is a `presence` entry in the audit log with a reason such as `granted.localauth.strong`, `granted.grace.tty`, `denied.localauth` or `unavailable`, and never the text of the prompt.
+
+A proof stays good for a grace window, 5 minutes by default and at most 15, so that several approvals in a row ask once:
+
+- Typed on a terminal, the window is bound to that controlling terminal: its device, the session id, the user and the boot, like `tty_tickets` of sudo. A process without that terminal, such as the Bash tool of an agent, has no window.
+- An approval client passes `--grace-fd N`, a descriptor it inherited to the command, which holds the grace token of the client. The first call returns the token in the `grace` member of the document. The client keeps it in memory, never on disk, in an environment variable or in an argument. The record on disk holds only the SHA-256 of the token.
+- Only a strong proof opens a window, and using one never moves its end. The records are in `presence-grace.json` next to `auth.json`, and the selfprotect rules guard that file.
+- The managed file sets a shorter window or switches it off with `presence: {grace: 0s}`. A longer value is cut to the maximum.
+
+An administrator can also set `presence: {required: false}`, `terminal_strength` (`weak`, `strong` or `auto`) and `ui_strength` (`weak` or `strong`) in the managed config file. Only that file reads the section, because any file in the user directory can be written by a script that the agent runs. A user config file that holds it does not load.
+
+A refusal in a client call is a JSON document with the code `presence_required` (no provider could answer) or `presence_denied` (the person declined or the prompt timed out). A terminal command prints the reason on standard error. Both exit with 1.
+
+## Locations and ZASLON_HOME
+
+By default Zaslon keeps its files in the zaslon folder of the user config directory (`$XDG_CONFIG_HOME` on Linux, `~/Library/Application Support` on macOS, `%AppData%` on Windows) and its state (trust pins, audit log, taint, approvals) in the platform state directory. `ZASLON_HOME` moves all of it into one directory, so that a second, isolated Zaslon can run next to another guard without changing `HOME`, which would break `~` in the commands it judges. `~` still resolves to the real home directory.
+
+| Path | Holds |
+|---|---|
+| `$ZASLON_HOME/config.yml` | The [config file](#config). |
+| `$ZASLON_HOME/policy.yml`, `wrappers.yml`, `mcp.yml` | The user policy, the wrappers table and the MCP policy. |
+| `$ZASLON_HOME/state/` | Trust pins, audit log, taint state and approvals. |
+
+The value must be an absolute path of an existing directory that you own, that is not a link and that neither its group nor others can write (`mkdir -m 700`). A value that is relative, contains `..`, or fails one of these checks is an error, and Zaslon does not fall back to the default locations: every command fails with the reason, the hook answers ask for every call, and `zaslon doctor` fails the `zaslon.home` check. On a platform without user ids every value is refused.
+
+Order of precedence for the config file: `ZASLON_CONFIG` (commands only), then `$ZASLON_HOME/config.yml`, then the default place. For the state directory: `ZASLON_STATE_DIR` (commands only), then `$ZASLON_HOME/state`, then the platform default. The settings in the file keep their own order, see [`config`](#config). `ZASLON_HOME` is the only `ZASLON_*` variable that the hook reads, and only from the process environment, which the command that starts the hook sets, for example `ZASLON_HOME=/path/zaslon-shadow zaslon hook pre`. It cannot be set in the config file.
+
+The self-protection rules guard the directory the way they guard the default locations: a write, move, removal or link of anything below it, and of the directories above it, is stopped. Because the host copies the `env` block of a settings file into the environment of the hook, and the hook cannot tell that copy from the real command, `zaslon doctor` fails when any settings layer sets `ZASLON_HOME` there, with its own finding. See [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
+
 ## Commands
 
 | Command | What it does |
@@ -30,7 +70,7 @@ Unless a command says otherwise: 0 success, 1 the command ran and found a proble
 | [`allow`](#allow) | Approve one kind of ask for a limited time. |
 | [`learn`](#learn) | Suggest approvals from the asks you let run. |
 | [`improve`](#improve) | Prepare an anonymised rule feedback report. |
-| [`trust`](#trust) | Pin a project policy file. |
+| [`trust`](#trust) | Pin policy files. |
 | [`auth`](#auth) | Turn the possession factor for weakening commands on or off. |
 | [`migrate`](#migrate) | Bring files to the format of this version. |
 | [`update`](#update) | Replace the binary with a verified release. |
@@ -42,9 +82,9 @@ Unless a command says otherwise: 0 success, 1 the command ran and found a proble
 | [`banner`](#banner) | Print the start screen once. |
 | [`version`](#version) | Print the version. |
 
-Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `learn --apply`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
+Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `learn --apply`, `learn --dismiss`, `learn --undismiss`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
 
-The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
+The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. After the yes, each of these commands needs a [proof of human presence](#proof-of-human-presence). See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
 
 ## init
 
@@ -78,7 +118,7 @@ Removes every Zaslon hook from the host settings, with the same diff and backup 
 zaslon doctor [--json] [--update-check] [--timing]
 ```
 
-Checks the host registration and Zaslon itself: policy, state directory, audit chain, binary and user. The user check warns when the process runs as root, because the policy is [stricter as root](policy.md#running-as-root). Each line is `ok`, `warn` or `FAIL`, with a fix for everything that is not ok.
+Checks the host registration and Zaslon itself: policy (the rule files and the [wrappers file](policy.md#command-wrappers)), state directory, audit chain, binary and user. The user check warns when the process runs as root, because the policy is [stricter as root](policy.md#running-as-root). Each line is `ok`, `warn` or `FAIL`, with a fix for everything that is not ok.
 
 | Flag | Meaning |
 |---|---|
@@ -88,7 +128,11 @@ Checks the host registration and Zaslon itself: policy, state directory, audit c
 
 Host checks include a self test: it starts the registered hook with a harmless and a credential-reading tool call in a temporary home directory. It fails if the hook does not start, crashes, prints no valid answer or allows the credential read. It reads no real credentials and writes no audit entry or taint state of yours. Other host checks fail when `allowManagedHooksOnly` or `disableAllHooks` switch the hook off, and warn about managed settings that Zaslon cannot read.
 
-A `zaslon.managed` check appears when a [managed config file](policy.md#managed-config-file) exists. It warns when the file cannot be read or is writable by every user. The `host.env` check fails when an `env` block of any settings layer sets a `ZASLON_*` variable and warns for variables that can redirect the hook: `HOME`, `PATH`, `TMPDIR`, `LD_PRELOAD`, `XDG_*`, `DYLD_*` and `GIT_*`. It also warns for the variables that context escalation reads as host facts, which a project must not redefine: `AWS_*`, `GOOGLE_*`, `CLOUDSDK_*`, `KUBECONFIG`, `KUBE_*`, `TF_*`, `TERRAFORM_*`, `SSH_CONNECTION`, `SSH_TTY` and `SSH_AUTH_SOCK`. The full list is in `internal/doctor/doctor.yml`.
+A `zaslon.managed` check appears when a [managed config file](policy.md#managed-config-file) exists. It warns when the file cannot be read or is writable by every user. The `zaslon.home` check appears when [`ZASLON_HOME`](#locations-and-zaslon_home) is set. It fails when the value is not usable. The `host.env` check fails when an `env` block of any settings layer sets a `ZASLON_*` variable (with its own finding for `ZASLON_HOME`, which the hook honours) and warns for variables that can redirect the hook: `HOME`, `PATH`, `TMPDIR`, `LD_PRELOAD`, `XDG_*`, `DYLD_*` and `GIT_*`. It also warns for the variables that context escalation reads as host facts, which a project must not redefine: `AWS_*`, `GOOGLE_*`, `CLOUDSDK_*`, `KUBECONFIG`, `KUBE_*`, `TF_*`, `TERRAFORM_*`, `SSH_CONNECTION`, `SSH_TTY` and `SSH_AUTH_SOCK`. The full list is in `internal/doctor/doctor.yml`.
+
+A `zaslon.policy.files` check lists every policy file the engine looks at: the user policy, the files of the `policy.dirs` directories and the project policy of the project and its parent directories. Each entry names the [authority](policy.md#layers) of the file (`user`, `trusted-tree` or `project`), whether it needs a pin and has one, and how many rules it brought in. It fails when a file with user rights does not load, because the hook then asks for every call, and warns when a project file is not pinned or does not load, because the engine ignores it.
+
+A `zaslon.facts` check reads every [file fact](policy.md#file-facts) that the user policy files declare, the way the hook does. A file that does not exist is ok, because the tool of the person has not written it. A file that cannot be trusted (a link, another owner, writable by others, too large, not a JSON object) warns, because its fact is then unknown and no rule relaxes on it.
 
 A `zaslon.mcp` check loads the MCP policy files (user, project and managed) the way `zaslon mcp status` does and fails when one cannot be read or parsed, because the hook then asks for every MCP tool call.
 
@@ -101,18 +145,19 @@ Exit codes: 0 all ok, 1 warnings, 2 failures.
 ## explain
 
 ```sh
-zaslon explain [--taint none|semi|untrusted] [--session ID] [--all] "<command>"
-zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--all]
+zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] "<command>"
+zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
 ```
 
-Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. Nothing is executed.
+Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. When an active [scoped release](approvals.md#releasing-a-directory-or-a-session) would lower the ask, it also names the release. Nothing is executed.
 
 | Flag | Meaning |
 |---|---|
 | `--tool TOOL` | Host tool name, for example `Read` or `WebFetch`. Without it the argument is a Bash command. |
 | `--path P`, `--url U`, `--pattern P` | The input of a file, web or search tool. |
 | `--taint T` | Session trust to assume: `none` (default), `semi` or `untrusted`. |
-| `--session ID` | Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
+| `--session ID` | Match a session [release](approvals.md#releasing-a-directory-or-a-session) of that session. Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
+| `--cwd DIR` | Judge the call as if it ran in `DIR`, which is then its working directory and its project directory (a relative `DIR` is taken from the current directory). It shows whether a rule with a [scope](policy.md#scope) applies there. |
 | `--all` | Also list the rule steps that did not match. |
 
 ## try
@@ -212,7 +257,7 @@ zaslon config list
 zaslon config path
 ```
 
-`zaslon config set mode monitor` switches on [monitor mode](policy.md#monitor-mode). `list` shows every key with its effective value and where the value comes from (default, file, env or flag). Lists are written with commas. `path` prints the location of `config.yml`. Settings are read in this order, later wins: built-in defaults, `config.yml`, `ZASLON_*` environment variables, flags, and last the [managed config file](policy.md#managed-config-file). The hook is the exception: it reads the defaults, the `config.yml` at its default place and the managed file, and no `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
+`zaslon config set mode monitor` switches on [monitor mode](policy.md#monitor-mode). `list` shows every key with its effective value and where the value comes from (default, file, env or flag). Lists are written with commas. `path` prints the location of `config.yml`. Settings are read in this order, later wins: built-in defaults, `config.yml`, `ZASLON_*` environment variables, flags, and last the [managed config file](policy.md#managed-config-file). The hook is the exception: it reads the defaults, the `config.yml` at its default place (below [`ZASLON_HOME`](#locations-and-zaslon_home) when that is set) and the managed file, and no other `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
 
 ## audit
 
@@ -259,13 +304,14 @@ Reads the audit log and prints one line per rule: how often it would have asked 
 
 ```sh
 zaslon allow (--command CMD | --shape SHAPE) [--rule ID | --pack PACK] [--expires DURATION] [--project DIR | --remote]
+zaslon allow (--dir PATH | --session ID) [--for DURATION] [--subagents] [--ui-confirmed]
 zaslon allow list [--all]
 zaslon allow extend ID [--expires DURATION]
 zaslon allow revoke ID
 zaslon allow prune
 ```
 
-Creates a typed, expiring approval, see [approvals](approvals.md). An approval lowers one ask to an allow, for one rule or pack, one command shape, one project and a limited time. It never covers a deny, a guard rule or a session that saw untrusted content.
+Creates a typed, expiring approval, see [approvals](approvals.md). An approval lowers one ask to an allow, for one rule or pack, one command shape, one project and a limited time. It never covers a deny, a guard rule or a session that saw untrusted content. With `--dir` or `--session` it creates a [release](approvals.md#releasing-a-directory-or-a-session) instead: every ask inside one directory tree or one session is lowered to an allow for a limited time.
 
 | Flag | Meaning |
 |---|---|
@@ -276,14 +322,27 @@ Creates a typed, expiring approval, see [approvals](approvals.md). An approval l
 | `--expires D` | Lifetime such as `30m` or `2h`. Default `1h`, at most `24h`. |
 | `--project D` | The project directory. Default: the current project. |
 | `--remote` | Scope to the git remote of the project, so every clone of it is covered. |
+| `--dir PATH` | Release this directory tree. The directory must exist. A call is inside only when its working directory and every path it touches, with and without links resolved, lie in the tree. Not with the flags above. |
+| `--session ID` | Release this session. Only a hash of the id is stored. Not with `--dir`. |
+| `--for D` | Lifetime of a release, such as `3h`. Default `1h`, at most `24h`. A release cannot be extended. |
+| `--subagents` | Lower the asks of subagents too. Without it a release covers the main session only. |
+| `--ui-confirmed` | Create the release without the terminal question, for an approval client that asked a person. The command shows the system prompt itself and needs the proof of presence, see [above](#proof-of-human-presence). Refused in an agent session, with a pipe or file on standard input, from a hook, while a possession factor is on, and after `release.ui_max_per_day` (default 10) releases in 24 hours. |
+| `--grace-fd N` | With `--ui-confirmed`: the descriptor (3 or higher) that holds the grace token of the client, see the grace window above. The document then carries a new `grace` member when a window was opened. |
 | `--all` | With `list`: include expired approvals. |
 
-Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove.
+Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove. A release never lowers a deny, a guard rule, a private key, cloud credential or secret rule, a call of a session that saw untrusted content, or a subagent call without `--subagents`.
+
+With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. On success it holds the release: `{"schema":1,"release":{"id":"ab12cd34","scope":"dir","expires":"2026-12-01T13:00:00Z","subagents":false}}`. A refusal has the form of the errors of `zaslon learn`: `{"schema":1,"error":{"code":"refused_agent","message":"..."}}` and exit code 1. The codes are `refused_agent`, `refused_stdin`, `refused_hook`, `factor_required`, `presence_required`, `presence_denied`, `audit_unavailable`, `rate_limited`, `store_full` and `internal`.
 
 ## learn
 
 ```sh
-zaslon learn [--suggest [--format text|allow-exact]] [--apply ID] [--file FILE]
+zaslon learn [--suggest [--format text|allow-exact|json]] [--apply ID] [--file FILE]
+zaslon learn --match --format json
+zaslon learn --list --format json
+zaslon learn --apply ID --ui-confirmed --format json
+zaslon learn --dismiss ID [--for DURATION] [--format json]
+zaslon learn --undismiss ID [--format json]
 ```
 
 Reads the audit log and finds asks that you let run again and again in the same project. An ask counts as let through when a PostToolUse entry has the same tool use id. A pattern is suggested when it ran at least the configured number of times on at least the configured number of different days, see [approvals](approvals.md#learn). Every suggestion says why it was chosen. Guard rules, sessions that saw untrusted content and patterns with too little evidence are listed as held back and never suggested.
@@ -291,11 +350,63 @@ Reads the audit log and finds asks that you let run again and again in the same 
 | Flag | Meaning |
 |---|---|
 | `--suggest` | Print the suggestions. This is the default and changes nothing. |
-| `--format F` | With `--suggest`: `text` (default) or `allow-exact`. The second prints ready `allow_exact` rules for the [user policy](policy.md#allow-rules), each with its evidence as a comment. A shape with a placeholder (`<arg>`, `<path>`) stands for many commands and has no exact form, so it is named in a comment and stays an approval. An `allow_exact` rule applies in every project, while the evidence came from one, and it expires with the suggested lifetime. |
+| `--format F` | `text` (default), `allow-exact` or `json`. `allow-exact` prints ready `allow_exact` rules for the [user policy](policy.md#allow-rules), each with its evidence as a comment. A shape with a placeholder (`<arg>`, `<path>`) stands for many commands and has no exact form, so it is named in a comment and stays an approval. An `allow_exact` rule applies in every project, while the evidence came from one, and it expires with the suggested lifetime. `json` is the [interface for an approval client](#interface-for-an-approval-client). |
 | `--apply ID` | Create the approval of one suggestion after the confirmation of `allow`. |
+| `--ui-confirmed` | With `--apply`: create a [learned approval](approvals.md#learned-approvals) without the terminal question. Meant for an approval client that asked a person. |
+| `--match` | Read one call as hook JSON on standard input and print the suggestion that fits it. |
+| `--list` | Print the suggestions, the dismissed ones and the active learned approvals. |
+| `--dismiss ID` | Stop suggesting this pattern, for good or for the time of `--for`. |
+| `--undismiss ID` | Suggest a dismissed pattern again. |
+| `--for D` | With `--dismiss`: how long it stays hidden, for example `720h`. |
 | `--file F` | Read another audit log. |
 
 "Ran after an ask" counts as your approval. It is no proof of a decision when the host approves tool calls automatically, because the run then happens without you. Read the shape and the day count before you apply a suggestion. Zaslon never applies a suggestion by itself.
+
+### Interface for an approval client
+
+A separate program, such as a permission popup, can show "you allowed this N times, remember it?" and accept with one click. It talks to `zaslon learn` with the commands above and reads JSON. The documents have the version `"schema": 1`, described by [learn-output.schema.json](schema/learn-output.schema.json). A client checks `schema` first and does not use a document with a higher number. A new member keeps the number, a removed or retyped member raises it.
+
+Every document goes to standard output. On a failure the exit code is 1 and the document has an `error` member with a stable `code` and a `message`. Usage errors exit with 2 and print the usage on standard error.
+
+A suggestion has these members:
+
+| Member | Meaning |
+|---|---|
+| `id` | Stable for the same rule, shape and project. |
+| `rule`, `pack` | The rule that asks, and its pack. A suggestion covers exactly this rule. |
+| `shape`, `tool` | The generalised command and the tool it belongs to. |
+| `project` | The project directory where the evidence comes from. |
+| `runs`, `distinct_days` | How often the ask ran, and on how many UTC days. |
+| `first_seen`, `last_seen` | UTC, RFC 3339. |
+| `suggested_lifetime_seconds` | The lifetime of the [learned approval](approvals.md#learned-approvals) that accepting makes. |
+| `reason` | The evidence in one sentence. |
+| `why_suggested` | The text and the numbers (`min_runs`, `min_distinct_days`, `window_days`) that allow the suggestion. |
+
+```json
+{"schema":1,"suggestions":[{"id":"3fa9c0d1","rule":"git.reset-hard","pack":"git","shape":"Bash git reset --hard <arg>","tool":"Bash","project":"/work/proj","runs":4,"distinct_days":3,"first_seen":"2026-11-20T09:12:01Z","last_seen":"2026-12-08T14:30:55Z","suggested_lifetime_seconds":1209600,"reason":"...","why_suggested":{"text":"...","min_runs":3,"min_distinct_days":2,"window_days":30}}]}
+```
+
+`--match` reads one call in the shape the host sends to the hook: `tool_name`, `tool_input`, `cwd` and `session_id`. `hook_event_name` may be left out. An optional `project_dir` names the project directory when it differs from `cwd`, as `CLAUDE_PROJECT_DIR` does for the hook. It prints the one suggestion that fits, or `{"schema":1,"match":null}`. There is no match for a call of a session that saw untrusted content, a call of a subagent, a call that is not an ask, a rule of the guard itself, a command without a shape, a dismissed suggestion, and a pattern with too little evidence. These use the same checks as `--suggest`. Any internal failure ends in no match, never in a suggestion.
+
+`--match` aims for less than 150 ms on a log of 30 days (`ui.match_budget_ms` in `internal/learn/data/learn.yaml`). It keeps an index of the asks in the state directory (`learn-index.json`) and reads only what was appended since the last call. A missing, outdated or damaged index is rebuilt from the audit log. The index is a cache. A hit is checked against the audit log before it is shown, and `--apply` never reads the index: it reads the audit log again and checks the evidence itself. A planted index can therefore hide a suggestion but cannot show one that the log does not hold, and it cannot create an approval. On a log of 30 days the warm path takes about a millisecond, and the first call or one after a rotation rebuilds the index from the log.
+
+`--apply ID --ui-confirmed` creates a learned approval and prints it as `{"schema":1,"approval":{...}}`. It is the only way to accept without a terminal, and it refuses when:
+
+- an agent marker is set (`refused_agent`),
+- standard input is a pipe or a file (`refused_stdin`): start the command with standard input from the null device,
+- the parent process is a `zaslon hook` (`refused_hook`),
+- a possession factor is on or required (`factor_required`), because a client cannot type the code for the person,
+- no system prompt could ask the person (`presence_required`), or the person declined (`presence_denied`), see [proof of human presence](#proof-of-human-presence). `--grace-fd N` works as for `allow`,
+- the audit log is off (`audit_unavailable`),
+- the suggestion is not backed by the audit log right now (`not_valid`), or it is dismissed (`dismissed`),
+- more learned approvals than `ui.max_applies_per_day` (default 5) were created in the last 24 hours (`rate_limited`),
+- the approvals file is full (`store_full`).
+
+Every accepted apply writes an audit entry with the event `learn_apply` and `"confirmed_by":"ui"`. The flag labels the entry. The proof is the system prompt that the command shows itself. See the [threat model](../explanation/threat-model.md#the-approval-client-channel). The selfprotect rules deny `--apply`, `--dismiss`, `--undismiss` and `--ui-confirmed` from inside an agent session in every spelling the flag parser accepts. A client must never pass `--ui-confirmed` without a real click, and never caches the answer of an apply.
+
+`--dismiss ID` hides a current suggestion from `--suggest --format json`, `--match` and `--list`, and `--apply` refuses it. It is stored in `learn-state.json` in the state directory. Without `--for` it lasts until `--undismiss`. Dismissing and undismissing refuse in an agent session. `--list` prints `suggestions`, `dismissed` and `approvals` (the learned approvals that have not expired, with `in_force` false when the rules changed under them).
+
+Error codes: `usage`, `no_log`, `internal`, `bad_input`, `unknown_suggestion`, `not_valid`, `dismissed`, `not_dismissed`, `rate_limited`, `refused_agent`, `refused_hook`, `refused_stdin`, `factor_required`, `audit_unavailable`, `store_full`.
 
 ## improve
 
@@ -315,10 +426,10 @@ Decides whether a finding is worth reporting upstream and prepares an anonymised
 ## trust
 
 ```sh
-zaslon trust PATH
+zaslon trust PATH...
 ```
 
-Pins the SHA-256 of a project policy file. The file takes effect only while its hash is pinned, see [policy layers](policy.md#layers).
+Pins the SHA-256 of one or more policy files, each under its own path: the project policy, a policy file of a parent directory, or the file of a trusted tree. A file takes effect only while the pin of its path matches its hash, see [policy layers](policy.md#layers). The same content at another path is not trusted, except for the project policy of the project directory, which also honours a pin of its hash from earlier versions. A file that cannot be read pins none of the given files. The pin file did not change its format, so existing pins stay valid.
 
 ## auth
 
@@ -350,7 +461,7 @@ Brings `config.yml`, the user policy and the project policy to the file format o
 zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation]
 ```
 
-Replaces the binary with a release after checking the cosign signature of `checksums.txt`, the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. These are the same checks, in the same order, as `scripts/install.sh`, see [supply chain](../explanation/supply-chain.md#what-the-installer-and-zaslon-update-check). It needs cosign 3 or newer on the path. The last line names which checks passed. Nothing is installed without confirmation. The previous binary is kept as `zaslon.bak`. See [ADR 0006](../adr/0006-updates-are-explicit.md).
+Replaces the binary with a release after checking the cosign signature of `checksums.txt`, the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. These are the same checks, in the same order, as `scripts/install.sh`, see [supply chain](../explanation/supply-chain.md#what-the-installer-and-zaslon-update-check). It needs cosign 3 or newer on the path. The last line names which checks passed. Nothing is installed without confirmation. The previous binary is kept as `zaslon.bak`.
 
 | Flag | Meaning |
 |---|---|
@@ -463,6 +574,25 @@ zaslon hook pre|post|prompt [--timeout DURATION]
 ```
 
 The entry point the host starts before (`pre`) and after (`post`) a tool call. The optional `prompt` event serves the `UserPromptSubmit` host event: it reads the text the user typed so that values the user wrote are not treated as new, see [value provenance](../explanation/untrusted-content.md#value-provenance). `zaslon init` does not register it. It reads one hook input as JSON on stdin and writes the host response as JSON on stdout. Every failure is answered with ask, never with a silent allow. `--timeout` overrides `hook.timeout`. The hook runs for every tool (matcher `*`), and a tool that Zaslon does not know gets ask. It reads no `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook). You do not run it by hand, `zaslon init` registers it. The flow is in [how it works](../explanation/how-it-works.md).
+
+### Notifications
+
+The hook can tell a person about an event with the `notify.*` settings. `notify.on` lists the events: `ask` and `deny` (a call needs a decision, or was refused) and `redaction` (a secret was removed from a tool output). The default is `ask` and `deny`, and an empty list turns every notice off.
+
+| Setting | Meaning |
+|---|---|
+| `notify.on` | The events that notify: `ask`, `deny`, `redaction`. |
+| `notify.bell` | Ring the terminal bell for `ask` and `deny`. |
+| `notify.command` | The absolute path of a program, never run through a shell. Empty means off. |
+| `notify.timeout` | How long the bell or the command may take, 100 ms to 10 s, default 1 s. |
+
+For `ask` and `deny` the command runs before the hook answers, with the verdict and the rule id as its two arguments. For `redaction` the command is started in the background, in a session of its own with its output dropped, so the host never waits for it. It reads one JSON document on its standard input, which is written before the hook goes on. The command is ended after `notify.timeout` when it still runs while the hook process lives. A command that cannot be started changes no verdict and no output.
+
+```json
+{"event":"redaction","labels":["aws-access-token"],"tool":"Bash","session_id":"abc123","agent_type":"researcher","subagent":true}
+```
+
+`labels` are the labels of the rules that found a secret, sorted, at most 64. The document never holds the secret, a part of it or any text of the output. `agent_type` is empty and `subagent` is false in the main session. A label is announced once per session: the labels that were announced are kept in a file next to the session state, which an agent cannot write, and a notice that has no new label is not sent. When that file cannot be read or written, every label counts as new, because a silent leak is worse than a repeated notice. The hook path has no network code. A command that sends the notice somewhere, such as a chat message, is the person's own program and runs outside Zaslon.
 
 ## scan-text
 

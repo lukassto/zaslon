@@ -20,6 +20,9 @@ type Suggestion struct {
 	First, Last time.Time
 	// TTL is the proposed lifetime, the default of the approval config.
 	TTL time.Duration
+	// Learned is the lifetime of a learned approval made from it, the default
+	// of [approval.Config.LearnedExpiry].
+	Learned time.Duration
 }
 
 // Held is a pattern that ran after an ask but lacks evidence.
@@ -79,7 +82,7 @@ func Suggest(groups []Group, cfg Config, ac approval.Config) Result {
 			ID:    SuggestionID(g.Rule, g.Shape, g.Project, cfg.IDLength),
 			Scope: approval.Scope{Kind: approval.KindRule, Value: g.Rule},
 			Shape: g.Shape, Project: g.Project, Ran: g.Ran, Days: len(g.Days),
-			First: g.First, Last: g.Last, TTL: ac.Expiry.Default,
+			First: g.First, Last: g.Last, TTL: ac.Expiry.Default, Learned: ac.LearnedExpiry.Default,
 		})
 	}
 	return res

@@ -40,6 +40,7 @@ jobs:
       full: ${{ steps.tier.outputs.full }}
       code: ${{ steps.tier.outputs.code }}
       release: ${{ steps.tier.outputs.release }}
+      rule: ${{ steps.tier.outputs.rule }}
       platforms: ${{ steps.tier.outputs.platforms }}
     steps:
       # Two commits are enough to find the base: on a pull request HEAD is the merge commit, so
@@ -92,6 +93,13 @@ jobs:
             fi
           fi
 
+          # The version rule applies to the promotion (a pull request into main) and to a manual
+          # run, which is how the release workflow checks the release pull request.
+          rule=false
+          if [ "$EVENT" = workflow_dispatch ] || { [ "$EVENT" = pull_request ] && [ "$BASE_REF" = main ]; }; then
+            rule=true
+          fi
+
           # The release ships Linux, macOS and Windows, so the full tier builds and tests all
           # three. The race detector needs cgo and a C compiler, which the Windows runner does
           # not promise, so Windows runs the tests without it. The lean tier runs Ubuntu only.
@@ -105,6 +113,7 @@ jobs:
             echo "full=$full"
             echo "code=$code"
             echo "release=$release"
+            echo "rule=$rule"
             echo "platforms=$platforms"
           } >> "$GITHUB_OUTPUT"
           echo "tier: full=$full code=$code release=$release" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -286,13 +295,42 @@ jobs:
       contents: read
     uses: ./.github/workflows/release-rehearsal.yml # zizmor: ignore[self-repository] the ./ form is the documented one
 
+  # A minor release needs at least three feat commits since the last release. The job runs the
+  # tests of the two release scripts first, then the rule on the commits of this run. A pull
+  # request into main is checked on its merge commit, a manual run on the branch it runs on: on
+  # the release branch that is the version in the manifest against the last tag.
+  version-rule:
+    needs: changes
+    if: needs.changes.outputs.rule == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # All history and the tags: the last tag and the commits since it are counted.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: shellcheck
+        run: shellcheck -S style scripts/release-version-rule.sh scripts/release-frozen-check.sh tests/release/test.sh
+      - name: Release script tests
+        run: bash tests/release/test.sh
+      - name: Version rule
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          mode=release
+          if [ "$EVENT" = pull_request ]; then mode=pr; fi
+          bash scripts/release-version-rule.sh "$mode"
+
   # The one required check. It always reports. A job may be skipped only where the tier says so:
   # the code jobs when `changes` found a docs-only change, the rehearsal when no release file
   # changed. Everything else must succeed, so a skipped job that had to run (macOS in the full
   # tier, for example) fails the gate.
   gate:
     if: always()
-    needs: [changes, test, platforms, lint, docs, installer, e2e-docker, notices, release-rehearsal]
+    needs: [changes, test, platforms, lint, docs, installer, e2e-docker, notices, release-rehearsal, version-rule]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -301,6 +339,7 @@ jobs:
           FULL: ${{ needs.changes.outputs.full }}
           CODE: ${{ needs.changes.outputs.code }}
           RELEASE: ${{ needs.changes.outputs.release }}
+          RULE: ${{ needs.changes.outputs.rule }}
           CHANGES_RESULT: ${{ needs.changes.result }}
           DOCS_RESULT: ${{ needs.docs.result }}
           TEST_RESULT: ${{ needs.test.result }}
@@ -310,6 +349,7 @@ jobs:
           E2E_RESULT: ${{ needs.e2e-docker.result }}
           NOTICES_RESULT: ${{ needs.notices.result }}
           REHEARSAL_RESULT: ${{ needs.release-rehearsal.result }}
+          RULE_RESULT: ${{ needs.version-rule.result }}
         run: |
           fail=0
           # Only the exact value `false` allows a skip, so a missing output (a failed `changes`)
@@ -331,4 +371,6 @@ jobs:
           done
           # The rehearsal, skipped only when no release file changed.
           check release-rehearsal "$REHEARSAL_RESULT" "$RELEASE"
+          # The version rule, skipped only where it does not apply (lean tier, schedule).
+          check version-rule "$RULE_RESULT" "$RULE"
           exit "$fail"

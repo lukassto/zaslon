@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"time"
 
+	"github.com/lukassto/zaslon/internal/presence"
+
 	"github.com/lukassto/zaslon/internal/app"
 	"github.com/lukassto/zaslon/internal/audit/anchor"
 	"github.com/lukassto/zaslon/internal/blast"
@@ -48,12 +50,25 @@ type Platform struct {
 	// ConfigDir is the user config directory (XDG_CONFIG_HOME or the platform
 	// equivalent), the config file lives in its "zaslon" folder.
 	ConfigDir string
+	// ZaslonHome is the validated ZASLON_HOME, empty when the variable is
+	// unset or invalid. Config, state, audit log and policy defaults live
+	// below it, see [zhome].
+	ZaslonHome string
+	// ZaslonHomeErr is why a set ZASLON_HOME was refused. While it is set,
+	// every command fails and the hook answers ask, so an isolated Zaslon
+	// never falls back to the default locations.
+	ZaslonHomeErr error
 	// Cwd is the working directory.
 	Cwd string
 	// Binary is the absolute path of the running zaslon binary.
 	Binary string
 	// StdinTTY and StdoutTTY say whether the standard streams are terminals.
 	StdinTTY, StdoutTTY bool
+	// StdinKind says what standard input is: "tty", "null" for the null
+	// device or a closed stream, "pipe", "file" or "unknown". An approval
+	// client that confirmed with a person starts `learn --apply` with a null
+	// stdin, and a pipe is what a hook is fed through.
+	StdinKind string
 	// ManagedConfig is the managed Zaslon config file of this machine, empty
 	// for a platform without a managed directory. The composition root fills
 	// it, and tests point it into a temporary directory.
@@ -71,7 +86,11 @@ type EngineInput struct {
 	Home   string
 	// UserPolicy and ProjectPolicy are absolute policy file paths.
 	UserPolicy, ProjectPolicy string
-	// Trust says which project policy files a person pinned.
+	// Lookup finds the other policy files: user directories and the project
+	// policy of the project and its parent directories. A zero value means
+	// only UserPolicy and ProjectPolicy.
+	Lookup policy.Lookup
+	// Trust says which policy files a person pinned.
 	Trust policy.TrustStore
 	// ProtectedPaths are guard files the agent must not write.
 	ProtectedPaths []string
@@ -91,6 +110,9 @@ type EngineInput struct {
 	Bundle *policy.Bundle
 	// Notes are lines for every verdict, for example why the bundle was not used.
 	Notes []string
+	// Wrappers is the user's table of extra command wrappers, in the format of
+	// [shell.Options]. Nil means none.
+	Wrappers []byte
 	// BundleFallback is the note the factory adds when it had to drop Bundle
 	// because the rules did not build with it.
 	BundleFallback string
@@ -107,6 +129,15 @@ type UpdateWire struct {
 	Tune func(*update.Config)
 }
 
+// PolicyFileLister reports every policy file of an engine input, also the ones
+// that fail to load.
+type PolicyFileLister func(EngineInput) ([]policy.FileInfo, error)
+
+// FileFactLister reads every file fact that the policy files and the engine
+// config declare, for `zaslon doctor`. home and project say where ~ and
+// {project} lead.
+type FileFactLister func(in EngineInput, home, project string) ([]policy.FileFactStatus, error)
+
 // EngineFactory builds the policy engine.
 type EngineFactory func(EngineInput) (app.Judge, error)
 
@@ -122,6 +153,9 @@ type Env struct {
 	// init and uninstall write them.
 	SettingsFS settings.FileSystem
 	Runner     doctor.Runner
+	// Detach starts the notify command in the background for a redaction. Nil
+	// turns those notices off.
+	Detach Detacher
 	// HookRunner starts the registered hook for the self test of doctor. Nil
 	// leaves the self test out.
 	HookRunner doctor.CommandRunner
@@ -131,7 +165,11 @@ type Env struct {
 	// check of the sandbox prerequisites.
 	LookPath func(name string) (string, error)
 	Fetcher  Fetcher
-	Platform Platform
+	// EvalLinks resolves the symbolic links of a path, like
+	// filepath.EvalSymlinks. `zaslon allow --dir` stores the directory with and
+	// without links resolved. Nil means the path is taken as written.
+	EvalLinks func(path string) (string, error)
+	Platform  Platform
 	// StateDir returns the platform default state directory.
 	StateDir func() (string, error)
 	// HookStateDir is StateDir without the overrides from ZASLON_* variables,
@@ -140,6 +178,12 @@ type Env struct {
 	Engine       EngineFactory
 	// Rules runs the examples of rule packs for `zaslon test --rules`.
 	Rules RuleChecker
+	// PolicyFiles lists the policy files the engine looks at, for
+	// `zaslon doctor`. Nil leaves that check out.
+	PolicyFiles PolicyFileLister
+	// FileFacts reads the declared file facts, for `zaslon doctor`. Nil leaves
+	// that check out.
+	FileFacts FileFactLister
 	// Canary is the outside world of the decoy registry: its file system, clock
 	// and random source. A zero value (no file system) turns decoys off.
 	Canary canary.Deps
@@ -152,9 +196,24 @@ type Env struct {
 	BlastGit blast.Git
 	// Update is the test seam of the rules update, see [UpdateWire].
 	Update UpdateWire
+	// ParentCommand returns the command line of the parent process, or "" when
+	// it cannot be found. It is a function because looking it up starts a
+	// program, which only `learn --apply --ui-confirmed` needs.
+	ParentCommand func() string
 	// Tty opens the controlling terminal for a question that stdin must not
 	// answer. It is nil or fails where no terminal exists.
 	Tty func() (io.ReadCloser, error)
+	// Presence builds the providers of a proof of human presence from the
+	// configuration. Nil means none, which refuses every command that needs the
+	// proof: the strict side.
+	Presence func(presence.Config) presence.Chain
+	// TTYBinding names the controlling terminal with its session, user and
+	// boot, or returns "" without a terminal. A grace window of a command typed
+	// on a terminal is bound to it. Nil means no window.
+	TTYBinding func() string
+	// GraceToken reads the grace token of an approval client from an inherited
+	// descriptor. Nil means a client cannot use a window.
+	GraceToken func(fd int) (string, error)
 	// TtySecret shows the prompt on the controlling terminal and reads one
 	// line from it without echo. It is nil or fails where no terminal exists.
 	TtySecret func(prompt string) (string, error)

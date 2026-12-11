@@ -18,6 +18,10 @@ type Config struct {
 	Packs   []string `yaml:"packs"`
 	// ShellTools are the tool names whose Command is a shell line.
 	ShellTools []string `yaml:"shell_tools"`
+	// ToolAliases maps a host tool to the tool whose rules also apply to it.
+	// Monitor runs its command like Bash, so a rule that names Bash in `tools`
+	// also judges a Monitor call.
+	ToolAliases map[string]string `yaml:"tool_aliases"`
 	// URLTools are the tool names whose URL field is fetched.
 	URLTools []string `yaml:"url_tools"`
 	// PatternTools are the tools whose Input "pattern" is a glob over paths.
@@ -34,6 +38,19 @@ type Config struct {
 	QuickReject QuickReject `yaml:"quick_reject"`
 	// Context holds the data behind the context facts of the rules.
 	Context ctxfacts.Settings `yaml:"context"`
+	// DirChange names what moves a command to another directory.
+	DirChange DirChange `yaml:"dir_change"`
+}
+
+// DirChange lists the ways a command line changes the directory its commands
+// work in. The engine follows them to find where a command runs, see dirFlow.
+type DirChange struct {
+	// Commands change the directory of every later command of the line (cd).
+	Commands []string `yaml:"commands"`
+	// Flags maps a command to the options whose value is the directory it works
+	// in (git -C DIR, make -C DIR, npm --prefix DIR). The spellings
+	// `--flag=DIR` and `-fDIR` count too.
+	Flags map[string][]string `yaml:"flags"`
 }
 
 // Limits bound the work and the size of what the engine accepts.
@@ -44,6 +61,7 @@ type Limits struct {
 	MaxPathBytes        int `yaml:"max_path_bytes"`
 	MaxCodeBytes        int `yaml:"max_code_bytes"`
 	MaxPolicyBytes      int `yaml:"max_policy_bytes"`
+	MaxPolicyFiles      int `yaml:"max_policy_files"`
 	MaxRulesPerPolicy   int `yaml:"max_rules_per_policy"`
 	MaxPlaceholderBytes int `yaml:"max_placeholder_bytes"`
 	MaxTraceSteps       int `yaml:"max_trace_steps"`
@@ -87,6 +105,11 @@ type ExampleEnv struct {
 	Cwd        string `yaml:"cwd"`
 	ProjectDir string `yaml:"project_dir"`
 	Home       string `yaml:"home"`
+	// Session and Scratchpad are the session id and the scratchpad directory
+	// of the example call, so that examples of a rule that uses
+	// {session_scratchpad} or the session target classes can fire.
+	Session    string `yaml:"session"`
+	Scratchpad string `yaml:"scratchpad"`
 	// CanaryPaths and CanaryMarkers are the decoys of the example registry.
 	CanaryPaths   []string `yaml:"canary_paths"`
 	CanaryMarkers []string `yaml:"canary_markers"`

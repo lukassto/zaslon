@@ -13,8 +13,8 @@ pre-commit install    # or: prek install
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`. Mark breaking changes with `!`.
-- Open pull requests against `next`. They are squash-merged, and the PR title becomes the commit message, so it must follow the format. CI checks it. Maintainers promote `next` to `main`, see [ADR 0010](docs/adr/0010-next-branch.md).
-- Releases ride a weekly train, see [ADR 0004](docs/adr/0004-release-train.md). Your commit type decides the version bump.
+- Open pull requests against `next` and fill in every section of the template: summary, why, what changed, how it was tested, screenshots or output, breaking changes and migration, checklist. An empty section says "None". They are squash-merged, and the PR title becomes the commit message, so it must follow the format. CI checks it. Maintainers promote `next` to `main`.
+- Your commit type decides the version bump of the next release.
 
 ## Checks
 
@@ -27,6 +27,8 @@ Docker is enough for these, nothing else has to be installed. `make docs-docker`
 ## Release changes
 
 A change to the release files (`.goreleaser.yaml`, the release-please files, the release, reproducibility and verify workflows, `scripts/mkrules` or `scripts/release-*.sh`) can only fail for real when a release runs. Run `make release-rehearsal` before you push such a change: it builds the release twice in a pinned GoReleaser container and needs only Docker. CI runs the same rehearsal on every pull request that touches these files and on its weekly and manual runs, and the `gate` check requires it. What it proves is described in [supply chain](docs/explanation/supply-chain.md#release-rehearsal).
+
+A minor release needs at least three `feat` commits since the last release, otherwise it is a patch. The job `version-rule` checks this on pull requests into `main` and on manual runs, with `scripts/release-version-rule.sh`. When it fails, release a patch: an empty commit with the footer `Release-As: x.y.z` in the squash message of a pull request into `next`.
 
 ## Rules and tests
 

@@ -14,6 +14,9 @@ import (
 type RuleCheckInput struct {
 	Config  config.Config
 	Sources []policy.RuleSource
+	// Wrappers is the user wrapper table, nil when there is none. The examples
+	// run with it, because the hook judges the commands behind a wrapper.
+	Wrappers []byte
 }
 
 // RuleChecker loads rule packs and runs their examples against the real
@@ -38,7 +41,11 @@ func (c corpusCmd) runRules(path string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	reports, err := c.Rules(RuleCheckInput{Config: res.Config, Sources: srcs})
+	wrappers, err := c.wrappers(res.Config)
+	if err != nil {
+		return c.fail(err)
+	}
+	reports, err := c.Rules(RuleCheckInput{Config: res.Config, Sources: srcs, Wrappers: wrappers})
 	if err != nil {
 		return c.fail(err)
 	}

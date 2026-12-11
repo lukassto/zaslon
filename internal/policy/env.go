@@ -2,6 +2,7 @@ package policy
 
 import (
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -13,16 +14,67 @@ type pathEnv struct {
 	fs                 FileSystem
 	fold               bool
 	maxPath            int
+	// resolved remembers the real name of a path for the rest of the call, so
+	// the scopes of many rules ask the file system once per directory.
+	resolved map[string]string
+	// dirs are more directories the call may work in besides cwd, after a cd
+	// or a directory flag of the command line, see dirFlow. dirsOnly says the
+	// unit works in dirs and nowhere else (git -C DIR). dirUnknown says that
+	// some directory is not known at all.
+	dirs       []string
+	dirsOnly   bool
+	dirUnknown bool
+	// scratchRaw and sessionID are what the host reported for the call. They
+	// are read through session(), which derives the session places once.
+	scratchRaw, sessionID string
+	sess                  *sessionPaths
+	sessionDone           bool
+}
+
+// workDirs lists the directories the unit may work in: the working directory
+// of the call and the directories the command line moved to, or only the
+// latter for a command that has its own directory.
+func (e *pathEnv) workDirs() []string {
+	if e.dirsOnly {
+		return e.dirs
+	}
+	if e.cwd == "" {
+		return e.dirs
+	}
+	return append([]string{e.cwd}, e.dirs...)
 }
 
 // abs expands ~ and $HOME and makes the path absolute and clean. A path that
 // cannot be made absolute (no cwd) is returned cleaned.
-func (e *pathEnv) abs(p string) string {
+func (e *pathEnv) abs(p string) string { return e.absIn(p, e.cwd) }
+
+// absIn is abs for a path that is relative to dir.
+func (e *pathEnv) absIn(p, dir string) string {
 	p = foldWindowsPath(e.expandHome(p))
-	if !strings.HasPrefix(p, "/") && e.cwd != "" {
-		p = e.cwd + "/" + p
+	if !strings.HasPrefix(p, "/") && dir != "" {
+		p = dir + "/" + p
 	}
 	return path.Clean(p)
+}
+
+// absAll lists the absolute forms of p, one for each directory the unit may
+// work in. A path that does not depend on the directory has one form.
+func (e *pathEnv) absAll(p string) []string {
+	if len(e.dirs) == 0 {
+		return []string{e.abs(p)}
+	}
+	dirs := e.workDirs()
+	if len(dirs) == 0 {
+		return []string{e.abs(p)}
+	}
+	var out []string
+	for _, d := range dirs {
+		a := e.absIn(p, d)
+		if !slices.Contains(out, a) {
+			out = append(out, a)
+		}
+	}
+	return out
 }
 
 // expandHome expands a leading ~, $HOME or $PWD (also braced) when the value
@@ -85,17 +137,31 @@ func (e *pathEnv) variants(p string) []string {
 	if p == "" || len(p) > e.maxPath {
 		return nil
 	}
-	a := e.abs(p)
-	r := e.resolve(a)
-	if r == a || r == "" {
-		return []string{a}
+	var out []string
+	for _, a := range e.absAll(p) {
+		out = append(out, a)
+		if r := e.resolve(a); r != a && r != "" {
+			out = append(out, r)
+		}
 	}
-	return []string{a, r}
+	return out
 }
 
 // resolve follows symbolic links of the longest existing prefix and appends
 // the rest, so a not yet existing file below a linked directory resolves too.
 func (e *pathEnv) resolve(a string) string {
+	if r, ok := e.resolved[a]; ok {
+		return r
+	}
+	r := e.resolveUncached(a)
+	if e.resolved == nil {
+		e.resolved = map[string]string{}
+	}
+	e.resolved[a] = r
+	return r
+}
+
+func (e *pathEnv) resolveUncached(a string) string {
 	rest := ""
 	cur := a
 	for range strings.Count(a, "/") + 1 {

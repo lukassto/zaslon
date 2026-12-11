@@ -1,0 +1,257 @@
+---
+import Search from '@astrojs/starlight/components/Search.astro';
+import { NAV, SITE, href, isCurrent } from '../config/site.ts';
+import Icon from './Icon.astro';
+import SiteTitle from './SiteTitle.astro';
+import ThemeToggle from './ThemeToggle.astro';
+
+const { hasSidebar } = Astro.locals.starlightRoute;
+const path = Astro.url.pathname;
+const current = (link: (typeof NAV)[number]) => (isCurrent(link, path) ? 'page' : undefined);
+---
+
+<div class="nav" data-wide={hasSidebar ? '' : undefined}>
+  <SiteTitle />
+  <nav class="nav-links" aria-label="Site">
+    {
+      NAV.map((link) => (
+        <a href={href(link.path)} aria-current={current(link)}>
+          {link.label}
+        </a>
+      ))
+    }
+  </nav>
+  <div class="nav-actions" data-has-menu={hasSidebar ? undefined : ''}>
+    <Search />
+    <a class="icon-button nav-github" href={SITE.repoUrl} aria-label="Zaslon on GitHub">
+      <Icon name="github" />
+    </a>
+    <ThemeToggle />
+    {
+      !hasSidebar && (
+        <button
+          type="button"
+          class="icon-button nav-menu-button"
+          popovertarget="site-menu"
+          aria-label="Menu"
+          data-menu-button
+        >
+          <Icon name="menu" class="icon-open" />
+          <Icon name="close" class="icon-close" />
+        </button>
+      )
+    }
+  </div>
+</div>
+
+{
+  !hasSidebar && (
+    <div id="site-menu" class="site-menu" popover>
+      <nav aria-label="Menu">
+        <p>Site</p>
+        {NAV.map((link) => (
+          <a href={href(link.path)} aria-current={current(link)}>
+            {link.label}
+          </a>
+        ))}
+        <p>Project</p>
+        <a href={SITE.repoUrl}>GitHub</a>
+        <a href={SITE.releasesUrl}>Releases</a>
+      </nav>
+    </div>
+  )
+}
+
+<div id="toast-region" class="toast-region" role="status" aria-live="polite" data-testid="toast"></div>
+
+<script is:inline>
+  // Marks the top of the page before the first paint, so the bar starts in its final state.
+  document.documentElement.toggleAttribute('data-at-top', window.scrollY < 8);
+</script>
+
+<script>
+  import { labelCodeRegions } from '../lib/code-regions.ts';
+
+  labelCodeRegions();
+
+  const root = document.documentElement;
+  const sentinel = document.createElement('div');
+  sentinel.setAttribute('aria-hidden', 'true');
+  sentinel.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:8px;pointer-events:none';
+  document.body.prepend(sentinel);
+  new IntersectionObserver(([entry]) => {
+    root.toggleAttribute('data-at-top', entry?.isIntersecting ?? true);
+  }).observe(sentinel);
+
+  // "/" opens search, like Command or Control K, unless the visitor is typing.
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    event.preventDefault();
+    document.querySelector<HTMLButtonElement>('site-search button[data-open-modal]')?.click();
+  });
+
+  // The menu closes when a link in it is followed.
+  const menu = document.getElementById('site-menu');
+  menu?.addEventListener('click', (event) => {
+    if ((event.target as HTMLElement).closest('a')) menu.hidePopover();
+  });
+</script>
+
+<style>
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    height: 100%;
+    max-width: var(--page-max);
+    margin-inline: auto;
+  }
+
+  /* Docs pages keep the bar edge to edge, in line with the sidebar. */
+  .nav[data-wide] {
+    max-width: none;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-md);
+    font: 450 var(--text-base) / 1 var(--font-sans);
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .nav-links a[aria-current='page'] {
+    color: var(--text-primary);
+    font-weight: 550;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nav-links a:hover {
+      color: var(--text-primary);
+      background: var(--row-hover);
+    }
+  }
+
+  /*
+   * Fixed tracks: the browser may paint while the header is still being parsed, and with fixed
+   * columns the search trigger is in its final place before its neighbours exist.
+   */
+  .nav-actions {
+    display: grid;
+    grid-template-columns: 13.75rem var(--control-h) var(--control-h);
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+  }
+
+  .nav-actions :global(theme-toggle) {
+    display: flex;
+  }
+
+  @media (max-width: 56.24rem) {
+    .nav-actions {
+      grid-template-columns: repeat(3, var(--control-h));
+    }
+  }
+
+  .nav-menu-button {
+    display: none;
+  }
+
+  .nav-menu-button :global(.icon-close),
+  :global(body:has(#site-menu:popover-open)) .nav-menu-button :global(.icon-open) {
+    display: none;
+  }
+
+  :global(body:has(#site-menu:popover-open)) .nav-menu-button :global(.icon-close) {
+    display: block;
+  }
+
+  .site-menu {
+    position: fixed;
+    inset: var(--nav-h) 0 0 0;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: var(--space-2) var(--page-pad) var(--space-6);
+    border: 0;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    overflow-y: auto;
+  }
+
+  .site-menu:popover-open {
+    animation: menu-in 200ms var(--ease-out);
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+
+  .site-menu nav {
+    display: grid;
+  }
+
+  .site-menu p {
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--text-tertiary);
+  }
+
+  .site-menu a {
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    font: 500 var(--text-md) / 1 var(--font-sans);
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+
+  .site-menu a[aria-current='page'] {
+    color: var(--accent-text);
+  }
+
+  @media (max-width: 48rem) {
+    .nav {
+      gap: var(--space-3);
+    }
+
+    .nav-links,
+    .nav-github {
+      display: none;
+    }
+
+    .nav-menu-button {
+      display: inline-flex;
+    }
+
+    /* Search and theme. Docs pages get their menu button from the sidebar frame. */
+    .nav-actions {
+      grid-template-columns: repeat(2, var(--control-h));
+    }
+
+    .nav-actions[data-has-menu] {
+      grid-template-columns: repeat(3, var(--control-h));
+    }
+  }
+</style>

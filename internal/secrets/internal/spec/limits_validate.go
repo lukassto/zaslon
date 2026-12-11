@@ -18,7 +18,23 @@ func (l *Limits) Validate() error {
 	if _, ok := l.Decode.Priority(l.Priorities); !ok {
 		p = append(p, fmt.Errorf("decode.min_priority must be generic, context or specific, got %q", l.Decode.MinPriority))
 	}
+	p = append(p, l.validateLiteralRules()...)
 	return joinProblems(p)
+}
+
+func (l *Limits) validateLiteralRules() []error {
+	if len(l.LiteralRules) == 0 {
+		return []error{errors.New("literal_rules must not be empty")}
+	}
+	var p []error
+	seen := map[string]bool{}
+	for _, id := range l.LiteralRules {
+		if id == "" || seen[id] {
+			p = append(p, fmt.Errorf("literal_rules entry %q is empty or repeated", id))
+		}
+		seen[id] = true
+	}
+	return p
 }
 
 func positive(name string, v int) []error {

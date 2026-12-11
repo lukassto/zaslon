@@ -1,11 +1,13 @@
-// Package trust pins the SHA-256 of project policy files.
+// Package trust pins the SHA-256 of policy files outside the user's own
+// policy.
 //
-// A project may carry its own policy file. Such a file is attacker reachable:
-// the agent can write it. Only a person may declare one trusted, by running
-// `zaslon trust PATH`, which records the hash of the file as it is now. The
-// engine then loads the file only while its hash still matches the pin, so a
-// later edit by the agent makes the file untrusted again instead of silently
-// widening the policy.
+// A project, or a directory above it, may carry its own policy file. Such a
+// file is attacker reachable: the agent can write it. Only a person may declare
+// one trusted, by running `zaslon trust PATH`, which records the hash of the
+// file as it is now, under its own path. The engine then loads the file only
+// while the pin of that path still matches its hash, so a later edit by the
+// agent makes the file untrusted again instead of silently widening the
+// policy, and a copy of a pinned file at another path is not trusted.
 package trust
 
 import (
@@ -129,10 +131,22 @@ func (s *Store) Check(file string, data []byte) (Status, error) {
 	return Changed, nil
 }
 
+// PinnedAt reports whether file is pinned with the given lower-case hex
+// SHA-256. It makes a Store usable as the engine's trust store: a pin counts
+// for the path it was made for only, so identical content at another path is
+// not trusted. Any error, including a corrupt pin file, means "not pinned".
+func (s *Store) PinnedAt(file, sha256Hex string) bool {
+	p, err := s.load()
+	if err != nil {
+		return false
+	}
+	h, ok := p.Files[file]
+	return ok && h == sha256Hex
+}
+
 // Pinned reports whether any file is pinned with the given lower-case hex
-// SHA-256. It makes a Store usable as the engine's trust store, which is asked
-// by content hash, not by path. Any error, including a corrupt pin file, means
-// "not pinned".
+// SHA-256, whatever its path. The engine does not use it, it asks [PinnedAt].
+// Any error, including a corrupt pin file, means "not pinned".
 func (s *Store) Pinned(sha256Hex string) bool {
 	p, err := s.load()
 	if err != nil {

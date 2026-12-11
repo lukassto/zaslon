@@ -5,6 +5,17 @@ Index of the Zaslon documentation.
 ## Tutorials
 
 - [Getting started](tutorials/getting-started.md): build the binary, see what it stops, register the hooks, check the installation.
+- [Your first ask](tutorials/first-ask.md): see a destructive command stopped, read the prompt, use `explain` and `try`.
+- [Write your first rule](tutorials/write-your-first-rule.md): add a user rule with examples and test it with `zaslon test`.
+- [Tune a rule with monitor mode](tutorials/tune-a-rule-with-monitor-mode.md): observe a rule, read the audit log, then enforce it.
+- [Rules in depth](tutorials/rules-in-depth.md): deny rules, expiring allows, context conditions and `explain`.
+- [Look back with replay](tutorials/look-back-with-replay.md): judge past sessions against a policy before you enforce it.
+- [Repeated asks](tutorials/repeated-asks.md): typed approvals with `zaslon allow`, suggestions from `zaslon learn` and the release of a directory or a session.
+- [Untrusted content in practice](tutorials/untrusted-content-in-practice.md): taint after a web fetch and why an approval stops applying.
+- [Keep secrets out of the agent's context](tutorials/keep-secrets-out-of-context.md): redaction and canary files.
+- [Review MCP servers](tutorials/review-mcp-servers.md): an MCP policy, tool pins and what to review.
+- [Project rules for a team](tutorials/project-rules-for-a-team.md): ship rules with a repository and pin them with `zaslon trust`.
+- [Check the audit log](tutorials/check-the-audit-log.md): verify the hash chain, write anchors and see a broken chain.
 
 ## Explanation
 
@@ -16,6 +27,7 @@ Index of the Zaslon documentation.
 - [Untrusted content](explanation/untrusted-content.md): taint, trust tiers, why detectors are only signals, and how this repository scans its own issues.
 - [Session secret fingerprints](explanation/session-secret-fingerprints.md): how values you typed or the guard saw are recognised later without being stored.
 - [Blast radius](explanation/blast-radius.md): the line of numbers in an ask or deny, how it is measured and what bounds it.
+- [Proof of human presence](explanation/human-presence.md): how approvals tell a person from a script, the providers, the grace window and what remains.
 - [What Zaslon does not stop](explanation/what-we-do-not-stop.md): the honest list of gaps.
 - [Supply chain](explanation/supply-chain.md): what is signed in a release, how to verify it, and what that does not protect against.
 - [Licensing](explanation/licensing.md): the project licence, third-party notices, and how they are generated and checked.
@@ -46,6 +58,5 @@ Index of the Zaslon documentation.
 
 ## Project
 
-- [Architecture decisions](adr/): numbered records of decisions and their reasons.
 - [Glossary](glossary.md): terms used across the docs.
 - [Brand](brand.md): name, logo files and palette.

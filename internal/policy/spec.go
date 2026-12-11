@@ -1,11 +1,39 @@
 package policy
 
+import "github.com/lukassto/zaslon/internal/ctxfacts"
+
 // Examples are inline test inputs of a rule. A match example must make the
 // rule fire, a not_match example must not. An input is a shell command line,
 // or "Tool:input" for a file or URL tool, for example "Write:/home/u/.bashrc".
 // A part of the form "<<N*text>>" stands for text repeated N times, so size
-// limits can be exercised.
+// limits can be exercised. A part of the form "{{fake:NAME}}" stands for a
+// token-shaped value that is built at run time (see package fakesecret), so
+// that no file holds a literal that a secret scanner would flag.
 type Examples struct {
+	Match    []string `yaml:"match"`
+	NotMatch []string `yaml:"not_match"`
+	// InCwd groups examples that run in a stated working directory. They are
+	// how a rule with a scope proves the scope.
+	InCwd []CwdExamples `yaml:"in_cwd"`
+	// InAgent groups examples that run as a stated agent. They are how a rule
+	// with an agent gate proves the gate.
+	InAgent []AgentExamples `yaml:"in_agent"`
+}
+
+// AgentExamples are examples that run as the main session (Agent "main") or as
+// a subagent of type Type (Agent "subagent").
+type AgentExamples struct {
+	Agent    string   `yaml:"agent"`
+	Type     string   `yaml:"agent_type"`
+	Match    []string `yaml:"match"`
+	NotMatch []string `yaml:"not_match"`
+}
+
+// CwdExamples are examples that run with Cwd as the working directory and the
+// project directory of the call. Cwd may start with "~", which is the home
+// directory of the example environment.
+type CwdExamples struct {
+	Cwd      string   `yaml:"cwd"`
 	Match    []string `yaml:"match"`
 	NotMatch []string `yaml:"not_match"`
 }
@@ -38,6 +66,9 @@ type RuleSpec struct {
 
 	Tools    []string `yaml:"tools"`
 	Commands []string `yaml:"commands"`
+	// Wrappers requires the command to have been unwrapped from one of them.
+	// It also scopes WrapperFlagsAny and WrapperFlagValuesAny to the options
+	// of these wrappers; without it they read the options of every wrapper.
 	Wrappers []string `yaml:"wrappers_any"`
 	// CommandsNone exempts commands that do nothing, such as true, so a rule
 	// about a wrapper does not stop a probe of the wrapper itself.
@@ -69,15 +100,32 @@ type RuleSpec struct {
 	StdinAny []string `yaml:"stdin_any"`
 	// AssignsAny matches the NAME=value words that precede a command or that
 	// are given to env or sudo, as written.
-	AssignsAny     []string `yaml:"assigns_any"`
-	DynamicOperand bool     `yaml:"dynamic_operand"`
-	TargetClassAny []string `yaml:"target_class_any"`
+	AssignsAny []string `yaml:"assigns_any"`
+	// AssignsNone uses the same words and patterns and keeps the rule from
+	// matching when any assignment of the call matches one, so a rule can
+	// exempt the values it accepts. A call without assignments passes.
+	AssignsNone []string `yaml:"assigns_none"`
+	// WrapperFlagsAny matches the name of an option that a wrapper was given
+	// before its command, and WrapperFlagValuesAny matches the option with its
+	// value, normalised to --flag=value (a pattern written "--as admin" reads
+	// as "--as=admin").
+	WrapperFlagsAny      []string `yaml:"wrapper_flags_any"`
+	WrapperFlagValuesAny []string `yaml:"wrapper_flag_values_any"`
+	DynamicOperand       bool     `yaml:"dynamic_operand"`
+	TargetClassAny       []string `yaml:"target_class_any"`
 
 	HostsAny   []string `yaml:"hosts_any"`
 	HostsOther []string `yaml:"hosts_other_than"`
 	BareHosts  bool     `yaml:"bare_hosts"`
 	// NoHostIsRemote makes hosts_other_than match when no host can be found.
 	NoHostIsRemote bool `yaml:"no_host_is_remote"`
+	// HostClassAny matches a host of one of these classes. The only class is
+	// public_ip: an IP literal that is not loopback, private, link-local or
+	// shared address space.
+	HostClassAny []string `yaml:"host_class_any"`
+	// URLPieceMin matches a URL with a path segment or a query value of at
+	// least this many bytes that looks encoded (base64 or percent encoding).
+	URLPieceMin int `yaml:"url_piece_min"`
 
 	PathsAny  []string `yaml:"paths_any"`
 	PathsNone []string `yaml:"paths_none"`
@@ -116,6 +164,17 @@ type RuleSpec struct {
 	// ContextScope is "cwd" (default) or "paths": the paths the command writes.
 	ContextScope string `yaml:"context_scope"`
 
+	// AppliesIn and NotAppliesIn limit a rule of a policy file to directory
+	// trees, see scope.go. Built-in rules have no scope.
+	AppliesIn    []string `yaml:"applies_in"`
+	NotAppliesIn []string `yaml:"not_applies_in"`
+
+	// Agent is "main" or "subagent" and limits a rule of a policy file to the
+	// calls of the main session or of a subagent. AgentTypesAny limits it to
+	// the listed agent types. Both can stand next to tools.
+	Agent         string   `yaml:"agent"`
+	AgentTypesAny []string `yaml:"agent_types_any"`
+
 	Examples Examples `yaml:"examples"`
 }
 
@@ -132,9 +191,18 @@ type File struct {
 	Version int                 `yaml:"version"`
 	Lists   map[string][]string `yaml:"lists"`
 	Rules   []RuleSpec          `yaml:"rules"`
+	// AppliesIn and NotAppliesIn scope every rule of the file, on top of the
+	// scope of the rule itself.
+	AppliesIn    []string `yaml:"applies_in"`
+	NotAppliesIn []string `yaml:"not_applies_in"`
 	// Monitor lists rule ids or packs ("git.*") that are observed only, see
 	// [Engine.MonitorRules].
 	Monitor []string `yaml:"monitor"`
+	// FileFacts declare facts read from JSON files for the context conditions
+	// of the rules. Only a user policy file may declare them: the fact decides
+	// whether a relaxation applies, so a repository must not be able to say
+	// which file counts.
+	FileFacts []ctxfacts.FileFact `yaml:"file_facts"`
 }
 
 // ListsFile holds the lists shared by all packs, referenced as "@name".
