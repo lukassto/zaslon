@@ -27,6 +27,7 @@ Index of the Zaslon documentation.
 - [Untrusted content](explanation/untrusted-content.md): taint, trust tiers, why detectors are only signals, and how this repository scans its own issues.
 - [Session secret fingerprints](explanation/session-secret-fingerprints.md): how values you typed or the guard saw are recognised later without being stored.
 - [Blast radius](explanation/blast-radius.md): the line of numbers in an ask or deny, how it is measured and what bounds it.
+- [Proof of human presence](explanation/human-presence.md): how approvals tell a person from a script, the providers, the grace window and what remains.
 - [What Zaslon does not stop](explanation/what-we-do-not-stop.md): the honest list of gaps.
 - [Supply chain](explanation/supply-chain.md): what is signed in a release, how to verify it, and what that does not protect against.
 - [Licensing](explanation/licensing.md): the project licence, third-party notices, and how they are generated and checked.

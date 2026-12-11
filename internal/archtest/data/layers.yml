@@ -37,6 +37,7 @@ packages:
   internal/canary:    {layer: leaf, may_import: []}
   internal/guarantees: {layer: leaf, may_import: []}
   internal/auth:      {layer: leaf, may_import: []}
+  internal/presence:  {layer: leaf, may_import: []}
   internal/shell:     {layer: leaf, may_import: []}
   internal/decode:    {layer: base, may_import: []}
   internal/secrets:   {layer: leaf, may_import: [internal/decode]}
@@ -85,6 +86,7 @@ packages:
       - internal/migrate
       - internal/notices
       - internal/policy
+      - internal/presence
       - internal/replay
       - internal/rulestore
       - internal/secrets
@@ -119,6 +121,7 @@ rules:
       - internal/blast
       - internal/hook
       - internal/policy
+      - internal/presence
       - internal/shell
       - internal/secrets
       - internal/fingerprint

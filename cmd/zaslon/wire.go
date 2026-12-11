@@ -21,6 +21,7 @@ import (
 	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/osfs"
 	"github.com/lukassto/zaslon/internal/policy"
+	"github.com/lukassto/zaslon/internal/presence"
 	"github.com/lukassto/zaslon/internal/settings"
 	"github.com/lukassto/zaslon/internal/shell"
 	"github.com/lukassto/zaslon/internal/taint"
@@ -73,6 +74,9 @@ func buildEnv(managedDir string) (cli.Env, error) {
 		ParentCommand: parentCommand,
 		Tty:           openTTY,
 		TtySecret:     readTTYSecret,
+		TTYBinding:    ttyBinding,
+		GraceToken:    readGraceToken,
+		Presence:      func(c presence.Config) presence.Chain { return presenceChain(c) },
 		OpenURL:       openBrowser,
 		Skills:        skills.FS,
 		Msg:           msg,

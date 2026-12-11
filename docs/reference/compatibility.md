@@ -45,6 +45,16 @@ Files carry their own format version, separate from the version of the binary: a
 - `zaslon migrate` writes the upgrade to disk: it shows a diff, keeps a timestamped backup next to the file and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade, `--dry-run` only shows the diff. Only a person can run it, and it asks on the terminal.
 - The audit log is never rewritten, because every line is part of a hash chain. A new line format needs a reader for the old one.
 
+## Proof of human presence
+
+Existing approvals and releases stay valid, and no flag or exit code changes. What changes is what a command needs before it creates one:
+
+- `--ui-confirmed` no longer works on its own. An older popup that passes it now gets the system prompt of the command (Touch ID or the account password on macOS, polkit on Linux). Where no prompt can be shown, the command exits with 1 and the code `presence_required`. The flag keeps its meaning as the audit label `confirmed_by: ui`.
+- A command typed on a terminal no longer accepts the plain yes on a machine that can show a strong prompt (always on macOS, with `pkcheck` on Linux). It asks for Touch ID, the password or the possession factor as well. A headless macOS session therefore refuses until the managed file sets `presence: {terminal_strength: weak}`.
+- The managed config file accepts a `presence` section. A user config file that holds one is refused, like any unknown key.
+- The audit log gets `presence` entries. They use only fields of the 0.1.x layout, so an older binary still verifies the chain.
+- `--grace-fd` and the `grace` member of the client documents are new and optional. `presence-grace.json` joins the guard state files.
+
 ## Roll back
 
 `zaslon update` keeps the previous binary next to the new one as `zaslon.bak`. When the new binary's doctor reports a failure the old one did not have, the update puts the old binary back by itself.

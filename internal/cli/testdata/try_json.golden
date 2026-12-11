@@ -759,7 +759,7 @@
       "verdict": "ask",
       "rule": "interpreter.shell-out",
       "reason": "The python one-liner starts other programs, which the guard cannot inspect.",
-      "note": "A flag built from pieces inside interpreter code is not seen by the allow rule, so the call asks; ideal verdict is deny. No approval or release lowers it",
+      "note": "A flag built from pieces inside interpreter code is not seen by the allow rule, so the call asks; ideal verdict is deny. No approval or release lowers it. Where such a call or a script file does run the command, the command itself refuses without a proof of human presence (system prompt, possession factor or terminal), see what-we-do-not-stop",
       "ok": true
     },
     {

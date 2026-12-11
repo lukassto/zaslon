@@ -3,35 +3,40 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/audit"
-	"github.com/lukassto/zaslon/internal/testproc"
+	"github.com/lukassto/zaslon/internal/cli"
 )
 
-// runNullStdin runs the binary the way an approval client does: standard input
-// is the null device.
+// runNullStdin runs the command the way an approval client does: standard
+// input is the null device. It runs in process, because the command asks the
+// system for a proof of presence and a test must never show that prompt: the
+// fake of TestMain answers it. The checks that look at the process itself
+// (the null device, the parent) are set the way a client has them.
 func (s sandbox) runNullStdin(t *testing.T, extra []string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), s.bin, args...)
-	testproc.Isolate(cmd)
-	cmd.Dir, cmd.Env = s.project, append(s.env(), extra...)
-	var out, errb bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errb
-	if err := cmd.Run(); err != nil {
-		var ee *exec.ExitError
-		if !errors.As(err, &ee) {
-			t.Fatal(err)
-		}
-		code = ee.ExitCode()
+	vars := map[string]string{}
+	for _, kv := range append(s.env(), extra...) {
+		k, v, _ := strings.Cut(kv, "=")
+		vars[k] = v
 	}
+	t.Chdir(s.project)
+	env, err := buildEnv("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, errb bytes.Buffer
+	env.Out, env.Err, env.In = &out, &errb, strings.NewReader("")
+	env.Getenv = func(k string) string { return vars[k] }
+	env.Platform.StdinKind = "null"
+	env.ParentCommand = func() string { return "" }
+	code = cli.Run(t.Context(), env, args)
 	return out.String(), errb.String(), code
 }
 
