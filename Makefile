@@ -1,6 +1,6 @@
 GO_TOOL := go tool -modfile=tools/go.mod
 
-.PHONY: check test lint fmt fuzz vuln docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs release-rehearsal
+.PHONY: check test lint lint-strict-diff fmt fuzz vuln docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs release-rehearsal
 
 # Everything CI checks, in one command.
 check: fmt generate-check lint test docs
@@ -11,6 +11,11 @@ fmt:
 lint:
 	go vet ./...
 	$(GO_TOOL) golangci-lint run
+
+# The strict limits on every line this branch adds or changes, as CI checks them. Untouched
+# code is not reported. Run `git fetch origin` first so origin/next is current.
+lint-strict-diff:
+	$(GO_TOOL) golangci-lint run -c .golangci.strict.yml --new-from-merge-base=origin/next
 
 test:
 	go test -race -shuffle=on -cover ./...
