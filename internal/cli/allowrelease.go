@@ -46,14 +46,18 @@ func (r releaseFlags) on() bool { return r.dir != "" || r.session != "" }
 // exactly one scope, and none of the flags that belong to a typed approval.
 func (f allowFlags) validRelease() bool {
 	r := f.release
-	typed := f.rule != "" || f.pack != "" || f.command != "" || f.shape != "" || f.project != "" || f.expires != 0 || f.remote
 	switch {
 	case !r.on():
 		return r.lifetime == 0 && !r.subagents && !r.uiConfirmed
-	case typed, r.dir != "" && r.session != "":
+	case f.typedFlags(), r.dir != "" && r.session != "":
 		return false
 	}
 	return true
+}
+
+// typedFlags says whether a flag that only a typed approval takes is set.
+func (f allowFlags) typedFlags() bool {
+	return f.rule != "" || f.pack != "" || f.command != "" || f.shape != "" || f.project != "" || f.expires != 0 || f.remote
 }
 
 // releaseDoc is the release in the document a client reads with --ui-confirmed.
@@ -76,8 +80,8 @@ func (c allowCmd) newRelease(r releaseFlags) (approval.NewRelease, error) {
 		n.Release.Session = audit.HashSession(r.session)
 		return n, nil
 	}
-	dir, real, err := c.releaseDir(r.dir)
-	n.Release.Dir, n.Release.Real = dir, real
+	dir, resolvedDir, err := c.releaseDir(r.dir)
+	n.Release.Dir, n.Release.Real = dir, resolvedDir
 	return n, err
 }
 
@@ -85,7 +89,7 @@ func (c allowCmd) newRelease(r releaseFlags) (approval.NewRelease, error) {
 // clean, slashes) and, when links lead somewhere else, the resolved form. A
 // directory that cannot be resolved is refused: a typo must not create a
 // release that never matches, or one that matches something else later.
-func (c allowCmd) releaseDir(dir string) (written, real string, err error) {
+func (c allowCmd) releaseDir(dir string) (written, resolvedDir string, err error) {
 	abs := dir
 	if !filepath.IsAbs(abs) && !strings.HasPrefix(abs, "~") {
 		abs = filepath.Join(c.Platform.Cwd, abs)
@@ -100,9 +104,9 @@ func (c allowCmd) releaseDir(dir string) (written, real string, err error) {
 		return "", "", fmt.Errorf("the directory %s cannot be resolved: it must exist", dir)
 	}
 	if r, _ := slashpath.Resolve(resolved, "", c.Platform.Home); r != written {
-		real = r
+		resolvedDir = r
 	}
-	return written, real, nil
+	return written, resolvedDir, nil
 }
 
 // releaseWhat says what a release covers, for the preview and the lists.
@@ -162,7 +166,7 @@ func (c allowCmd) storeRelease(su allowSetup, n approval.NewRelease, by, session
 	}
 	a, err := su.store.AddRelease(n, c.Now())
 	if err != nil {
-		return a, err //nolint:wrapcheck // the store words its own errors
+		return a, err
 	}
 	sink := c.openAudit(su.cfg)
 	if sink == nil {
@@ -178,7 +182,7 @@ func (c allowCmd) storeRelease(su allowSetup, n approval.NewRelease, by, session
 	entry.Session = sessionID
 	if err := sink.Append(entry); err != nil {
 		_ = su.store.Revoke(a.ID)
-		return a, err //nolint:wrapcheck // the audit log words its own errors
+		return a, err
 	}
 	return a, nil
 }
@@ -191,7 +195,7 @@ func (c allowCmd) releaseUI(su allowSetup, n approval.NewRelease, sessionID stri
 		return c.releaseFailMsg(learn.CodeRefusedAgent, "cli.refuse_agent", "command", "allow", "variable", name)
 	}
 	if key, kv := c.uiChannelProblem(); key != "" {
-		return c.releaseFailMsg(channelCodes[key], key, kv...)
+		return c.releaseFailMsg(channelCode(key), key, kv...)
 	}
 	if c.factorActive() {
 		return c.releaseFailMsg(learn.CodeFactorRequired, "cli.allow.err.factor_required")
@@ -199,8 +203,8 @@ func (c allowCmd) releaseUI(su allowSetup, n approval.NewRelease, sessionID stri
 	if !su.cfg.Audit.Enabled {
 		return c.releaseFailMsg(learn.CodeAuditOff, "cli.allow.err.audit_off")
 	}
-	if count, max := c.uiReleases(su), su.ac.Release.UIMaxPerDay; count >= max {
-		return c.releaseFailMsg(learn.CodeRateLimited, "cli.allow.err.rate_limited", "count", itoa(count), "max", itoa(max))
+	if count, limit := c.uiReleases(su), su.ac.Release.UIMaxPerDay; count >= limit {
+		return c.releaseFailMsg(learn.CodeRateLimited, "cli.allow.err.rate_limited", "count", itoa(count), "max", itoa(limit))
 	}
 	a, err := c.storeRelease(su, n, confirmedByUI, sessionID)
 	if err != nil {

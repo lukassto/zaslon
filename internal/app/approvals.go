@@ -86,12 +86,10 @@ func (e *Evaluator) applyApproval(call policy.Call, d policy.Decision, st taint.
 	if !call.Subagent() && a.Shaper != nil {
 		if shape, ok := a.Shaper.Shape(approval.Call{Tool: call.Tool, Command: call.Command, URL: call.URL, HasPath: len(call.Paths) > 0}); ok {
 			res.Shape = shape
-			if !st.Tainted && a.Config.Eligible(d.RuleID) {
-				if found, ok := e.findApproval(list, call, d.RuleID, shape); ok && !a.reachesGuard(e.d.Judge, call) {
-					d.Verdict = policy.Allow
-					res.ID = found.ID
-					return d, res
-				}
+			if found, ok := e.typedApproval(list, call, d.RuleID, shape, st); ok {
+				d.Verdict = policy.Allow
+				res.ID = found.ID
+				return d, res
 			}
 		}
 	}
@@ -100,6 +98,21 @@ func (e *Evaluator) applyApproval(call policy.Call, d policy.Decision, st taint.
 		res.ID, res.Release = found.ID, found.Release.Scope()
 	}
 	return d, res
+}
+
+// typedApproval finds the typed approval that may lower the ask: not in a
+// tainted session, only for a rule that allows approvals, and never for a call
+// that may reach the guard.
+func (e *Evaluator) typedApproval(list *approvalList, call policy.Call, rule, shape string, st taint.State) (approval.Approval, bool) {
+	a := e.d.Approvals
+	if st.Tainted || !a.Config.Eligible(rule) {
+		return approval.Approval{}, false
+	}
+	found, ok := e.findApproval(list, call, rule, shape)
+	if !ok || a.reachesGuard(e.d.Judge, call) {
+		return approval.Approval{}, false
+	}
+	return found, true
 }
 
 // findApproval looks for an active typed approval of the call.
