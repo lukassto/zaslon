@@ -93,12 +93,12 @@ func (s shared) ttyBind() string {
 // graceHolds says whether a window made on this terminal is still good for
 // the strength this way of calling needs. via "factor" asks for a window that
 // a code opened.
-func (s shared) graceHolds(cfg presence.Config, via string, min presence.Strength) bool {
+func (s shared) graceHolds(cfg presence.Config, via string, floor presence.Strength) bool {
 	bind := s.ttyBind()
 	if !s.graceOn(cfg) || bind == "" {
 		return false
 	}
-	_, ok := s.graceStore(cfg).Valid(presence.KindTTY, bind, min, via)
+	_, ok := s.graceStore(cfg).Valid(presence.KindTTY, bind, floor, via)
 	return ok
 }
 
@@ -117,26 +117,49 @@ func (s shared) graceDocOf(r presence.Record, token string) *learn.GraceDoc {
 
 // uiPresence is the proof for a client call without a terminal. fd is the
 // descriptor of the grace token, 0 when the client does not use a window. It
-// returns the error code and message of the JSON refusal, an empty code when
-// the proof was given, and a new token when a window was opened.
-func (s shared) uiPresence(command, detail string, fd int) (code, key string, kv []string, grace *learn.GraceDoc) {
+// returns the refusal, with an empty code when the proof was given, and a new
+// token when a window was opened.
+func (s shared) uiPresence(command, detail string, fd int) (uiRefusal, *learn.GraceDoc) {
 	cfg, valid := s.presenceSettings()
-	if valid && cfg.Required && fd > 0 && s.graceOn(cfg) && s.GraceToken != nil {
-		if token, err := s.GraceToken(fd); err == nil && token != "" {
-			if _, ok := s.graceStore(cfg).Valid(presence.KindToken, presence.TokenBind(token), cfg.MinStrength.UI, ""); ok {
-				s.auditPresence(command, "granted.grace.token")
-				return "", "", nil, nil
-			}
-		}
+	if valid && cfg.Required && s.tokenGraceHolds(cfg, fd) {
+		s.auditPresence(command, "granted.grace.token")
+		return uiRefusal{}, nil
 	}
-	proof, ok, k, v := s.proveHuman(command, detail, false)
+	proof, ok, m := s.proveHuman(command, detail, false)
 	switch {
 	case ok:
-		return "", "", nil, s.openTokenGrace(cfg, valid, proof, fd)
-	case k == "cli.presence.denied":
-		return codePresenceDenied, "cli.presence.err.denied", []string{"provider", v[3]}, nil
+		return uiRefusal{}, s.openTokenGrace(cfg, valid, proof, fd)
+	case m.key == "cli.presence.denied":
+		return uiRefusal{codePresenceDenied, message{"cli.presence.err.denied", []string{"provider", m.kv[3]}}}, nil
 	}
-	return codePresenceRequired, "cli.presence.err.required", []string{"tried", v[3]}, nil
+	return uiRefusal{codePresenceRequired, message{"cli.presence.err.required", []string{"tried", m.kv[3]}}}, nil
+}
+
+// tokenGraceHolds says whether the token the client passed on fd opened a
+// window that is still good.
+func (s shared) tokenGraceHolds(cfg presence.Config, fd int) bool {
+	if fd <= 0 || !s.graceOn(cfg) || s.GraceToken == nil {
+		return false
+	}
+	token, err := s.GraceToken(fd)
+	if err != nil || token == "" {
+		return false
+	}
+	_, ok := s.graceStore(cfg).Valid(presence.KindToken, presence.TokenBind(token), cfg.MinStrength.UI, "")
+	return ok
+}
+
+// message is a catalogue key with the values to fill in.
+type message struct {
+	key string
+	kv  []string
+}
+
+// uiRefusal is the JSON refusal of a client call. An empty code means that
+// the proof was given.
+type uiRefusal struct {
+	code string
+	message
 }
 
 // openTokenGrace opens a window for a client that passed a descriptor and
@@ -163,9 +186,9 @@ func (s shared) openTokenGrace(cfg presence.Config, valid bool, proof presence.P
 // itself and returns false for it, and it writes an audit entry for each
 // outcome. An unreadable configuration refuses.
 func (s shared) requirePresence(command, detail string, terminal bool) bool {
-	_, ok, key, kv := s.proveHuman(command, detail, terminal)
-	if !ok && key != "" {
-		s.printf(s.Err, key, kv...)
+	_, ok, m := s.proveHuman(command, detail, terminal)
+	if !ok && m.key != "" {
+		s.printf(s.Err, m.key, m.kv...)
 	}
 	return ok
 }
@@ -173,39 +196,39 @@ func (s shared) requirePresence(command, detail string, terminal bool) bool {
 // proveHuman runs the chain. On a refusal it returns the key and values of the
 // message that names it, with the error form the client channel needs in the
 // key of the .err variant.
-func (s shared) proveHuman(command, detail string, terminal bool) (proof presence.Proof, ok bool, key string, kv []string) {
+func (s shared) proveHuman(command, detail string, terminal bool) (proof presence.Proof, ok bool, refusal message) {
 	cfg, valid := s.presenceSettings()
 	if !valid {
-		return proof, false, "cli.presence.none", []string{"command", command, "tried", "configuration"}
+		return proof, false, message{"cli.presence.none", []string{"command", command, "tried", "configuration"}}
 	}
 	if !cfg.Required {
-		return proof, true, "", nil
+		return proof, true, message{}
 	}
-	min := cfg.MinStrength.UI
+	floor := cfg.MinStrength.UI
 	chain := s.presenceChain(cfg)
 	if terminal {
-		min = cfg.MinStrength.Terminal
+		floor = cfg.MinStrength.Terminal
 	}
-	if terminal && s.graceHolds(cfg, "", chain.Resolve(context.Background(), min)) {
+	if terminal && s.graceHolds(cfg, "", chain.Resolve(context.Background(), floor)) {
 		s.auditPresence(command, "granted.grace.tty")
-		return presence.Proof{Provider: "grace", Strength: cfg.MinStrength.Terminal}, true, "", nil
+		return presence.Proof{Provider: "grace", Strength: cfg.MinStrength.Terminal}, true, message{}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.Timeout+graceTimeout)
 	defer cancel()
-	proof, tried, err := chain.CheckAuto(ctx, presence.Action{Command: command, Text: s.presenceText(command, detail), Terminal: terminal}, min)
+	proof, tried, err := chain.CheckAuto(ctx, presence.Action{Command: command, Text: s.presenceText(command, detail), Terminal: terminal}, floor)
 	switch {
 	case err == nil:
 		s.auditPresence(command, "granted."+proof.Provider+"."+string(proof.Strength))
 		if terminal {
 			s.graceOpen(cfg, proof.Provider, proof.Strength)
 		}
-		return proof, true, "", nil
+		return proof, true, message{}
 	case errors.Is(err, presence.ErrDenied):
 		s.auditPresence(command, "denied."+lastName(tried))
-		return proof, false, "cli.presence.denied", []string{"command", command, "provider", lastName(tried)}
+		return proof, false, message{"cli.presence.denied", []string{"command", command, "provider", lastName(tried)}}
 	}
 	s.auditPresence(command, "unavailable")
-	return proof, false, "cli.presence.none", []string{"command", command, "tried", strings.Join(tried, ", ")}
+	return proof, false, message{"cli.presence.none", []string{"command", command, "tried", strings.Join(tried, ", ")}}
 }
 
 // lastName is the provider of the last entry of a tried list.

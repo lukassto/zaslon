@@ -35,12 +35,7 @@ func (s shared) requireFactor(command string, detail ...string) bool {
 // was checked and passed, the second that the command may go on.
 func (s shared) checkFactor(command string) (used, ok bool) {
 	ctx := context.Background()
-	svc, err := s.authService(ctx)
-	if err != nil {
-		s.printf(s.Err, "cli.error", "error", err.Error())
-		return false, false
-	}
-	st, err := svc.State()
+	svc, st, err := s.factorState(ctx)
 	if err != nil {
 		s.printf(s.Err, "cli.error", "error", err.Error())
 		return false, false
@@ -62,6 +57,19 @@ func (s shared) checkFactor(command string) (used, ok bool) {
 		s.graceOpen(cfg, "factor", presence.Strong)
 	}
 	return true, passed
+}
+
+// factorState opens the possession factor and reads whether it is on.
+func (s shared) factorState(ctx context.Context) (auth.Service, auth.State, error) {
+	svc, err := s.authService(ctx)
+	if err != nil {
+		return auth.Service{}, auth.State{}, err
+	}
+	st, err := svc.State()
+	if err != nil {
+		return auth.Service{}, auth.State{}, err
+	}
+	return svc, st, nil
 }
 
 // ttyWeaken is ttyAnswer for a command that weakens protection: after the yes

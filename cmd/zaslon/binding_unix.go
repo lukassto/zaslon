@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 )
 
@@ -25,7 +26,7 @@ func ttyBinding() string {
 		return ""
 	}
 	_ = f.Close()
-	out, err := exec.CommandContext(context.Background(), psTool, "-o", "tty=", "-p", fmt.Sprint(os.Getpid())).Output() //nolint:gosec // G204: a fixed absolute tool, the argument is our own process id
+	out, err := exec.CommandContext(context.Background(), psTool, "-o", "tty=", "-p", strconv.Itoa(os.Getpid())).Output() //nolint:gosec // G204: a fixed absolute tool, the argument is our own process id
 	if err != nil {
 		return ""
 	}

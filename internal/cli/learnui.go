@@ -263,9 +263,9 @@ func (c learnCmd) applyUI(cfg config.Config, o learnOpts, an analysis) int {
 	if n := uiApplies(an.entries, c.Now()); n >= an.lc.UI.MaxAppliesPerDay {
 		return c.failMsg(o, learn.CodeRateLimited, "cli.learn.err.rate_limited", "count", itoa(n), "max", itoa(an.lc.UI.MaxAppliesPerDay))
 	}
-	code, key, kv, grace := c.uiPresence("learn", c.Msg.Text("cli.presence.text.learn", "shape", s.Shape), o.graceFd)
-	if code != "" {
-		return c.failMsg(o, code, key, kv...)
+	refusal, grace := c.uiPresence("learn", c.Msg.Text("cli.presence.text.learn", "shape", s.Shape), o.graceFd)
+	if refusal.code != "" {
+		return c.failMsg(o, refusal.code, refusal.key, refusal.kv...)
 	}
 	return c.createLearned(cfg, o, an, s, grace)
 }

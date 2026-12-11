@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"path"
-	"slices"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -36,6 +35,8 @@ func (s Strength) Rank() int {
 		return 1
 	case Strong:
 		return 2
+	case Auto:
+		// Not a strength of a provider: it ranks with the unknown names.
 	}
 	return 3
 }
@@ -113,9 +114,28 @@ func ParseConfig(data []byte) (Config, error) {
 	return c, c.validate()
 }
 
-var known = []string{LocalAuth, Polkit, Terminal}
+// knownProvider says whether the name is one of the providers that exist.
+func knownProvider(name string) bool {
+	switch name {
+	case LocalAuth, Polkit, Terminal:
+		return true
+	}
+	return false
+}
 
+// validate checks the values the code relies on: the first problem found is
+// the error.
 func (c Config) validate() error {
+	checks := []func() error{c.validateScalars, c.validateGrace, c.validateProviders}
+	for _, check := range checks {
+		if err := check(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c Config) validateScalars() error {
 	switch {
 	case c.Version < 1:
 		return errors.New("presence config: version must be positive")
@@ -129,14 +149,25 @@ func (c Config) validate() error {
 		return errors.New("presence config: min_strength must be weak or strong")
 	case !path.IsAbs(c.LocalAuth.Tool) || !path.IsAbs(c.Polkit.Tool):
 		return errors.New("presence config: tools must be absolute paths")
-	case c.Grace.Max <= 0 || c.Grace.Default < 0 || c.Grace.Default > c.Grace.Max || c.Grace.MaxRecords < 1 || c.Grace.TokenBytes < 16 || c.Grace.File == "" || c.Grace.ClockSkew < 0:
+	}
+	return nil
+}
+
+func (c Config) validateGrace() error {
+	g := c.Grace
+	if g.Max <= 0 || g.Default < 0 || g.Default > g.Max || g.MaxRecords < 1 || g.TokenBytes < 16 || g.File == "" || g.ClockSkew < 0 {
 		return errors.New("presence config: grace parameters are out of range")
-	case c.Polkit.ActionID == "":
+	}
+	if c.Polkit.ActionID == "" {
 		return errors.New("presence config: polkit.action_id is empty")
 	}
+	return nil
+}
+
+func (c Config) validateProviders() error {
 	seen := map[string]bool{}
 	for _, e := range c.Providers {
-		if !slices.Contains(known, e.Name) || !validStrength(e.Strength) || seen[e.Name] {
+		if !knownProvider(e.Name) || !validStrength(e.Strength) || seen[e.Name] {
 			return fmt.Errorf("presence config: provider %q is unknown, repeated or has no valid strength", e.Name)
 		}
 		seen[e.Name] = true

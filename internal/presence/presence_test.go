@@ -51,7 +51,7 @@ func TestBuildKeepsTheProvidersOfTheSystem(t *testing.T) {
 	cfg := mustConfig(t)
 	impl := map[string]Provider{LocalAuth: Fake{}, Polkit: Fake{}, Terminal: NewTerminal()}
 	names := func(c Chain) string {
-		var n []string
+		n := make([]string, 0, len(c.Links))
 		for _, l := range c.Links {
 			n = append(n, l.Name)
 		}

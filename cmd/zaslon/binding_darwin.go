@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/hex"
+	"fmt"
 	"syscall"
 )
 
@@ -17,4 +18,10 @@ func bootID() string {
 }
 
 // sessionID is the session of this process.
-func sessionID() (int, error) { return syscall.Getsid(0) }
+func sessionID() (int, error) {
+	sid, err := syscall.Getsid(0)
+	if err != nil {
+		return 0, fmt.Errorf("getsid: %w", err)
+	}
+	return sid, nil
+}

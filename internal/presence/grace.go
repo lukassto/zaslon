@@ -72,20 +72,20 @@ func (g Grace) load() []Record {
 // good says that a record can be used now: bound to what is asked, strong
 // enough, not expired, not longer than the longest window and not made in the
 // future. A record that fails any of these counts as absent.
-func (g Grace) good(r Record, kind, bind string, min Strength, via string) bool {
+func (g Grace) good(r Record, kind, bind string, floor Strength, via string) bool {
 	now := g.Now()
 	return r.Kind == kind && (via == "" || r.Via == via) &&
 		subtle.ConstantTimeCompare([]byte(r.Bind), []byte(bind)) == 1 &&
-		r.Strength.Rank() >= min.Rank() && r.Strength.Rank() <= Strong.Rank() &&
+		r.Strength.Rank() >= floor.Rank() && r.Strength.Rank() <= Strong.Rank() &&
 		now.Before(r.Expires) && !r.Created.After(now.Add(g.Cfg.ClockSkew)) &&
 		r.Expires.Sub(r.Created) <= g.Cfg.Max
 }
 
 // Valid says whether a record for this binding is good right now. Using it
 // changes nothing: the window is fixed when the record is made.
-func (g Grace) Valid(kind, bind string, min Strength, via string) (Record, bool) {
+func (g Grace) Valid(kind, bind string, floor Strength, via string) (Record, bool) {
 	for _, r := range g.load() {
-		if g.good(r, kind, bind, min, via) {
+		if g.good(r, kind, bind, floor, via) {
 			return r, true
 		}
 	}
@@ -106,6 +106,16 @@ func (g Grace) Grant(kind, bind, via string, strength Strength, window time.Dura
 	}
 	now := g.Now()
 	rec := Record{Kind: kind, Bind: bind, Strength: strength, Via: via, Created: now.UTC(), Expires: now.Add(window).UTC()}
+	if err := g.store(append(g.kept(now, kind, bind), rec)); err != nil {
+		return Record{}, err
+	}
+	return rec, nil
+}
+
+// kept returns the records that stay when a new one for the binding is made:
+// the unexpired ones of other bindings, the oldest cut so that the new record
+// fits into MaxRecords.
+func (g Grace) kept(now time.Time, kind, bind string) []Record {
 	var keep []Record
 	for _, r := range g.load() {
 		if now.Before(r.Expires) && (r.Kind != kind || r.Bind != bind) {
@@ -115,14 +125,19 @@ func (g Grace) Grant(kind, bind, via string, strength Strength, window time.Dura
 	if over := len(keep) + 1 - g.Cfg.MaxRecords; over > 0 {
 		keep = keep[over:]
 	}
-	data, err := json.Marshal(graceFile{V: graceVersion, Records: append(keep, rec)})
+	return keep
+}
+
+// store writes the record file.
+func (g Grace) store(records []Record) error {
+	data, err := json.Marshal(graceFile{V: graceVersion, Records: records})
 	if err != nil {
-		return Record{}, fmt.Errorf("grace record: %w", err)
+		return fmt.Errorf("grace record: %w", err)
 	}
 	if err := g.FS.WriteFile(g.Path, data, g.Mode); err != nil {
-		return Record{}, fmt.Errorf("grace record: %w", err)
+		return fmt.Errorf("grace record: %w", err)
 	}
-	return rec, nil
+	return nil
 }
 
 // NewToken returns a random token for an approval client. The client keeps it

@@ -90,9 +90,9 @@ func Build(cfg Config, goos string, impl map[string]Provider) Chain {
 // Resolve turns Auto into Strong when a strong provider reports itself
 // available, and into Weak otherwise. A provider that cannot probe counts as
 // available: the strict side. Any other strength is returned as it is.
-func (c Chain) Resolve(ctx context.Context, min Strength) Strength {
-	if min != Auto {
-		return min
+func (c Chain) Resolve(ctx context.Context, floor Strength) Strength {
+	if floor != Auto {
+		return floor
 	}
 	for _, l := range c.Links {
 		if l.Strength != Strong {
@@ -112,10 +112,10 @@ func (c Chain) Resolve(ctx context.Context, min Strength) Strength {
 // answer (polkit without an authentication agent), which is the same as having
 // none. A provider that failed any other way, and a person who said no, keep
 // the refusal.
-func (c Chain) CheckAuto(ctx context.Context, a Action, min Strength) (Proof, []string, error) {
-	resolved := c.Resolve(ctx, min)
+func (c Chain) CheckAuto(ctx context.Context, a Action, floor Strength) (Proof, []string, error) {
+	resolved := c.Resolve(ctx, floor)
 	proof, tried, err := c.Check(ctx, a, resolved)
-	if min == Auto && resolved == Strong && errors.Is(err, ErrNoProvider) && c.onlyNoAgent(tried) {
+	if floor == Auto && resolved == Strong && errors.Is(err, ErrNoProvider) && c.onlyNoAgent(tried) {
 		return c.Check(ctx, a, Weak)
 	}
 	return proof, tried, err
@@ -136,14 +136,14 @@ func (c Chain) onlyNoAgent(tried []string) bool {
 	return strong > 0
 }
 
-// Check asks the providers that are at least min strong. It returns the proof
+// Check asks the providers that are at least floor strong. It returns the proof
 // of the first that grants, ErrDenied when one says no, and ErrNoProvider when
 // none could answer. The second value lists what each provider answered, for
 // the message and the audit entry.
-func (c Chain) Check(ctx context.Context, a Action, min Strength) (Proof, []string, error) {
+func (c Chain) Check(ctx context.Context, a Action, floor Strength) (Proof, []string, error) {
 	var tried []string
 	for _, l := range c.Links {
-		if l.Strength.Rank() < min.Rank() {
+		if l.Strength.Rank() < floor.Rank() {
 			tried = append(tried, l.Name+":too_weak")
 			continue
 		}
@@ -154,6 +154,8 @@ func (c Chain) Check(ctx context.Context, a Action, min Strength) (Proof, []stri
 			return Proof{Provider: l.Name, Strength: l.Strength}, tried, nil
 		case Denied:
 			return Proof{}, tried, ErrDenied
+		case Unavailable:
+			// The next provider may still answer.
 		}
 	}
 	return Proof{}, tried, ErrNoProvider

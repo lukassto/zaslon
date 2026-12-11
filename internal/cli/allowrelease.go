@@ -236,9 +236,9 @@ func (c allowCmd) releaseUI(su allowSetup, n approval.NewRelease, r releaseFlags
 	if count, limit := c.uiReleases(su), su.ac.Release.UIMaxPerDay; count >= limit {
 		return c.releaseFailMsg(learn.CodeRateLimited, "cli.allow.err.rate_limited", "count", itoa(count), "max", itoa(limit))
 	}
-	code, key, kv, grace := c.uiPresence("allow", c.releasePresenceText(n), r.graceFd)
-	if code != "" {
-		return c.releaseFailMsg(code, key, kv...)
+	refusal, grace := c.uiPresence("allow", c.releasePresenceText(n), r.graceFd)
+	if refusal.code != "" {
+		return c.releaseFailMsg(refusal.code, refusal.key, refusal.kv...)
 	}
 	a, err := c.storeRelease(su, n, confirmedByUI, r.session)
 	if err != nil {

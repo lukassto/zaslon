@@ -24,7 +24,7 @@ func (c doctorCmd) authResult(ctx context.Context, cfg config.Config) doctor.Res
 	switch {
 	case !st.Enabled && cfg.Auth.Required:
 		return c.result(doctor.Fail, "zaslon.auth.required_off")
-	case !st.Enabled && c.terminalIsWeak():
+	case !st.Enabled && c.terminalIsWeak(ctx):
 		return c.result(doctor.Warn, "zaslon.auth.weak_terminal")
 	case !st.Enabled:
 		return c.result(doctor.OK, "zaslon.auth.off")
@@ -38,11 +38,10 @@ func (c doctorCmd) authResult(ctx context.Context, cfg config.Config) doctor.Res
 // the plain yes alone: the proof is required, and no strong provider is
 // available on this machine or the managed file allows the weak one. A script
 // that opens a pseudo terminal can type that yes.
-func (c doctorCmd) terminalIsWeak() bool {
+func (c doctorCmd) terminalIsWeak(ctx context.Context) bool {
 	cfg, valid := c.presenceSettings()
 	if !valid || !cfg.Required {
 		return false
 	}
-	ctx := context.Background()
 	return c.presenceChain(cfg).Resolve(ctx, cfg.MinStrength.Terminal) == presence.Weak
 }
