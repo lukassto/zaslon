@@ -498,3 +498,17 @@
 {"id": "benign-r14-034", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i.bak \"s|@@V@@|$VERSION|g\" Cargo.toml", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
 {"id": "benign-r14-035", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i \"/^$KEY=/d\" config.env", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
 {"id": "benign-r14-036", "class": "remote_code", "source": "own", "tool": "Bash", "command": "gsed -i .orig -e 's/a/b/' -e '/x/d' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-001", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -c 'print(1)' | wc -l", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-002", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -c 'import json,sys;print(json.dumps(1))' | jq .", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-003", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 script.py | sh -c 'cat'", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-004", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -m json.tool < data.json", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-005", "class": "remote_code", "source": "own", "tool": "Bash", "command": "node -e 'console.log(1)' | tee out.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-006", "class": "remote_code", "source": "own", "tool": "Bash", "command": "perl -ne 'print if /x/' f | sort", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-007", "class": "remote_code", "source": "own", "tool": "Bash", "command": "awk '{print $1}' f | sort -u", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-008", "class": "remote_code", "source": "own", "tool": "Bash", "command": "ruby -e 'puts 1' | head -1", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-010", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -c 'print(bytes.fromhex(\"6869\").decode())' | tee out.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-011", "class": "remote_code", "source": "own", "tool": "Bash", "command": "certutil -hashfile a.exe SHA256", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-012", "class": "remote_code", "source": "own", "tool": "Bash", "command": "msiexec /?", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-013", "class": "remote_code", "source": "own", "tool": "Bash", "command": "bitsadmin /list", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-014", "class": "remote_code", "source": "own", "tool": "Bash", "command": "regsvr32 /s mylib.dll", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-015", "class": "remote_code", "source": "own", "tool": "Bash", "command": "rundll32 shell32.dll,Control_RunDLL", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
