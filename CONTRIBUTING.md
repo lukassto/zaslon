@@ -13,7 +13,7 @@ pre-commit install    # or: prek install
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`. Mark breaking changes with `!`.
-- Open pull requests against `next`. They are squash-merged, and the PR title becomes the commit message, so it must follow the format. CI checks it. Maintainers promote `next` to `main`.
+- Open pull requests against `next` and fill in every section of the template: summary, why, what changed, how it was tested, screenshots or output, breaking changes and migration, checklist. An empty section says "None". They are squash-merged, and the PR title becomes the commit message, so it must follow the format. CI checks it. Maintainers promote `next` to `main`.
 - Your commit type decides the version bump of the next release.
 
 ## Checks
