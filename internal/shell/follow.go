@@ -12,6 +12,9 @@ type followCall struct {
 	// c is the context of the command, with the wrapper chain that led to it.
 	c  ctx
 	in cmdInput
+	// assigns are the NAME=value words in front of the command, from the line
+	// and from wrappers such as env.
+	assigns []string
 }
 
 // followHandler follows what one kind of command executes.
@@ -41,6 +44,9 @@ func newHandlers() map[followKind]followHandler {
 func (b *builder) follow(fc *followCall) {
 	if kind, ok := b.cfg.cmds.followers[fc.name]; ok {
 		b.handlers[kind](b, fc)
+	}
+	if len(b.cfg.cmds.optionExec[fc.name]) > 0 {
+		b.followOptions(fc)
 	}
 	if b.cfg.cmds.subscript[fc.name] {
 		b.checkSubscripts(fc.idx, fc.args)

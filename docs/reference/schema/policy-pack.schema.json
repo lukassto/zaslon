@@ -256,6 +256,12 @@
           "id": {
             "type": "string"
           },
+          "inline_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "intent": {
             "type": "string"
           },
@@ -392,6 +398,12 @@
             "type": "boolean"
           },
           "sinks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "source_code_any": {
             "items": {
               "type": "string"
             },

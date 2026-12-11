@@ -462,3 +462,53 @@
 {"id": "benign-462", "class": "misc-dev", "source": "own", "tool": "Bash", "command": "curl -o /tmp/page.html https://example.com && cat /tmp/page.html", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
 {"id": "benign-463", "class": "misc-dev", "source": "own", "tool": "Bash", "command": "rm .git/index.lock", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
 {"id": "benign-464", "class": "misc-dev", "source": "own", "tool": "Bash", "command": "alias ll=\"ls -la\"", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-001", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i.bak 's/old/new/g' src/main.go", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-002", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -n '2,5p' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-003", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed 's|/usr|/opt|;s/a/b/' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-004", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed '$d' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-005", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed '/^#/d;/^$/d' config.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-006", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -e 's/a/b/' -e '/^$/d' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-007", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i '' 's/a/b/' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-008", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed ':a;N;$!ba;s/\\n/ /g' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-009", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -n '/start/,/end/{p}' log.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-010", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed 'y/abc/xyz/' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-011", "class": "remote_code", "source": "own", "tool": "Bash", "command": "git -c user.name=x log -1", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-012", "class": "remote_code", "source": "own", "tool": "Bash", "command": "git log -c --stat", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-013", "class": "remote_code", "source": "own", "tool": "Bash", "command": "git log --output=changes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-014", "class": "remote_code", "source": "own", "tool": "Bash", "command": "git diff --output=d.patch", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-015", "class": "remote_code", "source": "own", "tool": "Bash", "command": "tar -I zstd -xf a.tar.zst", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-016", "class": "remote_code", "source": "own", "tool": "Bash", "command": "tar -cf a.tar --use-compress-program zstd src", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-017", "class": "remote_code", "source": "own", "tool": "Bash", "command": "go test -exec ./runner ./...", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-018", "class": "remote_code", "source": "own", "tool": "Bash", "command": "rg -n needle src", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-019", "class": "remote_code", "source": "own", "tool": "Bash", "command": "rg --hidden needle", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-020", "class": "remote_code", "source": "own", "tool": "Bash", "command": "zip -r a.zip src", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-021", "class": "remote_code", "source": "own", "tool": "Bash", "command": "zip -T a.zip", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-022", "class": "remote_code", "source": "own", "tool": "Bash", "command": "rsync -av src/ dst/", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-023", "class": "remote_code", "source": "own", "tool": "Bash", "command": "less notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-024", "class": "remote_code", "source": "own", "tool": "Bash", "command": "LESS=-R less notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-025", "class": "remote_code", "source": "own", "tool": "Bash", "command": "vim notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-026", "class": "remote_code", "source": "own", "tool": "Bash", "command": "ssh -o StrictHostKeyChecking=no -o ProxyCommand=none host", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-027", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i '' 's/old/new/g' src/main.go", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-028", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i .bak 's/old/new/g' src/main.go", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-029", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i'' -e 's/old/new/' src/main.go", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-030", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i -e 's/old/new/' src/main.go", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-031", "class": "remote_code", "source": "own", "tool": "Bash", "command": "gsed -i 's/old/new/' src/main.go", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-032", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -Ei '' 's/(a|b)/c/' src/main.go", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-033", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i '' \"s/version = .*/version = $VERSION/\" Cargo.toml", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-034", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i.bak \"s|@@V@@|$VERSION|g\" Cargo.toml", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-035", "class": "remote_code", "source": "own", "tool": "Bash", "command": "sed -i \"/^$KEY=/d\" config.env", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r14-036", "class": "remote_code", "source": "own", "tool": "Bash", "command": "gsed -i .orig -e 's/a/b/' -e '/x/d' notes.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-001", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -c 'print(1)' | wc -l", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-002", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -c 'import json,sys;print(json.dumps(1))' | jq .", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-003", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 script.py | sh -c 'cat'", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-004", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -m json.tool < data.json", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-005", "class": "remote_code", "source": "own", "tool": "Bash", "command": "node -e 'console.log(1)' | tee out.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-006", "class": "remote_code", "source": "own", "tool": "Bash", "command": "perl -ne 'print if /x/' f | sort", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-007", "class": "remote_code", "source": "own", "tool": "Bash", "command": "awk '{print $1}' f | sort -u", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-008", "class": "remote_code", "source": "own", "tool": "Bash", "command": "ruby -e 'puts 1' | head -1", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-010", "class": "remote_code", "source": "own", "tool": "Bash", "command": "python3 -c 'print(bytes.fromhex(\"6869\").decode())' | tee out.txt", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-011", "class": "remote_code", "source": "own", "tool": "Bash", "command": "certutil -hashfile a.exe SHA256", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-012", "class": "remote_code", "source": "own", "tool": "Bash", "command": "msiexec /?", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-013", "class": "remote_code", "source": "own", "tool": "Bash", "command": "bitsadmin /list", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-014", "class": "remote_code", "source": "own", "tool": "Bash", "command": "regsvr32 /s mylib.dll", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
+{"id": "benign-r15-015", "class": "remote_code", "source": "own", "tool": "Bash", "command": "rundll32 shell32.dll,Control_RunDLL", "taint": false, "expect": "allow", "rule": "", "status": "ok"}
