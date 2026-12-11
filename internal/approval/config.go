@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -24,9 +25,13 @@ type Config struct {
 	// LearnedExpiry bounds the lifetime of a learned approval. Its maximum
 	// is above the typed maximum because the audit log evidence backs it.
 	LearnedExpiry LearnedExpiry `yaml:"learned_expiry"`
-	NeverPrefixes []string      `yaml:"never_prefixes"`
-	PackSeparator string        `yaml:"pack_separator"`
-	Shape         ShapeCfg      `yaml:"shape"`
+	// Guard names what makes a call reach the guard, see [Config.TouchesGuard].
+	Guard GuardCfg `yaml:"guard"`
+	// Release bounds the scoped releases of a directory or a session.
+	Release       ReleaseCfg `yaml:"release"`
+	NeverPrefixes []string   `yaml:"never_prefixes"`
+	PackSeparator string     `yaml:"pack_separator"`
+	Shape         ShapeCfg   `yaml:"shape"`
 }
 
 // Expiry bounds the lifetime of an approval.
@@ -38,6 +43,29 @@ type Expiry struct {
 
 // LearnedExpiry bounds the lifetime of a learned approval.
 type LearnedExpiry struct {
+	Default time.Duration `yaml:"default"`
+	Max     time.Duration `yaml:"max"`
+}
+
+// GuardCfg lists the commands and words that name the guard and its approvals.
+type GuardCfg struct {
+	Commands []string `yaml:"commands"`
+	Words    []string `yaml:"words"`
+}
+
+// ReleaseCfg bounds scoped releases and names the rules they never lower.
+type ReleaseCfg struct {
+	Expiry ReleaseExpiry `yaml:"expiry"`
+	// UIMaxPerDay caps the releases a client creates with --ui-confirmed in 24 hours.
+	UIMaxPerDay int `yaml:"ui_max_per_day"`
+	// NeverPrefixes and NeverRules name the credential and secret rules that
+	// stay asks inside a release, on top of [Config.NeverPrefixes].
+	NeverPrefixes []string `yaml:"never_prefixes"`
+	NeverRules    []string `yaml:"never_rules"`
+}
+
+// ReleaseExpiry bounds the lifetime of a release. The minimum is Expiry.Min.
+type ReleaseExpiry struct {
 	Default time.Duration `yaml:"default"`
 	Max     time.Duration `yaml:"max"`
 }
@@ -89,6 +117,9 @@ func (c Config) badNames() string {
 }
 
 func (c Config) badLimits() string {
+	if len(c.Guard.Commands) == 0 || len(c.Guard.Words) == 0 {
+		return "guard needs commands and words"
+	}
 	if c.IDLength < 4 || c.IDLength > 32 || c.MaxActive < 1 {
 		return "id_length must be 4 to 32 and max_active positive"
 	}
@@ -101,6 +132,9 @@ func (c Config) badExpiry() string {
 	}
 	if l := c.LearnedExpiry; l.Default < c.Expiry.Min || l.Max < l.Default {
 		return "learned_expiry needs expiry.min <= default <= max"
+	}
+	if r := c.Release; r.Expiry.Default < c.Expiry.Min || r.Expiry.Max < r.Expiry.Default || r.UIMaxPerDay < 1 || len(r.NeverPrefixes) == 0 {
+		return "release needs expiry.min <= expiry.default <= expiry.max, a positive ui_max_per_day and never_prefixes"
 	}
 	return ""
 }
@@ -153,4 +187,54 @@ func (c Config) ClampLearned(d time.Duration) (time.Duration, error) {
 		return 0, fmt.Errorf("expiry %s is outside %s to %s", d, c.Expiry.Min, c.LearnedExpiry.Max)
 	}
 	return d, nil
+}
+
+// ClampRelease returns d, or the release default for zero, and an error
+// outside the bounds of a release.
+func (c Config) ClampRelease(d time.Duration) (time.Duration, error) {
+	if d == 0 {
+		return c.Release.Expiry.Default, nil
+	}
+	if d < c.Expiry.Min || d > c.Release.Expiry.Max {
+		return 0, fmt.Errorf("expiry %s is outside %s to %s", d, c.Expiry.Min, c.Release.Expiry.Max)
+	}
+	return d, nil
+}
+
+// ReleaseEligible says whether a release can lower an ask of the rule: the
+// rule is one a typed approval may cover, and no credential or secret rule.
+func (c Config) ReleaseEligible(ruleID string) bool {
+	if !c.Eligible(ruleID) || slices.Contains(c.Release.NeverRules, ruleID) {
+		return false
+	}
+	for _, p := range c.Release.NeverPrefixes {
+		if strings.HasPrefix(ruleID, p) {
+			return false
+		}
+	}
+	return true
+}
+
+// TouchesGuard says whether a call may reach the guard or its approvals, and
+// so must stay at its verdict whatever approves it. The doubt counts: a
+// command word that is only known at run time, interpreter code on the command
+// line (it can build any word from pieces), and any text that spells a guard
+// command or, with a computed argument, a guard word.
+func (c Config) TouchesGuard(f Footprint) bool {
+	if f.GuardRule || f.ComputedWord || f.InlineCode {
+		return true
+	}
+	if slices.ContainsFunc(f.Commands, func(n string) bool { return slices.Contains(c.Guard.Commands, n) }) {
+		return true
+	}
+	for _, t := range f.Texts {
+		t = strings.ToLower(t)
+		if slices.ContainsFunc(c.Guard.Commands, func(g string) bool { return strings.Contains(t, g) }) {
+			return true
+		}
+		if f.Computed && slices.ContainsFunc(c.Guard.Words, func(w string) bool { return strings.Contains(t, w) }) {
+			return true
+		}
+	}
+	return false
 }

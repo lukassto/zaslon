@@ -157,7 +157,8 @@ func dynamicKeys(t *testing.T) []string {
 		"blast.age.day.one", "blast.age.day.other",
 		"cli.learn.held_count", "cli.learn.held_days", "cli.learn.held_tainted",
 		// The approval client channel: row kinds of `allow list` and the error texts that failMsg takes as a variable.
-		"cli.allow.row_learned", "cli.allow.row_learned_stale",
+		"cli.allow.row_learned", "cli.allow.row_learned_stale", "cli.allow.row_release", "cli.allow.row_release_expired", "cli.allow.release_confirm",
+		"cli.allow.err.factor_required", "cli.allow.err.rate_limited",
 		"cli.learn.err.audit_off", "cli.learn.err.dismissed", "cli.learn.err.factor_required", "cli.learn.err.not_dismissed", "cli.learn.err.not_valid",
 		"cli.learn.err.rate_limited", "cli.learn.err.refused_hook", "cli.learn.err.refused_stdin", "cli.learn.err.unknown",
 		// Possession factor: prompts chosen by the method, questions passed to ttyAnswer.

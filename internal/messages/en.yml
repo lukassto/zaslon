@@ -105,7 +105,9 @@ cli.usage.explain: |
   alternative. --all also lists the rule
   steps that did not match. --cwd judges the call as if it ran in DIR, which
   is then its working directory and its project directory, so the scope of a
-  rule can be checked.
+  rule can be checked. When an active scoped release (`zaslon allow --dir` or
+  `--session`) would lower the ask, the output says which one. A session
+  release matches only with --session.
 
 cli.usage.try: |
   usage: zaslon try [--json] [--group stopped|allowed|gaps] [--taint none|untrusted]
@@ -682,6 +684,7 @@ cli.monitor.none: "No monitored calls in the audit log."
 cli.monitor.row: "{rule}: would ask {ask}, would deny {deny}"
 cli.monitor.total: "total: {rules} rule(s), would ask {ask}, would deny {deny}"
 cli.audit.monitored: "monitored: {count} entries recorded a verdict that was not enforced"
+cli.explain.release: "released: the scoped release {id} ({scope}: {what}, until {expires}) lowers this ask from {rule} to allow"
 cli.explain.monitored: "monitored: this verdict is observed only, the hook answers allow"
 doctor.zaslon.monitor.title: "Every verdict is enforced"
 doctor.zaslon.monitor.all.detail: "Monitor mode is on: Zaslon evaluates every call but lets it run. Only the self-protection, decoy and fail-closed rules are still enforced, unless a rule list names them. {rules} extra rule(s) are listed."
@@ -898,6 +901,8 @@ cli.explain.provenance_verdict: "provenance verdict: {verdict} ({rule})"
 cli.usage.allow: |
   usage: zaslon allow (--command CMD | --shape SHAPE) [--rule ID | --pack PACK]
                       [--expires DURATION] [--project DIR | --remote]
+         zaslon allow (--dir PATH | --session ID) [--for DURATION] [--subagents]
+                      [--ui-confirmed]
          zaslon allow list [--all]
          zaslon allow extend ID [--expires DURATION]
          zaslon allow revoke ID
@@ -919,6 +924,22 @@ cli.usage.allow: |
     --remote      scope to the git remote of the project, not its directory
     --all         list: include expired approvals
 
+  Releasing a directory or a session lowers every ask inside it to an allow
+  for a limited time, whatever the rule:
+    --dir PATH    release this directory tree. A call is inside only when its
+                  working directory and every path it touches, with and
+                  without links resolved, lie in the tree
+    --session ID  release this session. The id is stored as a hash
+    --for D       lifetime (default 1h, at most 24h). A release cannot be extended
+    --subagents   lower the asks of subagents too (default: the main session only)
+    --ui-confirmed  create the release without the terminal question, for an
+                  approval client that asked a person. Prints one JSON document.
+                  Refused in an agent session, with a pipe or file on stdin,
+                  from a hook, and while a possession factor is on
+  A release never lowers a deny, a rule of the guard itself, a private key,
+  cloud credential or secret rule, or a call of a session that saw untrusted
+  content.
+
   Creating and extending an approval ask on the terminal (/dev/tty) and are
   refused in an agent session. list, revoke and prune only show or remove.
 
@@ -935,6 +956,18 @@ cli.allow.extended: "approval {id} now expires {expires}"
 cli.allow.revoked: "approval {id} revoked"
 cli.allow.pruned: "{count} expired approval(s) removed"
 cli.allow.none: "no active approvals"
+cli.allow.release_preview: |
+  release to create:
+    covers:    {what}
+    subagents: {subagents}
+    expires:   in {expires}
+cli.allow.release_confirm: "This lowers every ask inside it to an allow until it expires, except for deny verdicts, guard rules, credential rules and sessions that saw untrusted content. Create it? [y/N] "
+cli.allow.release_created: "release {id} created, expires {expires}"
+cli.allow.row_release: "{id}  until {expires}  release  {what}  ({who})"
+cli.allow.row_release_expired: "{id}  expired {expires}  release  {what}  ({who})"
+cli.allow.err.audit_off: "refused: the audit log is off or cannot be written, and every release is recorded there"
+cli.allow.err.factor_required: "refused: a possession factor is on, a client cannot type it. Run `zaslon allow` in a terminal"
+cli.allow.err.rate_limited: "{count} releases were already created by a client in the last 24 hours, the limit is {max}"
 cli.allow.row: "{id}  until {expires}  {scope}  {shape}  {project}"
 cli.allow.row_expired: "{id}  expired {expires}  {scope}  {shape}  {project}"
 cli.allow.row_learned: "{id}  until {expires}  {scope}  {shape}  {project}  (learned)"

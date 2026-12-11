@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/messages"
@@ -98,11 +99,15 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		Message:     d.Message, FixSuggestion: d.FixSuggestion,
 	}
 	blastKind := d.Blast
+	reason := provenanceReason(hits)
+	if reason == "" && appr.Release != "" {
+		reason = approval.ReleaseReason(appr.Release)
+	}
 	observed := e.d.Monitor.Observes(d)
 	entry := audit.Entry{
 		Event: "pre", Session: in.SessionID, Tool: in.ToolName,
 		Verdict: out.Verdict, Rule: out.RuleID, InputSHA256: inputHash(in), Monitored: observed,
-		Reason: provenanceReason(hits), Preview: provenanceNote(hits),
+		Reason: reason, Preview: provenanceNote(hits),
 		ToolUse: in.ToolUseID, Project: call.ProjectDir, Shape: appr.Shape, Tainted: st.Tainted, Approval: appr.ID,
 	}
 	if rd, ok := e.redirect(in, call, d, gate{st: st, approved: appr.ID != "", hits: len(hits), observed: observed}); ok {

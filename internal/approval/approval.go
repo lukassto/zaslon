@@ -45,6 +45,8 @@ type Approval struct {
 	Suggestion string `json:"suggestion,omitempty"`
 	// Evidence is what the suggestion showed when it was accepted.
 	Evidence *Evidence `json:"evidence,omitempty"`
+	// Release is set for a scoped release, see [KindRelease].
+	Release *Release `json:"release,omitempty"`
 }
 
 // KindLearned marks an approval that was created from a learn suggestion. It
@@ -78,6 +80,9 @@ func makeID(a Approval, n int) string {
 	if a.Kind != "" { // a typed approval keeps the id it always had
 		parts = append(parts, a.Kind)
 	}
+	if r := a.Release; r != nil {
+		parts = append(parts, r.Dir, r.Session, strconv.FormatBool(r.Subagents))
+	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:])[:n]
 }
@@ -105,7 +110,7 @@ func (c Config) Match(list []Approval, q Query) (Approval, bool) {
 	}
 	remote := lazyRemote(q.Remote)
 	for _, a := range list {
-		if a.Active(q.Now) && a.basisOK(q.Basis) && a.Shape == q.Shape && c.coversRule(a.Scope, q.Rule) && a.Project.covers(q.Project, remote) {
+		if a.Kind != KindRelease && a.Active(q.Now) && a.basisOK(q.Basis) && a.Shape == q.Shape && c.coversRule(a.Scope, q.Rule) && a.Project.covers(q.Project, remote) {
 			return a, true
 		}
 	}
@@ -153,6 +158,9 @@ func (c Config) coversRule(s Scope, rule string) bool {
 
 // Describe is a one-line summary for lists: scope, shape and project.
 func (a Approval) Describe() string {
+	if r := a.Release; a.Kind == KindRelease && r != nil {
+		return r.Describe()
+	}
 	where := a.Project.Path
 	if where == "" {
 		where = "remote " + a.Project.Remote

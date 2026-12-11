@@ -163,7 +163,11 @@ type Env struct {
 	// check of the sandbox prerequisites.
 	LookPath func(name string) (string, error)
 	Fetcher  Fetcher
-	Platform Platform
+	// EvalLinks resolves the symbolic links of a path, like
+	// filepath.EvalSymlinks. `zaslon allow --dir` stores the directory with and
+	// without links resolved. Nil means the path is taken as written.
+	EvalLinks func(path string) (string, error)
+	Platform  Platform
 	// StateDir returns the platform default state directory.
 	StateDir func() (string, error)
 	// HookStateDir is StateDir without the overrides from ZASLON_* variables,

@@ -206,6 +206,30 @@ c28795d3  until 2026-12-09T21:39:02Z  rule user.make-deploy  Bash make deploy <a
 
 It is the same question and the same approval as with `zaslon allow`, with the lifetime of the suggestion. Keep this approval for the last tutorial.
 
+## 8. Release a directory or a session
+
+When you work in a scratch directory and want no asks at all for an afternoon, release the directory instead of approving one shape. Run it in your own terminal, outside the agent:
+
+```sh
+zaslon allow --dir ~/workspace/scratch --for 4h
+```
+
+The command shows what it covers and asks for a yes. Inside the directory, every ask is lowered to an allow until the time is up. A call counts as inside only when its working directory and every path it touches are inside, so a command that also reads `/etc` or follows a link out of the directory still asks.
+
+To release one session instead, pass its id. Add `--subagents` when the subagents of that session should be covered too:
+
+```sh
+zaslon allow --session SESSION_ID --for 2h --subagents
+```
+
+`zaslon allow list` shows a release, and `zaslon allow revoke ID` ends it early. To see whether a release would lower a given ask, run `zaslon explain` with the same directory:
+
+```sh
+zaslon explain --cwd ~/workspace/scratch "git push --force origin main"
+```
+
+A release lasts at most 24 hours and cannot be extended. It never lowers a deny, a rule of the guard itself, a private key, cloud credential or secret rule, or a call of a session that saw untrusted content. An agent cannot create one. The details are in [approvals](../reference/approvals.md#releasing-a-directory-or-a-session).
+
 ## Next
 
 - [Untrusted content in practice](untrusted-content-in-practice.md): why an approval stops applying after a web fetch.

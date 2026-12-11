@@ -34,7 +34,7 @@ Two readers use these docs. If you are an agent working under Zaslon, start with
 - [Verdicts](docs/reference/verdicts.md): allow, ask, deny, defer, and what each host can honour.
 - [Policy format](docs/reference/policy.md): how rules and user policy are written.
 - [MCP and agent tool checks](docs/reference/mcp.md): the MCP policy file, tool pins, secret checks of tool inputs.
-- [Approvals](docs/reference/approvals.md): typed, time-limited approvals from `zaslon allow` and `zaslon learn`.
+- [Approvals](docs/reference/approvals.md): typed, time-limited approvals from `zaslon allow` and `zaslon learn`, and releases of a directory or a session.
 - [Protection by setup](docs/reference/guarantees.md): what each protection promises with a hook only, with the host sandbox, in a managed install and in monitor mode.
 - [Frameworks](docs/reference/frameworks.md): controls mapped to the OWASP LLM Top 10 2025, the OWASP Agentic Security Initiative and NIST AI RMF, with the gaps.
 - [Evaluation](docs/reference/evaluation.md): how the harness measures protection, cost, time and tokens.
