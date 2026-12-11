@@ -6,9 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"slices"
-	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -31,108 +29,6 @@ type Config struct {
 	Types       map[string]FieldSet `yaml:"types"`
 	Channels    ChannelsConfig      `yaml:"channels"`
 	TimeLayout  string              `yaml:"time_layout"`
-}
-
-// FilesConfig names the files and sets their modes.
-type FilesConfig struct {
-	Settings string      `yaml:"settings"`
-	Dir      string      `yaml:"dir"`
-	Outbox   string      `yaml:"outbox"`
-	State    string      `yaml:"state"`
-	Lock     string      `yaml:"lock"`
-	FileMode fs.FileMode `yaml:"file_mode"`
-	DirMode  fs.FileMode `yaml:"dir_mode"`
-}
-
-// LimitsConfig bounds sizes and counts.
-type LimitsConfig struct {
-	OutboxFiles  int            `yaml:"outbox_files"`
-	EventBytes   int64          `yaml:"event_bytes"`
-	SettingsSize int64          `yaml:"settings_bytes"`
-	StateBytes   int64          `yaml:"state_bytes"`
-	StateEntries int            `yaml:"state_entries"`
-	SecretBytes  int64          `yaml:"secret_bytes"`
-	FieldRunes   map[string]int `yaml:"field_runes"`
-}
-
-// RetryConfig bounds how long and how often a send is tried.
-type RetryConfig struct {
-	MaxAge      time.Duration `yaml:"max_age"`
-	MaxAttempts int           `yaml:"max_attempts"`
-	LockStale   time.Duration `yaml:"lock_stale"`
-}
-
-// DefaultsConfig holds the values notify.yml may leave out.
-type DefaultsConfig struct {
-	Timeout      time.Duration `yaml:"timeout"`
-	DedupeWindow time.Duration `yaml:"dedupe_window"`
-	RateMax      int           `yaml:"rate_max"`
-	RatePer      time.Duration `yaml:"rate_per"`
-	Lead         time.Duration `yaml:"lead"`
-}
-
-// BoundsConfig holds the allowed ranges of the settings.
-type BoundsConfig struct {
-	Timeout DurationRange `yaml:"timeout"`
-	Lead    DurationRange `yaml:"lead"`
-	RateMax IntRange      `yaml:"rate_max"`
-}
-
-// CredentialsConf says where credentials are read from.
-type CredentialsConf struct {
-	KeychainService string `yaml:"keychain_service"`
-	SecurityTool    string `yaml:"security_tool"`
-	SecretTool      string `yaml:"secret_tool"`
-	NameMaxRunes    int    `yaml:"name_max_runes"`
-}
-
-// ChannelsConfig holds the wire facts of each channel type.
-type ChannelsConfig struct {
-	Telegram TelegramConfig `yaml:"telegram"`
-	Slack    TextLimit      `yaml:"slack"`
-	Ntfy     NtfyConfig     `yaml:"ntfy"`
-	Webhook  TextLimit      `yaml:"webhook"`
-}
-
-// TelegramConfig is the Bot API address and its message limit.
-type TelegramConfig struct {
-	API      string `yaml:"api"`
-	MaxUnits int    `yaml:"max_units"`
-}
-
-// TextLimit is the longest message of a channel, in runes.
-type TextLimit struct {
-	MaxRunes int `yaml:"max_runes"`
-}
-
-// NtfyConfig is the message limit and the priority per event kind.
-type NtfyConfig struct {
-	MaxRunes int            `yaml:"max_runes"`
-	Priority map[string]int `yaml:"priority"`
-}
-
-// DurationRange is an inclusive bound of a duration.
-type DurationRange struct {
-	Min time.Duration `yaml:"min"`
-	Max time.Duration `yaml:"max"`
-}
-
-// Contains reports whether v is inside the bound.
-func (r DurationRange) Contains(v time.Duration) bool { return v >= r.Min && v <= r.Max }
-
-// IntRange is an inclusive bound of a count.
-type IntRange struct {
-	Min int `yaml:"min"`
-	Max int `yaml:"max"`
-}
-
-// Contains reports whether v is inside the bound.
-func (r IntRange) Contains(v int) bool { return v >= r.Min && v <= r.Max }
-
-// FieldSet lists the settings fields a channel type needs and may have.
-type FieldSet struct {
-	Required []string `yaml:"required"`
-	Optional []string `yaml:"optional"`
 }
 
 // DefaultConfig returns the built-in configuration. The hook process reads the
