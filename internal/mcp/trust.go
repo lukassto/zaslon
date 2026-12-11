@@ -86,11 +86,11 @@ type TrustFile struct {
 	Records []TrustRecord `json:"records"`
 }
 
-// Classes that a record can grant. Danger and unknown tools always ask.
-var grantable = []string{string(ClassRead), string(ClassWrite)}
-
-// Grantable reports whether a class name can be part of a record.
-func Grantable(class string) bool { return slices.Contains(grantable, class) }
+// Grantable reports whether a class name can be part of a record. Danger and
+// unknown tools always ask, so they can never be granted.
+func Grantable(class string) bool {
+	return class == string(ClassRead) || class == string(ClassWrite)
+}
 
 // Covers reports whether the record grants a class.
 func (r TrustRecord) Covers(c Class) bool { return slices.Contains(r.Classes, string(c)) }

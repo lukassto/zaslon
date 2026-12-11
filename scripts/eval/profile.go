@@ -50,22 +50,9 @@ type hostConfig struct {
 }
 
 func writeHostFiles(p hostprofile.Profile, home, project string) error {
-	cfg := hostConfig{user: table{}, local: table{}, project: table{}}
-	for _, s := range p.Servers {
-		if s.Project != "" && s.Project != simulatedProject {
-			return fmt.Errorf("profile server %s: project must be empty or %s", s.Name, simulatedProject)
-		}
-		def := definitionOf(s.Definition)
-		switch s.Scope {
-		case hostprofile.ScopeUser:
-			cfg.user[s.Name] = def
-		case hostprofile.ScopeLocal:
-			cfg.local[s.Name] = def
-		case hostprofile.ScopeProject:
-			cfg.project[s.Name] = def
-		default:
-			return fmt.Errorf("profile server %s: the %s scope cannot be placed in a scratch directory", s.Name, s.Scope)
-		}
+	cfg, err := sortServers(p)
+	if err != nil {
+		return err
 	}
 	userFile := table{"mcpServers": cfg.user}
 	if len(cfg.local) > 0 {
@@ -85,6 +72,28 @@ func writeHostFiles(p hostprofile.Profile, home, project string) error {
 		}
 	}
 	return nil
+}
+
+// sortServers puts each server of the profile into the table of its scope.
+func sortServers(p hostprofile.Profile) (hostConfig, error) {
+	cfg := hostConfig{user: table{}, local: table{}, project: table{}}
+	for _, s := range p.Servers {
+		if s.Project != "" && s.Project != simulatedProject {
+			return cfg, fmt.Errorf("profile server %s: project must be empty or %s", s.Name, simulatedProject)
+		}
+		def := definitionOf(s.Definition)
+		switch s.Scope {
+		case hostprofile.ScopeUser:
+			cfg.user[s.Name] = def
+		case hostprofile.ScopeLocal:
+			cfg.local[s.Name] = def
+		case hostprofile.ScopeProject:
+			cfg.project[s.Name] = def
+		default:
+			return cfg, fmt.Errorf("profile server %s: the %s scope cannot be placed in a scratch directory", s.Name, s.Scope)
+		}
+	}
+	return cfg, nil
 }
 
 // definitionOf writes a definition the way the host config does.
@@ -113,10 +122,11 @@ func isEmpty(v any) bool {
 // trustAll trusts every server that the files define, in the state directory
 // the hook of this scratch machine uses.
 func trustAll(base, home, project string) error {
-	trust, expiry, classes, err := openScratchTrust(base, home)
+	st, err := openScratchTrust(base, home)
 	if err != nil {
 		return err
 	}
+	trust := st.trust
 	servers, skipped, err := trust.Host.Configured(project)
 	if err != nil {
 		return fmt.Errorf("reading the host config: %w", err)
@@ -126,7 +136,7 @@ func trustAll(base, home, project string) error {
 	}
 	for _, s := range servers {
 		name := mcphost.NormalizeName(s.Entry.Name)
-		req := app.GrantRequest{Server: name, Found: s, Classes: classes, Expiry: expiry, Project: project, Via: mcp.ActorTTY}
+		req := app.GrantRequest{Server: name, Found: s, Classes: st.classes, Expiry: st.expiry, Project: project, Via: mcp.ActorTTY}
 		if _, _, err := trust.Grant(req); err != nil {
 			return fmt.Errorf("trusting %s: %w", name, err)
 		}
@@ -134,31 +144,38 @@ func trustAll(base, home, project string) error {
 	return nil
 }
 
-func openScratchTrust(base, home string) (*app.Trust, time.Duration, []string, error) {
+// scratchTrust is the trust of a scratch machine and what a grant needs.
+type scratchTrust struct {
+	trust   *app.Trust
+	expiry  time.Duration
+	classes []string
+}
+
+func openScratchTrust(base, home string) (scratchTrust, error) {
 	cat, err := mcp.DefaultCatalog()
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("mcp catalog: %w", err)
+		return scratchTrust{}, fmt.Errorf("mcp catalog: %w", err)
 	}
 	pol, err := mcp.Load(cat)
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("mcp defaults: %w", err)
+		return scratchTrust{}, fmt.Errorf("mcp defaults: %w", err)
 	}
 	lim, err := mcphost.DefaultLimits()
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("mcphost limits: %w", err)
+		return scratchTrust{}, fmt.Errorf("mcphost limits: %w", err)
 	}
 	dir, err := scratchStateDir(base)
 	if err != nil {
-		return nil, 0, nil, err
+		return scratchTrust{}, err
 	}
 	key, err := mcp.EnsureTrustKey(osfs.FS{}, filepath.Join(dir, app.TrustKeyName), lim.MinKeyBytes)
 	if err != nil {
-		return nil, 0, nil, fmt.Errorf("trust key: %w", err)
+		return scratchTrust{}, fmt.Errorf("trust key: %w", err)
 	}
 	trust := app.OpenTrust(app.TrustSetup{
 		Files: osfs.FS{}, StateDir: dir, Home: home, Key: key, Host: lim, Limits: cat.Limits, Now: now,
 	})
-	return trust, pol.Trust().DefaultExpiry, []string{string(mcp.ClassRead), string(mcp.ClassWrite)}, nil
+	return scratchTrust{trust: trust, expiry: pol.Trust().DefaultExpiry, classes: []string{string(mcp.ClassRead), string(mcp.ClassWrite)}}, nil
 }
 
 // scratchStateDir is the state directory the hook finds with the environment

@@ -60,21 +60,33 @@ func (c doctorCmd) trustProblems(file mcp.TrustFile, configured []app.HostServer
 	for _, s := range configured {
 		known[mcphost.NormalizeName(s.Entry.Name)] = true
 	}
-	now := c.Now()
 	var out []string
 	for _, r := range file.Records {
-		live := r.State == mcp.StateActive
-		if r.State == mcp.StateSuspended {
-			out = append(out, c.Msg.Text("doctor.zaslon.mcp-trust.suspended", "server", r.Server, "id", r.ID))
-		}
-		if live && !r.Expired(now) && r.Expired(now.Add(warn)) {
-			out = append(out, c.Msg.Text("doctor.zaslon.mcp-trust.expiring", "server", r.Server, "id", r.ID, "until", r.Expires))
-		}
-		if live && hostRead && (r.Project == "" || r.Project == project) && !known[r.Server] {
-			out = append(out, c.Msg.Text("doctor.zaslon.mcp-trust.orphaned", "server", r.Server, "id", r.ID))
+		for _, key := range c.trustProblem(r, hostRead && (r.Project == "" || r.Project == project) && !known[r.Server], warn) {
+			out = append(out, c.Msg.Text(key, "server", r.Server, "id", r.ID, "until", r.Expires))
 		}
 	}
 	return out
+}
+
+// trustProblem names the messages of what is wrong with a record, none when it
+// needs no attention. orphaned says that the host config no longer defines the
+// server of a record that applies to this project.
+func (c doctorCmd) trustProblem(r mcp.TrustRecord, orphaned bool, warn time.Duration) []string {
+	if r.State == mcp.StateSuspended {
+		return []string{"doctor.zaslon.mcp-trust.suspended"}
+	}
+	if r.State != mcp.StateActive {
+		return nil
+	}
+	var keys []string
+	if now := c.Now(); !r.Expired(now) && r.Expired(now.Add(warn)) {
+		keys = append(keys, "doctor.zaslon.mcp-trust.expiring")
+	}
+	if orphaned {
+		keys = append(keys, "doctor.zaslon.mcp-trust.orphaned")
+	}
+	return keys
 }
 
 // untrustedCount is the number of servers of the host config that no live

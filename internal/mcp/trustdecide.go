@@ -49,7 +49,20 @@ func EvaluateTrust(records []TrustRecord, id *Identity, now time.Time) TrustOutc
 	if id == nil {
 		return TrustOutcome{Rule: RuleTrustIdentityUnavailable}
 	}
-	var live, suspended, expired []TrustRecord
+	live, suspended, expired := splitByState(records)
+	for i, r := range live {
+		if r.Identity.Scope != id.Scope || r.Identity.Digest != id.Digest {
+			continue
+		}
+		if r.Expired(now) {
+			return TrustOutcome{Rule: RuleTrustExpired, Old: &live[i], Marks: []TrustRecord{r}, Mark: StateExpired}
+		}
+		return TrustOutcome{Active: &live[i]}
+	}
+	return withoutMatch(live, suspended, expired, id)
+}
+
+func splitByState(records []TrustRecord) (live, suspended, expired []TrustRecord) {
 	for _, r := range records {
 		switch r.State {
 		case StateActive:
@@ -60,15 +73,11 @@ func EvaluateTrust(records []TrustRecord, id *Identity, now time.Time) TrustOutc
 			expired = append(expired, r)
 		}
 	}
-	for i, r := range live {
-		if r.Identity.Scope != id.Scope || r.Identity.Digest != id.Digest {
-			continue
-		}
-		if r.Expired(now) {
-			return TrustOutcome{Rule: RuleTrustExpired, Old: &live[i], Marks: []TrustRecord{r}, Mark: StateExpired}
-		}
-		return TrustOutcome{Active: &live[i]}
-	}
+	return live, suspended, expired
+}
+
+// withoutMatch answers for records of which none matches the identity.
+func withoutMatch(live, suspended, expired []TrustRecord, id *Identity) TrustOutcome {
 	switch {
 	case len(live) > 0:
 		// Only a changed definition of the same scope suspends. A server that a

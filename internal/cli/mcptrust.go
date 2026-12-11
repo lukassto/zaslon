@@ -22,6 +22,9 @@ const (
 	mcpTrustKeyName    = app.TrustKeyName
 	hostUserConfigName = app.HostUserConfigName
 	daySuffix          = "d"
+	// envClaudeConfigDir is the variable by which Claude Code moves its
+	// configuration directory and with it the per-user .claude.json.
+	envClaudeConfigDir = "CLAUDE_CONFIG_DIR"
 )
 
 // hostFiles gives the identity lookup its stat token. The real file system has
@@ -72,7 +75,7 @@ func (s shared) trustStack(c config.Config, cat *mcp.Catalog, pol *mcp.Policy, c
 		return nil, err
 	}
 	setup := app.TrustSetup{
-		Files: s.hostFiles(), StateDir: dir, Home: s.Platform.Home, Key: key, Host: lim,
+		Files: s.hostFiles(), StateDir: dir, Home: s.Platform.Home, ConfigDir: s.Getenv(envClaudeConfigDir), Key: key, Host: lim,
 		Limits: cat.Limits, Now: s.Now, Locker: lazyLocker{},
 	}
 	if s.Platform.ManagedConfig != "" {

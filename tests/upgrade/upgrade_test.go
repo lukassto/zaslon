@@ -69,7 +69,10 @@ func TestEveryPastVersionHasAFixture(t *testing.T) {
 	}
 }
 
-func readFixture(t *testing.T, name string) []byte { return readFrom(t, pastVersion, name) }
+func readFixture(t *testing.T, name string) []byte {
+	t.Helper()
+	return readFrom(t, pastVersion, name)
+}
 
 func readFrom(t *testing.T, folder, name string) []byte {
 	t.Helper()

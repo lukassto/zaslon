@@ -17,6 +17,27 @@ var catalogYAML []byte
 //go:embed data/defaults.yml
 var defaultsYAML []byte
 
+// SourceDefaults decodes the embedded default settings. The generator reads
+// its input through it and a test proves the generated defaults equal it.
+func SourceDefaults() (Settings, error) {
+	var s Settings
+	if err := decodeStrict(defaultsYAML, &s); err != nil {
+		return Settings{}, fmt.Errorf("mcp defaults: %w", err)
+	}
+	return s, nil
+}
+
+// builtinDefaults returns the compiled default settings, fresh on every call.
+func builtinDefaults() (Settings, error) {
+	if s := generatedDefaults(); s != nil {
+		return *s, nil
+	}
+	return SourceDefaults()
+}
+
+// boolPtr is used by the generated defaults for optional switches.
+func boolPtr(b bool) *bool { return &b }
+
 // Catalog is the embedded data that no layer changes.
 type Catalog struct {
 	Classes map[string][]string `yaml:"classes"`
@@ -81,8 +102,10 @@ type Limits struct {
 	MaxTrustRecords   int `yaml:"max_trust_records"`
 }
 
-// DefaultCatalog loads the embedded catalog.
-func DefaultCatalog() (*Catalog, error) {
+// SourceCatalog decodes the embedded YAML files. The generator reads its input
+// through it and a test proves the generated catalog equal it. The result is
+// not validated, so it holds no derived index.
+func SourceCatalog() (*Catalog, error) {
 	var c Catalog
 	if err := decodeStrict(catalogYAML, &c); err != nil {
 		return nil, fmt.Errorf("mcp catalog: %w", err)
@@ -90,13 +113,27 @@ func DefaultCatalog() (*Catalog, error) {
 	if err := decodeStrict(fieldsYAML, &c.Fields); err != nil {
 		return nil, fmt.Errorf("mcp fields: %w", err)
 	}
+	return &c, nil
+}
+
+// DefaultCatalog returns the embedded catalog. The hook runs on the Go table
+// generated from the YAML, so it parses no YAML; only the bootstrap build of
+// the generator reads the sources. Every call builds fresh values.
+func DefaultCatalog() (*Catalog, error) {
+	c := generatedCatalog()
+	if c == nil {
+		var err error
+		if c, err = SourceCatalog(); err != nil {
+			return nil, err
+		}
+	}
 	if err := c.validate(); err != nil {
 		return nil, fmt.Errorf("mcp catalog: %w", err)
 	}
 	if err := c.Fields.validate(); err != nil {
 		return nil, fmt.Errorf("mcp fields: %w", err)
 	}
-	return &c, nil
+	return c, nil
 }
 
 func (c *Catalog) validate() error {

@@ -27,15 +27,30 @@ type Limits struct {
 	MaxCacheBytes int `yaml:"max_cache_bytes"`
 }
 
-// DefaultLimits returns the embedded limits.
-func DefaultLimits() (Limits, error) {
+// SourceLimits decodes the embedded YAML. The generator reads its input
+// through it and a test proves the generated limits equal it.
+func SourceLimits() (Limits, error) {
 	var l Limits
 	dec := yaml.NewDecoder(bytes.NewReader(limitsYAML))
 	dec.KnownFields(true)
 	if err := dec.Decode(&l); err != nil && !errors.Is(err, io.EOF) {
 		return l, fmt.Errorf("mcphost limits: %w", err)
 	}
-	return l, l.Validate()
+	return l, nil
+}
+
+// DefaultLimits returns the embedded limits. The hook runs on the Go table
+// generated from the YAML, so it parses no YAML.
+func DefaultLimits() (Limits, error) {
+	l := generatedLimits()
+	if l == nil {
+		src, err := SourceLimits()
+		if err != nil {
+			return src, err
+		}
+		l = &src
+	}
+	return *l, l.Validate()
 }
 
 // Validate rejects limits that would make the readers unbounded or useless.

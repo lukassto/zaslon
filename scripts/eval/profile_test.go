@@ -30,10 +30,11 @@ func parseProfile(t *testing.T, text string) hostprofile.Profile {
 // loadTrust reads the records of a scratch machine the way the hook does.
 func loadTrust(t *testing.T, base string) (*app.Trust, mcp.TrustFile) {
 	t.Helper()
-	trust, _, _, err := openScratchTrust(base, filepath.Join(base, "home", "u"))
+	st, err := openScratchTrust(base, filepath.Join(base, "home", "u"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	trust := st.trust
 	f, err := trust.Store.Load()
 	if err != nil {
 		t.Fatal(err)

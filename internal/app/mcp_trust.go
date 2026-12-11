@@ -42,6 +42,10 @@ type TrustSetup struct {
 	// the managed settings of the platform, empty when it has none.
 	Home       string
 	ManagedDir string
+	// ConfigDir is the value of CLAUDE_CONFIG_DIR of the host process, empty
+	// when it is not set. The host keeps its per-user file there instead of in
+	// the home directory, see [HostUserFile].
+	ConfigDir string
 	// Key is the key of the identity digests, nil when none exists.
 	Key    []byte
 	Host   mcphost.Limits
@@ -52,10 +56,8 @@ type TrustSetup struct {
 
 // OpenTrust builds the trust store and the host lookup for one state directory.
 func OpenTrust(t TrustSetup) *Trust {
-	host := &TrustHost{
-		Resolver: NewHostResolver(t.Files, filepath.Join(t.StateDir, IdentityCacheName), t.Key, t.Host),
-		UserFile: filepath.Join(t.Home, HostUserConfigName),
-	}
+	host := &TrustHost{Resolver: NewHostResolver(t.Files, filepath.Join(t.StateDir, IdentityCacheName), t.Key, t.Host)}
+	host.UserFile, host.UserFileErr = HostUserFile(t.Home, t.ConfigDir)
 	if t.ManagedDir != "" {
 		host.ManagedFile = filepath.Join(t.ManagedDir, HostManagedConfigName)
 	}
@@ -64,6 +66,23 @@ func OpenTrust(t TrustSetup) *Trust {
 		store.WithLocker(t.Locker)
 	}
 	return &Trust{Store: store, Host: host, Now: t.Now}
+}
+
+// HostUserFile is where the host keeps its per-user config file. Claude Code
+// stores its configuration, and with it .claude.json, in the directory that
+// CLAUDE_CONFIG_DIR names and in the home directory when the variable is not
+// set. The documentation asks for an absolute path. A relative one is not
+// resolved here, because the hook would have to guess the directory the host
+// resolved it against: it is an error, so trusted servers ask instead of being
+// matched against another file than the host reads.
+func HostUserFile(home, configDir string) (string, error) {
+	switch {
+	case configDir == "":
+		return filepath.Join(home, HostUserConfigName), nil
+	case filepath.IsAbs(configDir):
+		return filepath.Join(configDir, HostUserConfigName), nil
+	}
+	return "", ErrRelativeConfigDir
 }
 
 // GrantRequest is one decision of a person to trust a server.
@@ -100,23 +119,34 @@ func TrustAuditEntry(action, actor string, rec mcp.TrustRecord) audit.Entry {
 	return audit.Entry{Version: audit.FormatVersion, Event: eventMCPTrust, Tool: rec.Server, Rule: action, Reason: actor, Preview: rec.AuditPreview()}
 }
 
+// trustRecords returns the trust of this process and the live records of a
+// server for a project. It reads nothing from the host files, and it returns
+// nothing when trust is off, cannot be opened or the file does not load: the
+// server then keeps the default it had without trust.
+func (e *Evaluator) trustRecords(m *MCP, server, project string) (*Trust, []mcp.TrustRecord) {
+	t, err := m.trust()
+	if err != nil {
+		e.report(err)
+		return nil, nil
+	}
+	if t == nil || t.Store == nil || t.Host == nil || t.Now == nil || m.Policy == nil || !m.Policy.Trust().On() {
+		return nil, nil
+	}
+	file, err := t.Store.Load()
+	if err != nil {
+		// A trust file that does not load is ignored as a whole.
+		e.report(err)
+		return nil, nil
+	}
+	return t, file.ForServer(server, project)
+}
+
 // trustOutcome compares the records of the server with the identity the host
 // config gives it now, and writes the state changes the comparison calls for.
 // Without records, or with trust switched off, the answer is empty and nothing
 // has been read from the host files.
 func (e *Evaluator) trustOutcome(m *MCP, server, project string) mcp.TrustOutcome {
-	t := m.Trust
-	if t == nil || t.Store == nil || t.Host == nil || t.Now == nil || m.Policy == nil || !m.Policy.Trust().On() {
-		return mcp.TrustOutcome{}
-	}
-	file, err := t.Store.Load()
-	if err != nil {
-		// A trust file that does not load is ignored as a whole: every server
-		// then keeps the default it had without trust.
-		e.report(err)
-		return mcp.TrustOutcome{}
-	}
-	recs := file.ForServer(server, project)
+	t, recs := e.trustRecords(m, server, project)
 	if len(recs) == 0 {
 		return mcp.TrustOutcome{}
 	}

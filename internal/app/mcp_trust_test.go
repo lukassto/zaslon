@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -301,5 +302,91 @@ func TestTrustAuditEntryHoldsNoLaunchLine(t *testing.T) {
 	}
 	if !strings.HasPrefix(e.Preview, "id=t-") || strings.Contains(e.Preview, "npx") || strings.Contains(e.Preview, "GH_TOKEN") {
 		t.Errorf("preview %q", e.Preview)
+	}
+}
+
+func TestHostUserFileFollowsClaudeConfigDir(t *testing.T) {
+	tests := []struct {
+		name, home, dir, want string
+		wantErr               bool
+	}{
+		{"not set: the home directory", "/home/u", "", "/home/u/.claude.json", false},
+		{"absolute directory", "/home/u", "/srv/work-account", "/srv/work-account/.claude.json", false},
+		{"trailing slash", "/home/u", "/srv/work-account/", "/srv/work-account/.claude.json", false},
+		{"relative is refused, not guessed", "/home/u", ".claude-work", "", true},
+		{"tilde is no path of its own", "/home/u", "~/.claude-work", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := HostUserFile(tt.home, tt.dir)
+			if got != tt.want || (err != nil) != tt.wantErr {
+				t.Errorf("got %q, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestTrustReadsTheFileOfTheConfigDirAndNotTheHome(t *testing.T) {
+	files := newHostFS()
+	files.put("/home/u/.claude.json", `{"mcpServers":{"gh":{"command":"home-version"}}}`)
+	files.put("/srv/acct/.claude.json", `{"mcpServers":{"gh":{"command":"account-version"}}}`)
+	open := func(dir string) *Trust {
+		return OpenTrust(TrustSetup{Files: files, StateDir: "/state", Home: "/home/u", ConfigDir: dir, Key: hostKey, Host: hostLimits(t), Limits: hostPinLimits(t), Now: func() time.Time { return trustNow }})
+	}
+	for _, tt := range []struct{ dir, line, source string }{
+		{"", "home-version", "/home/u/.claude.json"},
+		{"/srv/acct", "account-version", "/srv/acct/.claude.json"},
+	} {
+		s, err := open(tt.dir).Host.Server("gh", "/work/proj")
+		if err != nil || !strings.Contains(s.Identity().Summary, tt.line) || s.Source != tt.source {
+			t.Errorf("config dir %q: %+v %v", tt.dir, s, err)
+		}
+	}
+	if _, err := open("relative/dir").Host.Server("gh", "/work/proj"); !errors.Is(err, ErrRelativeConfigDir) {
+		t.Errorf("a relative directory must fail every lookup: %v", err)
+	}
+}
+
+// A trusted server whose definition cannot be found in the file the host reads
+// asks, even when the home directory still holds an old definition.
+func TestTrustFollowsTheConfigDirInTheHook(t *testing.T) {
+	tr := newTrustRig(t, askUnknown)
+	tr.trust(t, "gh", time.Hour, "read")
+	wantVerdict(t, tr.call(t, "mcp__gh__get_issue"), hook.VerdictAllow, "")
+	tr.host.UserFile, tr.host.UserFileErr = HostUserFile("/home/u", "/srv/other") // the host now reads another file
+	wantVerdict(t, tr.call(t, "mcp__gh__get_issue"), hook.VerdictAsk, mcp.RuleTrustIdentityUnavailable)
+	tr.host.UserFile, tr.host.UserFileErr = HostUserFile("/home/u", "relative")
+	wantVerdict(t, tr.call(t, "mcp__gh__get_issue"), hook.VerdictAsk, mcp.RuleTrustIdentityUnavailable)
+}
+
+// The hook runs for every tool, so the trust is opened by the first MCP call
+// that has a record to look at, once, and by no other call.
+func TestTrustOpensLazilyAndOnce(t *testing.T) {
+	tr := newTrustRig(t, askUnknown)
+	tr.trust(t, "gh", time.Hour, "read")
+	opened := 0
+	trust := tr.ev.d.MCP.Trust
+	tr.ev.d.MCP.Trust = nil
+	tr.ev.d.MCP.OpenTrust = func() (*Trust, error) { opened++; return trust, nil }
+	tr.pre(t, "Bash", `{"command":"ls"}`)
+	tr.pre(t, "Read", `{"file_path":"/work/proj/a"}`)
+	if opened != 0 {
+		t.Fatalf("a call of a built-in tool opened the trust %d times", opened)
+	}
+	wantVerdict(t, tr.call(t, "mcp__gh__get_issue"), hook.VerdictAllow, "")
+	wantVerdict(t, tr.call(t, "mcp__gh__get_issue"), hook.VerdictAllow, "")
+	if opened != 1 {
+		t.Errorf("opened %d times, want once", opened)
+	}
+}
+
+func TestTrustThatCannotBeOpenedLeavesTheDefault(t *testing.T) {
+	tr := newTrustRig(t, askUnknown)
+	tr.trust(t, "gh", time.Hour, "read")
+	tr.ev.d.MCP.Trust = nil
+	tr.ev.d.MCP.OpenTrust = func() (*Trust, error) { return nil, errors.New("state directory unavailable") }
+	wantVerdict(t, tr.call(t, "mcp__gh__get_issue"), hook.VerdictAsk, mcp.RuleUnknownServer)
+	if len(tr.errs) == 0 {
+		t.Error("the failure must be reported")
 	}
 }

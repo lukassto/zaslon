@@ -3,6 +3,7 @@ package app
 import (
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/mcp"
@@ -31,8 +32,26 @@ type MCP struct {
 	Pins   *mcp.PinStore
 	// Catalog is the embedded data, needed even when Policy is nil.
 	Catalog *mcp.Catalog
-	// Trust is the trust a person gave to servers. Nil means no server is trusted.
+	// Trust is the trust a person gave to servers. Nil means no server is
+	// trusted, unless OpenTrust provides it.
 	Trust *Trust
+	// OpenTrust builds Trust on the first MCP call that needs it. The hook
+	// runs for every tool, so reading the key and the host files is left to
+	// the calls that can use them.
+	OpenTrust func() (*Trust, error)
+
+	trustOnce sync.Once
+	trustErr  error
+}
+
+// trust returns the trust of this process, opening it on first use.
+func (m *MCP) trust() (*Trust, error) {
+	m.trustOnce.Do(func() {
+		if m.Trust == nil && m.OpenTrust != nil {
+			m.Trust, m.trustErr = m.OpenTrust()
+		}
+	})
+	return m.Trust, m.trustErr
 }
 
 // mcpGuard applies the MCP and agent tool checks on top of the verdict of the

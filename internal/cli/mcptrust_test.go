@@ -244,3 +244,37 @@ func TestTrustEventsAreAuditedAndNeverCountAsAsks(t *testing.T) {
 		t.Errorf("verify: %d %s %s", code, h.out, h.errb)
 	}
 }
+
+func TestMCPTrustHonoursClaudeConfigDir(t *testing.T) {
+	h, st := trustHarness(t)
+	dir := filepath.Join(h.root, "work-account")
+	h.fs.files[filepath.Join(dir, hostUserConfigName)] = []byte(`{"mcpServers":{"gh":{"command":"account-mcp"}}}`)
+	h.vars[envClaudeConfigDir] = dir
+	if code := h.run("mcp", "trust", "gh"); code != 0 {
+		t.Fatalf("%d %s", code, h.errb)
+	}
+	h.mustContain("stdout", h.out.String(), "account-mcp", filepath.Join(dir, hostUserConfigName))
+	h.mustNotContain("stdout", h.out.String(), "npx gh-mcp")
+	// The other server of the home file is not defined where the host reads now.
+	if code := h.run("mcp", "trust", "docs"); code != 1 {
+		t.Errorf("docs is only in the home file: %d", code)
+	}
+	if f, _ := st.Load(); len(f.Records) != 1 || f.Records[0].Identity.Source != filepath.Join(dir, hostUserConfigName) {
+		t.Errorf("%+v", f.Records)
+	}
+	// Doctor reads the same file: gh is configured and trusted, nothing is orphaned.
+	h.run("doctor")
+	h.mustContain("stdout", h.out.String(), "MCP trust records: the trust file loads. 1 record(s), 0 server(s)")
+}
+
+func TestMCPTrustRefusesARelativeClaudeConfigDir(t *testing.T) {
+	h, st := trustHarness(t)
+	h.vars[envClaudeConfigDir] = ".claude-work"
+	if code := h.run("mcp", "trust", "gh"); code != 1 {
+		t.Fatalf("exit %d", code)
+	}
+	h.mustContain("stderr", h.errb.String(), "CLAUDE_CONFIG_DIR is not an absolute path")
+	if f, _ := st.Load(); len(f.Records) != 0 {
+		t.Errorf("%+v", f.Records)
+	}
+}

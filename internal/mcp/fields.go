@@ -101,21 +101,32 @@ func (w *walker) walk(v any, field string, depth int) bool {
 		}
 		w.leaves = append(w.leaves, Leaf{Kind: w.kindOf(field), Field: field, Value: t})
 	case []any:
-		for _, item := range t {
-			if !w.walk(item, field, depth+1) {
-				return false
-			}
-		}
+		return w.walkList(t, field, depth)
 	case map[string]any:
-		keys := make([]string, 0, len(t))
-		for k := range t {
-			keys = append(keys, k)
+		return w.walkObject(t, depth)
+	}
+	return true
+}
+
+func (w *walker) walkList(list []any, field string, depth int) bool {
+	for _, item := range list {
+		if !w.walk(item, field, depth+1) {
+			return false
 		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			if !w.walk(t[k], k, depth+1) {
-				return false
-			}
+	}
+	return true
+}
+
+// walkObject visits the keys in sorted order, so one input gives one answer.
+func (w *walker) walkObject(obj map[string]any, depth int) bool {
+	keys := make([]string, 0, len(obj))
+	for k := range obj {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		if !w.walk(obj[k], k, depth+1) {
+			return false
 		}
 	}
 	return true

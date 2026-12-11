@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -21,7 +22,14 @@ type TrustHost struct {
 	// administrator places, empty when the platform has none.
 	UserFile    string
 	ManagedFile string
+	// UserFileErr says why UserFile is unknown. Every lookup fails with it,
+	// because a definition in the file that the host really reads could shadow
+	// one that is trusted.
+	UserFileErr error
 }
+
+// ErrRelativeConfigDir means CLAUDE_CONFIG_DIR is not an absolute path.
+var ErrRelativeConfigDir = errors.New("app: CLAUDE_CONFIG_DIR is not an absolute path")
 
 // HostServer is a server found in a host config file: its entry and the file.
 type HostServer struct {
@@ -40,6 +48,9 @@ type collected struct {
 // trusted one.
 func (h *TrustHost) collect(project string) (collected, error) {
 	var out collected
+	if h.UserFileErr != nil {
+		return collected{}, h.UserFileErr
+	}
 	files := []HostFile{{Path: h.UserFile, Kind: mcphost.FileUser}}
 	if project != "" {
 		files = append(files, HostFile{Path: filepath.Join(project, ProjectConfigName), Kind: mcphost.FileProject})
@@ -140,24 +151,25 @@ func (h *TrustHost) Configured(project string) (servers []HostServer, skipped in
 // environment variables and headers. The exact line matters, because it is
 // what the host will start.
 func LaunchLine(s mcphost.Summary) string {
-	line := s.Command
-	for _, a := range s.Args {
-		line += " " + a
-	}
-	if s.URL != "" {
-		line += s.URL
-	}
+	var parts []string
 	if s.Type != "" && s.Type != "stdio" {
-		line = s.Type + " " + line
+		parts = append(parts, s.Type)
+	}
+	if s.Command != "" {
+		parts = append(parts, s.Command)
+	}
+	parts = append(parts, s.Args...)
+	if s.URL != "" {
+		parts = append(parts, s.URL)
 	}
 	if s.HeadersHelper != "" {
-		line += " [headers helper: " + s.HeadersHelper + "]"
+		parts = append(parts, "[headers helper: "+s.HeadersHelper+"]")
 	}
 	if len(s.HeaderNames) > 0 {
-		line += " [headers: " + strings.Join(s.HeaderNames, ",") + "]"
+		parts = append(parts, "[headers: "+strings.Join(s.HeaderNames, ",")+"]")
 	}
 	if len(s.EnvNames) > 0 {
-		line += " [env: " + strings.Join(s.EnvNames, ",") + "]"
+		parts = append(parts, "[env: "+strings.Join(s.EnvNames, ",")+"]")
 	}
-	return line
+	return strings.Join(parts, " ")
 }

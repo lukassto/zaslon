@@ -9,6 +9,8 @@ import (
 	"strconv"
 
 	"github.com/lukassto/zaslon/internal/guarantees"
+	"github.com/lukassto/zaslon/internal/mcp"
+	"github.com/lukassto/zaslon/internal/mcphost"
 	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/policy"
 )
@@ -34,6 +36,9 @@ func render() (map[string][]byte, error) {
 		return nil, err
 	}
 	out["internal/messages/generated_catalog.go"] = src
+	if err := renderMCP(out); err != nil {
+		return nil, err
+	}
 	if err := renderSchemas(out); err != nil {
 		return nil, err
 	}
@@ -131,4 +136,39 @@ func finish(body []byte, pkg string) ([]byte, error) {
 		return nil, fmt.Errorf("genbuiltin: format generated %s code: %w", pkg, err)
 	}
 	return out, nil
+}
+
+// renderMCP writes the tables of the MCP packages. They are values that a
+// caller may change, so each generated function returns a fresh pointer.
+func renderMCP(out map[string][]byte) error {
+	cat, err := mcp.SourceCatalog()
+	if err != nil {
+		return err
+	}
+	def, err := mcp.SourceDefaults()
+	if err != nil {
+		return err
+	}
+	lim, err := mcphost.SourceLimits()
+	if err != nil {
+		return err
+	}
+	for _, f := range []struct {
+		path, pkg, name, typ string
+		value                reflect.Value
+	}{
+		{"internal/mcp/generated_catalog.go", "mcp", "generatedCatalog", "Catalog", reflect.ValueOf(*cat)},
+		{"internal/mcp/generated_defaults.go", "mcp", "generatedDefaults", "Settings", reflect.ValueOf(def)},
+		{"internal/mcphost/generated_limits.go", "mcphost", "generatedLimits", "Limits", reflect.ValueOf(lim)},
+	} {
+		lit, err := literal(f.value)
+		if err != nil {
+			return err
+		}
+		body := fmt.Sprintf("func %s() *%s {\n\treturn &%s\n}\n", f.name, f.typ, lit)
+		if out[f.path], err = finish([]byte(body), f.pkg); err != nil {
+			return err
+		}
+	}
+	return nil
 }

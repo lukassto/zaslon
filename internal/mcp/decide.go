@@ -31,9 +31,9 @@ type Policy struct {
 // Load merges the embedded defaults and the layers, lowest first. A layer
 // that does not parse or validate is an error and names the layer.
 func Load(cat *Catalog, layers ...Layer) (*Policy, error) {
-	var base Settings
-	if err := decodeStrict(defaultsYAML, &base); err != nil {
-		return nil, fmt.Errorf("mcp defaults: %w", err)
+	base, err := builtinDefaults()
+	if err != nil {
+		return nil, err
 	}
 	if err := base.validate(cat.Limits); err != nil || !base.UnknownServer.valid() || !base.Pins.NewTool.valid() || !base.Pins.ChangedTool.valid() || base.Trust.resolved() != nil {
 		return nil, errors.New("mcp defaults are incomplete")
