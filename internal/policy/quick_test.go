@@ -46,7 +46,7 @@ func TestQuickRejectDecisions(t *testing.T) {
 		{"lone or", "||", false},
 		{"lone pipe and", "|&", false},
 		{"double terminator", ";;", false},
-		{"spaced ands", "& &", false},
+		{"two spaced ampersands", "& &", false},
 		{"and then semicolon", "&;", false},
 		{"leading operator", "&& pwd", false},
 		{"leading semicolon", "; pwd", false},
