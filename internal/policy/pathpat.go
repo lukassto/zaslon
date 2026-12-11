@@ -8,9 +8,10 @@ import (
 type rootKind int
 
 const (
-	rootAny  rootKind = iota // matches at any depth
-	rootHome                 // below a home directory, any user's
-	rootAbs                  // below the file system root
+	rootAny     rootKind = iota // matches at any depth
+	rootHome                    // below a home directory, any user's
+	rootAbs                     // below the file system root
+	rootScratch                 // below the own scratchpad of the call
 )
 
 // pathPat is a compiled path glob: "~/x" is below a home directory, "/x" is
@@ -24,6 +25,8 @@ type pathPat struct {
 func compilePathPat(p string, fold bool) pathPat {
 	var pp pathPat
 	switch {
+	case strings.HasPrefix(p, scratchPlaceholder):
+		pp.root, p = rootScratch, strings.TrimPrefix(strings.TrimPrefix(p, scratchPlaceholder), "/")
 	case strings.HasPrefix(p, "~/"):
 		pp.root, p = rootHome, p[2:]
 	case strings.HasPrefix(p, "/"):
@@ -35,7 +38,36 @@ func compilePathPat(p string, fold bool) pathPat {
 		p = strings.ToLower(p)
 	}
 	pp.segs = strings.Split(p, "/")
+	if pp.root == rootScratch && p == "" {
+		pp.segs = nil // the scratchpad itself
+	}
 	return pp
+}
+
+// matchesIn is matches for the call of env. A glob below the placeholder
+// matches below the own scratchpad, in every form it has, and never matches
+// when the scratchpad is unknown.
+func (pp pathPat) matchesIn(abs string, env *pathEnv) bool {
+	if pp.root != rootScratch {
+		return pp.matches(abs, env.home, env.fold)
+	}
+	s := env.session()
+	if s == nil {
+		return false
+	}
+	if env.fold {
+		abs = strings.ToLower(abs)
+	}
+	segs := splitSegs(abs)
+	for _, base := range s.own {
+		if env.fold {
+			base = strings.ToLower(base)
+		}
+		if b := splitSegs(base); hasSegPrefix(segs, b) && matchSegs(pp.segs, segs[len(b):]) {
+			return true
+		}
+	}
+	return false
 }
 
 // matches tests an absolute, cleaned path. home is the user's home directory,

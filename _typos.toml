@@ -16,6 +16,10 @@ extend-exclude = [
   "internal/secrets/data/rules_gen.json",
 ]
 
+[default]
+# Fake secrets in tests are random letters and digits by design (see internal/fakesecret).
+extend-ignore-re = ['"[A-Za-z0-9]{20,}"']
+
 [default.extend-words]
 # A deliberately misspelled key in a loader test.
 comands = "comands"

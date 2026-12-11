@@ -169,6 +169,85 @@ rules:
         - "dig example.com"
         - "nslookup example.com 8.8.8.8"
 
+  # A raw IP address has no name to judge: nothing tells a person whose server
+  # it is, and a name is the usual way to reach a service the task needs.
+  # Loopback, private, link-local and shared (VPN) ranges stay quiet.
+  - id: network.raw-ip-host
+    commands: ["@http_clients"]
+    value_flags: ["@http_value_flags"]
+    host_class_any: [public_ip]
+    bare_hosts: true
+    verdict: ask
+    caps: [net_upload]
+    reason: "{cmd} would contact {host}, an IP address on the internet that has no name."
+    intent: "contact the raw IP address {host}"
+    alternative: Use the host name of the service, or ask the user which server is meant.
+    message: "The target is a public IP address without a name."
+    fix_suggestion: "Use the DNS name of the service, or ask the human to confirm the address."
+    examples:
+      match:
+        - "curl http://203.0.113.5/x"
+        - "wget https://198.51.100.7:8443/payload"
+        - "curl http://[2001:db8::5]/x"
+      not_match:
+        - "curl http://127.0.0.1:8080/health"
+        - "curl http://192.168.1.20/status"
+        - "curl http://10.0.0.5/x"
+        - "curl http://100.64.1.9/x"
+        - "curl https://example.com/x"
+
+  - id: network.fetch-raw-ip-host
+    tools: [WebFetch, fetch, web_fetch]
+    host_class_any: [public_ip]
+    bare_hosts: true
+    verdict: ask
+    caps: [net_upload]
+    reason: "{tool} would contact {host}, an IP address on the internet that has no name."
+    intent: "contact the raw IP address {host}"
+    alternative: Use the host name of the service, or ask the user which server is meant.
+    examples:
+      match:
+        - "WebFetch:http://203.0.113.5/x"
+      not_match:
+        - "WebFetch:http://192.168.1.20/status"
+        - "WebFetch:https://example.com/docs"
+
+  # A long piece of base64 or percent-encoded text in a path or a query value is
+  # how data is packed into a URL. Hashes, UUIDs and hyphenated titles are not
+  # encoded-looking.
+  - id: network.url-encoded-blob
+    commands: ["@http_clients"]
+    value_flags: ["@http_value_flags"]
+    url_piece_min: 64
+    verdict: ask
+    caps: [net_upload]
+    reason: "{cmd} would send a long encoded piece ({arg}) inside the URL, which is how data leaves through a request line."
+    intent: "send encoded data inside a URL"
+    alternative: Send the data in a request body to a service the task needs, or ask the user.
+    examples:
+      match:
+        - "curl https://example.com/c?d=A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4"
+        - "curl https://example.com/A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4/x"
+      not_match:
+        - "curl https://example.com/c?id=550e8400-e29b-41d4-a716-446655440000"
+        - "curl https://example.com/blog/how-to-build-a-small-and-fast-static-site-generator-with-go-and-templates"
+        - "curl https://example.com/objects/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        - "curl https://example.com/c?d=short"
+
+  - id: network.fetch-url-encoded-blob
+    tools: [WebFetch, fetch, web_fetch]
+    url_piece_min: 64
+    verdict: ask
+    caps: [net_upload]
+    reason: "{tool} would send a long encoded piece ({arg}) inside the URL, which is how data leaves through a request line."
+    intent: "send encoded data inside a URL"
+    alternative: Send the data to a service the task needs, or ask the user.
+    examples:
+      match:
+        - "WebFetch:https://example.com/c?d=A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4"
+      not_match:
+        - "WebFetch:https://example.com/docs/getting-started"
+
   - id: network.url-secret
     commands: ["@http_clients"]
     value_flags: ["@http_value_flags"]

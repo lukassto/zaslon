@@ -1,12 +1,15 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/policy"
@@ -344,5 +347,179 @@ func TestCappedReader(t *testing.T) {
 				t.Errorf("read %d bytes past the limit %d", len(got), tt.limit)
 			}
 		})
+	}
+}
+
+// fakeDetach records what the notify command would be started with.
+type fakeDetach struct {
+	names []string
+	docs  []string
+	times []time.Duration
+	err   error
+}
+
+func (f *fakeDetach) Start(_ context.Context, name string, stdin []byte, timeout time.Duration) error {
+	f.names, f.docs, f.times = append(f.names, name), append(f.docs, string(stdin)), append(f.times, timeout)
+	return f.err
+}
+
+// A secret-shaped value is assembled at run time so the repository never holds
+// a literal one.
+var notifyKey = "AKIA" + "QWERTYUIOP" + "ASDFGH"
+
+func postWithSecret(session, extra string) string {
+	return `{"hook_event_name":"PostToolUse","session_id":"` + session + `"` + extra + `,"tool_name":"Bash","tool_input":{"command":"env"},` +
+		`"tool_response":{"stdout":"k=` + notifyKey + `","stderr":"","interrupted":false,"isImage":false}}`
+}
+
+func TestHookNotifiesOfARedactionInTheBackground(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
+	h := newHarness(t)
+	d := &fakeDetach{}
+	h.env.Detach = d
+	h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
+	h.vars["ZASLON_NOTIFY_ON"] = "redaction"
+	h.vars["ZASLON_NOTIFY_BELL"] = "true"
+	h.stdin(postWithSecret("sess-9", `,"agent_id":"a1","agent_type":"researcher"`))
+	if code := h.run("hook", "post"); code != 0 {
+		t.Fatal(code)
+	}
+	if len(d.names) != 1 || d.names[0] != "/usr/local/bin/tell" || d.times[0] != time.Second {
+		t.Fatalf("started %v with timeouts %v", d.names, d.times)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(d.docs[0]), &got); err != nil {
+		t.Fatalf("payload %q: %v", d.docs[0], err)
+	}
+	labels, _ := got["labels"].([]any)
+	if got["event"] != "redaction" || got["tool"] != "Bash" || got["session_id"] != "sess-9" || got["agent_type"] != "researcher" || got["subagent"] != true || len(labels) == 0 || len(got) != 6 {
+		t.Errorf("payload = %v", got)
+	}
+	if strings.Contains(d.docs[0], notifyKey) {
+		t.Errorf("the payload holds the secret: %s", d.docs[0])
+	}
+	// Nothing went through the synchronous runner, which would pass arguments,
+	// and the bell is for decisions.
+	if len(h.runner.calls) != 0 || strings.Contains(h.errb.String(), "\a") {
+		t.Errorf("runner calls %v, bell %q", h.runner.calls, h.errb.String())
+	}
+	// The same label in the same session is announced once.
+	h.stdin(postWithSecret("sess-9", ""))
+	h.run("hook", "post")
+	if len(d.names) != 1 {
+		t.Errorf("a repeat started the command again: %d", len(d.names))
+	}
+	// Another session announces it again, a main session names no agent.
+	h.stdin(postWithSecret("sess-10", ""))
+	h.run("hook", "post")
+	if len(d.names) != 2 || !strings.Contains(d.docs[1], `"subagent":false`) || !strings.Contains(d.docs[1], `"agent_type":""`) {
+		t.Errorf("second session: %v %v", d.names, d.docs)
+	}
+}
+
+func TestHookNotifyOnSelectsTheEvents(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
+	tests := []struct {
+		name, on     string
+		wantDetached int
+		wantRun      []string
+		wantBell     bool
+	}{
+		{"default notifies a decision and no redaction", "", 0, []string{"/usr/local/bin/tell ask r.id"}, true},
+		{"redaction only", "redaction", 1, nil, false},
+		{"everything", "ask,deny,redaction", 1, []string{"/usr/local/bin/tell ask r.id"}, true},
+		{"deny only does not notify an ask", "deny", 0, nil, false},
+		{"nothing", "[]", 0, nil, false},
+	}
+	for _, tc := range tests {
+		h := newHarness(t)
+		d := &fakeDetach{}
+		h.env.Detach = d
+		h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
+		h.vars["ZASLON_NOTIFY_BELL"] = "true"
+		if tc.on == "[]" {
+			h.vars["ZASLON_NOTIFY_ON"] = ","
+		} else if tc.on != "" {
+			h.vars["ZASLON_NOTIFY_ON"] = tc.on
+		}
+		h.judge.decide = func(policy.Call, taint.State) policy.Decision {
+			return policy.Decision{Verdict: policy.Ask, RuleID: "r.id"}
+		}
+		h.stdin(pre("x"))
+		h.run("hook", "pre")
+		belled := strings.Contains(h.errb.String(), "\a")
+		h.stdin(postWithSecret("s", ""))
+		h.run("hook", "post")
+		if len(d.names) != tc.wantDetached || !slices.Equal(h.runner.calls, tc.wantRun) || belled != tc.wantBell {
+			t.Errorf("%s: detached %d, runner %v, bell %v", tc.name, len(d.names), h.runner.calls, belled)
+		}
+	}
+}
+
+func TestHookRedactionWithoutACommandOrDetacherDoesNothing(t *testing.T) {
+	h := newHarness(t)
+	d := &fakeDetach{}
+	h.env.Detach = d
+	h.vars["ZASLON_NOTIFY_BELL"] = "true"
+	h.vars["ZASLON_NOTIFY_ON"] = "redaction"
+	h.stdin(postWithSecret("s", ""))
+	if code := h.run("hook", "post"); code != 0 || len(d.names) != 0 {
+		t.Errorf("exit %d, started %v", code, d.names)
+	}
+	h = newHarness(t)
+	h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
+	h.vars["ZASLON_NOTIFY_ON"] = "redaction"
+	h.stdin(postWithSecret("s", ""))
+	if code := h.run("hook", "post"); code != 0 {
+		t.Errorf("no detacher: exit %d", code)
+	}
+	// A command that cannot be started changes nothing about the answer.
+	h = newHarness(t)
+	h.env.Detach = &fakeDetach{err: errors.New("no such file")}
+	h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
+	h.vars["ZASLON_NOTIFY_ON"] = "redaction"
+	h.stdin(postWithSecret("s", ""))
+	h.run("hook", "post")
+	if !strings.Contains(h.out.String(), "REDACTED") {
+		t.Errorf("the replacement is missing: %s", h.out.String())
+	}
+}
+
+// A rule of the base parity set (a Vault service token) redacts like any other
+// and announces itself only when notify.on lists redaction: the default stays
+// ask and deny.
+func TestHookRedactionOfABaseParityRuleFollowsNotifyOn(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
+	token := "hvs." + "CAESIJ7x9QkLm2Pw4Rt8Yb3Nv6Zd1Hf5Gs0AeKjUiOp"
+	post := `{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"Bash","tool_input":{"command":"vault login"},` +
+		`"tool_response":{"stdout":"token ` + token + `","stderr":"","interrupted":false,"isImage":false}}`
+	for _, on := range []string{"", "redaction"} {
+		h := newHarness(t)
+		d := &fakeDetach{}
+		h.env.Detach = d
+		h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
+		if on != "" {
+			h.vars["ZASLON_NOTIFY_ON"] = on
+		}
+		h.stdin(post)
+		if code := h.run("hook", "post"); code != 0 {
+			t.Fatalf("on=%q: exit %d", on, code)
+		}
+		if strings.Contains(h.out.String(), token) || !strings.Contains(h.out.String(), "REDACTED") {
+			t.Errorf("on=%q: the token is not redacted: %s", on, h.out.String())
+		}
+		want := 0
+		if on == "redaction" {
+			want = 1
+		}
+		if len(d.names) != want || strings.Contains(strings.Join(d.docs, ""), token) {
+			t.Errorf("on=%q: started %d commands, docs %v", on, len(d.names), d.docs)
+		}
 	}
 }

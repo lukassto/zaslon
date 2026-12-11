@@ -6,6 +6,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/lukassto/zaslon/internal/ctxfacts"
 	"github.com/lukassto/zaslon/internal/osfs"
@@ -22,7 +23,19 @@ func realProbes() *ctxfacts.Probes {
 		Exists:   func(p string) bool { _, err := os.Lstat(hostPath(p)); return err == nil },
 		IsDir:    func(p string) bool { fi, err := os.Stat(hostPath(p)); return err == nil && fi.IsDir() },
 		Geteuid:  os.Geteuid,
+		ReadFact: readFactFile,
+		Now:      time.Now,
 	}
+}
+
+// readFactFile reads the file of a file fact through osfs, which opens it
+// without following a link and reports the open file.
+func readFactFile(p string, limit int64) ([]byte, ctxfacts.FileMeta, error) {
+	data, info, err := osfs.ReadFactFile(hostPath(p), limit)
+	if err != nil {
+		return nil, ctxfacts.FileMeta{}, fmt.Errorf("fact file: %w", err)
+	}
+	return data, ctxfacts.FileMeta{Regular: info.Regular, Size: info.Size, Perm: info.Perm, Owner: info.Owner, ParentDefect: info.ParentDefect}, nil
 }
 
 // hostPath turns the slash form the policy works in ("/c/Users/me") into a

@@ -31,11 +31,23 @@ type Call struct {
 	ClaimedReason string
 	// Session is the host's session id, used for taint state and the audit log.
 	Session string
+	// Scratchpad is the scratchpad directory of the session, as the host reports
+	// it. It is empty for a host that does not send one, and the rules that ask
+	// about it then do not match.
+	Scratchpad string
 	// Cwd is the working directory of the call, ProjectDir the project root, Home the user's home.
 	Cwd, ProjectDir, Home string
+	// AgentID and AgentType say which agent made the call. The host sets an
+	// AgentID only inside a subagent, so a call without one is the main
+	// session. AgentType is the sanitised type the host named, for example
+	// "researcher", and may be set in a main session started as an agent.
+	AgentID, AgentType string
 	// Input is the raw tool input for rules that need a field the normalisation does not cover.
 	Input map[string]any
 }
+
+// Subagent reports whether a subagent made the call.
+func (c *Call) Subagent() bool { return c.AgentID != "" }
 
 // Step records how one rule judged a call, for `zaslon explain`.
 type Step struct {

@@ -88,6 +88,9 @@ func TestPrecedence(t *testing.T) {
 		{"env on nested key", file, map[string]string{"ZASLON_HOOK_TIMEOUT": "5s"}, nil, "hook.timeout", "5s", OriginEnv},
 		{"flag on a key the file does not set", "", nil, map[string]string{"update.check": "true"}, "update.check", "true", OriginFlag},
 		{"list from env", "", map[string]string{"ZASLON_AGENT_ENV_VARS": "A, B"}, nil, "agent.env_vars", "A,B", OriginEnv},
+		{"notify events default", "", nil, nil, "notify.on", "ask,deny", OriginDefault},
+		{"notify events from the file", "notify:\n  on: [redaction]\n", nil, nil, "notify.on", "redaction", OriginFile},
+		{"no notify event at all is allowed", "notify:\n  on: []\n", nil, nil, "notify.on", "", OriginFile},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -148,6 +151,8 @@ func TestResolveErrorsNameTheKey(t *testing.T) {
 		{"input cap too high", "hook:\n  max_input_bytes: 99999999\n", nil, nil, "hook.max_input_bytes", CodeOutOfRange},
 		{"relative state dir", "state:\n  dir: rel\n", nil, nil, "state.dir", CodeNotAbs},
 		{"relative notify command", "notify:\n  command: beep\n", nil, nil, "notify.command", CodeNotAbs},
+		{"unknown notify event", "notify:\n  on: [ask, sms]\n", nil, nil, "notify.on", CodeBadName},
+		{"notify event with the wrong case", "notify:\n  on: [Redaction]\n", nil, nil, "notify.on", CodeBadName},
 		{"http update url", "update:\n  url: http://x.example/\n", nil, nil, "update.url", CodeBadURL},
 		{"bad regexp", "host:\n  matcher: \"^(Bash\"\n", nil, nil, "host.matcher", CodeBadRegexp},
 		{"bad version", "doctor:\n  min_claude_version: \"2.1\"\n", nil, nil, "doctor.min_claude_version", CodeBadValue},

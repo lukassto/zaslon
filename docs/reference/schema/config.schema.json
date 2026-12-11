@@ -138,6 +138,12 @@
         "command": {
           "type": "string"
         },
+        "on": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "timeout": {
           "type": "string"
         }
@@ -147,8 +153,26 @@
     "policy": {
       "additionalProperties": false,
       "properties": {
+        "ancestor_ceiling": {
+          "type": "string"
+        },
+        "ancestors": {
+          "type": "boolean"
+        },
+        "dirs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "project_file": {
           "type": "string"
+        },
+        "trusted_trees": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "user_file": {
           "type": "string"
@@ -190,6 +214,15 @@
       "properties": {
         "max_bytes": {
           "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "shell": {
+      "additionalProperties": false,
+      "properties": {
+        "wrappers_file": {
+          "type": "string"
         }
       },
       "type": "object"

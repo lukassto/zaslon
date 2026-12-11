@@ -50,7 +50,8 @@ type AuditSink interface {
 }
 
 // Notifier tells a human that a call needs a decision. Implementations are
-// best effort and must not block for long.
+// best effort and must not block for long. One that also implements
+// [RedactionNotifier] is told when a secret was removed from an output.
 type Notifier interface {
 	Notify(ctx context.Context, d hook.Decision)
 }

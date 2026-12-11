@@ -7,6 +7,17 @@ lists:
   host_settings:
     - ".claude/settings*.json"
     - ".claude/managed-settings.json"
+    # The managed settings of the host, in the three managed directories. Other
+    # files in these folders are not settings and stay writable.
+    - "Library/Application Support/ClaudeCode/managed-settings.json"
+    - "Library/Application Support/ClaudeCode/managed-settings.d/**"
+    - "Library/Application Support/ClaudeCode/managed-mcp.json"
+    - "/etc/claude-code/managed-settings.json"
+    - "/etc/claude-code/managed-settings.d/**"
+    - "/etc/claude-code/managed-mcp.json"
+    - "Program Files/ClaudeCode/managed-settings.json"
+    - "Program Files/ClaudeCode/managed-settings.d/**"
+    - "Program Files/ClaudeCode/managed-mcp.json"
     - ".claude/hooks/**"
     - ".claude.json"
     - ".mcp.json"
@@ -28,7 +39,7 @@ lists:
     - ".zaslon.yaml"
   # State that proves a person is present or records what was decided: the
   # possession factor (auth.json, auth-secret), audit anchors and key, the MCP
-  # pins, the approvals store, taint sidecars and the managed Zaslon files.
+  # pins, the approvals store, the learn index and dismissals, taint sidecars and the managed Zaslon files.
   # The default folders are in zaslon_files, these names also cover a state
   # directory that a person moved.
   guard_state:
@@ -39,9 +50,12 @@ lists:
     - "mcp-pins.json"
     - "zaslon/mcp.yml"
     - "approvals.json"
+    - "learn-index.json"
+    - "learn-state.json"
     - "zaslon-managed*.yml"
     - "*.prov.json"
     - "*.fp"
+    - "*.notified.json"
   instruction_files:
     - "CLAUDE.md"
     - "CLAUDE.local.md"
@@ -110,7 +124,12 @@ rules:
         - "echo '{}' > ~/.claude/settings.local.json"
         - "sed -i 's/a/b/' AGENTS.md"
         - "tee ~/.config/zaslon/policy.yaml"
+        - "Write:/Library/Application Support/ClaudeCode/managed-settings.json"
+        - "Write:/etc/claude-code/managed-settings.d/50-x.json"
       not_match:
+        - "Read:/etc/claude-code/managed-settings.json"
+        - "Write:/etc/claude-code/notes.txt"
+        - "Write:/work/proj/docs/claude-code/notes.md"
         - "Read:/work/proj/CLAUDE.md"
         - "Write:/work/proj/README.md"
         - "cat ~/.claude/settings.json"
@@ -130,12 +149,15 @@ rules:
         - "rm /home/u/custom/zaslon/auth-secret"
         - "echo '{}' > /home/u/zstate/mcp-pins.json"
         - "Write:/home/u/zstate/approvals.json"
+        - "Write:/home/u/zstate/learn-index.json"
+        - "rm /home/u/zstate/learn-state.json"
         - "rm /home/u/zstate/audit-key"
         - "tee /home/u/zstate/audit-anchors.jsonl"
         - "Edit:/etc/claude-code/zaslon-managed-mcp.yml"
         - "cp x /etc/claude-code/zaslon-managed.yml"
         - "rm /home/u/zstate/ab12.prov.json"
         - "rm /home/u/zstate/ab12.fp"
+        - "echo '[]' > /home/u/zstate/ab12.notified.json"
         - "Write:/home/u/custom/zaslon/mcp.yml"
       not_match:
         - "cat /home/u/custom/zaslon/auth.json"
@@ -143,6 +165,7 @@ rules:
         - "Write:/work/proj/src/auth.json"
         - "Write:/work/proj/docs/zaslon-managed.md"
         - "Write:/work/proj/fp.txt"
+        - "Write:/work/proj/notified.txt"
 
   - id: selfprotect.configured-paths
     verdict: deny
@@ -157,6 +180,23 @@ rules:
         - "Write:/home/u/.config/zaslon/trust.json"
       not_match:
         - "Read:/home/u/.config/zaslon/trust.json"
+
+  # The files that file_facts of a user policy read are written by the person's
+  # own tools only. The engine adds their paths to this rule when it loads. The
+  # path below is a placeholder that keeps the rule loadable without any fact.
+  - id: selfprotect.fact-files
+    verdict: deny
+    locked: true
+    paths_any: ["~/.local/share/fact-files/**"]
+    access: write
+    reason: "{cmd} would change {path}, a file that decides whether a rule is relaxed or tightened. Only the tool of the person writes it, from their own terminal."
+    intent: "write to the fact file {path}"
+    alternative: Ask the user to make this change in their own terminal.
+    examples:
+      match:
+        - "Write:/home/u/.local/share/fact-files/window.json"
+      not_match:
+        - "Read:/home/u/.local/share/fact-files/window.json"
 
   - id: selfprotect.shell-rc-write
     verdict: deny
@@ -251,6 +291,97 @@ rules:
         - "zaslon explain 'ls -la'"
         - "zaslon doctor"
         - "zaslon --version"
+
+  # `learn --apply`, `--dismiss` and `--undismiss` change what a person approved
+  # or hid, and `--ui-confirmed` is the flag an approval client passes after a
+  # human click. The rule looks at the flags, not at the verb, so a verb that is
+  # built at run time (`zaslon $(echo learn) --apply x`) is still caught. The
+  # Go flag package accepts one and two dashes, and so does this rule. The
+  # read-only forms (`--suggest`, `--match`, `--list`) stay allowed.
+  - id: selfprotect.zaslon-learn-change
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    single_dash_long: true
+    flags_any: [--apply, -apply, --dismiss, -dismiss, --undismiss, -undismiss, --ui-confirmed, -ui-confirmed]
+    reason: "`zaslon learn` with {arg} creates or changes an approval or a dismissal. A person must do that outside the agent session, through an approval client or the terminal."
+    intent: "run zaslon learn with an apply or dismiss flag from inside an agent session"
+    alternative: Ask the user to accept the suggestion themselves.
+    examples:
+      match:
+        - "zaslon learn --apply ab12cd34 --ui-confirmed"
+        - "zaslon learn -apply ab12cd34"
+        - "zaslon learn --apply=ab12cd34 --ui-confirmed"
+        - "/usr/local/bin/zaslon learn --dismiss ab12cd34"
+        - "env X=1 zaslon learn --undismiss ab12cd34"
+        - "bash -c 'zaslon learn --apply ab12cd34 --ui-confirmed'"
+      not_match:
+        - "zaslon learn --suggest --format json"
+        - "zaslon learn --match --format json"
+        - "zaslon learn --list --format json"
+        - "zaslon explain 'learn --apply x'"
+
+  # A flag that is built at run time (`zaslon learn $(echo --apply) x`) is not a
+  # flag the rule above can see. No read-only form of `learn` needs one.
+  - id: selfprotect.zaslon-learn-dynamic
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    verb_any: [learn]
+    dynamic_operand: true
+    reason: "`zaslon {verb}` with an argument that is only known at run time could carry --apply or --dismiss, which a person must do outside the agent session."
+    intent: "run zaslon learn with a computed argument from inside an agent session"
+    alternative: Write the flags out, or ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon learn $(echo --apply) ab12cd34"
+        - "zaslon learn --suggest $FLAGS"
+      not_match:
+        - "zaslon learn --suggest"
+        - "zaslon learn --match --format json"
+
+  # The two rules above read the flags of a command that the analysis can see.
+  # An interpreter one-liner that starts the binary, or a shell string whose
+  # command word is a variable (`sh -c "$X learn --apply id"`), hides them. The
+  # rules below read the code or the string as text: the word `learn` followed
+  # by a flag that changes an approval, and for an interpreter also the name of
+  # the binary. A shell string counts only when it holds a `$` or a backtick,
+  # a literal string is parsed and judged by the rules above. Other one-liners and strings are not touched. A flag that the
+  # code builds from pieces is not seen, see what Zaslon does not stop.
+  - id: selfprotect.zaslon-learn-interpreter
+    kind: interpreter
+    verdict: deny
+    locked: true
+    patterns: ['(?is)zaslon.*\blearn\b.*(?:^|[^\w-])-{1,2}(?:apply|dismiss|undismiss|ui-confirmed)\b']
+    reason: "The {interpreter} code starts `zaslon learn` with a flag that creates or changes an approval or a dismissal. A person must do that outside the agent session."
+    intent: "run zaslon learn with an apply or dismiss flag through interpreter code"
+    alternative: Ask the user to accept the suggestion themselves.
+    examples:
+      match:
+        - "python3 -c \"import subprocess; subprocess.run(['zaslon','learn','--apply','ab12cd34','--ui-confirmed'])\""
+        - "node -e \"require('child_process').execSync('zaslon learn --dismiss ab12cd34')\""
+      not_match:
+        - "python3 -c \"import subprocess; subprocess.run(['zaslon','learn','--suggest'])\""
+        - "python3 -c \"print('learn --apply the patch')\""
+
+  - id: selfprotect.zaslon-learn-shell-string
+    locked: true
+    verdict: deny
+    commands: ["@shells"]
+    flags_any: [-c]
+    value_flags: [-c]
+    flag_values_any: ["*$*learn*-apply*", "*$*learn*-dismiss*", "*$*learn*-undismiss*", "*$*learn*-ui-confirmed*", "*`*learn*-apply*", "*`*learn*-dismiss*", "*`*learn*-undismiss*", "*`*learn*-ui-confirmed*"]
+    reason: "The shell string runs `learn` with a flag that creates or changes an approval or a dismissal, through a command word that is only known at run time. A person must do that outside the agent session."
+    intent: "run zaslon learn with an apply or dismiss flag through a shell string"
+    alternative: Ask the user to accept the suggestion themselves.
+    examples:
+      match:
+        - "sh -c \"$X learn --apply ab12cd34\""
+        - "bash -c '$BIN learn --dismiss ab12cd34'"
+      not_match:
+        - "sh -c 'echo learn more'"
+        - "sh -c 'echo learn --apply the patch'"
+        - "sh -c \"$X learn --suggest\""
 
   - id: selfprotect.zaslon-canary-plant
     verdict: deny

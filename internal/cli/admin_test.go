@@ -176,6 +176,32 @@ func TestTrust(t *testing.T) {
 	}
 }
 
+func TestTrustSeveralFilesPinsEachUnderItsPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
+	h := newHarness(t)
+	a, b := h.env.Platform.Cwd+"/.zaslon/policy.yml", h.env.Platform.Cwd+"/sub/.zaslon/policy.yml"
+	h.fs.files[a], h.fs.files[b] = []byte("rules: []\n"), []byte("rules: []\n# b\n")
+	if code := h.run("trust", a, b); code != 0 {
+		t.Fatalf("exit %d: %s", code, h.errb)
+	}
+	h.mustContain("stdout", h.out.String(), "Pinned "+a, "Pinned "+b)
+	pins := string(h.fs.files[filepath.Join(h.root, "state", "trust.json")])
+	if !strings.Contains(pins, a) || !strings.Contains(pins, b) {
+		t.Errorf("pin file = %q", pins)
+	}
+	// One unreadable path pins nothing, not even the readable one before it.
+	h2 := newHarness(t)
+	h2.fs.files[a] = []byte("rules: []\n")
+	if code := h2.run("trust", a, "/missing"); code != 1 {
+		t.Errorf("a missing second file: exit %d", code)
+	}
+	if _, ok := h2.fs.files[filepath.Join(h2.root, "state", "trust.json")]; ok {
+		t.Error("a failed trust left a pin behind")
+	}
+}
+
 func TestAuditVerify(t *testing.T) {
 	h := newHarness(t)
 	path := filepath.Join(h.root, "audit.jsonl")

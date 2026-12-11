@@ -23,6 +23,33 @@
         "dirty_cap": {
           "type": "integer"
         },
+        "file_fact_max_bytes": {
+          "type": "integer"
+        },
+        "file_facts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "for_subagents": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "when": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
         "git": {
           "additionalProperties": false,
           "properties": {
@@ -89,6 +116,9 @@
           },
           "type": "array"
         },
+        "max_file_facts": {
+          "type": "integer"
+        },
         "max_paths": {
           "type": "integer"
         },
@@ -118,6 +148,27 @@
         },
         "timeout_ms": {
           "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "dir_change": {
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "flags": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
         }
       },
       "type": "object"
@@ -153,6 +204,12 @@
           "type": "string"
         },
         "project_dir": {
+          "type": "string"
+        },
+        "scratchpad": {
+          "type": "string"
+        },
+        "session": {
           "type": "string"
         }
       },
@@ -207,6 +264,9 @@
           "type": "integer"
         },
         "max_policy_bytes": {
+          "type": "integer"
+        },
+        "max_policy_files": {
           "type": "integer"
         },
         "max_redirect_operands": {

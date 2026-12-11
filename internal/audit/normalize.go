@@ -20,7 +20,7 @@ func (l *Log) normalize(e Entry) (Entry, error) {
 	if e.Session != "" {
 		e.Session = hashSession(e.Session, lim.SessionHashBytes)
 	}
-	for _, p := range []*string{&e.Event, &e.Tool, &e.Verdict, &e.Rule, &e.Reason, &e.Host, &e.ZaslonVersion, &e.ToolUse, &e.Project, &e.Shape, &e.Approval} {
+	for _, p := range []*string{&e.Event, &e.Tool, &e.Verdict, &e.Rule, &e.Reason, &e.Host, &e.ZaslonVersion, &e.ToolUse, &e.Project, &e.Shape, &e.Approval, &e.ConfirmedBy} {
 		*p = truncate(*p, lim.MaxField)
 	}
 	e.Preview = truncate(e.Preview, lim.MaxPreview)

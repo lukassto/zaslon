@@ -11,7 +11,9 @@ zaslon: denied [remote_code.pipe-to-shell] curl output is piped into sh, which w
 Allowed instead: Download the script to a file, read it, then run it.
 ```
 
-When a rule has more to say, the message adds an `Intent:` line, and for an ask it shows your `# reason:` comment labelled as claimed by the agent and unverified.
+An ask that a subagent causes names the agent type after the rule id, as in `zaslon: ask [user.subagent-merge] (subagent implementer) ...`, so the human sees which agent wants the call.
+
+When a rule has more to say, the message adds an `Intent:` line. For an ask of a shell command it adds two more lines. The first shows your `# reason:` comment labelled as claimed by the agent and unverified, or `Reason: (no reason given)` when the command has none. The second is `Command:`, the command as the host will run it, cut at 2000 characters, with line breaks and control or hidden characters turned into spaces or removed, and with every secret that the [redaction catalogue](../explanation/redaction.md) finds replaced by its label, so an ask about a literal secret never repeats the secret. The claimed reason is redacted the same way. A command that Zaslon rewrote shows the rewritten form.
 
 Parts: `zaslon:` prefix, outcome (`ask` or `denied`), rule id in brackets, the cause (the rule's `message`, else its reason), and a `Fix:` line with the rule's `fix_suggestion`, else the allowed alternative when the rule has one. A rule that has a measurement adds a `Blast radius:` line with numbers, such as how many files a delete would remove, see [blast radius](../explanation/blast-radius.md). A long fix line is cut so the whole text stays short. A denial caused by [taint](../explanation/untrusted-content.md#what-taint-changes) says that untrusted content entered the session. The rule ids are listed by `zaslon explain`, see [policy format](../reference/policy.md). The outcomes are defined in [verdicts](../reference/verdicts.md).
 

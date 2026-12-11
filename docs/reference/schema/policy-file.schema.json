@@ -2,6 +2,36 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "applies_in": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "file_facts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "for_subagents": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "when": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
     "lists": {
       "additionalProperties": {
         "items": {
@@ -12,6 +42,12 @@
       "type": "object"
     },
     "monitor": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "not_applies_in": {
       "items": {
         "type": "string"
       },
@@ -29,8 +65,23 @@
             ],
             "type": "string"
           },
+          "agent": {
+            "type": "string"
+          },
+          "agent_types_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "alternative": {
             "type": "string"
+          },
+          "applies_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "args_not_exact": {
             "items": {
@@ -39,6 +90,12 @@
             "type": "array"
           },
           "assigns_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "assigns_none": {
             "items": {
               "type": "string"
             },
@@ -111,6 +168,57 @@
           "examples": {
             "additionalProperties": false,
             "properties": {
+              "in_agent": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "agent": {
+                      "type": "string"
+                    },
+                    "agent_type": {
+                      "type": "string"
+                    },
+                    "match": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "not_match": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "in_cwd": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cwd": {
+                      "type": "string"
+                    },
+                    "match": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "not_match": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "match": {
                 "items": {
                   "type": "string"
@@ -166,6 +274,12 @@
             },
             "type": "array"
           },
+          "host_class_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "hosts_any": {
             "items": {
               "type": "string"
@@ -194,6 +308,7 @@
               "fail_closed",
               "interpreter",
               "pipe_exec",
+              "secret_literal",
               "secret_pipe"
             ],
             "type": "string"
@@ -206,6 +321,12 @@
           },
           "no_host_is_remote": {
             "type": "boolean"
+          },
+          "not_applies_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "operand_last_any": {
             "items": {
@@ -339,6 +460,9 @@
             },
             "type": "array"
           },
+          "url_piece_min": {
+            "type": "integer"
+          },
           "value_flags": {
             "items": {
               "type": "string"
@@ -360,6 +484,18 @@
             "type": "string"
           },
           "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "wrapper_flag_values_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "wrapper_flags_any": {
             "items": {
               "type": "string"
             },

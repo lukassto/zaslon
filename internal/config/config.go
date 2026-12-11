@@ -68,6 +68,7 @@ type Config struct {
 	// MonitorRules lists rule ids or packs ("git.*") that are observed only.
 	MonitorRules []string       `yaml:"monitor_rules"`
 	Policy       policyConfig   `yaml:"policy"`
+	Shell        shellConfig    `yaml:"shell"`
 	Hook         hookConfig     `yaml:"hook"`
 	Host         hostConfig     `yaml:"host"`
 	State        stateConfig    `yaml:"state"`
@@ -98,6 +99,24 @@ type redirectConfig struct {
 type policyConfig struct {
 	UserFile    string `yaml:"user_file"`
 	ProjectFile string `yaml:"project_file"`
+	// Dirs lists directories whose *.yml files are user policy files.
+	Dirs []string `yaml:"dirs"`
+	// Ancestors turns on the lookup of the project policy file in the parent
+	// directories of the project, up to AncestorCeiling.
+	Ancestors bool `yaml:"ancestors"`
+	// AncestorCeiling is the highest directory of that lookup. Empty means the
+	// home directory.
+	AncestorCeiling string `yaml:"ancestor_ceiling"`
+	// TrustedTrees lists directories whose policy file counts as a user file,
+	// once it is pinned.
+	TrustedTrees []string `yaml:"trusted_trees"`
+}
+
+// shellConfig locates the user's table of extra command wrappers.
+type shellConfig struct {
+	// WrappersFile is an absolute path. Empty means wrappers.yml next to
+	// config.yml, and a missing default file means no extra wrappers.
+	WrappersFile string `yaml:"wrappers_file"`
 }
 
 // hookConfig tunes the hook command.
@@ -126,11 +145,13 @@ type auditConfig struct {
 	RetentionDays int    `yaml:"retention_days"`
 }
 
-// notifyConfig tunes how a human is told about an ask or deny.
+// notifyConfig tunes how a human is told about an ask, a deny or a redaction.
 type notifyConfig struct {
-	Bell    bool   `yaml:"bell"`
-	Command string `yaml:"command"`
-	Timeout string `yaml:"timeout"`
+	// On lists the events that notify: ask, deny and redaction.
+	On      []string `yaml:"on"`
+	Bell    bool     `yaml:"bell"`
+	Command string   `yaml:"command"`
+	Timeout string   `yaml:"timeout"`
 }
 
 // updateConfig tunes the optional version check of doctor.

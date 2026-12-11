@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -48,6 +49,10 @@ func validators() map[string]checker {
 		"monitor_rules":             optionalItems(ruleRe, "rule ids or packs such as git.*"),
 		"policy.user_file":          absOrEmpty,
 		"policy.project_file":       relative,
+		"policy.dirs":               absItems,
+		"policy.ancestor_ceiling":   absOrEmpty,
+		"policy.trusted_trees":      absItems,
+		"shell.wrappers_file":       absOrEmpty,
 		"hook.timeout":              duration(10*time.Millisecond, 10*time.Minute),
 		"hook.max_input_bytes":      intRange(1024, MaxHookInput),
 		"host.matcher":              matcher,
@@ -55,6 +60,7 @@ func validators() map[string]checker {
 		"state.dir":                 absOrEmpty,
 		"audit.file":                absOrEmpty,
 		"audit.retention_days":      intRange(1, maxRetention),
+		"notify.on":                 optionalItemsOf("ask", "deny", "redaction"),
 		"notify.command":            absOrEmpty,
 		"notify.timeout":            duration(100*time.Millisecond, 10*time.Second),
 		"update.url":                httpsURL,
@@ -124,6 +130,16 @@ func absOrEmpty(k Key, v string) error {
 	return nil
 }
 
+// absItems accepts a list, possibly empty, of absolute paths.
+func absItems(k Key, v string) error {
+	for _, it := range splitList(v) {
+		if !filepath.IsAbs(it) {
+			return k.err(CodeNotAbs, it, "")
+		}
+	}
+	return nil
+}
+
 func httpsURL(k Key, v string) error {
 	u, err := url.Parse(v)
 	if err != nil || u.Scheme != "https" || u.Host == "" {
@@ -186,5 +202,18 @@ func optionalItems(re *regexp.Regexp, want string) checker {
 			return nil
 		}
 		return each(k, v)
+	}
+}
+
+// optionalItemsOf accepts a list, possibly empty, whose every item is one of
+// the allowed names.
+func optionalItemsOf(allowed ...string) checker {
+	return func(k Key, v string) error {
+		for _, it := range splitList(v) {
+			if !slices.Contains(allowed, it) {
+				return k.err(CodeBadName, it, strings.Join(allowed, ", "))
+			}
+		}
+		return nil
 	}
 }

@@ -18,9 +18,21 @@ The file is `approvals.json` in the state directory. It holds no secret, because
 - It lowers an ask to an allow and nothing else. A deny stays a deny.
 - It never covers the rules of the guard itself (`selfprotect.*`, `selfdisable.*`, `canary.*`, `failclosed.*`), the answers for a broken setup (`zaslon.*`) or the internal answers of the engine.
 - It never applies in a session that saw untrusted content. The earlier yes of a person was not given for a call that injected text may have steered.
+- It never applies to a call of a subagent. A person gives an approval to the session they talk to, and a subagent works on instructions of its own.
 - It never applies to a command that is more than one plain command: wrappers, redirects, assignments, code strings, pipelines and unresolved parts have no shape.
 
 Every use is written to the audit log: the entry has the original rule, the verdict `allow` and the approval id.
+
+## Learned approvals
+
+An approval can also have the kind `learned`. It is created only from a [learn suggestion](cli.md#learn), with `zaslon learn --apply ID --ui-confirmed`, and it holds the id and the evidence of the suggestion.
+
+| Field | Meaning |
+|---|---|
+| Lifetime | Default 14 days, at most 30 days (`learned_expiry` in `internal/approval/data/approval.yaml`). A typed approval stops at 24 hours. The longer life is allowed because the audit log evidence backs it: the pattern ran again and again on different days. |
+| Basis | The release of the binary and the version of the installed rules bundle. A learned approval counts only while both are the ones it was made under. After an update of either, it stays in the file, shows as not in force in `zaslon allow list`, and never lowers an ask. A new suggestion replaces it. This is coarser than a fingerprint of the one rule, and it errs on the side of asking again. |
+
+A learned approval follows every rule of a typed one: it never covers a deny, a guard rule, a session that saw untrusted content or a subagent. `zaslon allow list` shows it, `zaslon allow revoke ID` removes it, and it cannot be extended. A new one for the same pattern needs a new suggestion.
 
 ## Command shapes
 
@@ -28,7 +40,7 @@ A shape keeps the command name and the first two plain words (usually subcommand
 
 ## Learn
 
-`zaslon learn` reads the audit log. A pre entry that asked and a post entry with the same tool use id mean you let the call run. The pattern is the rule, the shape and the project. It is suggested when both thresholds in `internal/learn/data/learn.yaml` hold: a minimum number of runs and a minimum number of different days within the window. It explains each suggestion and each pattern it held back. A run after an ask is treated as your approval, which it is not when the host approves tool calls automatically. It proposes the exact rule, never the pack, and it never applies anything. `--format allow-exact` prints the same suggestions as `allow_exact` rules for the user policy. The poisoning risk of this design is in the [threat model](../explanation/threat-model.md#approvals-and-learning-can-be-provoked).
+`zaslon learn` reads the audit log. A pre entry that asked and a post entry with the same tool use id mean you let the call run. The pattern is the rule, the shape and the project. It is suggested when both thresholds in `internal/learn/data/learn.yaml` hold: a minimum number of runs and a minimum number of different days within the window. It explains each suggestion and each pattern it held back. A run after an ask is treated as your approval, which it is not when the host approves tool calls automatically. It proposes the exact rule, never the pack, and it never applies anything by itself. `--format allow-exact` prints the same suggestions as `allow_exact` rules for the user policy. The poisoning risk of this design is in the [threat model](../explanation/threat-model.md#approvals-and-learning-can-be-provoked).
 
 ## Improve
 

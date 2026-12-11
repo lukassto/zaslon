@@ -156,9 +156,16 @@ func dynamicKeys(t *testing.T) []string {
 		"blast.age.minute.one", "blast.age.minute.other", "blast.age.hour.one", "blast.age.hour.other",
 		"blast.age.day.one", "blast.age.day.other",
 		"cli.learn.held_count", "cli.learn.held_days", "cli.learn.held_tainted",
+		// The approval client channel: row kinds of `allow list` and the error texts that failMsg takes as a variable.
+		"cli.allow.row_learned", "cli.allow.row_learned_stale",
+		"cli.learn.err.audit_off", "cli.learn.err.dismissed", "cli.learn.err.factor_required", "cli.learn.err.not_dismissed", "cli.learn.err.not_valid",
+		"cli.learn.err.rate_limited", "cli.learn.err.refused_hook", "cli.learn.err.refused_stdin", "cli.learn.err.unknown",
 		// Possession factor: prompts chosen by the method, questions passed to ttyAnswer.
 		// Rules bundles: questions passed to ttyAnswer and error wording chosen by the error class.
 		"cli.rules.confirm", "cli.rules.confirm_weaken", "cli.rules.err_binary", "cli.rules.err_invalid", "cli.rules.err_schema", "cli.rules.err_store_downgrade",
+		// ZASLON_HOME: the reason is chosen by the code of the refusal.
+		"cli.home.reason.relative", "cli.home.reason.dotdot", "cli.home.reason.missing", "cli.home.reason.not_dir", "cli.home.reason.link",
+		"cli.home.reason.owner", "cli.home.reason.writable", "cli.home.reason.unknown", "cli.home.reason.stat",
 		"cli.auth.confirm_enable", "cli.auth.confirm_disable", "cli.auth.prompt_first", "cli.auth.prompt_passphrase", "cli.auth.prompt_totp",
 	}
 	src, err := os.ReadFile("../config/config.go")

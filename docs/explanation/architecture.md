@@ -15,7 +15,7 @@ The hook path has no network code, see [the network, precisely](#the-network-pre
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/layers-dark.svg">
-  <img src="../../assets/layers-light.svg" alt="Dependency graph of the Go packages from top to bottom. cmd, the composition root, depends on cli (commands and output), which depends on app (use cases, doctor, replay, rulestore, update). App depends on policy (verdict engine), domain (audit, messages) and host (hook, settings). Policy depends on leaf, domain on host and leaf, and host on leaf. Leaf (shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version) depends on base (migrate, decode, semver, slashpath).">
+  <img src="../../assets/layers-light.svg" alt="Dependency graph of the Go packages from top to bottom. cmd, the composition root, depends on cli (commands and output), which depends on app (use cases, doctor, replay, rulestore, update). App depends on policy (verdict engine), domain (audit, messages) and host (hook, settings). Policy depends on leaf, domain on host and leaf, and host on leaf. Leaf (shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version) depends on base (migrate, decode, semver, slashpath, fakesecret).">
 </picture>
 
 Dependencies point down only. A package imports a package of a lower layer, and only if its entry in `internal/archtest/data/layers.yml` lists it.
