@@ -239,3 +239,18 @@ func TestDocsExampleOfTheSubagentMerge(t *testing.T) {
 		}
 	}
 }
+
+// A rule that names Bash in tools also judges Monitor, which runs its command
+// like Bash (tool_aliases of the defaults). The inline examples of a rule are
+// Bash calls, so the Monitor side of the table uses the same rule.
+func TestToolAliasMonitorFollowsBash(t *testing.T) {
+	doc := "version: 1\nrules:\n  - id: user.alias\n    tools: [Bash]\n    commands: [deploy-tool]\n    verdict: ask\n    reason: x\n" +
+		"    examples:\n      match: [\"deploy-tool now\"]\n      not_match: [\"other-tool now\"]\n"
+	e := agentEngine(t, doc)
+	for tool, want := range map[string]bool{"Bash": true, "Monitor": true, "PowerShell": false, "Write": false} {
+		c := Call{Tool: tool, Command: "deploy-tool now", Cwd: "/w", ProjectDir: "/w", Home: "/home/u"}
+		if got := e.Evaluate(c, taint.State{}).RuleID == "user.alias"; got != want {
+			t.Errorf("%s: matched %v, want %v", tool, got, want)
+		}
+	}
+}
