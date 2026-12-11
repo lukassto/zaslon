@@ -23,7 +23,7 @@ Dependencies point down only. A package imports a package of a lower layer, and 
 | Layer | What it may know |
 |---|---|
 | base | Nothing else of Zaslon. The file format migration shared by the loaders, the version parser and the path normaliser that reads Windows and POSIX paths in one slash form. |
-| leaf | Base packages only. Parsing, secret catalogue, session secret fingerprints, taint state and its value provenance record, config, trust pins, canaries, the context probes of rules (git branch, uncommitted files, kube context, SSH session). |
+| leaf | Base packages only. Parsing, secret catalogue, session secret fingerprints, taint state and its value provenance record, config, trust pins, canaries, the context probes of rules (git branch, uncommitted files, kube context, SSH session), and the outbox, routes and channel requests of the remote notifications. |
 | host | Leaf packages. The adapter for Claude Code hooks and the settings installer. |
 | domain | Leaf and host packages. The audit log and the message catalogue. |
 | policy | Leaf packages. Turns a normalised call into allow, ask or deny. |
@@ -47,7 +47,7 @@ The built-in YAML (packs, shared lists, defaults, access data and the message ca
 
 | Mechanism | What it checks |
 |---|---|
-| depguard (`.golangci.strict.yml`) | The same layer rules per package at lint time, `testing` outside test files, and `net` and `net/http` outside `internal/update` and `cmd/zaslon`. |
+| depguard (`.golangci.strict.yml`) | The same layer rules per package at lint time, `testing` outside test files, and `net` and `net/http` outside `internal/update`, `internal/notifysend` and `cmd/zaslon`. |
 | forbidigo | No `os.Getenv`, `time.Now`, `os.Exit`, `fmt.Print` or `log.Print` outside the composition root. |
 | `internal/archtest` | The real import graph against `layers.yml`, including transitive dependencies. A new package under `internal/` without an entry fails the test. |
 | Strict lint | Small functions, no globals, no init functions, wrapped errors, typed code. |
@@ -56,12 +56,12 @@ depguard sees direct imports in source files. `archtest` sees the whole dependen
 
 ## The network, precisely
 
-The hook path never touches the network. Only two things do: the explicit `zaslon update` and `zaslon rules update` commands and the opt-in version check in `zaslon doctor`. Both are started by a person.
+The hook path never touches the network. Only three things do: the explicit `zaslon update` and `zaslon rules update` commands, the opt-in version check in `zaslon doctor`, and `zaslon notify flush` and `zaslon notify test`, which send the queued [remote notifications](../reference/notify.md). A person or the host's `Notification` hook starts them, and the guard hook never does: it only appends a small file to a local outbox.
 
-The binary does link `net/http`, because the update command lives in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
+The binary does link `net/http`, because the update command and the notification sender live in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`, `notify`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
 
 - One checks that list of packages against the dependency graph and prints the import chain of any offender.
-- One checks the claim from the other side: across the whole module, only `internal/update` and `cmd` reach the network, and `internal/cli` reaches it only through `internal/update`.
+- One checks the claim from the other side: across the whole module, only `internal/update`, `internal/notifysend` and `cmd` reach the network, and `internal/cli` reaches it only through `internal/update`. `internal/notify` holds the outbox, the routes and every channel request as plain data and has no network import, so it is on the hook path list. `internal/notifysend` is the HTTP transport it is given, and only `cmd` imports it.
 
 `internal/cli` is a single package that wires both the hook command and the update command, so the hook files cannot be checked alone. The stronger property, no network at all, is asserted for the packages the hook calls.
 

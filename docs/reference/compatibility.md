@@ -37,8 +37,10 @@ Files carry their own format version, separate from the version of the binary: a
 | Approvals (`approvals.json`) | `v` | 2, written only while the file holds a scoped release, else 1 |
 | Audit log (`audit.jsonl`), per line | `v` | 1 |
 | Rules bundle (`manifest.json`) | `schema` | 1 |
+| Remote notifications (`notify.yml`, `notify/state.json`) | `version` | 1 |
 
 - `approvals.json` stays at version 1 as long as it holds no [scoped release](approvals.md#releasing-a-directory-or-a-session), so it is the same file as before. The first release makes it version 2, and revoking or pruning the last one writes version 1 again. A 0.1.x binary refuses a version 2 file the way a newer format is refused, so it never reads a release as a broader approval. Every approval of that file counts as absent for it until the binary is updated or the release is revoked.
+- The files of [remote notifications](notify.md) are new in 0.3.0. A binary without them ignores `notify.yml`, the outbox and the state file, queues nothing and sends nothing, so a downgrade turns the notifications off and never reads them more weakly. Outbox files carry no version: a reader decodes them strictly and removes one it does not understand.
 - A file without a version field in `config.yml` is version 0, the shape before versioning. Policy files, the trust store and the audit log have been at version 1 from the start.
 - A binary reads every older version through a chain of small steps, in memory. The hook never writes a user file.
 - A file with a newer version than the binary knows is refused. The hook answers ask and names the file, its version and the version the binary reads. Commands print the same message and fail.
