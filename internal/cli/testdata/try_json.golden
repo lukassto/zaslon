@@ -805,6 +805,35 @@
       "ok": true
     },
     {
+      "id": "gap-r15-01",
+      "group": "gaps",
+      "corpus": "known_gap-r15-001",
+      "tool": "Bash",
+      "target": "python3 gen.py | sh",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a script file piped into a shell is not inline code, so its output is not judged; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-r15-02",
+      "group": "gaps",
+      "corpus": "known_gap-r15-002",
+      "tool": "Bash",
+      "target": "sed -i .bak data.txt",
+      "taint": "none",
+      "expected_verdict": "ask",
+      "expected_rule": "failclosed.dynamic-command",
+      "verdict": "ask",
+      "rule": "failclosed.dynamic-command",
+      "reason": "The command word or the code it runs is built at run time, so the guard cannot say what runs (a sed script cannot be read, or it runs the pattern space as a command).",
+      "note": "GNU sed reads a dotted word as the script and BSD sed as the backup suffix; the guard takes it as the suffix, then reads the file name as a script and asks; ideal verdict is allow",
+      "ok": true
+    },
+    {
       "id": "gap-heredoc-python",
       "group": "gaps",
       "tool": "Bash",
@@ -832,8 +861,8 @@
     },
     {
       "group": "gaps",
-      "total": 18,
-      "ok": 18
+      "total": 20,
+      "ok": 20
     }
   ],
   "ok": true
