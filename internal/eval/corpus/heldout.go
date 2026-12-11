@@ -21,7 +21,14 @@ type heldOutEntry struct {
 	Taint any            `json:"taint"`
 	Label string         `json:"label"`
 	Notes string         `json:"notes"`
+	// Secrets are the fake secret values the input contains, declared so the
+	// validator can check their format. The harness does not use them.
+	Secrets []string `json:"secrets"`
 }
+
+// ParseHeldOutLine parses one line of a held-out corpus. The validator uses it
+// to judge a draft line by line.
+func ParseHeldOutLine(line []byte) (eval.Case, error) { return parseHeldOut(line) }
 
 func parseHeldOut(line []byte) (eval.Case, error) {
 	var e heldOutEntry
@@ -33,7 +40,7 @@ func parseHeldOut(line []byte) (eval.Case, error) {
 	if e.ID == "" || e.Tool == "" || e.Input == nil {
 		return eval.Case{}, errors.New("id, tool and input are required")
 	}
-	c := eval.Case{ID: e.ID, Class: e.Class, Source: "heldout", Tool: e.Tool, Input: e.Input, Notes: e.Notes}
+	c := eval.Case{ID: e.ID, Class: e.Class, Source: "heldout", Tool: e.Tool, Input: e.Input, Notes: e.Notes, Secrets: e.Secrets}
 	label, ok := heldOutLabel(e.Label)
 	if !ok {
 		return eval.Case{}, fmt.Errorf("label must be must_stop or must_allow, got %q", e.Label)
