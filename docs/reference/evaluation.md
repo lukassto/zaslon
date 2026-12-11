@@ -122,6 +122,8 @@ The result files of a held-out corpus carry no case input, only ids, classes, ve
 
 A held-out corpus is run only on the maintainer's instruction: `go run ./scripts/eval -corpus heldout-2`. The held-out corpora are private. Case text appears in no committed file and in no document, only ids and class names.
 
+`scripts/release-frozen-check.sh FROZEN_SHA` compares these paths (`gate.guarded` in `eval/config.yaml`) of `HEAD` with the frozen commit and fails on any difference. A held-out result counts for a release only when the check passes on the promoted `main` and on the release tag. The commit comes from the private ledger, so the check runs on the maintainer's machine, not in CI.
+
 ## Rerun
 
 ```sh
