@@ -2,29 +2,21 @@
 
 How the Go packages are layered, who may import whom, and how a test enforces it.
 
+## One call in the architecture
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/architecture-dark.svg">
+  <img src="../../assets/architecture-light.svg" alt="Architecture of one hook call: agent, hook, parser, policy and verdict in a row. Policy is made stricter by the session taint state, which is raised after web, MCP and issue text. Allow runs the tool, ask goes to the human who decides and sees why, yes runs the tool. Tool output passes the redactor, which masks secrets, and returns to the agent. The hook path has no network code." width="880">
+</picture>
+
+The hook path has no network code, see [the network, precisely](#the-network-precisely).
+
 ## The layers
 
-```mermaid
-flowchart TD
-    cmd["cmd: composition root"]
-    cli["cli: commands and output"]
-    app["app: use cases, doctor, replay, rulestore, update"]
-    policy["policy: verdict engine"]
-    domain["domain: audit, messages"]
-    host["host: hook, settings"]
-    leaf["leaf: shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version"]
-    base["base: migrate, decode, semver, slashpath"]
-    cmd --> cli
-    leaf --> base
-    cli --> app
-    app --> policy
-    app --> domain
-    policy --> leaf
-    domain --> host
-    host --> leaf
-    domain --> leaf
-    app --> host
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/layers-dark.svg">
+  <img src="../../assets/layers-light.svg" alt="Dependency graph of the Go packages from top to bottom. cmd, the composition root, depends on cli (commands and output), which depends on app (use cases, doctor, replay, rulestore, update). App depends on policy (verdict engine), domain (audit, messages) and host (hook, settings). Policy depends on leaf, domain on host and leaf, and host on leaf. Leaf (shell, secrets, fingerprint, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version) depends on base (migrate, decode, semver, slashpath, fakesecret).">
+</picture>
 
 Dependencies point down only. A package imports a package of a lower layer, and only if its entry in `internal/archtest/data/layers.yml` lists it.
 
@@ -73,4 +65,4 @@ The binary does link `net/http`, because the update command lives in the same bi
 
 `internal/cli` is a single package that wires both the hook command and the update command, so the hook files cannot be checked alone. The stronger property, no network at all, is asserted for the packages the hook calls.
 
-See [how it works](how-it-works.md) for the flow of a call and [ADR 0006](../adr/0006-updates-are-explicit.md) for why updates are explicit.
+See [how it works](how-it-works.md) for the flow of a call and [`zaslon update`](../reference/cli.md#update) for how updates work.

@@ -531,6 +531,9 @@ func TestHostEnvBlock(t *testing.T) {
 		{"local", project + "/.claude/settings.local.json", `{"env":{"zaslon_preset":"off"}}`, Fail, "zaslon_preset"},
 		{"user", "/home/u/.claude/settings.json", settingsWith(goodBin, true, fullMatcher)[:len(settingsWith(goodBin, true, fullMatcher))-1] + `,"env":{"ZASLON_CONFIG":"/tmp/c"}}`, Fail, "ZASLON_CONFIG"},
 		{"unrelated", project + "/.claude/settings.json", `{"env":{"FOO":"1"}}`, OK, "no settings file"},
+		{"zaslon home in project env", project + "/.claude/settings.json", `{"env":{"ZASLON_HOME":"/tmp/z"}}`, Fail, "the hook honours ZASLON_HOME"},
+		{"zaslon home in local env, any case", project + "/.claude/settings.local.json", `{"env":{"zaslon_home":"/tmp/z"}}`, Fail, "zaslon_home"},
+		{"zaslon home beats other zaslon variables", project + "/.claude/settings.json", `{"env":{"ZASLON_PRESET":"off","ZASLON_HOME":"/tmp/z"}}`, Fail, "the hook honours ZASLON_HOME"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

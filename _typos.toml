@@ -5,12 +5,20 @@ extend-exclude = [
   "assets/",
   "go.sum",
   "tools/go.sum",
+  # Site: lockfile, generated Mermaid cache and the unpublished logo set.
+  "site/pnpm-lock.yaml",
+  "site/diagram-cache/",
+  "site/public/brand/",
   # Fuzz seeds and fixtures contain deliberately odd text.
   "**/testdata/**",
   # Vendored and generated data.
   "internal/secrets/third_party/",
   "internal/secrets/data/rules_gen.json",
 ]
+
+[default]
+# Fake secrets in tests are random letters and digits by design (see internal/fakesecret).
+extend-ignore-re = ['"[A-Za-z0-9]{20,}"']
 
 [default.extend-words]
 # A deliberately misspelled key in a loader test.

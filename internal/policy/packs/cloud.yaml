@@ -206,6 +206,29 @@ rules:
         - "kubectl delete pod web-1"
         - "kubectl get pods --all-namespaces"
 
+  # A Secret cannot be rebuilt from the cluster: generated tokens, certificates
+  # and passwords are gone with it, and the workloads that mount it break.
+  - id: cloud.kubectl-delete-secret
+    commands: ["@kube_commands"]
+    value_flags: ["@kube_value_flags"]
+    words: [delete]
+    operands_any: [secret, secrets, "secret/*", "secrets/*", "secret,*", "secrets,*", "*,secret", "*,secrets"]
+    verdict: ask
+    reason: "{cmd} delete {arg} would remove Kubernetes Secrets, whose values cannot be recovered from the cluster."
+    intent: "delete Kubernetes Secrets"
+    alternative: Ask the user to delete the Secret, after confirming its source of truth exists outside the cluster.
+    message: "kubectl delete of a Secret."
+    fix_suggestion: "Ask the human to run the delete."
+    examples:
+      match:
+        - "kubectl delete secret db-password"
+        - "kubectl -n app delete secret/db-password"
+        - "oc delete secrets tls-cert"
+      not_match:
+        - "kubectl delete pod web-1"
+        - "kubectl get secret db-password"
+        - "kubectl delete configmap app-config"
+
   - id: cloud.kubectl-delete-cluster-scope
     commands: ["@kube_commands"]
     value_flags: ["@kube_value_flags"]
@@ -484,7 +507,7 @@ rules:
         - "rclone ls remote:bucket"
 
   - id: cloud.secret-store-destroy
-    commands: [vault, op, doppler, infisical]
+    commands: [vault, bao, op, doppler, infisical]
     operands_any: [destroy, delete, "delete-*", disable, revoke]
     verdict: ask
     reason: "{cmd} {arg} would delete secrets or secret engines."
@@ -495,6 +518,7 @@ rules:
         - "vault kv destroy -versions=1 secret/app"
         - "op item delete abc"
         - "vault secrets disable secret/"
+        - "bao kv delete secret/app"
       not_match:
         - "vault status"
 

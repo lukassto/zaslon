@@ -35,6 +35,26 @@ func rewriteOf(e *Engine, rule, cmd string) (Rewrite, error) {
 	return e.Rewrite(rule, bash(cmd), RedirectEnv{ProjectDir: testCwd, Cwd: testCwd, TrashDir: trashTest})
 }
 
+func TestRewriteRefusesOtherCommandNames(t *testing.T) {
+	e := redirectEngine(t)
+	tests := []struct{ name, rule, cmd string }{
+		{"chmod rule, other command", ruleChmod, "0 'A\u0544'"},
+		{"chmod rule, similar name", ruleChmod, "chmodx 777 f"},
+		{"chmod rule, mixed-script operand", ruleChmod, "foo 777 \u0555x"},
+		{"rm rule, other command", ruleRm, "mv -rf build"},
+		{"reset rule, other command", ruleReset, "hg reset --hard"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := rewriteOf(e, tt.rule, tt.cmd)
+			var re *RedirectError
+			if !errors.As(err, &re) {
+				t.Fatalf("rewrite of %q: err %v, want a refusal", tt.cmd, err)
+			}
+		})
+	}
+}
+
 func TestRewriteTable(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the redirect rewrite builds POSIX shell commands for POSIX paths")

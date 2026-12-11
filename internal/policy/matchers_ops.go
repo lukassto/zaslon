@@ -108,9 +108,26 @@ type targetMatcher struct {
 
 func (t targetMatcher) match(m *matchCtx) bool {
 	for _, op := range m.operands() {
-		if _, ok := t.classes[t.model.classify(op, m.u.env)]; ok {
+		if t.hits(op, m.u.env) {
 			m.factArg = op.val
 			m.factPath = op.val
+			return true
+		}
+	}
+	return false
+}
+
+// hits reports whether the operand has a listed class: its ordinary class or,
+// for the session classes, the place of the session it lies in.
+func (t targetMatcher) hits(op operand, env *pathEnv) bool {
+	if _, ok := t.classes[t.model.classify(op, env)]; ok {
+		return true
+	}
+	if len(t.classes) == 0 {
+		return false
+	}
+	for _, c := range env.sessionClasses(op) {
+		if _, ok := t.classes[c]; ok {
 			return true
 		}
 	}
@@ -185,7 +202,7 @@ func (p pathsMatcher) find(m *matchCtx) (bool, string) {
 		}
 		for _, v := range env.variants(a.path) {
 			for _, pp := range p.pats {
-				if pp.matches(v, env.home, env.fold) {
+				if pp.matchesIn(v, env) {
 					return true, a.path
 				}
 			}

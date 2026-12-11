@@ -6,7 +6,7 @@ Name: Zaslon (Russian заслон, a barrier that shields something). Logo: Qua
 
 ## Files
 
-In [assets/](../assets/): `03-quad.svg` (mark), `03-quad-mono.svg` (one colour, `currentColor`), `03-quad-lockup.svg`, `03-quad-lockup-animated.svg` (README hero), `03-quad-social.svg` (social preview, export to PNG 1280x640), `05-stencil*.svg` (letter mark for small avatars). `demo.svg` and `architecture.svg` are documentation figures drawn in the same palette.
+In [assets/](../assets/): `03-quad.svg` (mark), `03-quad-mono.svg` (one colour, `currentColor`), `03-quad-lockup.svg`, `03-quad-lockup-animated.svg` (README hero), `03-quad-social.svg` (social preview, export to PNG 1280x640), `05-stencil*.svg` (letter mark for small avatars). `demo.svg` and the `-dark.svg` and `-light.svg` pairs are documentation figures drawn in the same palette.
 
 ## Palette
 

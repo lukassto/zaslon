@@ -281,3 +281,43 @@ func TestExamplesAreLocationIndependent(t *testing.T) {
 		}
 	}
 }
+
+// pathPins is a [TrustStore] that pins a hash for one path, like the real store.
+type pathPins map[string]string
+
+func (p pathPins) PinnedAt(path, hash string) bool { return p[path] == hash }
+
+func (p pathPins) Pinned(hash string) bool {
+	for _, h := range p {
+		if h == hash {
+			return true
+		}
+	}
+	return false
+}
+
+func TestProjectPolicyPinIsPerPath(t *testing.T) {
+	hash := sha256Hex(projectRules)
+	tests := []struct {
+		name  string
+		pins  pathPins
+		links map[string]string
+		want  Verdict
+	}{
+		{"pinned at its path", pathPins{projectPath: hash}, nil, Ask},
+		{"pin of an earlier version for another path", pathPins{"/other/.zaslon/policy.yaml": hash}, nil, Ask},
+		{"another hash at its path", pathPins{projectPath: sha256Hex("edited")}, nil, Allow},
+		{"pinned under the real name of a linked file", pathPins{"/real/policy.yaml": hash}, map[string]string{projectPath: "/real/policy.yaml"}, Ask},
+		{"no pins", pathPins{}, nil, Allow},
+	}
+	for _, tc := range tests {
+		fsys := &fakeFS{files: map[string]string{projectPath: projectRules}, links: tc.links}
+		e, err := New(Options{FS: fsys, Shell: testShell(t), Credentials: testCreds(t), ProjectPolicy: projectPath, Trust: tc.pins})
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if d := e.Evaluate(bash("make deploy"), taint.State{}); d.Verdict != tc.want {
+			t.Errorf("%s: verdict %s, want %s (%+v)", tc.name, d.Verdict, tc.want, d)
+		}
+	}
+}

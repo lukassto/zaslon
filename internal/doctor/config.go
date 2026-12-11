@@ -51,6 +51,7 @@ type Config struct {
 		MaxCommandOutput      int           `yaml:"max_command_output_bytes"`
 		RequiredTools         []string      `yaml:"required_tools"`
 		GuardedEnvPrefix      string        `yaml:"guarded_env_prefix"`
+		HomeEnv               string        `yaml:"home_env_name"`
 		RiskyEnvNames         []string      `yaml:"risky_env_names"`
 		RiskyEnvPrefixes      []string      `yaml:"risky_env_prefixes"`
 		ModeExec              octal         `yaml:"mode_exec"`

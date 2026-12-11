@@ -429,3 +429,27 @@ func TestExplainPrintsTheContextFactsThatDecided(t *testing.T) {
 	h.mustContain("stdout", h.out.String(),
 		"context fact dirty_files: 7 7", "context fact branch_protected: unknown, so the rule took the stricter side")
 }
+
+func TestExplainCwdPlacesTheCall(t *testing.T) {
+	h := newHarness(t)
+	h.vars["CLAUDE_PROJECT_DIR"] = "/real/project"
+	for _, tc := range []struct{ arg, want string }{
+		{"/ws/acme/app", "/ws/acme/app"},
+		{"sub/dir", filepath.Join(h.env.Platform.Cwd, "sub", "dir")},
+	} {
+		h.judge.calls = nil
+		if code := h.run("explain", "--cwd", tc.arg, "ls"); code != 0 {
+			t.Fatalf("exit %d: %s", code, h.errb)
+		}
+		got := h.judge.calls[0]
+		if got.Cwd != tc.want || got.ProjectDir != tc.want {
+			t.Errorf("--cwd %s: call cwd %q project %q, want both %q", tc.arg, got.Cwd, got.ProjectDir, tc.want)
+		}
+	}
+	// Without the flag the call keeps the real directories.
+	h.judge.calls = nil
+	h.run("explain", "ls")
+	if got := h.judge.calls[0]; got.Cwd != h.env.Platform.Cwd || got.ProjectDir != "/real/project" {
+		t.Errorf("default call = %+v", got)
+	}
+}

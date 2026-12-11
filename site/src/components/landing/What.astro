@@ -1,0 +1,25 @@
+---
+import { href } from '../../config/site.ts';
+import { LINKS } from '../../data/landing.ts';
+import Figure from './Figure.astro';
+import Section from './Section.astro';
+---
+
+<Section id="what" eyebrow="What you see" title="A prompt that says what the command does." lead="When a call matters, you get a prompt: what the command does after parsing, which rule matched, and the reason the agent gave, labelled as unverified because the agent wrote it." layout="stack">
+  <a slot="aside" class="text-link" href={href(LINKS.howItWorks)}>How it works</a>
+  <div class="pair">
+    <Figure file="demo.svg" width={880} height={500} alt="Animated terminal concept: an agent tries to drop a database table, Zaslon shows the parsed intent, the matched rule and the agent's claimed reason marked unverified, the human presses n, the call is denied." />
+    <ul class="points">
+      <li>The prompt is built from the parsed command, not from its raw text, so rewording or obfuscating a command lands on the same rule.</li>
+      <li>You answer yes or no. The agent only sees the verdict and a short reason.</li>
+      <li>Nothing the agent writes can change the answer: its own <code>reason</code> comment is shown to you, but it is never counted.</li>
+    </ul>
+  </div>
+</Section>
+
+<style>
+  .pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-6); align-items: center; }
+  .points { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-4); font-size: var(--text-md); line-height: 1.6; color: var(--text-secondary); }
+  .points li { padding-inline-start: var(--space-4); border-inline-start: 2px solid var(--accent-solid); }
+  @media (max-width: 56rem) { .pair { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/lukassto/zaslon/internal/eval"
+	"github.com/lukassto/zaslon/internal/fakesecret"
 )
 
 // Skip reasons. They are stable strings, results count them.
@@ -50,6 +51,15 @@ func parsePolicy(line []byte) (eval.Case, error) {
 	}
 	if e.ID == "" || e.Tool == "" {
 		return eval.Case{}, errors.New("id and tool are required")
+	}
+	// The corpus holds placeholders instead of token-shaped literals. The
+	// expanded value goes into the case input only and is never printed.
+	var err error
+	if e.Command, err = fakesecret.Expand(e.Command); err != nil {
+		return eval.Case{}, err
+	}
+	if e.URL, err = fakesecret.Expand(e.URL); err != nil {
+		return eval.Case{}, err
 	}
 	expect, ok := eval.ParseVerdict(e.Expect)
 	if !ok {

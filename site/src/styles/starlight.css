@@ -1,0 +1,419 @@
+/* Maps the palette onto Starlight's variables and restyles its chrome: frame, sidebar, outline, search. */
+:root,
+::backdrop {
+  --sl-color-white: var(--text-primary);
+  --sl-color-gray-1: var(--text-primary);
+  --sl-color-gray-2: var(--text-secondary);
+  --sl-color-gray-3: var(--text-tertiary);
+  --sl-color-gray-4: var(--border-strong);
+  --sl-color-gray-5: var(--border-default);
+  --sl-color-gray-6: var(--border-subtle);
+  --sl-color-gray-7: var(--bg-sunken);
+  --sl-color-black: var(--bg-page);
+  --sl-color-accent-low: var(--accent-subtle);
+  --sl-color-accent: var(--accent-solid);
+  --sl-color-accent-high: var(--accent-text);
+  --sl-color-text: var(--text-secondary);
+  --sl-color-text-accent: var(--accent-text);
+  --sl-color-text-invert: var(--on-accent);
+  --sl-color-bg: var(--bg-page);
+  --sl-color-bg-nav: var(--bg-page);
+  --sl-color-bg-sidebar: var(--bg-page);
+  --sl-color-bg-inline-code: var(--bg-sunken);
+  --sl-color-bg-accent: var(--accent-solid);
+  --sl-color-hairline-light: var(--border-subtle);
+  --sl-color-hairline: var(--border-subtle);
+  --sl-color-hairline-shade: var(--border-subtle);
+  --sl-color-backdrop-overlay: oklch(var(--overlay-ink) / 0.5);
+  --sl-shadow-sm: var(--shadow-sm);
+  --sl-shadow-md: var(--shadow-sm);
+  --sl-shadow-lg: var(--shadow-lg);
+}
+
+:root[data-theme='light'] {
+  --shadow-sm: 0 1px 2px oklch(var(--shadow-ink) / 0.05);
+  --shadow-md: 0 1px 2px oklch(var(--shadow-ink) / 0.04), 0 8px 24px -8px oklch(var(--shadow-ink) / 0.1);
+  --shadow-lg: 0 0 0 1px oklch(var(--shadow-ink) / 0.06), 0 2px 4px oklch(var(--shadow-ink) / 0.04), 0 12px 32px -6px oklch(var(--shadow-ink) / 0.14);
+  --glow: color-mix(in oklab, var(--accent-solid) 5%, transparent);
+}
+
+/* Dark: a lighter layer shows elevation, so only overlays cast a shadow. */
+:root[data-theme='dark'] {
+  --shadow-sm: 0 0 0 0 transparent;
+  --shadow-md: 0 12px 32px -12px oklch(var(--shadow-ink) / 0.5);
+  --shadow-lg: 0 0 0 1px oklch(var(--shadow-halo) / 0.09), 0 12px 32px -6px oklch(var(--shadow-ink) / 0.6);
+  --glow: color-mix(in oklab, var(--accent-solid) 14%, transparent);
+}
+
+html {
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scrollbar-gutter: stable;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text-secondary);
+  background: var(--bg-page);
+  font-feature-settings: 'ss01' 0;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * Frame: a translucent bar with one hairline. On pages without a sidebar it starts transparent and
+ * gains the fill after the first pixels of scroll (data-at-top is set by the header script).
+ */
+.page > .header {
+  border-bottom: 0;
+  padding-block: 0;
+  background: color-mix(in oklab, var(--bg-page) 80%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  backdrop-filter: saturate(1.4) blur(14px);
+  box-shadow: 0 1px 0 var(--border-subtle);
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+html[data-at-top]:not([data-has-sidebar]) .page > .header {
+  background: transparent;
+  box-shadow: 0 1px 0 transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .page > .header {
+    background: var(--bg-page);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .page > .header {
+    background: var(--bg-page);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+html {
+  scroll-padding-top: calc(var(--nav-h) + 1rem);
+}
+
+/* One frame without transitions while the theme flips, so surfaces do not fade at different speeds. */
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* Sidebar */
+.sidebar-pane {
+  background: var(--bg-page);
+  border-inline-end: 1px solid var(--border-subtle);
+}
+
+.sidebar-content {
+  padding-block-start: 1.25rem;
+}
+
+.sidebar-content ul {
+  --sl-sidebar-item-padding-inline: 0.625rem;
+}
+
+.sidebar-content .top-level > li + li {
+  margin-top: 1.25rem;
+}
+
+.sidebar-content ul ul li {
+  margin-inline-start: 0;
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+.sidebar-content summary {
+  padding-block: 0.25rem;
+  cursor: default;
+}
+
+.sidebar-content summary .caret {
+  display: none;
+}
+
+.sidebar-content .large {
+  font-size: var(--text-sm);
+  font-weight: 550;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+.sidebar-content a {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding-block: 0.25rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.sidebar-content a.large {
+  font-weight: 550;
+  color: var(--text-primary);
+}
+
+.sidebar-content a:hover {
+  color: var(--text-primary);
+  background: var(--row-hover);
+}
+
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  font-weight: 550;
+  color: var(--accent-text);
+  background: var(--accent-subtle);
+}
+
+/* Page outline on the right */
+.right-sidebar {
+  border-inline-start: 0;
+}
+
+.right-sidebar-panel h2 {
+  font-size: var(--text-xs);
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+  margin-bottom: 0.625rem;
+}
+
+starlight-toc a {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  padding-block: 0.3125rem;
+  line-height: 1.35;
+  border-radius: 0;
+}
+
+starlight-toc a:hover {
+  color: var(--text-primary);
+}
+
+starlight-toc a[aria-current='true'] {
+  color: var(--accent-text);
+}
+
+mobile-starlight-toc nav {
+  background: color-mix(in oklch, var(--bg-page) 88%, transparent);
+  border-color: var(--border-subtle);
+}
+
+/* Main column */
+.content-panel + .content-panel {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.content-panel:first-child {
+  padding-top: 2.5rem;
+  padding-bottom: 0.75rem;
+}
+
+.content-panel h1 {
+  margin-top: 0;
+  font-size: var(--sl-text-h1);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+/* Previous and next */
+.pagination-links a {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+  padding: 0.875rem 1rem;
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  background: var(--bg-surface);
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.pagination-links a:hover {
+  border-color: var(--border-strong);
+}
+
+.pagination-links .link-title {
+  font-size: var(--text-md);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.pagination-links svg {
+  color: var(--text-tertiary);
+  font-size: 1.125rem !important;
+}
+
+footer .meta {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+footer .meta a {
+  color: var(--text-tertiary);
+  text-underline-offset: 3px;
+}
+
+footer .meta a:hover {
+  color: var(--text-primary);
+}
+
+/* Mobile menu button: the same quiet 40px icon button as its neighbours in the bar. */
+.sl-menu-button {
+  top: calc((var(--nav-h) - var(--sl-menu-button-size)) / 2) !important;
+  inset-inline-end: var(--page-pad) !important;
+  border: 0 !important;
+  border-radius: var(--radius-md) !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.sl-menu-button svg {
+  font-size: 1.125rem;
+}
+
+@media (max-width: 49.99rem) {
+  [data-has-sidebar] .page > .header {
+    padding-inline-end: calc(var(--page-pad) + var(--sl-menu-button-size) + 4px);
+  }
+}
+
+/* Search trigger in the header: a button that looks like a quiet input and opens the dialog. */
+site-search > button[data-open-modal] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--control-h);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  color: var(--text-tertiary);
+  font: 400 var(--text-sm) / 1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    box-shadow var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+site-search > button[data-open-modal]:hover {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text-primary);
+}
+
+site-search > button[data-open-modal] > svg {
+  font-size: 0.875rem;
+}
+
+/*
+ * The shortcut hint is drawn from data-platform like every other keycap on the site. Starlight's
+ * own hint is switched off: it is filled in by a script after the first paint, and its text is
+ * not part of the button's accessible name.
+ */
+site-search > button[data-open-modal] > kbd {
+  display: none !important;
+}
+
+site-search > button[data-open-modal]::after {
+  content: 'Ctrl K';
+  margin-inline-start: auto;
+  padding: 0 0.3125rem;
+  border-radius: 5px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--border-default);
+  font: 500 0.6875rem / 1.125rem var(--font-sans);
+  color: var(--text-secondary);
+}
+
+html[data-platform='mac'] site-search > button[data-open-modal]::after {
+  content: '\2318 K';
+}
+
+@media (min-width: 56.25rem) {
+  site-search > button[data-open-modal] {
+    width: 100%;
+    padding-inline: 0.625rem 0.375rem;
+  }
+}
+
+@media (max-width: 56.24rem) {
+  site-search > button[data-open-modal] {
+    width: var(--control-h);
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-secondary);
+  }
+
+  site-search > button[data-open-modal] > span {
+    display: none !important;
+  }
+
+  site-search > button[data-open-modal]::after {
+    content: none !important;
+  }
+
+  site-search > button[data-open-modal] > svg {
+    font-size: 1rem;
+  }
+}
+
+site-search dialog {
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 50rem) {
+  site-search dialog {
+    border-radius: var(--radius-xl);
+  }
+}
+
+#starlight__search {
+  --pagefind-ui-background: var(--bg-surface);
+  --pagefind-ui-border: var(--border-default);
+  --pagefind-ui-tag: var(--bg-sunken);
+  --sl-search-corners: 8px;
+}
+
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)),
+#starlight__search .pagefind-ui__result-nested {
+  background: var(--bg-raised);
+}
+
+#starlight__search mark {
+  color: var(--text-primary);
+  background: var(--accent-subtle);
+}

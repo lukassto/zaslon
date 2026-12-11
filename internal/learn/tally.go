@@ -48,11 +48,17 @@ func Tally(entries []audit.Entry, cfg Config, ac approval.Config, now time.Time)
 
 // askTime returns the time of an entry that counts as an ask of the window.
 func askTime(e audit.Entry, cutoff time.Time, ac approval.Config) (time.Time, bool) {
-	if e.Event != "pre" || e.Verdict != "ask" || e.Monitored || e.Rewrite != "" || e.Shape == "" || e.Project == "" || !ac.Eligible(e.Rule) {
+	if !countsAsAsk(e, ac) {
 		return time.Time{}, false
 	}
 	t, err := time.Parse(time.RFC3339Nano, e.Time)
 	return t, err == nil && !t.Before(cutoff)
+}
+
+// countsAsAsk says whether an entry is an ask that can become evidence, apart
+// from its age.
+func countsAsAsk(e audit.Entry, ac approval.Config) bool {
+	return e.Event == "pre" && e.Verdict == "ask" && !e.Monitored && e.Rewrite == "" && e.Shape != "" && e.Project != "" && ac.Eligible(e.Rule)
 }
 
 // tally collects the groups while the log is walked.
