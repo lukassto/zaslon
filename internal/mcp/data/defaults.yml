@@ -11,3 +11,14 @@ unknown_server: ask
 pins:
   new_tool: ask
   changed_tool: ask
+
+# What a person's trust in a server allows. `zaslon mcp trust` asks for this
+# long unless told otherwise, and never for longer than max_expiry. Thirty days
+# keeps the cost to about one confirmation per server per month. Host config
+# files over max_config_bytes have no identity, so a server in one cannot be
+# trusted.
+trust:
+  enabled: true
+  default_expiry: 720h
+  max_expiry: 4320h
+  max_config_bytes: 8388608

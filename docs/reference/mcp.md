@@ -39,13 +39,21 @@ rules:
 pins:
   new_tool: ask
   changed_tool: ask
+trust:
+  enabled: true
+  default_expiry: 720h
+  max_expiry: 4320h
+  max_config_bytes: 8388608
 ```
+
+The `trust:` keys belong to [trust in a server](#trust-in-a-server): `enabled` switches the use of records off with `false`, `default_expiry` and `max_expiry` are the time `zaslon mcp trust` grants by default and at most, and `max_config_bytes` is the largest host config file that is read for an identity. They are read from `mcp.yml` only, never from `config.yml`. The project file can switch trust off and shorten the times, and nothing else. An older binary rejects a file with a `trust:` block as `mcp.config-invalid` and asks for every MCP tool, which is the strict direction.
 
 ### How a tool gets its verdict
 
 1. Every rule whose `match` fits the tool name `mcp__server__tool` counts, and the strictest verdict wins, whatever the order. This answer has the rule id `mcp.rule`.
 2. Without a matching rule, the `default` of the listed server applies (rule id `mcp.server-default`), or `unknown_server` for a server that is not listed (rule id `mcp.unknown-server`).
 3. A default is capped by the class of the tool: a `read` or `write` tool can get allow, a `danger` tool or a tool of unknown class gets at least ask. An explicit rule is not capped.
+4. An active [trust record](#trust-in-a-server) whose identity matches the server lifts an ask that came from step 2 for the classes the record grants. It lifts nothing that a rule decided, and it never lifts a deny.
 
 Zaslon never lowers an answer of the policy engine. A trusted server stays allowed only when the engine has no objection, for example a tainted session still escalates as usual.
 
@@ -66,13 +74,65 @@ The first call that runs on a server records the tool and the names of its input
 - A tool name that is not pinned asks with `mcp.pin-new`.
 - A pinned tool called with an input field that is not pinned asks with `mcp.pin-changed`. A call with fewer fields matches.
 
-An ask of this kind is written to the pin file as waiting. A person accepts it with `zaslon mcp pin`. Zaslon never pins a later tool by itself: a server that grows a tool after you trusted it is the case to catch. `pins.new_tool` and `pins.changed_tool` set the verdict (`allow` switches the check off for that case). A damaged pin file asks with `mcp.pin-unavailable` and is never overwritten.
+An ask of this kind is written to the pin file as waiting. A person accepts it with `zaslon mcp pin`. Zaslon never pins a later tool by itself, except for a server that a person trusted (see below): a server that grows a tool after you trusted it is the case to catch. `pins.new_tool` and `pins.changed_tool` set the verdict (`allow` switches the check off for that case). A damaged pin file asks with `mcp.pin-unavailable` and is never overwritten.
 
 Every change of the pin file holds a lock (`mcp-pins.json.lock`, the same lock mechanism as the taint state) for its whole read, modify and write, so two hook processes that run at once do not lose a record.
+
+## Trust in a server
+
+A person can trust a server once instead of allowing it by name. The record binds the trust to the launch identity of the server (see [launch identity](#launch-identity-of-servers)), so a repository that ships a `.mcp.json` which defines a server of the same name with another command does not inherit it.
+
+```sh
+zaslon mcp trust github --classes read,write --expires 30d
+zaslon mcp trust --configured
+zaslon mcp untrust github
+```
+
+`zaslon mcp trust` shows the full launch line on the terminal and asks, and it refuses in an agent session, like `pin`. It is not [`zaslon trust`](cli.md#trust), which pins a project policy file. A server can only be trusted when a host config file defines it. A server that the host takes from a plugin or a connector has no definition to bind to and keeps asking with `mcp.unknown-server`.
+
+The records are in `mcp-trust.json` in the state directory (schema 1, written under the lock of the pin file). A record holds the server name, the scope, the file and the keyed digest of the definition, a launch line for display (never an environment value), the granted classes (`read`, `write`; `danger` and unknown tools are never granted), the times of the grant and the end, who made it (`tty`) and its state (`active`, `suspended`, `expired`, `revoked`). A record of project or local scope is bound to the project root. The key of the digests is `mcp-trust.key` next to it, and `mcp-identity-cache.json` keeps the identity of recently read config files so that a call does not parse them again. All three are guard state: the agent cannot write them.
+
+For a call to a tool of a trusted server the hook compares the record with the definition the host config gives the server now:
+
+| Rule id | Verdict | When |
+|---|---|---|
+| none | allow | An active, unexpired record matches the digest and scope, and it grants the class of the tool. |
+| `mcp.trust` | ask | The record matches but does not grant the class of a read or write tool. |
+| `mcp.trust-identity-changed` | ask | The definition differs from the record, or a file of the project now defines a server of that name. A changed definition of the same scope also suspends the record, once, and a suspended record stays suspended even if the old definition returns. A definition that a project file shadows asks in that project and leaves the record alone. |
+| `mcp.trust-expired` | ask | The record ran out. |
+| `mcp.trust-identity-unavailable` | ask | The definition cannot be read: the config file is missing, malformed, over `trust.max_config_bytes`, the entry is invalid, the name is ambiguous or the key is missing. |
+
+A tool that an explicit `mcp.yml` rule matches keeps the answer of the rule. The checks of [input fields](#input-fields-of-mcp-tools) and of the engine run as before, so a trusted server still cannot read a credential file or run a destructive statement.
+
+Under an active record the hook pins a new tool, or a new input field of a pinned tool, of a granted class without a question. It writes one audit entry for each (`mcp.trust.pin-learned`). New tools of the danger and unknown classes still ask with `mcp.pin-new` and `mcp.pin-changed`.
+
+The digest covers the transport, command, arguments, URL, header names, the headers helper and the environment, as written. A rotated literal token in an argument or in the environment changes the digest and suspends the trust. A `${VAR}` reference does not change it. The digest is keyed, so reading `mcp-trust.json` does not let anyone test guesses of a token.
+
+### Audit
+
+Every change of a record writes an entry with `event` set to `mcp-trust`, never `pre`, so `learn` and `audit stats` do not count it as an ask. The `rule` field is the action (`mcp.trust.grant`, `.extend`, `.revoke`, `.suspend`, `.expire`, `.pin-learned`), `reason` says who made the change (`tty`, `hook`), `tool` is the server name and `preview` holds `id=`, `scope=` and the first 8 characters of the digest. No launch argument and no environment value is written.
+
+### Defaults and expiry
+
+`zaslon mcp trust` grants `read,write` for `trust.default_expiry` (30 days) and refuses more than `trust.max_expiry` (180 days). Trusting a server again with the same definition extends the record. `zaslon mcp untrust` ends records by server name or id, and `zaslon mcp trust --prune` removes records that expired, were suspended or were revoked. [`zaslon doctor`](cli.md#doctor) checks the trust file (`zaslon.mcp-trust`).
 
 ## Secrets in agent tool inputs
 
 The input strings of MCP tools, WebSearch, Task, Agent, Skill and NotebookEdit are searched with the same catalogue as [redaction](../explanation/redaction.md). A hit is denied with the rule id `secrets.agent-tool-egress`. The answer names the catalogue rule ids and counts, never the text. These tools, and `Skill`, are also part of the [session secret fingerprints](../explanation/session-secret-fingerprints.md): a value that the session read earlier is denied with `secrets.session-secret-egress` even when it is encoded.
+
+## Input fields of MCP tools
+
+A server default says whether a tool may run at all. The input says what it would do, so the string fields of every MCP call are also judged as if the agent had made the same call with a built-in tool. The table of field names is data in `internal/mcp/data/fields.yml`, compared in lower case without separators (`file_path`, `filePath` and `file-path` are one name).
+
+| Kind | Field names | Judged as |
+|---|---|---|
+| `path` | path, filepath, filename, file, directory, dir, source, destination | A Read for a `read` tool, a Write for any other class, by the path rules (credentials, persistence, self-protection, canaries). |
+| `command` | command, cmd, script, shellcommand | A Bash call, with the full shell analysis. |
+| `sql` | sql, query, statement, only when a word of the tool name is in `sql_tools` | A Bash call `psql -c '<sql>'`, so the SQL and database rules see it. A `query` field of a search tool is text. |
+| `url` | url, uri, href, endpoint | A WebFetch call. The URL is checked as it is written: it is not decoded layer by layer. |
+| text | every other string | The secret catalogue, which includes `NAME=value`, `NAME: value` and JSON pairs whose name denotes a credential, see [secrets in agent tool inputs](#secrets-in-agent-tool-inputs). |
+
+Objects and lists are walked and a string takes the name of the nearest object key. The strictest answer wins. A hit keeps the rule id of the check that fired and its reason says which field it was. A server default never lifts such a verdict, and an `allow` rule of `mcp.yml` does not either. Input with more than `limits.max_leaves` strings (256) or deeper than `limits.max_depth` (32) asks with `mcp.input-too-large`. `max_leaves` is the limit of this walk only; `max_keys` of the pin data stays the number of input field names kept per pinned tool.
 
 ## Install and config checks
 
@@ -84,6 +144,14 @@ The input strings of MCP tools, WebSearch, Task, Agent, Skill and NotebookEdit a
 | `mcp.untrusted-source` | ask | A package runner (`npx`, `bunx`, `pnpm`, `yarn`, `uvx`, `pipx`, `docker`, `podman`, `deno`) or an `mcp add` command after `--` that names a URL or an image on a host that is no known registry. |
 
 Zaslon cannot tell whether a package was seen before, so a launcher with a plain package name is not flagged. The engine already protects some config files of the host (`selfprotect.*`), and its deny stays.
+
+## Launch identity of servers
+
+The identity of a server is the definition the host starts it from, read from the host config files: the user and local entries of the per-user file, the `.mcp.json` of a project and the managed file. It covers the transport, command and arguments or URL, header names, the headers helper and the environment, as written, with `${VAR}` references left unexpanded. The digest is an HMAC-SHA256 under a random key of the state directory over that text, so a stored digest cannot be used to test guesses of a token in an argument, a URL or an environment value. A rotated literal token changes the digest; a `${VAR}` reference does not. A definition that cannot be read has no identity and fails closed for its own name only. A file over the size cap has no identity at all.
+
+The per-user file is `~/.claude.json`. When the host process has `CLAUDE_CONFIG_DIR` set, Claude Code keeps its configuration there instead, `.claude.json` included, so the hook reads `$CLAUDE_CONFIG_DIR/.claude.json`. The documentation asks for an absolute path. A relative value gives no identity for any server, and trusted servers then ask with `mcp.trust-identity-unavailable`. The hook takes the variable from its own environment, which is the environment of the host. A project or local settings file cannot set it for the host, so a repository cannot point the hook to another file.
+
+When one name is defined in several scopes, local beats project and project beats user. A managed file makes it the only scope. Tool names are split at the first double underscore, so a server name that contains `__` cannot be told from a shorter server name: such a name makes the shorter one ambiguous and neither has an identity.
 
 ## Results of MCP tools
 

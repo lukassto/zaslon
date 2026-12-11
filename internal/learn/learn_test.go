@@ -161,3 +161,22 @@ func TestConfigValidation(t *testing.T) {
 		}
 	}
 }
+
+// A change of an MCP trust record is an audit entry of its own kind. Even when
+// it carries every field that an ask has, it is not an ask to learn from.
+func TestTrustEventsAreNotAsks(t *testing.T) {
+	ac, err := approval.DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ask := audit.Entry{Event: "pre", Verdict: "ask", Shape: "x", Project: "/p", Rule: "mcp.unknown-server"}
+	trust := ask
+	trust.Event = "mcp-trust"
+	trust.Rule = "mcp.trust.grant"
+	if !countsAsAsk(ask, ac) {
+		t.Fatal("the twin must count as an ask")
+	}
+	if countsAsAsk(trust, ac) {
+		t.Error("a trust event counted as an ask")
+	}
+}

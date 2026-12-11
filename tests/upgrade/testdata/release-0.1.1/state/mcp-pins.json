@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "servers": {
+    "docs": {
+      "tools": {
+        "search": {
+          "keys": [
+            "query"
+          ],
+          "hash": "f6f350132dde601d"
+        }
+      },
+      "pending": {
+        "list_pages": {
+          "keys": null,
+          "hash": "4f53cda18c2baa0c"
+        }
+      }
+    }
+  }
+}

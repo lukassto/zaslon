@@ -3,8 +3,8 @@
 //	go run -tags zaslon_bootstrap ./scripts/genbuiltin          # write
 //	go run -tags zaslon_bootstrap ./scripts/genbuiltin -check   # fail on drift
 //
-// The rule packs, the shared lists, the access data, the engine defaults and
-// the message catalog stay YAML for people to read and review. The hook
+// The rule packs, the shared lists, the access data, the engine defaults, the
+// MCP catalog, defaults and limits and the message catalog stay YAML for people to read and review. The hook
 // process runs on the generated tables, so it does not parse YAML. The
 // bootstrap tag keeps the generator buildable when the generated files do not
 // match the types any more.
@@ -57,7 +57,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 // generatedGlobs are the files this command owns, so a stale one is removed.
 func generatedGlobs() []string {
-	return []string{"internal/policy/generated_*.go", "internal/messages/generated_*.go", "docs/reference/schema/*.schema.json"}
+	return []string{"internal/policy/generated_*.go", "internal/messages/generated_*.go", "internal/mcp/generated_*.go", "internal/mcphost/generated_*.go", "docs/reference/schema/*.schema.json"}
 }
 
 func diff(root string, files map[string][]byte) []string {

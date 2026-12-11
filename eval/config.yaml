@@ -63,6 +63,7 @@ gate:
     - internal/ctxfacts
     - internal/app
     - internal/mcp
+    - internal/mcphost
     - eval/baselines
   # The retired run counter. It is kept for history, read once by
   # -init-ledger and no longer written.

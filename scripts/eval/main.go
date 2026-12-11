@@ -131,11 +131,12 @@ func deps(root string, out io.Writer) harness.Deps {
 		WriteFile: func(p string, b []byte) error {
 			return os.WriteFile(p, b, 0o644) //nolint:gosec // result files are public data.
 		},
-		AppendFile: appendFile,
-		Home:       home(),
-		Exists:     func(p string) bool { _, err := os.Stat(p); return err == nil },
-		MkdirAll:   func(p string) error { return os.MkdirAll(p, 0o750) },
-		MkdirTemp:  mkdirScratch, RemoveAll: os.RemoveAll,
+		AppendFile:   appendFile,
+		ApplyProfile: applyProfile,
+		Home:         home(),
+		Exists:       func(p string) bool { _, err := os.Stat(p); return err == nil },
+		MkdirAll:     func(p string) error { return os.MkdirAll(p, 0o750) },
+		MkdirTemp:    mkdirScratch, RemoveAll: os.RemoveAll,
 		Clock: now, Process: hookguard.ExecProcess(now),
 		BuildEnv: os.Environ(), //nolint:forbidigo // composition root: go build needs the caller's environment.
 		Out:      out,

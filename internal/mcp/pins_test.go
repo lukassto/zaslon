@@ -184,3 +184,33 @@ func TestPinsConcurrentWritersLoseNothing(t *testing.T) {
 		t.Errorf("lock paths = %v", lk.paths)
 	}
 }
+
+func TestPinAdopt(t *testing.T) {
+	st, _ := newPins(t)
+	if changed, err := st.Adopt("s", "a", []string{"q"}); err != nil || changed {
+		t.Fatalf("a server without pins is not adopted into: %v %v", changed, err)
+	}
+	if err := st.Learn("s", "a", []string{"q"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddPending("s", "b", []string{"x"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		tool string
+		keys []string
+		want bool
+	}{
+		{"b", []string{"x"}, true},      // a new tool
+		{"a", []string{"q", "n"}, true}, // a new field
+		{"a", []string{"q"}, false},     // nothing new
+	} {
+		if changed, err := st.Adopt("s", tc.tool, tc.keys); err != nil || changed != tc.want {
+			t.Errorf("Adopt(%s, %v) = %v, %v; want %v", tc.tool, tc.keys, changed, err, tc.want)
+		}
+	}
+	f, _ := st.Load()
+	if f.Check("s", "b", []string{"x"}) != PinMatch || f.Check("s", "a", []string{"n"}) != PinMatch || len(f.Servers["s"].Pending) != 0 {
+		t.Errorf("pins after adopt: %+v", f.Servers["s"])
+	}
+}

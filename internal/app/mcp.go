@@ -3,6 +3,7 @@ package app
 import (
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/mcp"
@@ -31,18 +32,39 @@ type MCP struct {
 	Pins   *mcp.PinStore
 	// Catalog is the embedded data, needed even when Policy is nil.
 	Catalog *mcp.Catalog
+	// Trust is the trust a person gave to servers. Nil means no server is
+	// trusted, unless OpenTrust provides it.
+	Trust *Trust
+	// OpenTrust builds Trust on the first MCP call that needs it. The hook
+	// runs for every tool, so reading the key and the host files is left to
+	// the calls that can use them.
+	OpenTrust func() (*Trust, error)
+
+	trustOnce sync.Once
+	trustErr  error
+}
+
+// trust returns the trust of this process, opening it on first use.
+func (m *MCP) trust() (*Trust, error) {
+	m.trustOnce.Do(func() {
+		if m.Trust == nil && m.OpenTrust != nil {
+			m.Trust, m.trustErr = m.OpenTrust()
+		}
+	})
+	return m.Trust, m.trustErr
 }
 
 // mcpGuard applies the MCP and agent tool checks on top of the verdict of the
 // policy engine. Every check can only make the verdict stricter, so a trusted
 // server never lifts an ask or a deny of the engine.
-func (e *Evaluator) mcpGuard(in hook.Input, call policy.Call, d policy.Decision) policy.Decision {
+func (e *Evaluator) mcpGuard(in hook.Input, call policy.Call, st taint.State, d policy.Decision) policy.Decision {
 	m := e.d.MCP
 	if m == nil || m.Catalog == nil {
 		return d
 	}
-	d = e.mcpTool(m, in, d)
+	d = e.mcpTool(m, in, call, d)
 	d = e.mcpSecrets(m, in, d)
+	d = e.mcpInputs(m, in, st, d)
 	return e.mcpInstall(m, in, call, d)
 }
 
@@ -79,7 +101,7 @@ func toPolicyVerdict(v mcp.Verdict) policy.Verdict {
 }
 
 // mcpTool applies the server and tool policy, then the pins.
-func (e *Evaluator) mcpTool(m *MCP, in hook.Input, d policy.Decision) policy.Decision {
+func (e *Evaluator) mcpTool(m *MCP, in hook.Input, call policy.Call, d policy.Decision) policy.Decision {
 	if !strings.HasPrefix(in.ToolName, mcpToolPrefix) {
 		return d
 	}
@@ -90,10 +112,19 @@ func (e *Evaluator) mcpTool(m *MCP, in hook.Input, d policy.Decision) policy.Dec
 		})
 	}
 	r := m.Policy.Decide(in.ToolName)
-	if r.Verdict != mcp.Allow {
-		d = tighten(d, e.mcpResult(in.ToolName, r))
+	var tr mcp.TrustOutcome
+	if r.Rule != mcp.RuleRule && r.Verdict != mcp.Deny {
+		tr = e.trustOutcome(m, r.Server, call.ProjectDir)
 	}
-	return tighten(d, e.mcpPins(m, in, r.Server))
+	lifted := r.Verdict == mcp.Ask && r.Rule != mcp.RuleRule && tr.Lifts(r.Class)
+	if r.Verdict != mcp.Allow && !lifted {
+		cand := e.mcpResult(in.ToolName, r)
+		if ask, ok := e.trustAsk(r, tr, in.ToolName); ok {
+			cand = ask
+		}
+		d = tighten(d, cand)
+	}
+	return tighten(d, e.mcpPins(m, in, r, tr))
 }
 
 func (e *Evaluator) mcpResult(tool string, r mcp.Result) policy.Decision {
@@ -111,7 +142,8 @@ func (e *Evaluator) mcpResult(tool string, r mcp.Result) policy.Decision {
 
 // mcpPins compares the call to what the server has shown before. A server
 // seen for the first time is not judged here, see learnMCP.
-func (e *Evaluator) mcpPins(m *MCP, in hook.Input, server string) policy.Decision {
+func (e *Evaluator) mcpPins(m *MCP, in hook.Input, r mcp.Result, tr mcp.TrustOutcome) policy.Decision {
+	server := r.Server
 	allow := policy.Decision{Verdict: policy.Allow}
 	if m.Pins == nil {
 		return allow
@@ -139,7 +171,7 @@ func (e *Evaluator) mcpPins(m *MCP, in hook.Input, server string) policy.Decisio
 	case mcp.PinNone, mcp.PinMatch:
 		return allow
 	}
-	if verdict == mcp.Allow {
+	if verdict == mcp.Allow || e.pinUnderTrust(m, tr, r.Class, server, tool, keys) {
 		return allow
 	}
 	e.report(m.Pins.AddPending(server, tool, keys))
