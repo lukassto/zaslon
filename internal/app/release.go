@@ -2,6 +2,7 @@ package app
 
 import (
 	"slices"
+	"time"
 
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/audit"
@@ -36,9 +37,7 @@ func (a *Approvals) Release(judge any, list []approval.Approval, call policy.Cal
 	if call.Session != "" {
 		q.Session = audit.HashSession(call.Session)
 	}
-	if !slices.ContainsFunc(list, func(x approval.Approval) bool {
-		return x.Kind == approval.KindRelease && x.Active(now) && x.Release != nil
-	}) {
+	if !hasActiveRelease(list, now) {
 		return approval.Approval{}, false
 	}
 	// A judge that cannot report a footprint cannot say that the call stays
@@ -49,6 +48,13 @@ func (a *Approvals) Release(judge any, list []approval.Approval, call policy.Cal
 	}
 	q.Foot = foot
 	return a.Config.MatchRelease(list, q)
+}
+
+// hasActiveRelease says whether any approval of list is a release in force.
+func hasActiveRelease(list []approval.Approval, now time.Time) bool {
+	return slices.ContainsFunc(list, func(x approval.Approval) bool {
+		return x.Kind == approval.KindRelease && x.Active(now) && x.Release != nil
+	})
 }
 
 func footprintOf(judge any, call policy.Call) (approval.Footprint, bool) {

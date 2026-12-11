@@ -273,15 +273,20 @@ func (c learnCmd) applyUI(cfg config.Config, o learnOpts, an analysis) int {
 // channelRefusal checks that the process was not started the way a hook is.
 func (c learnCmd) channelRefusal(o learnOpts) int {
 	if key, kv := c.uiChannelProblem(); key != "" {
-		return c.failMsg(o, channelCodes[key], key, kv...)
+		return c.failMsg(o, channelCode(key), key, kv...)
 	}
 	return ExitOK
 }
 
-// channelCodes maps the message of a channel refusal to its error code.
-var channelCodes = map[string]string{
-	keyRefusedStdin: learn.CodeRefusedStdin,
-	keyRefusedHook:  learn.CodeRefusedHook,
+// channelCode maps the message of a channel refusal to its error code.
+func channelCode(key string) string {
+	switch key {
+	case keyRefusedStdin:
+		return learn.CodeRefusedStdin
+	case keyRefusedHook:
+		return learn.CodeRefusedHook
+	}
+	return ""
 }
 
 // Messages of a refused client channel, shared by every command that has a

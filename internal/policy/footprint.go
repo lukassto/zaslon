@@ -76,8 +76,15 @@ func (e *Engine) Footprint(c Call) (fp Footprint) {
 	return fp
 }
 
-// guardPackPrefixes are the packs that protect the guard itself.
-var guardPackPrefixes = []string{"selfprotect.", "selfdisable."}
+// Rule id prefixes of the packs that protect the guard itself.
+const (
+	selfProtectPrefix = "selfprotect."
+	selfDisablePrefix = "selfdisable."
+)
+
+func isGuardPackRule(id string) bool {
+	return strings.HasPrefix(id, selfProtectPrefix) || strings.HasPrefix(id, selfDisablePrefix)
+}
 
 // matchedGuardRule says whether a rule of a guard pack matched the call at any
 // severity. A trace that was cut may have lost such a rule, so it counts.
@@ -87,7 +94,7 @@ func (e *Engine) matchedGuardRule(c Call) bool {
 		if st.RuleID == "trace.truncated" {
 			return true
 		}
-		if st.Matched && slices.ContainsFunc(guardPackPrefixes, func(p string) bool { return strings.HasPrefix(st.RuleID, p) }) {
+		if st.Matched && isGuardPackRule(st.RuleID) {
 			return true
 		}
 	}
@@ -112,13 +119,7 @@ func (b *footprintBuilder) add(u *unit) {
 		b.known, b.computedWord, b.computed = false, true, true
 		return
 	case unitShell:
-		if u.an.Unparseable || u.an.Dynamic || u.an.Obscured {
-			b.known, b.computed = false, true
-		}
-		if u.an.Unparseable || u.an.Obscured {
-			b.computedWord = true
-		}
-		b.texts = append(b.texts, u.call.Command)
+		b.shellLine(u)
 	case unitCommand:
 		b.command(u)
 	case unitFile, unitURL, unitInput:
@@ -127,6 +128,17 @@ func (b *footprintBuilder) add(u *unit) {
 	if u.kind == unitFile {
 		b.paths(u)
 	}
+}
+
+// shellLine marks what a whole command line hides from the path facts.
+func (b *footprintBuilder) shellLine(u *unit) {
+	if u.an.Unparseable || u.an.Dynamic || u.an.Obscured {
+		b.known, b.computed = false, true
+	}
+	if u.an.Unparseable || u.an.Obscured {
+		b.computedWord = true
+	}
+	b.texts = append(b.texts, u.call.Command)
 }
 
 // command marks what a single command hides from the path facts.
