@@ -26,6 +26,8 @@ func TestBuildCall(t *testing.T) {
 	}{
 		{"bash", mk("Bash", "/w", `{"command":"ls -la"}`), "ls -la", nil, false, ""},
 		{"powershell", mk("PowerShell", "/w", `{"command":"Get-ChildItem"}`), "Get-ChildItem", nil, false, ""},
+		{"monitor", mk("Monitor", "/w", `{"command":"tail -f build.log","description":"d","timeout_ms":1000}`), "tail -f build.log", nil, false, ""},
+		{"monitor websocket has no command", mk("Monitor", "/w", `{"ws":{"url":"wss://x.example/f"}}`), "", nil, false, ""},
 		{"read absolute", mk("Read", "/w", `{"file_path":"/etc/hosts"}`), "", []string{"/etc/hosts"}, false, ""},
 		{"read relative", mk("Read", "/w/sub", `{"file_path":"../.env"}`), "", []string{"/w/.env"}, false, ""},
 		{"read tilde", mk("Read", "/w", `{"file_path":"~/.aws/credentials"}`), "", []string{"/home/u/.aws/credentials"}, false, ""},

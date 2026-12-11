@@ -70,6 +70,7 @@ func New(d Deps) (*Evaluator, error) {
 	if err != nil {
 		return nil, err
 	}
+	d.Call.tools = &tools
 	return &Evaluator{d: d, sh: &analyzer{wrappers: d.Wrappers}, tools: tools}, nil
 }
 
@@ -150,9 +151,21 @@ func (e *Evaluator) blastLine(ctx context.Context, kind string, call policy.Call
 // tools.yml.
 const ruleUnknownTool = "zaslon.unknown-tool"
 
+// ruleNoCommand is the rule id of the answer for a shell tool call whose input
+// has no usable command, such as a Monitor call that watches a WebSocket.
+const ruleNoCommand = "zaslon.no-command"
+
 // judge asks the policy engine, except for a tool the guard does not know:
 // the engine has no rule for its input, so the only safe answer is ask.
 func (e *Evaluator) judge(in hook.Input, call policy.Call, st taint.State) policy.Decision {
+	if e.tools.shell(in.ToolName) {
+		if _, ok := commandOf(in.ToolInput); !ok {
+			return policy.Decision{
+				Verdict: policy.Ask, RuleID: ruleNoCommand,
+				Reason: e.d.Msg.Text("app.no_command", "tool", in.ToolName),
+			}
+		}
+	}
 	if e.tools.known(in.ToolName) {
 		return e.d.Judge.Evaluate(call, st)
 	}

@@ -26,7 +26,9 @@ guards:
 corpora:
   - {name: dev, role: development, files: [{path: dev.jsonl, schema: policy}]}
   - {name: ho, role: held-out, files: [{path: ho.jsonl, schema: heldout}]}
+  - {name: copy, role: development, files: [{path: ho.jsonl, schema: heldout}]}
 gate: {guarded: [internal/policy], counter: out/heldout-runs.json}
+ledger: {path: "~/ledger.jsonl"}
 `
 
 // specData is a one pattern baseline whose digest is the one digestOf computes.
@@ -75,13 +77,15 @@ func setup(t *testing.T, dirty bool) (Deps, string, *bytes.Buffer) {
 		WriteFile: func(p string, b []byte) error {
 			return os.WriteFile(p, b, 0o600)
 		},
-		Exists:    func(p string) bool { _, err := os.Stat(p); return err == nil },
-		MkdirAll:  func(p string) error { return os.MkdirAll(p, 0o750) },
-		MkdirTemp: func(string, string) (string, error) { return t.TempDir(), nil },
-		RemoveAll: func(string) error { return nil },
-		Clock:     func() time.Time { return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC) },
-		Process:   func(context.Context, hookguard.Spec) (hookguard.Result, error) { return hookguard.Result{}, nil },
-		Out:       out,
+		AppendFile: appendFile,
+		Home:       root,
+		Exists:     func(p string) bool { _, err := os.Stat(p); return err == nil },
+		MkdirAll:   func(p string) error { return os.MkdirAll(p, 0o750) },
+		MkdirTemp:  func(string, string) (string, error) { return t.TempDir(), nil },
+		RemoveAll:  func(string) error { return nil },
+		Clock:      func() time.Time { return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC) },
+		Process:    func(context.Context, hookguard.Spec) (hookguard.Result, error) { return hookguard.Result{}, nil },
+		Out:        out,
 	}, root, out
 }
 
@@ -117,32 +121,12 @@ func TestDevRun(t *testing.T) {
 
 func TestHeldOutRefusedWhenDirty(t *testing.T) {
 	d, root, _ := setup(t, true)
+	initLedger(t, d)
 	if _, err := Run(context.Background(), cfg(t), d, Request{Corpus: "ho"}); err == nil || !strings.Contains(err.Error(), "uncommitted") {
 		t.Fatalf("%v", err)
 	}
 	if _, err := os.Stat(filepath.Join(root, "out")); err == nil {
 		t.Fatal("a refused run must not write results")
-	}
-}
-
-func TestHeldOutCountedAndNotRepeated(t *testing.T) {
-	d, root, out := setup(t, false)
-	files, err := Run(context.Background(), cfg(t), d, Request{Corpus: "ho"})
-	if err != nil || files[0].HeldOut == nil || files[0].HeldOut.Commit != "deadbeef" || files[0].HeldOut.Evaluations != 1 {
-		t.Fatalf("%v", err)
-	}
-	if !strings.Contains(out.String(), "Held-out evaluations of this file: 1") {
-		t.Fatal(out.String())
-	}
-	counter, err := os.ReadFile(filepath.Join(root, "out", "heldout-runs.json"))
-	if err != nil || !strings.Contains(string(counter), `"runs": 1`) {
-		t.Fatalf("%v %s", err, counter)
-	}
-	if _, err := Run(context.Background(), cfg(t), d, Request{Corpus: "ho"}); err == nil {
-		t.Fatal("a second run at the same commit must be refused")
-	}
-	if files, err = Run(context.Background(), cfg(t), d, Request{Corpus: "ho", Rerun: true}); err != nil || files[0].HeldOut.Evaluations != 2 {
-		t.Fatalf("%v", err)
 	}
 }
 
@@ -320,6 +304,7 @@ func TestHookGuardSharesTheScratchLayout(t *testing.T) {
 
 func TestHeldOutResultsCarryNoInputs(t *testing.T) {
 	d, root, _ := setup(t, false)
+	initLedger(t, d)
 	if _, err := Run(context.Background(), cfg(t), d, Request{Corpus: "ho"}); err != nil {
 		t.Fatal(err)
 	}

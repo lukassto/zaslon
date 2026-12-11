@@ -1,5 +1,8 @@
 name: zizmor
 
+# The pull request trigger covers every base branch, `next` included, so the lean tier is
+# checked before a merge. The push trigger stays on `main` only: a push to `next` after a squash
+# merge would repeat the check of the pull request just merged.
 on:
   pull_request:
     paths: [".github/**"]

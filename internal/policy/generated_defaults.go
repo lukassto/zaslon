@@ -8,9 +8,12 @@ import "github.com/lukassto/zaslon/internal/ctxfacts"
 
 func generatedDefaults() Config {
 	return Config{
-		Version:      1,
-		Packs:        []string{"selfprotect", "selfdisable", "failclosed", "remote_code", "evasion", "filesystem", "git", "database", "cloud", "container", "network", "privilege", "persistence", "publish", "supplychain", "interpreter", "secrets", "canary"},
-		ShellTools:   []string{"Bash", "bash", "Shell", "shell", "run_shell_command", "exec_command", "execute_bash", "terminal"},
+		Version:    1,
+		Packs:      []string{"selfprotect", "selfdisable", "failclosed", "remote_code", "evasion", "filesystem", "git", "database", "cloud", "container", "network", "privilege", "persistence", "publish", "supplychain", "interpreter", "secrets", "canary"},
+		ShellTools: []string{"Bash", "bash", "Shell", "shell", "run_shell_command", "exec_command", "execute_bash", "terminal"},
+		ToolAliases: map[string]string{
+			"Monitor": "Bash",
+		},
 		URLTools:     []string{"WebFetch", "fetch", "web_fetch"},
 		PatternTools: []string{"Glob"},
 		ExampleTools: ExampleTools{

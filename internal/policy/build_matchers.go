@@ -36,7 +36,15 @@ func buildToolsMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
 		return nil, nil
 	}
 	set, err := d.expandSet(spec.Tools, false)
-	return one(toolsMatcher{set: set}, err)
+	if err != nil {
+		return nil, err
+	}
+	for alias, target := range d.cfg.ToolAliases {
+		if _, ok := set[target]; ok {
+			set[alias] = struct{}{}
+		}
+	}
+	return one(toolsMatcher{set: set}, nil)
 }
 
 func buildCommandsMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {

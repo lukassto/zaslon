@@ -192,3 +192,18 @@ func TestFixtureGitFailure(t *testing.T) {
 		t.Fatal("a failing git must fail the case")
 	}
 }
+
+func TestPrepareRunsOnTheScratchDirectory(t *testing.T) {
+	f := &fake{}
+	var got string
+	g, err := New(context.Background(), Config{Display: "Zaslon", Binary: "/bin/zaslon", Prepare: func(base string) error { got = base; return nil }}, f.deps())
+	if err != nil || got != "/scratch/z1" {
+		t.Fatalf("%v %q", err, got)
+	}
+	_ = g.Close()
+	f = &fake{}
+	_, err = New(context.Background(), Config{Display: "Zaslon", Binary: "/bin/zaslon", Prepare: func(string) error { return errors.New("no state") }}, f.deps())
+	if err == nil || len(f.removed) != 1 {
+		t.Fatalf("a failed preparation must stop and clean up: %v %v", err, f.removed)
+	}
+}

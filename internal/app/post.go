@@ -100,10 +100,10 @@ func (e *Evaluator) taintSource(in hook.Input) (taint.Source, bool) {
 	if src, ok := taint.ClassifyTool(in.ToolName); ok {
 		return src, true
 	}
-	switch in.ToolName {
-	case toolBash:
+	if e.tools.shell(in.ToolName) {
 		return e.bashSource(str(in.ToolInput, "command"))
-	case toolRead:
+	}
+	if in.ToolName == toolRead {
 		return e.readSource(in)
 	}
 	return taint.Source{}, false

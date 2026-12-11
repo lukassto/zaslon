@@ -706,6 +706,10 @@ doctor.zaslon.managed.writable.fix: "Run `sudo chmod 644 {path}` and make sure o
 app.unknown_tool: >-
   zaslon does not know the tool {tool}, so it cannot check what the call
   does. Allow it only if you know what it does.
+app.no_command: >-
+  zaslon cannot check this {tool} call because it has no command to read
+  (the command is missing, empty or not a string, or the call opens a
+  WebSocket instead). Allow it only if you know what it does.
 cli.confirm_weaken: >-
   zaslon {command} changes what protects this machine from the agent.
   Type y to continue:

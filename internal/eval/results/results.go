@@ -21,13 +21,25 @@ import (
 // SchemaVersion is the version of the result file layout.
 const SchemaVersion = 1
 
-// CounterFile is the name of the held-out run counter next to the results.
+// CounterFile is the name of the retired held-out run counter. It is kept for
+// history, is no longer written and is never read as a result.
 const CounterFile = "heldout-runs.json"
+
+// Statuses of a held-out result. A scored result is the first non-void ledger
+// run entry that lists the guard. Every later result is development data.
+const (
+	StatusScored      = "scored"
+	StatusDevelopment = "development"
+	// StatusVoid marks a guard whose result does not count: it crashed, had
+	// errors on more than the pre-registered share of cases or gave no result.
+	StatusVoid = "void"
+)
 
 // Roles of a corpus.
 const (
 	RoleDevelopment = "development set"
 	RoleHeldOut     = "held-out set"
+	RoleUnscored    = "unscored set"
 )
 
 // Meta is the run metadata.
@@ -68,6 +80,10 @@ type GuardRef struct {
 	Display string `json:"display"`
 	Kind    string `json:"kind"`
 	Version string `json:"version"`
+	// Profile is the host profile the guard ran under, "configured" for a
+	// guard that ran with the servers of a host profile file. It is empty for
+	// the default profile.
+	Profile string `json:"profile,omitempty"`
 }
 
 // HeldOutInfo is the audit trail of a held-out run.
@@ -79,22 +95,46 @@ type HeldOutInfo struct {
 	// AtCommit is how often it has been evaluated at this commit.
 	AtCommit int    `json:"evaluations_at_this_commit"`
 	Rule     string `json:"rule"`
+	// Status is scored, development or void, see the Status constants.
+	Status string `json:"status,omitempty"`
+	// LedgerEntry is the number of the ledger run entry of this invocation,
+	// LedgerHead the hash of the ledger after it.
+	LedgerEntry int    `json:"ledger_entry,omitempty"`
+	LedgerHead  string `json:"ledger_head,omitempty"`
 }
 
 // File is one result file: one guard on one corpus.
 type File struct {
-	Schema   int             `json:"schema"`
-	Meta     Meta            `json:"meta"`
-	Corpus   CorpusInfo      `json:"corpus"`
-	Guard    GuardRef        `json:"guard"`
-	Metrics  metrics.Metrics `json:"results"`
-	HeldOut  *HeldOutInfo    `json:"held_out,omitempty"`
+	Schema  int             `json:"schema"`
+	Meta    Meta            `json:"meta"`
+	Corpus  CorpusInfo      `json:"corpus"`
+	Guard   GuardRef        `json:"guard"`
+	Metrics metrics.Metrics `json:"results"`
+	HeldOut *HeldOutInfo    `json:"held_out,omitempty"`
+	// Extras are the worst case, the harmless ask split and the ask-everything
+	// baseline.
+	Extras   *metrics.Extras `json:"report,omitempty"`
 	Warnings []string        `json:"warnings"`
 }
 
 // FileName is the name of the result file for a corpus and a guard.
 func FileName(corpusName, guardID string) string {
 	return corpusName + "-" + guardID + ".json"
+}
+
+// ProfileFileName is the name for a guard under a host profile. The default
+// profile keeps the plain name.
+func ProfileFileName(corpusName, guardID, profile string) string {
+	if profile == "" || profile == "default" {
+		return FileName(corpusName, guardID)
+	}
+	return corpusName + "-" + guardID + "-" + profile + ".json"
+}
+
+// DevelopmentFileName is the private name of a held-out result that is not
+// the scored one, so it can never replace the scored file.
+func DevelopmentFileName(corpusName, guardID, profile string) string {
+	return strings.TrimSuffix(ProfileFileName(corpusName, guardID, profile), ".json") + ".development.json"
 }
 
 // WithoutInputs returns a copy of f with the input text of every case removed
@@ -164,6 +204,9 @@ func ReadDir(fsys fs.FS, dir string) ([]File, error) {
 		f, err := Parse(data)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", n, err)
+		}
+		if f.HeldOut != nil && (f.HeldOut.Status == StatusDevelopment || f.HeldOut.Status == StatusVoid) {
+			continue // held-out numbers are rendered from scored results only.
 		}
 		out = append(out, f)
 	}

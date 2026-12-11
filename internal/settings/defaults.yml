@@ -83,10 +83,10 @@ executable_extensions: [".exe"]
 # /sandboxing on 2026-12-02.
 posture:
   # Tools whose bare name or Tool(*) rule approves every call.
-  wide_tools: [Bash, PowerShell, Write, Edit, MultiEdit, NotebookEdit, WebFetch, Agent, Task]
+  wide_tools: [Bash, PowerShell, Monitor, Write, Edit, MultiEdit, NotebookEdit, WebFetch, Agent, Task]
   # Tools whose rule content is a command line, so Tool(cmd:*) and Tool(cmd *)
   # approve every call of that command.
-  shell_tools: [Bash, PowerShell]
+  shell_tools: [Bash, PowerShell, Monitor]
   # Commands that can delete, send data out or run arbitrary code, so an allow
   # rule for all their arguments makes the human prompt irrelevant.
   risky_commands: [rm, curl, wget, sudo, ssh, scp, rsync, nc, ncat, socat, python, python3, node, deno, bun, bash, sh, zsh, eval, xargs, env, docker, kubectl, git, gh, aws, gcloud, az, terraform, npm, npx, pip, pnpm, yarn, find, dd, chmod, chown, mv, cp]

@@ -383,6 +383,12 @@
       },
       "type": "object"
     },
+    "tool_aliases": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
     "url_tools": {
       "items": {
         "type": "string"

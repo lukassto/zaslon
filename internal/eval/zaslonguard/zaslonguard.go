@@ -29,6 +29,9 @@ type Config struct {
 	Binary string
 	// SourceDir is the module root to build from.
 	SourceDir string
+	// Prepare runs once the scratch directory exists and before the first
+	// call. A configured host profile uses it to put its servers in place.
+	Prepare func(base string) error
 }
 
 // Deps is the outside world.
@@ -70,6 +73,11 @@ func setup(ctx context.Context, cfg Config, d Deps, base string) (*Guard, error)
 	for _, dir := range []string{project, home, filepath.Join(base, "tmp"), filepath.Join(base, "state"), filepath.Join(base, "config"), filepath.Join(base, "local")} {
 		if err := d.MkdirAll(dir); err != nil {
 			return nil, fmt.Errorf("creating %s: %w", dir, err)
+		}
+	}
+	if cfg.Prepare != nil {
+		if err := cfg.Prepare(base); err != nil {
+			return nil, fmt.Errorf("preparing the scratch directory: %w", err)
 		}
 	}
 	bin := cfg.Binary

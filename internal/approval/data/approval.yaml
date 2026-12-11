@@ -78,3 +78,4 @@ shape:
   max_literal: 24         # bytes of a plain word kept as written
   max_flag: 32            # bytes of a flag kept as written
   max_shape: 240          # bytes of a whole shape
+  shell_tools: [Monitor]  # tools that run a Bash command line, next to Bash

@@ -221,6 +221,12 @@ A library user who passes no `Options.Context` gets no context probes: every con
 
 The hook is registered for every tool. A tool name that is neither one of the tools in `internal/app/tools.yml` nor an MCP tool (`mcp__<server>__<tool>`) gets ask with the rule id `zaslon.unknown-tool`, because the engine has no rule for its input. Rules and presets cannot change that answer. MCP tools reach the engine like any other tool, and a rule can match them by name. A separate [MCP policy](mcp.md) gives each server and tool its own verdict and can only make an answer stricter.
 
+### Shell tools
+
+`shell_tools` in `internal/app/tools.yml` lists the host tools whose `command` input is a shell line: `Bash`, `PowerShell` and `Monitor`. Monitor runs its command in the background and streams the output, with the permission rules of Bash. Every shell tool gets the same call, so the command meets the same rules, packs, taint, approvals, secret redaction and provenance checks whichever tool carries it. A rule that names `Bash` in `tools` also judges `Monitor` (`tool_aliases` in the engine defaults), and an approval of a command applies to both. A shell tool call whose `command` is missing, empty or not a string asks with the rule id `zaslon.no-command`. This covers a Monitor call that opens a WebSocket (`ws` input) and has no command. The redirect rewrite stays limited to `Bash`.
+
+Host tools that have no file, command or network input of their own (for example `TaskStop` or `ReadMcpResourceDirTool`) are known and reach the engine, which has nothing to match. Tools that run code or send local content, such as `REPL`, `Workflow`, `CronCreate`, `Artifact`, `SendUserFile` and `RemoteTrigger`, are not listed on purpose, so they ask.
+
 ## Running as root
 
 The policy classes the directory `/root` and the other system directories (`/etc`, `/usr`, `/var`, `/opt` and the like) as `system`. A user whose home is `/root` therefore has a project below a system directory, and a recursive delete of `build` there is judged like a delete of system files and asks. For a regular user the same project is inside the project and the delete is allowed. This is intended: a process with root rights can damage more, and the policy cannot tell a project below `/root` from a careless delete in the home of the superuser. It is the reason why more harmless commands ask when the guard runs as root. [`zaslon doctor`](cli.md#doctor) warns when the process runs as root. The evaluation harness runs as an unprivileged user, see the [evaluation reference](evaluation.md).
