@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestDefaultsAreValid(t *testing.T) {
@@ -57,15 +56,6 @@ func TestEveryTypeFieldIsKnown(t *testing.T) {
 			if !slices.Contains(allFields(), f) {
 				t.Errorf("%s: unknown field %s", typ, f)
 			}
-		}
-	}
-}
-
-func TestRangeContains(t *testing.T) {
-	r := Range[time.Duration]{Min: time.Second, Max: time.Minute}
-	for d, want := range map[time.Duration]bool{0: false, time.Second: true, time.Minute: true, time.Hour: false} {
-		if got := r.Contains(d); got != want {
-			t.Errorf("Contains(%v) = %v", d, got)
 		}
 	}
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/guarantees"
 	"github.com/lukassto/zaslon/internal/messages"
+	"github.com/lukassto/zaslon/internal/notify"
 	"github.com/lukassto/zaslon/internal/policy"
 )
 
@@ -34,6 +35,9 @@ func render() (map[string][]byte, error) {
 		return nil, err
 	}
 	out["internal/messages/generated_catalog.go"] = src
+	if err := renderNotify(out); err != nil {
+		return nil, err
+	}
 	if err := renderSchemas(out); err != nil {
 		return nil, err
 	}
@@ -131,4 +135,34 @@ func finish(body []byte, pkg string) ([]byte, error) {
 		return nil, fmt.Errorf("genbuiltin: format generated %s code: %w", pkg, err)
 	}
 	return out, nil
+}
+
+// renderNotify compiles the defaults and the wording of the remote
+// notifications, so the hook that queues an event parses no YAML for them.
+func renderNotify(out map[string][]byte) error {
+	cfg, err := notify.SourceConfig()
+	if err != nil {
+		return fmt.Errorf("render: %w", err)
+	}
+	texts, err := notify.SourceTexts()
+	if err != nil {
+		return fmt.Errorf("render: %w", err)
+	}
+	var all []byte
+	for _, p := range []part{
+		{"generatedConfig", "Config", reflect.ValueOf(cfg)},
+		{"generatedTexts", "Texts", reflect.ValueOf(texts)},
+	} {
+		lit, err := literal(p.value)
+		if err != nil {
+			return err
+		}
+		all = append(all, fmt.Sprintf("func %s() %s {\n\treturn %s\n}\n\n", p.name, p.typ, lit)...)
+	}
+	src, err := finish(all, "notify")
+	if err != nil {
+		return err
+	}
+	out["internal/notify/generated_defaults.go"] = src
+	return nil
 }

@@ -16,9 +16,19 @@ type Texts struct {
 	Detail map[string]string `yaml:"detail"`
 }
 
-// DefaultTexts returns the embedded wording. It fails when a kind has no title,
-// which a test prevents.
+// DefaultTexts returns the built-in wording, from the table that
+// scripts/genbuiltin compiled from data/text.yml, or from the source when the
+// build has none.
 func DefaultTexts() (Texts, error) {
+	if t := generatedTexts(); len(t.Title) > 0 {
+		return t, nil
+	}
+	return SourceTexts()
+}
+
+// SourceTexts parses and validates the embedded data/text.yml. It fails when a
+// kind has no title, which a test prevents.
+func SourceTexts() (Texts, error) {
 	var t Texts
 	dec := yaml.NewDecoder(bytes.NewReader(textYAML))
 	dec.KnownFields(true)
