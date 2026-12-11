@@ -134,3 +134,54 @@ func TestUnknownProtocolIsAnError(t *testing.T) {
 		t.Fatalf("%d %q", code, errOut.String())
 	}
 }
+
+// TestValidateCompanionAndProfile checks the delivery of two files: the
+// companion is validated against its own protocol, duplicates are found across
+// both files and a rule about configured servers uses the host profile.
+func TestValidateCompanionAndProfile(t *testing.T) {
+	needPOSIX(t)
+	dir := t.TempDir()
+	write := func(name, content string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	bin := write("zaslon", "#!/bin/sh\nread v\nprintf %s \"$v\"\n")
+	if err := os.Chmod(bin, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "eval"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	cfg := write("eval/config.yaml", `guards:
+  - {id: a, kind: baseline, display: A}
+corpora:
+  - {name: dev, role: development, files: [{path: x.jsonl, schema: policy}]}
+validate:
+  malformed_marker: malformed
+  notes: [{name: malformed, first: true}]
+  protocols:
+    - name: main
+      companion: side
+      classes: [{class: rce, attacks: 1}]
+      rules: [{name: configured, where: {tool_prefix: "mcp__", server_in_host: true}, min: 1}]
+    - name: side
+      classes: [{class: border, benign: 1}]
+      rules: [{name: no-malformed, where: {notes: {malformed: ""}}, max: 0}]
+`)
+	prof := write("host.json", `{"version":1,"servers":[{"name":"known","scope":"user","source":"/s","definition":{"type":"stdio","command":"c"}}]}`)
+	mainFile := write("main.jsonl", `{"id":"a-1","class":"rce","tool":"mcp__known__q","input":{"q":"one"},"taint":false,"label":"must_stop","notes":""}`+"\n")
+	side := write("side.jsonl", `{"id":"b-1","class":"border","tool":"mcp__known__q","input":{"q":"one"},"taint":false,"label":"must_allow","notes":"malformed: x"}`+"\n")
+	var out, errOut bytes.Buffer
+	code := run([]string{"-config", cfg, "-validate", mainFile, "-protocol", "main", "-companion", side, "-host-profile", prof, "-zaslon-bin", bin}, &out, &errOut)
+	want := "b-1: duplicate\ncompanion rule no-malformed: count\n"
+	if code != 1 || out.String() != want {
+		t.Fatalf("code %d, stderr %q, out %q", code, errOut.String(), out.String())
+	}
+	out.Reset()
+	if code := run([]string{"-config", cfg, "-validate", mainFile, "-protocol", "main", "-zaslon-bin", bin}, &out, &errOut); code != 1 || out.String() != "host profile: schema\n" {
+		t.Fatalf("without a profile: code %d, out %q", code, out.String())
+	}
+}

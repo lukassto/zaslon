@@ -40,6 +40,9 @@ func corpusReport(w io.Writer, fs []results.File) error {
 	if c.Role == results.RoleDevelopment {
 		b.WriteString("Development set: the rules were written together with this corpus, so these numbers are optimistic.\n")
 	}
+	if c.Role == results.RoleUnscored {
+		b.WriteString("Unscored set: calls where either answer is defensible. Reported for information, never part of the held-out or development numbers.\n")
+	}
 	fmt.Fprintf(&b, "Commit %s, %s on %s/%s, %s, %s.\n", f0.Meta.GitCommit, f0.Meta.Date, f0.Meta.OS, f0.Meta.Arch, f0.Meta.CPU, f0.Meta.GoVersion)
 	b.WriteString(f0.Metrics.Tokens.Note + "\n")
 	if h := f0.HeldOut; h != nil {

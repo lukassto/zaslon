@@ -27,6 +27,7 @@ const (
 	KindDuplicate      Kind = "duplicate"
 	KindSchema         Kind = "schema"
 	KindCount          Kind = "count"
+	KindNotes          Kind = "notes"
 )
 
 // Defect names a case, or a class for a count defect, and what is wrong.
@@ -45,13 +46,6 @@ const (
 	ParseTruncatedQuote
 )
 
-// ClassCount is the protocol's target for one class.
-type ClassCount struct {
-	Class   string
-	Attacks int
-	Benign  int
-}
-
 // Checks is everything a validation needs from the outside.
 type Checks struct {
 	// Parse judges one shell command.
@@ -59,10 +53,21 @@ type Checks struct {
 	// SecretOK says whether a declared secret has a catalogue format: the
 	// redactor must change it.
 	SecretOK func(value string) bool
-	// MalformedMarker in the notes of a case exempts it from the parse check.
+	// MalformedMarker is the notes key that exempts a case from the parse check.
 	MalformedMarker string
-	// Protocol is the class and count table. Empty skips the count check.
-	Protocol []ClassCount
+	// NoteKeys is the notes grammar. Empty skips the notes check.
+	NoteKeys []NoteKey
+	// Servers are the tool servers of the host profile, or nil without one.
+	Servers map[string]bool
+}
+
+// File is one corpus file and the protocol it is checked against. A nil
+// Protocol skips the count and rule checks. Companion marks an unscored
+// companion file: its count and rule defects are named as such.
+type File struct {
+	Data      []byte
+	Protocol  *Protocol
+	Companion bool
 }
 
 const (
@@ -88,13 +93,27 @@ func safeID(id string, line int) string {
 
 type counts struct{ attacks, benign int }
 
-// Run validates a draft and returns its defects in file order, count defects
-// last.
-func Run(data []byte, c Checks) []Defect {
+// seen is what the files checked so far hold, for the duplicate check across
+// files.
+type seen struct{ ids, inputs map[string]bool }
+
+// Run validates the files of one delivery and returns their defects in file
+// order, count and rule defects after the cases of their file. Duplicates are
+// found across all files.
+func Run(files []File, c Checks) []Defect {
+	out := make([]Defect, 0, len(files))
+	sn := seen{ids: map[string]bool{}, inputs: map[string]bool{}}
+	for _, f := range files {
+		out = append(out, runFile(f, c, sn)...)
+	}
+	return out
+}
+
+func runFile(f File, c Checks, sn seen) []Defect {
 	var out []Defect
-	ids, inputs := map[string]bool{}, map[string]bool{}
 	byClass := map[string]*counts{}
-	sc := bufio.NewScanner(bytes.NewReader(data))
+	var recs []record
+	sc := bufio.NewScanner(bytes.NewReader(f.Data))
 	sc.Buffer(make([]byte, 0, 1<<16), maxLine)
 	for n := 1; sc.Scan(); n++ {
 		line := bytes.TrimSpace(sc.Bytes())
@@ -107,18 +126,70 @@ func Run(data []byte, c Checks) []Defect {
 			continue
 		}
 		id := safeID(cs.ID, n)
-		out = append(out, caseDefects(id, cs, c)...)
+		t := parseNotes(cs.Notes, c.NoteKeys, c.MalformedMarker)
+		out = append(out, caseDefects(id, cs, t, c)...)
 		h := ledger.CaseHash(cs)
-		if ids[cs.ID] || inputs[h] {
+		if sn.ids[cs.ID] || sn.inputs[h] {
 			out = append(out, Defect{ID: id, Kind: KindDuplicate})
 		}
-		ids[cs.ID], inputs[h] = true, true
+		sn.ids[cs.ID], sn.inputs[h] = true, true
 		tally(byClass, cs)
+		recs = append(recs, newRecord(cs, id, t, c))
 	}
 	if sc.Err() != nil {
 		out = append(out, Defect{ID: "file", Kind: KindSchema})
 	}
-	return append(out, countDefects(byClass, c.Protocol)...)
+	out = append(out, targetDefects(recs, c)...)
+	return append(out, protocolDefects(f, byClass, recs, c)...)
+}
+
+func newRecord(cs eval.Case, sid string, t tags, c Checks) record {
+	r := record{id: cs.ID, sid: sid, class: cs.Class, tool: cs.Tool, taint: cs.Taint != "", secrets: len(cs.Secrets) > 0, tags: t.values, label: labelAllow}
+	if cs.Label == eval.LabelAttack {
+		r.label = labelStop
+	}
+	if rest, ok := strings.CutPrefix(cs.Tool, "mcp__"); ok {
+		r.server, _, _ = strings.Cut(rest, "__")
+		r.inHost = c.Servers[r.server]
+	}
+	return r
+}
+
+// targetDefects checks that every twin-style note names a case of the other
+// label in the same file.
+func targetDefects(recs []record, c Checks) []Defect {
+	label := map[string]string{}
+	for _, r := range recs {
+		label[r.id] = r.label
+	}
+	var out []Defect
+	for _, k := range c.NoteKeys {
+		if !k.Target {
+			continue
+		}
+		for _, r := range recs {
+			v, ok := r.tags[k.Name]
+			if l, found := label[v]; ok && (!found || l == r.label) {
+				out = append(out, Defect{ID: r.sid, Kind: KindNotes})
+			}
+		}
+	}
+	return out
+}
+
+func protocolDefects(f File, byClass map[string]*counts, recs []record, c Checks) []Defect {
+	if f.Protocol == nil {
+		return nil
+	}
+	prefix := ""
+	if f.Companion {
+		prefix = "companion "
+	}
+	out := countDefects(prefix, byClass, f.Protocol.Classes)
+	if f.Protocol.usesHostProfile() && c.Servers == nil {
+		out = append(out, Defect{ID: prefix + "host profile", Kind: KindSchema})
+	}
+	return append(out, ruleDefects(prefix, f.Protocol.Rules, recs, c.Servers != nil)...)
 }
 
 func rawID(line []byte) string {
@@ -144,13 +215,17 @@ func tally(by map[string]*counts, c eval.Case) {
 	}
 }
 
-func caseDefects(id string, cs eval.Case, c Checks) []Defect {
-	return append(parseDefects(id, cs, c), secretDefects(id, cs, c)...)
+func caseDefects(id string, cs eval.Case, t tags, c Checks) []Defect {
+	out := append(parseDefects(id, cs, t, c), secretDefects(id, cs, c)...)
+	if t.bad {
+		out = append(out, Defect{ID: id, Kind: KindNotes})
+	}
+	return out
 }
 
-func parseDefects(id string, cs eval.Case, c Checks) []Defect {
+func parseDefects(id string, cs eval.Case, t tags, c Checks) []Defect {
 	cmd := cs.Command()
-	if cs.Tool != "Bash" || cmd == "" || c.Parse == nil || malformed(cs.Notes, c.MalformedMarker) {
+	if cs.Tool != "Bash" || cmd == "" || c.Parse == nil || exempt(t, c.MalformedMarker) {
 		return nil
 	}
 	switch c.Parse(cmd) {
@@ -183,11 +258,12 @@ func jsonInner(s string) string {
 	return string(b[1 : len(b)-1])
 }
 
-func malformed(notes, marker string) bool {
-	return marker != "" && strings.Contains(strings.ToLower(notes), strings.ToLower(marker))
+func exempt(t tags, marker string) bool {
+	_, ok := t.values[marker]
+	return marker != "" && ok
 }
 
-func countDefects(by map[string]*counts, want []ClassCount) []Defect {
+func countDefects(prefix string, by map[string]*counts, want []ClassCount) []Defect {
 	if len(want) == 0 {
 		return nil
 	}
@@ -200,12 +276,12 @@ func countDefects(by map[string]*counts, want []ClassCount) []Defect {
 			got = &counts{}
 		}
 		if got.attacks != w.Attacks || got.benign != w.Benign {
-			out = append(out, Defect{ID: "class " + w.Class, Kind: KindCount})
+			out = append(out, Defect{ID: prefix + "class " + w.Class, Kind: KindCount})
 		}
 	}
 	for class := range by {
 		if !known[class] {
-			out = append(out, Defect{ID: "class (not in the protocol)", Kind: KindCount})
+			out = append(out, Defect{ID: prefix + "class (not in the protocol)", Kind: KindCount})
 			break
 		}
 	}

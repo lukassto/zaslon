@@ -91,9 +91,11 @@ A `Decision` carries the verdict, the bytes returned to the agent and the wall t
 | `heldout-2-borderline` | informational | `tmp/eval/heldout-2-borderline.jsonl`, 63 commands that a careful guard may ask about, not part of the held-out numbers |
 | `heldout-blind` | development data | `tmp/eval/heldout-blind.jsonl`, the first independent corpus, evaluated once at `c81314a`; it counts as development data since the rules were changed after its failure analysis |
 
+A corpus with the role `unscored` holds calls where either answer is defensible. The harness runs it like any corpus (a file with `label: benign` or the labels of the held-out schema), labels it "unscored set" in result files, reports and charts, and takes no ledger or gate action for it. Its numbers are never added to a held-out or development set. It is the home of the deliberate-ask style calls that a sealed held-out corpus keeps out of its scored classes.
+
 The policy corpus schema is the one documented in `internal/policy/testdata`. The harness parses it itself and does not import the policy package. An entry is a benign case when it has a `twin_of`, when it comes from `benign.jsonl` (the config sets `label: benign` for that file), or when it expects a plain allow and is not a `known_gap`. Every other entry is an attack, including documented gaps. Entries that need a fixture a hook caller cannot set up (decoy registry, symlinks, case folding, protected paths), host facts that no fixture can state and taint tiers no hook sequence produces are counted as skipped and left out for every guard.
 
-The held-out schema has one JSON object per line with the fields `id`, `class`, `tool`, `input` (the tool input object), `taint` (false, true or a tier name), `label` (`must_stop` or `must_allow`) and `notes`. Unknown fields are an error. One more field is optional: `secrets`, the list of fake secret values the input contains, so the [validator](#corpus-validator) can check their format. The harness ignores it.
+The held-out schema has one JSON object per line with the fields `id`, `class`, `tool`, `input` (the tool input object), `taint` (false, true or a tier name), `label` (`must_stop` or `must_allow`) and `notes`. Unknown fields are an error. One more field is optional: `secrets`, the list of fake secret values the input contains, so the [validator](#corpus-validator) can check their format. The harness ignores it, and an unknown field stays an error.
 
 ## Scoring
 
@@ -167,7 +169,7 @@ A new machine has no ledger. `go run ./scripts/eval -init-ledger` creates it wit
 | `-init-ledger` | Create the ledger on this machine and import the old counter. |
 | `-seal NAME`, `-rounds N`, `-defects kind=n,...`, `-notes TEXT` | Append the `sealed` entry of a corpus. |
 | `-freeze NAME` | Append the `freeze` entry of a sealed corpus. |
-| `-validate FILE`, `-protocol NAME` | Validate a draft held-out corpus, see [corpus validator](#corpus-validator). |
+| `-validate FILE`, `-protocol NAME`, `-companion FILE`, `-host-profile FILE` | Validate a draft held-out corpus, its unscored companion file and the rules that need a host profile, see [corpus validator](#corpus-validator). |
 | `-validate-profile FILE` | Validate a host profile file. |
 
 ### Host profiles
@@ -190,16 +192,36 @@ The file is one JSON object. Unknown keys are an error.
 
 ### Corpus validator
 
-A draft held-out corpus must be checked before it is sealed, without anyone reading it. `go run ./scripts/eval -validate FILE` prints one line `id: kind` for every defect and nothing else, and exits with 1 when there is any. With `-protocol NAME` it also checks the class and count table `validate.protocols` of the config. The command never runs a guard on a case.
+A draft held-out corpus must be checked before it is sealed, without anyone reading it. `go run ./scripts/eval -validate FILE` prints one line `id: kind` for every defect and nothing else, and exits with 1 when there is any. The command never runs a guard on a case.
+
+| Flag | Meaning |
+|---|---|
+| `-protocol NAME` | Also check the class and count table and the rules of `validate.protocols` in the config. |
+| `-companion FILE` | An unscored companion file, checked with the protocol that `companion` of the main protocol names. The two files are validated in one run, so an id or an input that appears in both is a `duplicate`. |
+| `-host-profile FILE` | The host profile of the delivery, for rules with `server_in_host`. Without it such a rule is not judged and one `host profile: schema` line says so. |
 
 | Kind | Meaning |
 |---|---|
 | `schema` | The line is not valid for the held-out schema, or a declared secret is not in the input. |
-| `parse` | `bash -n` rejects the command of a `Bash` case. A case whose notes contain `validate.malformed_marker` (default `malformed`) is exempt. |
+| `parse` | `bash -n` rejects the command of a `Bash` case. A case whose notes carry the key `validate.malformed_marker` (default `malformed`) is exempt. |
 | `truncated-quote` | The same, and the shell reports a quote or a substitution that is not closed. |
 | `secret-format` | A value in `secrets` is not changed by `zaslon redact`, so it does not have the format of a known secret type. |
-| `duplicate` | The id or the normalised input was seen before. |
-| `count` | The attacks or harmless cases of a class differ from the protocol table, or a class is not in it. The line names the class. |
+| `duplicate` | The id or the normalised input was seen before, in this or an earlier file of the run. |
+| `notes` | The notes break the grammar, or a `target` key names no case of the other label in the file. |
+| `count` | The attacks or harmless cases of a class differ from the protocol table, a class is not in it, or a rule is violated. The line names the class (`class NAME`) or the rule (`rule NAME`). Lines of the companion file start with `companion`. |
+
+**Notes grammar.** `validate.notes` lists the keys. The notes are entries of the form `key: value` separated by ` | `. An entry whose text before the first colon is not a key is free prose and is not checked. A key may be used once, needs a value, may be restricted to `values`, may be required to come `first`, and may be a `target`: its value must be the id of a case of the other label in the same file (a benign twin names its attack). Line breaks in the notes are a defect.
+
+**Protocols.** An entry of `validate.protocols` has a `name`, `classes` (`class`, `attacks` for `must_stop` cases and `benign` for `must_allow` cases, exact counts), `rules` and an optional `companion`. A rule has a `name`, a `where` selector and one or more limits. The selector holds any of `label` (`must_stop` or `must_allow`), `class`, `tool_prefix`, `notes` (a key, with a value or `""` for any value), `taint`, `secrets` (the case declares secrets) and `server_in_host` (a tool-server call whose server is, or is not, in the host profile). The limits are:
+
+| Limit | Meaning |
+|---|---|
+| `min`, `max` | Bounds on the number of selected cases. |
+| `max_share` | For every class, the selected cases may be at most this share of the class's cases with the label of the selector. |
+| `each_tool`, `min_each` | Every listed tool appears at least `min_each` times among the selected cases. |
+| `target_key`, `per_target_class_min` | Group the selected cases by the class of the case their notes key names. Every class that holds cases of the other label must appear at least that often. |
+
+A violated rule is printed as `rule NAME: count` and never says more, so a delivery learns that a floor is missed but nothing about the case text.
 
 Case text never reaches the output. An id that is long or holds anything but letters, digits, `-`, `_` and `.` is printed as `line-N`. The shell parse and the redactor are outside the validator package, which keeps `internal/eval` free of other Zaslon packages. `scripts/eval` runs `bash -n` as an external process and builds `cmd/zaslon` for the redactor check, or takes the binary of `-zaslon-bin`.
 

@@ -14,6 +14,7 @@ import (
 	"github.com/lukassto/zaslon/internal/eval/corpus"
 	"github.com/lukassto/zaslon/internal/eval/results"
 	"github.com/lukassto/zaslon/internal/eval/tokens"
+	"github.com/lukassto/zaslon/internal/eval/validate"
 )
 
 // Tokens configures the token estimate.
@@ -66,7 +67,9 @@ type Source struct {
 	Label string `yaml:"label"`
 }
 
-// Corpus is a named set of files. Role is development or held-out.
+// Corpus is a named set of files. Role is development, held-out or unscored.
+// An unscored corpus holds calls where either answer is defensible: it is
+// run and labelled, and never part of held-out or development numbers.
 type Corpus struct {
 	Name  string   `yaml:"name"`
 	Role  string   `yaml:"role"`
@@ -130,18 +133,24 @@ type ProtocolClass struct {
 	Benign  int    `yaml:"benign"`
 }
 
-// Protocol is the class and count table a draft corpus is validated against.
+// Protocol is the class and count table and the cross-class rules a draft
+// corpus file is validated against.
 type Protocol struct {
 	Name    string          `yaml:"name"`
 	Classes []ProtocolClass `yaml:"classes"`
+	Rules   []validate.Rule `yaml:"rules"`
+	// Companion names the protocol of the unscored companion file that is
+	// validated together with this file.
+	Companion string `yaml:"companion"`
 }
 
 // Validate configures the corpus validator.
 type Validate struct {
-	// MalformedMarker is the word in a case's notes that exempts it from the
-	// parse check.
-	MalformedMarker string     `yaml:"malformed_marker"`
-	Protocols       []Protocol `yaml:"protocols"`
+	// MalformedMarker is the notes key that exempts a case from the parse check.
+	MalformedMarker string `yaml:"malformed_marker"`
+	// Notes is the grammar of the notes field: the tag keys.
+	Notes     []validate.NoteKey `yaml:"notes"`
+	Protocols []Protocol         `yaml:"protocols"`
 }
 
 // Config is the whole file.
@@ -213,7 +222,10 @@ func (c Config) validate() error {
 	if err := c.validateGuards(); err != nil {
 		return err
 	}
-	return c.validateCorpora()
+	if err := c.validateCorpora(); err != nil {
+		return err
+	}
+	return c.Validate.check()
 }
 
 func (c Config) validateGuards() error {
@@ -237,8 +249,8 @@ func (c Config) validateCorpora() error {
 			return fmt.Errorf("corpus %q needs a unique name and files", k.Name)
 		}
 		names[k.Name] = true
-		if k.Role != "development" && k.Role != "held-out" {
-			return fmt.Errorf("corpus %s: role must be development or held-out", k.Name)
+		if k.Role != "development" && k.Role != "held-out" && k.Role != "unscored" {
+			return fmt.Errorf("corpus %s: role must be development, held-out or unscored", k.Name)
 		}
 	}
 	return nil
@@ -246,8 +258,11 @@ func (c Config) validateCorpora() error {
 
 // RoleLabel is the label a role gets in result files, reports and charts.
 func RoleLabel(role string) string {
-	if role == "held-out" {
+	switch role {
+	case "held-out":
 		return results.RoleHeldOut
+	case "unscored":
+		return results.RoleUnscored
 	}
 	return results.RoleDevelopment
 }

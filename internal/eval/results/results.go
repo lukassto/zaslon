@@ -39,6 +39,7 @@ const (
 const (
 	RoleDevelopment = "development set"
 	RoleHeldOut     = "held-out set"
+	RoleUnscored    = "unscored set"
 )
 
 // Meta is the run metadata.

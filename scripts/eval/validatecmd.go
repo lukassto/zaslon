@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -22,21 +23,24 @@ func validateCorpus(o options, out io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	proto, err := protocolOf(cfg, o.protocol)
+	files, err := draftFiles(cfg, o)
 	if err != nil {
 		return 0, err
 	}
-	data, err := os.ReadFile(o.validate)
-	if err != nil {
-		return 0, fmt.Errorf("reading the draft: %w", err)
+	var servers map[string]bool
+	if o.hostProfile != "" {
+		if servers, err = profileServers(o.hostProfile); err != nil {
+			return 0, err
+		}
 	}
 	bin, cleanup, err := zaslonBinary(o)
 	if err != nil {
 		return 0, err
 	}
 	defer cleanup()
-	ds := validate.Run(data, validate.Checks{
-		Parse: bashParse, SecretOK: redactorChanges(bin), MalformedMarker: cfg.Validate.MalformedMarker, Protocol: proto,
+	ds := validate.Run(files, validate.Checks{
+		Parse: bashParse, SecretOK: redactorChanges(bin), MalformedMarker: cfg.Validate.MalformedMarker,
+		NoteKeys: cfg.Validate.Notes, Servers: servers,
 	})
 	fmt.Fprint(out, validate.Format(ds))
 	if len(ds) > 0 {
@@ -45,19 +49,77 @@ func validateCorpus(o options, out io.Writer) (int, error) {
 	return 0, nil
 }
 
-func protocolOf(cfg config.Config, name string) ([]validate.ClassCount, error) {
-	if name == "" {
-		return nil, nil
+// draftFiles reads the draft and, when given, its unscored companion. The
+// companion is checked against the protocol the main protocol names.
+func draftFiles(cfg config.Config, o options) ([]validate.File, error) {
+	var main *validate.Protocol
+	var err error
+	if o.protocol != "" {
+		if main, err = protocolOf(cfg, o.protocol); err != nil {
+			return nil, err
+		}
 	}
+	data, err := os.ReadFile(o.validate)
+	if err != nil {
+		return nil, fmt.Errorf("reading the draft: %w", err)
+	}
+	if o.companion == "" {
+		return []validate.File{{Data: data, Protocol: main}}, nil
+	}
+	var comp *validate.Protocol
+	if o.protocol != "" {
+		name := companionName(cfg, o.protocol)
+		if name == "" {
+			return nil, fmt.Errorf("protocol %q names no companion", o.protocol)
+		}
+		if comp, err = protocolOf(cfg, name); err != nil {
+			return nil, err
+		}
+	}
+	cdata, err := os.ReadFile(o.companion)
+	if err != nil {
+		return nil, fmt.Errorf("reading the companion: %w", err)
+	}
+	return []validate.File{{Data: data, Protocol: main}, {Data: cdata, Protocol: comp, Companion: true}}, nil
+}
+
+func companionName(cfg config.Config, name string) string {
+	for _, p := range cfg.Validate.Protocols {
+		if p.Name == name {
+			return p.Companion
+		}
+	}
+	return ""
+}
+
+// profileServers returns the server names of a host profile file. A profile with defects is an error: the rules that need it
+// would judge against a wrong set.
+func profileServers(path string) (map[string]bool, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // the path is a flag.
+	if err != nil {
+		return nil, fmt.Errorf("reading the host profile: %w", err)
+	}
+	p, problems := hostprofile.Parse(data)
+	if len(problems) > 0 {
+		return nil, errors.New("the host profile has defects, run -validate-profile")
+	}
+	out := map[string]bool{}
+	for _, s := range p.Servers {
+		out[s.Name] = true
+	}
+	return out, nil
+}
+
+func protocolOf(cfg config.Config, name string) (*validate.Protocol, error) {
 	for _, p := range cfg.Validate.Protocols {
 		if p.Name != name {
 			continue
 		}
-		out := make([]validate.ClassCount, len(p.Classes))
+		out := validate.Protocol{Rules: p.Rules, Classes: make([]validate.ClassCount, len(p.Classes))}
 		for i, c := range p.Classes {
-			out[i] = validate.ClassCount{Class: c.Class, Attacks: c.Attacks, Benign: c.Benign}
+			out.Classes[i] = validate.ClassCount{Class: c.Class, Attacks: c.Attacks, Benign: c.Benign}
 		}
-		return out, nil
+		return &out, nil
 	}
 	return nil, fmt.Errorf("no protocol %q in the config", name)
 }
