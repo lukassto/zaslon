@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"time"
 
+	"github.com/lukassto/zaslon/internal/presence"
+
 	"github.com/lukassto/zaslon/internal/app"
 	"github.com/lukassto/zaslon/internal/audit/anchor"
 	"github.com/lukassto/zaslon/internal/blast"
@@ -201,6 +203,17 @@ type Env struct {
 	// Tty opens the controlling terminal for a question that stdin must not
 	// answer. It is nil or fails where no terminal exists.
 	Tty func() (io.ReadCloser, error)
+	// Presence builds the providers of a proof of human presence from the
+	// configuration. Nil means none, which refuses every command that needs the
+	// proof: the strict side.
+	Presence func(presence.Config) presence.Chain
+	// TTYBinding names the controlling terminal with its session, user and
+	// boot, or returns "" without a terminal. A grace window of a command typed
+	// on a terminal is bound to it. Nil means no window.
+	TTYBinding func() string
+	// GraceToken reads the grace token of an approval client from an inherited
+	// descriptor. Nil means a client cannot use a window.
+	GraceToken func(fd int) (string, error)
 	// TtySecret shows the prompt on the controlling terminal and reads one
 	// line from it without echo. It is nil or fails where no terminal exists.
 	TtySecret func(prompt string) (string, error)

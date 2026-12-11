@@ -180,6 +180,24 @@
       },
       "type": "object"
     },
+    "presence": {
+      "additionalProperties": false,
+      "properties": {
+        "grace": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "terminal_strength": {
+          "type": "string"
+        },
+        "ui_strength": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "preset": {
       "enum": [
         "strict",

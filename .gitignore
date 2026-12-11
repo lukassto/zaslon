@@ -25,3 +25,6 @@ __pycache__/
 .coverage.*
 htmlcov/
 /tests/installer/.work/
+
+# A binary built with go build at the repository root.
+/zaslon
