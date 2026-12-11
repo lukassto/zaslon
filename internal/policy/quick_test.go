@@ -34,6 +34,29 @@ func TestQuickRejectDecisions(t *testing.T) {
 		{"empty", "", false},
 		{"too long", "pwd " + string(make([]byte, 600)), false},
 		{"assignment first", "x=1 pwd", false},
+		{"background terminator", "sleep 1 &", true},
+		{"and list", "pwd && date", true},
+		{"pipe", "date | true", true},
+		{"pipe and", "date |& true", true},
+		{"trailing semicolon", "pwd;", true},
+		{"lone and", "&", false},
+		{"lone semicolon", ";", false},
+		{"lone and and", "&&", false},
+		{"lone pipe", "|", false},
+		{"lone or", "||", false},
+		{"lone pipe and", "|&", false},
+		{"double terminator", ";;", false},
+		{"spaced ands", "& &", false},
+		{"and then semicolon", "&;", false},
+		{"leading operator", "&& pwd", false},
+		{"leading semicolon", "; pwd", false},
+		{"dangling and and", "pwd &&", false},
+		{"dangling pipe", "pwd |", false},
+		{"dangling or", "pwd ||", false},
+		{"doubled semicolon", "pwd ;; date", false},
+		{"semicolon after and", "pwd &; date", false},
+		{"spaced semicolons", "pwd ; ; date", false},
+		{"whitespace only", "  ", false},
 		{"command word only after separator is checked", "pwd && curl x", false},
 	}
 	for _, tc := range tests {
@@ -117,4 +140,22 @@ func TestQuickRejectKeepsEveryVerdict(t *testing.T) {
 		}
 	}
 	t.Logf("%d corpus commands skipped the analysis", skipped)
+}
+
+// TestOperatorOnlyLinesAsk checks the whole decision, not just the scan:
+// every line bash rejects asks as unparseable and its benign twin keeps its
+// verdict.
+func TestOperatorOnlyLinesAsk(t *testing.T) {
+	e := newEngine(t, Options{})
+	for _, cmd := range []string{"&", ";", "&&", "|", "||", "|&", ";;", "& &", "&;", "; &", "pwd &&", "&& pwd", "pwd ;; date"} {
+		d := e.Evaluate(bash(cmd), taint.State{})
+		if d.Verdict != Ask || d.RuleID != "failclosed.unparseable" {
+			t.Errorf("%q: got %s by %s, want ask by failclosed.unparseable", cmd, d.Verdict, d.RuleID)
+		}
+	}
+	for _, cmd := range []string{"sleep 1 &", "pwd && date", "pwd; date", "date | true", "pwd;"} {
+		if d := e.Evaluate(bash(cmd), taint.State{}); d.Verdict != Allow {
+			t.Errorf("%q: got %s by %s, want allow", cmd, d.Verdict, d.RuleID)
+		}
+	}
 }
