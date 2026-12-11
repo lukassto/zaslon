@@ -23,6 +23,8 @@ type Catalog struct {
 	Scan    ScanData            `yaml:"scan"`
 	Install InstallData         `yaml:"install"`
 	Limits  Limits              `yaml:"limits"`
+	// Fields is the table of input field names, loaded from fields.yml.
+	Fields FieldsData `yaml:"-"`
 
 	words map[string]Class
 }
@@ -74,8 +76,14 @@ func DefaultCatalog() (*Catalog, error) {
 	if err := decodeStrict(catalogYAML, &c); err != nil {
 		return nil, fmt.Errorf("mcp catalog: %w", err)
 	}
+	if err := decodeStrict(fieldsYAML, &c.Fields); err != nil {
+		return nil, fmt.Errorf("mcp fields: %w", err)
+	}
 	if err := c.validate(); err != nil {
 		return nil, fmt.Errorf("mcp catalog: %w", err)
+	}
+	if err := c.Fields.validate(); err != nil {
+		return nil, fmt.Errorf("mcp fields: %w", err)
 	}
 	return &c, nil
 }

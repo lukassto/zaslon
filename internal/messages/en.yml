@@ -1207,6 +1207,12 @@ app.mcp.pin_changed: >-
 app.mcp.pin_unavailable: >-
   zaslon could not read the record of MCP tools it has seen, so it cannot tell
   whether {tool} is new.
+app.mcp.input_field: >-
+  The field {field} of {tool} was judged like the same input given to a built-in
+  tool. {why}
+app.mcp.input_too_large: >-
+  The input of {tool} has more text fields or more nesting than zaslon looks
+  through, so it cannot tell what the call carries.
 app.mcp.secret_egress: >-
   zaslon blocked this {tool} call: its input contains text that looks like a
   secret ({rules}). The input goes to a model, a web service or an MCP server.

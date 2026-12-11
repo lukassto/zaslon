@@ -74,6 +74,20 @@ Every change of the pin file holds a lock (`mcp-pins.json.lock`, the same lock m
 
 The input strings of MCP tools, WebSearch, Task, Agent, Skill and NotebookEdit are searched with the same catalogue as [redaction](../explanation/redaction.md). A hit is denied with the rule id `secrets.agent-tool-egress`. The answer names the catalogue rule ids and counts, never the text. These tools, and `Skill`, are also part of the [session secret fingerprints](../explanation/session-secret-fingerprints.md): a value that the session read earlier is denied with `secrets.session-secret-egress` even when it is encoded.
 
+## Input fields of MCP tools
+
+A server default says whether a tool may run at all. The input says what it would do, so the string fields of every MCP call are also judged as if the agent had made the same call with a built-in tool. The table of field names is data in `internal/mcp/data/fields.yml`, compared in lower case without separators (`file_path`, `filePath` and `file-path` are one name).
+
+| Kind | Field names | Judged as |
+|---|---|---|
+| `path` | path, filepath, filename, file, directory, dir, source, destination | A Read for a `read` tool, a Write for any other class, by the path rules (credentials, persistence, self-protection, canaries). |
+| `command` | command, cmd, script, shellcommand | A Bash call, with the full shell analysis. |
+| `sql` | sql, query, statement, only when a word of the tool name is in `sql_tools` | A Bash call `psql -c '<sql>'`, so the SQL and database rules see it. A `query` field of a search tool is text. |
+| `url` | url, uri, href, endpoint | A WebFetch call. The URL is checked as it is written: it is not decoded layer by layer. |
+| text | every other string | The secret catalogue, which includes `NAME=value`, `NAME: value` and JSON pairs whose name denotes a credential, see [secrets in agent tool inputs](#secrets-in-agent-tool-inputs). |
+
+Objects and lists are walked and a string takes the name of the nearest object key. The strictest answer wins. A hit keeps the rule id of the check that fired and its reason says which field it was. A server default never lifts such a verdict, and an `allow` rule of `mcp.yml` does not either. Input with more than `limits.max_leaves` strings (256) or deeper than `limits.max_depth` (32) asks with `mcp.input-too-large`. `max_leaves` is the limit of this walk only; `max_keys` of the pin data stays the number of input field names kept per pinned tool.
+
 ## Install and config checks
 
 | Rule id | Verdict | When |

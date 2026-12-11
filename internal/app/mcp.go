@@ -36,13 +36,14 @@ type MCP struct {
 // mcpGuard applies the MCP and agent tool checks on top of the verdict of the
 // policy engine. Every check can only make the verdict stricter, so a trusted
 // server never lifts an ask or a deny of the engine.
-func (e *Evaluator) mcpGuard(in hook.Input, call policy.Call, d policy.Decision) policy.Decision {
+func (e *Evaluator) mcpGuard(in hook.Input, call policy.Call, st taint.State, d policy.Decision) policy.Decision {
 	m := e.d.MCP
 	if m == nil || m.Catalog == nil {
 		return d
 	}
 	d = e.mcpTool(m, in, d)
 	d = e.mcpSecrets(m, in, d)
+	d = e.mcpInputs(m, in, st, d)
 	return e.mcpInstall(m, in, call, d)
 }
 

@@ -111,7 +111,7 @@ func (e *Evaluator) redirect(in hook.Input, call policy.Call, d policy.Decision,
 	}
 	in2 := withCommand(in, rw.Command)
 	call2 := BuildCall(in2, e.d.Call)
-	if e.egressGuard(in2, call2, e.mcpGuard(in2, call2, e.judge(in2, call2, g.st))).Verdict != policy.Allow {
+	if e.egressGuard(in2, call2, e.mcpGuard(in2, call2, g.st, e.judge(in2, call2, g.st))).Verdict != policy.Allow {
 		return redirected{}, false
 	}
 	spec, _ := src.RedirectSpec(d.RedirectRule)
