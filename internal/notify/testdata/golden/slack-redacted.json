@@ -1,0 +1,11 @@
+{
+  "allow_http": false,
+  "body": {
+    "text": "Zaslon: secret redacted\nproject myapp, 14:32"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "method": "POST",
+  "url": "{{secret}}"
+}

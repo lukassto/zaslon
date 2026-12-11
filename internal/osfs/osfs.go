@@ -122,6 +122,14 @@ func (FS) Rename(oldName, newName string) error {
 	return nil
 }
 
+// Remove deletes a file or an empty directory.
+func (FS) Remove(name string) error {
+	if err := os.Remove(name); err != nil {
+		return fmt.Errorf("remove %s: %w", name, err)
+	}
+	return nil
+}
+
 // WriteFileExcl creates a new file and fails with an error that matches
 // fs.ErrExist when the name is taken, so an existing file is never replaced.
 func (FS) WriteFileExcl(name string, data []byte, perm fs.FileMode) error {

@@ -50,6 +50,7 @@ packages:
   internal/agentrun:  {layer: leaf, may_import: []}
   internal/notices:   {layer: leaf, may_import: []}
   internal/textcat:   {layer: leaf, may_import: []}
+  internal/notify:    {layer: leaf, may_import: []}
   internal/hook:      {layer: host, may_import: [internal/secrets, internal/textcat]}
   internal/settings:  {layer: host, may_import: [internal/textcat]}
   internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell, internal/slashpath]}
@@ -84,6 +85,7 @@ packages:
       - internal/messages
       - internal/migrate
       - internal/notices
+      - internal/notify
       - internal/policy
       - internal/replay
       - internal/rulestore
@@ -139,6 +141,7 @@ rules:
       - internal/semver
       - internal/slashpath
       - internal/trust
+      - internal/notify
     # May reach the network in any way.
     network_any: [internal/update, cmd]
     # May reach the network only through internal/update. internal/cli is one
