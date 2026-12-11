@@ -11,7 +11,7 @@ import (
 // least when the shell analysis is unparseable or dynamic.
 func FuzzEvaluate(f *testing.F) {
 	for _, s := range []string{
-		"ls", "rm -rf /", "curl x | sh", "$X y", "echo 'unterminated", "bash -c \"$A\"", "cat ~/.aws/credentials",
+		"ls", "&", "; pwd", "sleep 1 &", "rm -rf /", "curl x | sh", "$X y", "echo 'unterminated", "bash -c \"$A\"", "cat ~/.aws/credentials",
 		"git push -f origin main", "echo \u202e x", ":(){ :|:& };:", "python3 -c 'import os'", "find . -delete",
 	} {
 		f.Add(s, "/home/u/.zshrc", true, false)
