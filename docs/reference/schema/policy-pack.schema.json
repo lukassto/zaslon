@@ -256,6 +256,12 @@
           "id": {
             "type": "string"
           },
+          "input_pattern_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "intent": {
             "type": "string"
           },
@@ -295,6 +301,12 @@
             },
             "type": "array"
           },
+          "operands_all": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "operands_any": {
             "items": {
               "type": "string"
@@ -305,6 +317,12 @@
             "type": "integer"
           },
           "operands_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "path_class_any": {
             "items": {
               "type": "string"
             },

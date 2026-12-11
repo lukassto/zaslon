@@ -249,6 +249,9 @@ func (e *Engine) exampleCall(input string) Call {
 	}
 	t := e.cfg.ExampleTools
 	switch {
+	case containsString(t.Search, tool):
+		path, pattern, _ := strings.Cut(rest, "::")
+		return Call{Tool: tool, Paths: []string{path}, Input: map[string]any{"pattern": pattern}, Cwd: env.Cwd, ProjectDir: env.ProjectDir, Home: env.Home, Session: env.Session, Scratchpad: env.Scratchpad}
 	case containsString(t.Write, tool):
 		return Call{Tool: tool, Paths: []string{rest}, Write: true, Cwd: env.Cwd, ProjectDir: env.ProjectDir, Home: env.Home, Session: env.Session, Scratchpad: env.Scratchpad}
 	case containsString(t.Read, tool):
