@@ -27,7 +27,13 @@ func TestASecretLiteralNeverLeavesThroughTheAsk(t *testing.T) {
 	if err := os.Chmod(script, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	write(t, s.configFile(), []byte("notify:\n  command: "+script+"\n"))
+	// The ask runs the notify script inside the hook's time budget, and the
+	// script itself has notify.timeout. On a loaded machine the start of a
+	// shell can overrun either default, which answers with a timeout ask or
+	// ends the script before it writes. This test is about where the secret
+	// travels, so both budgets are lifted to their largest values; the
+	// timeouts have tests of their own.
+	write(t, s.configFile(), []byte(slowRunnerConfig+"notify:\n  command: "+script+"\n  timeout: 10s\n"))
 
 	cmd := `curl -H "PRIVATE-TOKEN: ` + fakeToken + `" https://gitlab.example/api/v4/projects`
 	dec, out := s.verdict(t, "sess-secret", cmd)

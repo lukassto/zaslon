@@ -73,25 +73,48 @@ func TestDetachGivesTheCommandASessionOfItsOwn(t *testing.T) {
 	}
 }
 
-func TestDetachEndsACommandAfterTheTimeout(t *testing.T) {
-	pidFile := filepath.Join(t.TempDir(), "pid")
-	t.Setenv("ZASLON_TEST_OUT", pidFile)
-	// exec keeps the pid: the timer kills the process that the shell became.
-	cmd := script(t, `echo $$ > "$ZASLON_TEST_OUT"; exec sleep 30`)
-	if err := (detachRunner{}).Start(context.Background(), cmd, []byte("{}"), 300*time.Millisecond); err != nil {
+// manualTimer stands in for time.AfterFunc: it keeps the end the runner
+// schedules, so a test fires it once the command is ready, whatever the load
+// of the machine.
+type manualTimer struct {
+	after time.Duration
+	end   func()
+}
+
+func (m *manualTimer) afterFunc(d time.Duration, f func()) func() bool {
+	m.after, m.end = d, f
+	return func() bool { return true }
+}
+
+func TestDetachEndsTheCommandAndItsChildrenAfterTheTimeout(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "pids")
+	t.Setenv("ZASLON_TEST_OUT", out)
+	// The shell waits for a child, as a notify script waits for the program
+	// it calls. Ending the shell alone would leave the child running.
+	cmd := script(t, `sleep 30 & echo "$$ $!" > "$ZASLON_TEST_OUT"; wait`)
+	timer := &manualTimer{}
+	const timeout = 300 * time.Millisecond
+	if err := (detachRunner{afterFunc: timer.afterFunc}).Start(context.Background(), cmd, []byte("{}"), timeout); err != nil {
 		t.Fatal(err)
 	}
-	var pid int
-	waitFor(t, "the pid", func() bool {
-		b, err := os.ReadFile(pidFile) //nolint:gosec // temp file of the test
-		if err != nil {
-			return false
+	if timer.end == nil || timer.after != timeout {
+		t.Fatalf("the end was scheduled after %v, want %v", timer.after, timeout)
+	}
+	var pids []int
+	waitFor(t, "the pids", func() bool {
+		b, err := os.ReadFile(out)
+		pids = pids[:0]
+		for _, f := range strings.Fields(string(b)) {
+			if n, err := strconv.Atoi(f); err == nil && n > 0 {
+				pids = append(pids, n)
+			}
 		}
-		n, err := strconv.Atoi(strings.TrimSpace(string(b)))
-		pid = n
-		return err == nil && n > 0
+		return err == nil && len(pids) == 2
 	})
-	waitFor(t, "the command to be ended", func() bool { return syscall.Kill(pid, 0) != nil })
+	timer.end()
+	for _, pid := range pids {
+		waitFor(t, "process "+strconv.Itoa(pid)+" to be ended", func() bool { return syscall.Kill(pid, 0) != nil })
+	}
 }
 
 func TestDetachErrors(t *testing.T) {

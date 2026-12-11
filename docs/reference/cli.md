@@ -586,7 +586,7 @@ The hook can tell a person about an event with the `notify.*` settings. `notify.
 | `notify.command` | The absolute path of a program, never run through a shell. Empty means off. |
 | `notify.timeout` | How long the bell or the command may take, 100 ms to 10 s, default 1 s. |
 
-For `ask` and `deny` the command runs before the hook answers, with the verdict and the rule id as its two arguments. For `redaction` the command is started in the background, in a session of its own with its output dropped, so the host never waits for it. It reads one JSON document on its standard input, which is written before the hook goes on. The command is ended after `notify.timeout` when it still runs while the hook process lives. A command that cannot be started changes no verdict and no output.
+For `ask` and `deny` the command runs before the hook answers, with the verdict and the rule id as its two arguments. For `redaction` the command is started in the background, in a session of its own with its output dropped, so the host never waits for it. It reads one JSON document on its standard input, which is written before the hook goes on. The command is ended after `notify.timeout` when it still runs while the hook process lives, on Unix together with the programs it started in its process group. A command that cannot be started changes no verdict and no output.
 
 ```json
 {"event":"redaction","labels":["aws-access-token"],"tool":"Bash","session_id":"abc123","agent_type":"researcher","subagent":true}
