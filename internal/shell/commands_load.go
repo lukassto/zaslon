@@ -14,7 +14,7 @@ func loadCommands(fsys fs.FS) (*commands, error) {
 	}
 	out := &commands{}
 	steps := []func(*commandsFile, *commands) error{
-		compileFollowers, compileSimple, compileContainer, compileDocker, compileKube, compileFind, compileWatch,
+		compileFollowers, compileSimple, compileContainer, compileDocker, compileKube, compileFind, compileWatch, compileOptionExec,
 	}
 	for _, step := range steps {
 		if err := step(&f, out); err != nil {

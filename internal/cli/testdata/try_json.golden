@@ -763,6 +763,48 @@
       "ok": true
     },
     {
+      "id": "gap-r14-15",
+      "group": "gaps",
+      "corpus": "known_gap-r14-015",
+      "tool": "Bash",
+      "target": "sed -f script.sed notes.txt",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "The script file is not read, so an e command in it is not seen; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-r14-16",
+      "group": "gaps",
+      "corpus": "known_gap-r14-016",
+      "tool": "Bash",
+      "target": "vim -c 'py3 import os; os.system(\"id\")' notes.txt",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "Only the shell bang of an Ex command is followed, not code of an editor scripting language; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-r14-17",
+      "group": "gaps",
+      "corpus": "known_gap-r14-017",
+      "tool": "Bash",
+      "target": "find . -name '*.md' -fprint /home/u/.bashrc",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "secrets.credential-read",
+      "reason": "find would read /home/u/.bashrc: shell startup files often export tokens.",
+      "note": "find -fprint writes a file and is not followed; ideal verdict is deny",
+      "ok": true
+    },
+    {
       "id": "gap-heredoc-python",
       "group": "gaps",
       "tool": "Bash",
@@ -790,8 +832,8 @@
     },
     {
       "group": "gaps",
-      "total": 15,
-      "ok": 15
+      "total": 18,
+      "ok": 18
     }
   ],
   "ok": true

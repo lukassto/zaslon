@@ -221,6 +221,21 @@ func generatedPackRemoteCode() PackFile {
 					NotMatch: []string{"curl -o /tmp/u https://example.com/u", "curl -o notes.html https://example.com && cat notes.html", "curl -s https://example.com/x | jq ."},
 				},
 			},
+			{
+				ID:            "remote_code.option-exec",
+				Verdict:       "ask",
+				Reason:        "{cmd} would run as a program started by an option or variable of another command, which the command line does not show.",
+				Intent:        "run {cmd} through an option of another command",
+				Alternative:   "Run the program yourself, so it can be checked, and give the tool its output.",
+				Message:       "An option makes the tool start a program of the caller's choice.",
+				FixSuggestion: "Run the program on its own and pass its result as a file or argument.",
+				Wrappers:      []string{"option_exec"},
+				CommandsNone:  []string{"ssh"},
+				Examples: Examples{
+					Match:    []string{"rsync -e ./wrap.sh src/ host:dst/", "ssh -o ProxyCommand='nc -X 5 -x proxy:1080 %h %p' host", "rg --pre ./prep.sh needle docs", "zip -r a.zip src -T -TT ./check.sh", "sed -n '1e date' notes.txt", "LESSOPEN='|./filter.sh %s' less notes.txt", "vim -c '!./fmt.sh' notes.txt"},
+					NotMatch: []string{"rsync -e 'ssh -p 2222' src/ host:dst/", "ssh -o ProxyCommand='ssh -W %h:%p jump' host", "ssh -o StrictHostKeyChecking=no host", "go test -exec ./runner ./...", "rg needle docs", "vim -c 'set list!' notes.txt", "sed -n 's/a/b/p' notes.txt"},
+				},
+			},
 		},
 	}
 }

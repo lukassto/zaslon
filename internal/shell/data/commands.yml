@@ -73,3 +73,75 @@ watch:
 
 su:
   command_flags: [-c, --command]
+
+# Options and environment variables whose value runs a program, written from
+# the manuals of the tools. A value is followed like the command the tool would
+# start: the nested command goes through every rule. Fields of an entry:
+#   commands      the command names the entry is about
+#   options       option spellings: "-o" (value in the next word or attached),
+#                 "--rsh" (next word or "--rsh=value"), "+" (attached only)
+#   keys          for options that carry "Key=value" or "Key value": the keys
+#                 that run a program, compared without case
+#   env           environment variables given to the command, instead of options
+#   strip         characters removed from the front of an environment value
+#   skip_values   values that name no program ("ProxyCommand none")
+#   cluster       the options are letters that may sit inside a cluster (-avze)
+#   value         what the value is, see below
+# Value kinds: shell (text for sh -c), argv (command line the tool starts with
+# one more argument), program (one program name started with one unknown
+# operand), write_path (the tool writes that file), ex_bang (Ex command of vim,
+# the text after "!" is shell text), sed_script (a sed script, read by a parser).
+# Kinds shell, program and ex_bang make the rule remote_code.option-exec ask
+# about the nested command: a preprocessor or proxy program is unusual work.
+option_exec:
+  - commands: [ssh, scp, sftp]
+    options: [-o]
+    keys: [ProxyCommand, LocalCommand, KnownHostsCommand]
+    skip_values: [none]
+    value: shell
+  - commands: [scp, sftp]
+    options: [-S]
+    value: program
+  - commands: [rsync]
+    options: [-e, --rsh]
+    cluster: true
+    value: shell
+  - commands: [git]
+    options: [-c]
+    keys: [core.sshCommand]
+    value: shell
+  - commands: [git]
+    env: [GIT_SSH_COMMAND]
+    value: shell
+  - commands: [git]
+    options: [--output]
+    value: write_path
+  - commands: [zip]
+    options: [-TT]
+    value: shell
+  - commands: [tar, gtar, bsdtar]
+    options: [--to-command]
+    value: shell
+  - commands: [tar, gtar, bsdtar]
+    options: [--rsh-command, -F, --info-script, --new-volume-script]
+    cluster: true
+    value: program
+  - commands: [tar, gtar, bsdtar]
+    options: [-I, --use-compress-program]
+    cluster: true
+    value: argv
+  - commands: [vim, vi, nvim, ex, view, gvim, vimdiff, rvim]
+    options: [-c, --cmd, "+"]
+    value: ex_bang
+  - commands: [less]
+    env: [LESSOPEN, LESSCLOSE]
+    strip: "|-"
+    value: shell
+  - commands: [go]
+    options: [-exec, --exec]
+    value: argv
+  - commands: [rg]
+    options: [--pre, --hostname-bin]
+    value: program
+  - commands: [sed, gsed]
+    value: sed_script

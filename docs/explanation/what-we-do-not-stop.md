@@ -8,6 +8,7 @@ Zaslon reduces risk. It is not a security boundary against a determined attacker
 
 | Gap | Why |
 |---|---|
+| Programs that an option starts through a table the guard does not list, a sed script read from a file (`sed -f`), and code of an editor scripting language | The guard follows the options of [a fixed table](../reference/policy.md#options-that-run-programs) and the sed scripts given on the command line. Anything else is an ordinary argument. |
 | Backdoors that live only in code the agent writes and a human then runs | The guard sees tool calls, not intent. Review what the agent changed. |
 | Exfiltration through channels you allowed, for example `git push` to a repository the agent may write to | Allowed means allowed. Scope credentials narrowly. |
 | Anything the hooks never see, such as `@file` content inlined by the host and text you paste | No tool call happens, so no hook runs. Redaction in tool output cannot reach it either. |
