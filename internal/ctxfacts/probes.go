@@ -4,6 +4,7 @@ import (
 	"context"
 	"path"
 	"strings"
+	"time"
 )
 
 // Runner runs a program in a directory and returns its standard output. The
@@ -19,6 +20,12 @@ type Probes struct {
 	Exists   func(string) bool
 	IsDir    func(string) bool
 	Geteuid  func() int
+	// ReadFact opens a file without following a link and returns at most
+	// limit+1 bytes with what is known about the open file, for a file fact.
+	ReadFact func(path string, limit int64) ([]byte, FileMeta, error)
+	// Now is the clock of the time predicates. Nil means there is none, and no
+	// window holds.
+	Now func() time.Time
 }
 
 // Probe implements [Provider].
@@ -41,7 +48,12 @@ func (p *Probes) Probe(ctx context.Context, fact string, req Request, s Settings
 		return p.cloud(req, s)
 	case FactMonorepo:
 		return p.monorepo(req, s)
+	case FactSubagent:
+		return Value{Known: true, Bool: req.Subagent, Text: req.AgentType}
 	default:
+		if f, ok := s.FindFileFact(fact); ok {
+			return p.fileFact(f, req, s)
+		}
 		return Value{}
 	}
 }

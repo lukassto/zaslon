@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"io/fs"
 	"regexp"
+	"slices"
+
+	"github.com/lukassto/zaslon/internal/ctxfacts"
 )
 
 // Rule id prefixes of the policy layers.
@@ -15,27 +18,24 @@ const (
 	projectPrefix = "project."
 )
 
-// addLayers appends the rules of the user and the project policy.
+// addLayers appends the rules of the policy files in the order of
+// [Engine.sources]. A file with user rights that cannot be used stops the
+// build, because the person relies on it: the hook then asks for every call
+// until it is fixed. A project file that cannot be used is left out and
+// explained in every Trace.
 func (e *Engine) addLayers(reg Registry, d *deps, opts Options) error {
-	ld := &ruleLoader{base: e, reg: reg, seen: map[string]struct{}{}, check: true}
+	ld := &ruleLoader{base: e, reg: reg, seen: map[string]struct{}{}, check: true, scoped: true}
 	for _, r := range e.rules {
 		ld.seen[r.ID()] = struct{}{}
 	}
-	if opts.UserPolicy != "" {
-		raw, found, err := e.readPolicy(opts.UserPolicy)
-		if err != nil {
+	for _, c := range e.sources(opts) {
+		info, err := e.applyFile(c, ld, d, opts)
+		if info.Path != "" {
+			e.files = append(e.files, info)
+		}
+		if err != nil && !opts.tolerant {
 			return err
 		}
-		if found {
-			rules, err := e.policyRules(opts.UserPolicy, raw, ld, d, userPrefix, nil)
-			if err != nil {
-				return fmt.Errorf("policy: user policy: %w", err)
-			}
-			e.rules = append(e.rules, rules...)
-		}
-	}
-	if opts.ProjectPolicy != "" {
-		e.addProject(ld, d, opts)
 	}
 	return nil
 }
@@ -55,33 +55,75 @@ func (e *Engine) readPolicy(path string) ([]byte, bool, error) {
 	return raw, true, nil
 }
 
-// addProject applies a project policy only when its hash is pinned. Any
-// problem ignores the whole file and says why.
-func (e *Engine) addProject(ld *ruleLoader, d *deps, opts Options) {
-	raw, found, err := e.readPolicy(opts.ProjectPolicy)
+// applyFile loads one policy file. The error is set for a file with user
+// rights that is not usable, the info says what happened in every case. A file
+// that does not exist yields an empty info.
+func (e *Engine) applyFile(c policySource, ld *ruleLoader, d *deps, opts Options) (FileInfo, error) {
+	info := FileInfo{Path: c.path, Authority: c.auth, NeedsPin: c.auth.needsPin()}
+	hash := "unknown"
+	reject := func(err error) (FileInfo, error) {
+		info.Problem = err.Error()
+		if c.auth.userRights() {
+			return info, fmt.Errorf("policy: %s policy %s: %w", c.auth, c.path, err)
+		}
+		e.note(e.msgs.projectInvalid, map[string]string{"hash": hash, "detail": err.Error(), "path": c.path})
+		return info, nil
+	}
+	if c.problem != "" {
+		return reject(errors.New(c.problem))
+	}
+	raw, found, err := e.readPolicy(c.path)
 	if err != nil {
-		e.note(e.msgs.projectInvalid, map[string]string{"hash": "unknown", "detail": err.Error()})
-		return
+		return reject(err)
 	}
 	if !found {
-		return
+		return FileInfo{}, nil
 	}
-	sum := sha256.Sum256(raw)
-	hash := hex.EncodeToString(sum[:])
-	if opts.Trust == nil || !opts.Trust.Pinned(hash) {
-		e.note(e.msgs.projectUnpinned, map[string]string{"hash": hash})
-		return
+	info.Hash = Hash(raw)
+	hash = info.Hash
+	info.Pinned = !c.auth.needsPin() || e.pinned(opts.Trust, c, hash)
+	if !info.Pinned {
+		if c.auth.userRights() {
+			return reject(errors.New("the file is in a trusted tree and must be pinned, run zaslon trust on it"))
+		}
+		info.Problem = "not pinned"
+		e.note(e.msgs.projectUnpinned, map[string]string{"hash": hash, "path": c.path})
+		return info, nil
 	}
 	var ignored []string
-	rules, err := e.policyRules(opts.ProjectPolicy, raw, ld, d, projectPrefix, &ignored)
+	dropped := &ignored
+	if c.auth.userRights() {
+		dropped = nil
+	}
+	rules, err := e.policyRules(c.path, raw, ld, d, c.auth, dropped)
 	if err != nil {
-		e.note(e.msgs.projectInvalid, map[string]string{"hash": hash, "detail": err.Error()})
-		return
+		return reject(err)
 	}
 	for _, id := range ignored {
 		e.note(e.msgs.projectAllowIgnore, map[string]string{"rule": id})
 	}
 	e.rules = append(e.rules, rules...)
+	info.Loaded, info.Rules = true, len(rules)
+	return info, nil
+}
+
+// pinned reports whether a person pinned the file under the name it is read by
+// or under its real name, so a project that is reached through a link finds the
+// pin made for either spelling. The project policy of the project directory
+// also counts when its hash is pinned for any path: earlier versions asked the
+// pin store by hash only, so a pin made for another spelling of the path, or
+// before the project moved, keeps working for this one file and nothing else.
+func (e *Engine) pinned(ts TrustStore, c policySource, hash string) bool {
+	if ts == nil {
+		return false
+	}
+	if ts.PinnedAt(c.path, hash) {
+		return true
+	}
+	if real, err := e.fs.EvalSymlinks(c.path); err == nil && real != c.path && ts.PinnedAt(real, hash) {
+		return true
+	}
+	return c.nearest && c.auth == AuthorityProject && ts.Pinned(hash)
 }
 
 func (e *Engine) note(t Template, vals map[string]string) {
@@ -90,19 +132,33 @@ func (e *Engine) note(t Template, vals map[string]string) {
 
 // policyRules decodes, validates and builds the rules of a policy file. A
 // non-nil dropped collects the ids of allow rules that the layer may not use.
-func (e *Engine) policyRules(path string, raw []byte, ld *ruleLoader, d *deps, prefix string, dropped *[]string) ([]Rule, error) {
+// The file facts it declares stay declared only when the whole file loads.
+func (e *Engine) policyRules(path string, raw []byte, ld *ruleLoader, d *deps, auth Authority, dropped *[]string) (rules []Rule, err error) {
+	prefix := auth.prefix()
 	pf, err := decodePolicyFile(path, raw)
 	if err != nil {
 		return nil, err
 	}
+	declared := e.cfg.Context.FileFacts
+	defer func() {
+		if err != nil {
+			e.cfg.Context.FileFacts = declared
+		}
+	}()
 	if len(pf.Rules) > e.cfg.Limits.MaxRulesPerPolicy {
 		return nil, fmt.Errorf("policy file has more than %d rules", e.cfg.Limits.MaxRulesPerPolicy)
 	}
 	if err := checkMonitor(pf.Monitor); err != nil {
 		return nil, err
 	}
+	file, err := scopeOf(pf.AppliesIn, pf.NotAppliesIn)
+	if err != nil {
+		return nil, err
+	}
+	if err := e.declareFacts(pf.FileFacts, auth); err != nil {
+		return nil, err
+	}
 	sd := d.scoped(pf.Lists)
-	var rules []Rule
 	for i := range pf.Rules {
 		spec := &pf.Rules[i]
 		if dropped != nil && layerMayNotUse(spec) {
@@ -112,7 +168,7 @@ func (e *Engine) policyRules(path string, raw []byte, ld *ruleLoader, d *deps, p
 		if err := e.checkKind(spec); err != nil {
 			return nil, err
 		}
-		r, err := ld.build(sd, spec, prefix)
+		r, err := ld.buildIn(sd, spec, prefix, file)
 		if err != nil {
 			return nil, err
 		}
@@ -168,4 +224,40 @@ func (e *Engine) checkKind(spec *RuleSpec) error {
 // policy may only ask or deny. An allow that only escalates never allows.
 func layerMayNotUse(spec *RuleSpec) bool {
 	return (spec.Verdict == Allow && spec.EscalateTo == "") || spec.Kind == "allow_exact" || spec.RelaxTo != ""
+}
+
+// Hash returns the lower-case hex SHA-256 of a policy file, the value a pin is
+// made for.
+func Hash(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+// declareFacts adds the file facts of a policy file to the settings of the
+// probes, so the rules of this and of every later file can name them. Only a
+// user policy file may declare one: a fact decides whether a relaxation
+// applies, and a repository or a tree that says which file counts could make
+// its own relaxation true.
+func (e *Engine) declareFacts(facts []ctxfacts.FileFact, auth Authority) error {
+	if len(facts) == 0 {
+		return nil
+	}
+	if auth != AuthorityUser {
+		return fmt.Errorf("file_facts are allowed in user policy files only, not in a file with %s authority", auth)
+	}
+	all := slices.Clone(e.cfg.Context.FileFacts)
+	for _, f := range facts {
+		if err := f.Validate(); err != nil {
+			return err
+		}
+		if _, dup := (ctxfacts.Settings{FileFacts: all}).FindFileFact(f.Name); dup {
+			return fmt.Errorf("file fact %s is declared twice", f.Name)
+		}
+		all = append(all, f)
+	}
+	if len(all) > e.cfg.Context.MaxFileFacts {
+		return fmt.Errorf("more than %d file facts", e.cfg.Context.MaxFileFacts)
+	}
+	e.cfg.Context.FileFacts = all
+	return nil
 }

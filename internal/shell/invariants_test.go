@@ -11,6 +11,12 @@ import (
 // input, whatever it looks like. The fuzz target and the corpus test share it.
 func checkInvariants(tb testing.TB, src string, a Analysis) {
 	tb.Helper()
+	checkInvariantsWith(tb, sharedAnalyzer(), src, a)
+}
+
+// checkInvariantsWith is checkInvariants for the Analyzer that produced a.
+func checkInvariantsWith(tb testing.TB, az *Analyzer, src string, a Analysis) {
+	tb.Helper()
 	lim := testLimits()
 	if strings.TrimSpace(src) == "" {
 		if len(a.Commands) != 0 || a.Dynamic || a.Unparseable || a.Reason != "" {
@@ -78,7 +84,7 @@ func checkInvariants(tb testing.TB, src string, a Analysis) {
 			last = c.Position
 		}
 	}
-	if again := analyze(src); !reflect.DeepEqual(a, again) {
+	if again := az.Analyze(src); !reflect.DeepEqual(a, again) {
 		tb.Fatalf("analysis is not deterministic for %q", src)
 	}
 }

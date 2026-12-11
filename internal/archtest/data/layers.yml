@@ -24,9 +24,11 @@ packages:
   internal/migrate:   {layer: base, may_import: []}
   internal/semver:    {layer: base, may_import: []}
   internal/slashpath: {layer: base, may_import: []}
+  internal/fakesecret: {layer: base, may_import: []}
   internal/version:   {layer: leaf, may_import: []}
   internal/banner:    {layer: leaf, may_import: []}
   internal/osfs:      {layer: leaf, may_import: []}
+  internal/zhome:     {layer: leaf, may_import: []}
   internal/testproc:  {layer: leaf, may_import: []}
   internal/blast:     {layer: leaf, may_import: []}
   internal/ctxfacts:  {layer: leaf, may_import: []}
@@ -44,16 +46,16 @@ packages:
   internal/untrusted: {layer: leaf, may_import: [internal/decode]}
   internal/try:       {layer: leaf, may_import: []}
   internal/archtest:  {layer: leaf, may_import: []}
-  internal/eval:      {layer: leaf, may_import: []}
+  internal/eval:      {layer: leaf, may_import: [internal/fakesecret]}
   internal/agentrun:  {layer: leaf, may_import: []}
   internal/notices:   {layer: leaf, may_import: []}
   internal/textcat:   {layer: leaf, may_import: []}
-  internal/hook:      {layer: host, may_import: [internal/textcat]}
+  internal/hook:      {layer: host, may_import: [internal/secrets, internal/textcat]}
   internal/settings:  {layer: host, may_import: [internal/textcat]}
   internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell]}
   internal/audit:     {layer: domain, may_import: [internal/taint]}
   internal/messages:  {layer: domain, may_import: [internal/hook]}
-  internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
+  internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/fakesecret, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
   internal/app:
     layer: app
     may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/untrusted]
@@ -94,6 +96,7 @@ packages:
       - internal/untrusted
       - internal/update
       - internal/version
+      - internal/zhome
   cmd:
     layer: cmd
     may_import: ["*"]

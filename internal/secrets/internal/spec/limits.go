@@ -15,6 +15,9 @@ type Limits struct {
 	Repeat            Repeat      `yaml:"repeat"`
 	Scanners          Scanners    `yaml:"scanners"`
 	Decode            Decode      `yaml:"decode"`
+	// LiteralRules are the ids of the regex rules that Literals runs: formats
+	// with a fixed provider prefix, which do not need a nearby word to be sure.
+	LiteralRules []string `yaml:"literal_rules"`
 }
 
 // Placeholder frames the rule id in a replacement.

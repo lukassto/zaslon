@@ -11,7 +11,7 @@ import (
 func (b *builder) decl(cl *syntax.DeclClause, s *syntax.Stmt, c ctx) {
 	cmd := Command{
 		Name: cl.Variant.Value, Path: cl.Variant.Value, Assigns: b.prefixAssigns(cl.Assigns, c, false),
-		Wrappers: chainCopy(c.chain), Raw: b.raw(b.wordSrc(cl)),
+		Wrappers: chainCopy(c.chain), WrapperOpts: optsCopy(c.wopts), Raw: b.raw(b.wordSrc(cl)),
 	}
 	nameref := false
 	for _, a := range cl.Args {

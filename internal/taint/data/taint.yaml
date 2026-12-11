@@ -18,7 +18,7 @@ files:
   # fingerprints, ".prov.json" the argument provenance. They share the session
   # hash, so Prune, Clear and ClearAll remove them with the state file. A test
   # in package app keeps this list equal to the suffixes those packages write.
-  sidecar_suffixes: [".fp", ".prov.json"]
+  sidecar_suffixes: [".fp", ".prov.json", ".notified.json"]
   dir_mode: 0o700
   lock_mode: 0o600
 

@@ -60,6 +60,34 @@ rules:
         - "rm file.txt"
         - "rm -f build/out.o"
 
+  # A delete list that is computed at run time cannot be read before it runs:
+  # one stray space or an empty result changes what goes. A plain variable
+  # (`rm "$tmp"`) is one path the script already holds and stays quiet. With
+  # -r or -f the delete is judged by rm-recursive-risky.
+  - id: filesystem.rm-computed-list
+    commands: ["@rm_commands", shred]
+    operands_any: ['*$(*', '*`*', "<stdin>"]
+    flags_none: [-r, -R, --recursive, -f, --force]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} would delete a list of files that is computed when the command runs ({arg}), so what goes is not visible in advance."
+    intent: "delete a computed list of files"
+    alternative: List the files first, check the list, then name them in the rm command.
+    message: "rm with a list from a command substitution or from xargs."
+    fix_suggestion: "Run the listing command alone, check the output, then name the files."
+    examples:
+      match:
+        - "rm $(git ls-files -o)"
+        - "rm -- $(find . -name '*.tmp')"
+        - "git ls-files -o | xargs rm"
+        - "xargs rm"
+      not_match:
+        - "rm file.txt"
+        - "rm \"$TMPFILE\""
+        - "rm -f build/out.o"
+        - "rm -rf $(pwd)"
+        - "ls $(git ls-files -o)"
+
   - id: filesystem.rm-recursive-risky
     commands: ["@rm_commands", shred]
     flags_any: [-r, -R, --recursive, -f, --force]

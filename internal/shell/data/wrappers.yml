@@ -4,23 +4,41 @@
 # one expected.
 #
 # Keys per wrapper (all optional):
-#   with_arg        options that consume the next word
+#   with_arg        options that consume the next word. The same list tells
+#                   Command.WrapperOpts which options carry a value.
 #   assigns         NAME=value words may appear among the options
 #   positional      how many non-option words precede the command
 #   no_command      options that put the wrapper in a mode that runs nothing
 #   dynamic_flags   options that hand over a string we do not follow
 #   dynamic_note    the note id recorded when a dynamic flag is seen
 #   stdin_args      the wrapper appends arguments read from standard input
+#   dir_flags       options whose value is the directory the command runs in
+#                   (env -C DIR). Command.Dirs lists them, so the caller knows
+#                   where the command works.
+#
+# A user table (config key shell.wrappers_file) uses the same keys and two
+# more, which the built-in table does not need:
+#   subcommand      the program only wraps when this word follows its options,
+#                   as in "tool --as admin run -- cmd"
+#   separator       the command starts after the first "--". The words before
+#                   it are skipped whatever they are, so with_arg is not read
+#                   in this mode, and no_command, dynamic_flags and stdin_args
+#                   cannot be combined with it
+#   assign_flags    options whose value is NAME=value for the wrapped command
+#                   (--env X=1). They are recorded as assignments, so rules on
+#                   assignments see them.
 wrappers:
   sudo:
     assigns: true
     with_arg: [-u, -g, -h, -p, -C, -D, -R, -T, -r, -t, -U, --user, --group, --host,
       --prompt, --close-from, --chdir, --chroot, --command-timeout, --role, --type, --other-user]
+    dir_flags: [-D, --chdir]
   doas:
     with_arg: [-u, -C]
   env:
     assigns: true
     with_arg: [-u, -C, -S, -a, --unset, --chdir, --split-string, --argv0]
+    dir_flags: [-C, --chdir]
     dynamic_flags: [-S, --split-string]
     dynamic_note: wrapper_env_split
   nohup: {}

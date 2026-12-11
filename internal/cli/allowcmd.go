@@ -111,6 +111,20 @@ func (c allowCmd) create(args []string) int {
 	return ExitOK
 }
 
+// allowRowKey picks the message of a row of `allow list`. A learned approval
+// says so, and says when the rules changed under it and it no longer applies.
+func allowRowKey(a approval.Approval, active bool, basis string) string {
+	switch {
+	case !active:
+		return "cli.allow.row_expired"
+	case a.Kind == approval.KindLearned && a.Basis != basis:
+		return "cli.allow.row_learned_stale"
+	case a.Kind == approval.KindLearned:
+		return "cli.allow.row_learned"
+	}
+	return "cli.allow.row"
+}
+
 func ttlText(d time.Duration, ac approval.Config) string {
 	if d == 0 {
 		d = ac.Expiry.Default
@@ -217,15 +231,13 @@ func (c allowCmd) list(args []string) int {
 		return c.fail(err)
 	}
 	shown := 0
+	basis := c.rulesBasis(su.cfg)
 	for _, a := range list {
 		active := a.Active(c.Now())
 		if !active && !*all {
 			continue
 		}
-		key := "cli.allow.row"
-		if !active {
-			key = "cli.allow.row_expired"
-		}
+		key := allowRowKey(a, active, basis)
 		c.printf(c.Out, key, "id", a.ID, "expires", a.Expires, "scope", a.Scope.Kind+" "+a.Scope.Value, "shape", a.Shape, "project", projectText(a.Project))
 		shown++
 	}

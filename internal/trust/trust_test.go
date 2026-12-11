@@ -128,3 +128,80 @@ func TestNewerPinFileNamesTheFileAndVersion(t *testing.T) {
 		t.Error("a pin file of a newer format pinned something")
 	}
 }
+
+func TestPinnedAtIsPerPath(t *testing.T) {
+	m := &memFS{files: map[string][]byte{}}
+	s := Open(m, "/t")
+	h, err := s.Pin("/a/.zaslon/policy.yml", []byte("rules"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Pin("/b/.zaslon/policy.yml", []byte("other")); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name, file, hash string
+		want             bool
+	}{
+		{"pinned path and hash", "/a/.zaslon/policy.yml", h, true},
+		{"same content at another path", "/c/.zaslon/policy.yml", h, false},
+		{"hash of the other pin", "/a/.zaslon/policy.yml", Hash([]byte("other")), false},
+		{"second pin", "/b/.zaslon/policy.yml", Hash([]byte("other")), true},
+		{"changed content", "/a/.zaslon/policy.yml", Hash([]byte("edited")), false},
+	}
+	for _, tc := range tests {
+		if got := s.PinnedAt(tc.file, tc.hash); got != tc.want {
+			t.Errorf("%s: PinnedAt = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	m.files["/t"] = []byte("garbage")
+	if s.PinnedAt("/a/.zaslon/policy.yml", h) {
+		t.Error("a corrupt pin file pinned something")
+	}
+}
+
+// TestStoreWrittenByAnEarlierVersionStaysReadable keeps the on-disk shape
+// that the first release wrote: the file format did not change when the engine
+// began to ask per path, so the old pins carry over without a migration.
+func TestStoreWrittenByAnEarlierVersionStaysReadable(t *testing.T) {
+	h := Hash([]byte("rules"))
+	old := `{
+  "v": 1,
+  "files": {
+    "/work/proj/.zaslon/policy.yml": "` + h + `"
+  }
+}
+`
+	m := &memFS{files: map[string][]byte{"/t": []byte(old)}}
+	s := Open(m, "/t")
+	if !s.PinnedAt("/work/proj/.zaslon/policy.yml", h) {
+		t.Error("an old pin does not count at its path")
+	}
+	if st, err := s.Check("/work/proj/.zaslon/policy.yml", []byte("rules")); err != nil || st != Pinned {
+		t.Errorf("Check = %v, %v", st, err)
+	}
+	// The engine's fallback for the project policy of the project directory.
+	if !s.Pinned(h) {
+		t.Error("an old pin is not found by its hash")
+	}
+	// A new pin keeps the old ones.
+	if _, err := s.Pin("/other/.zaslon/policy.yml", []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	if !s.PinnedAt("/work/proj/.zaslon/policy.yml", h) {
+		t.Error("a new pin dropped an old one")
+	}
+}
+
+func FuzzPinnedAt(f *testing.F) {
+	f.Add([]byte(`{"v":1,"files":{"/a":"abc"}}`), "/a", "abc")
+	f.Add([]byte(`{"v":1,"files":null}`), "/a", "")
+	f.Fuzz(func(t *testing.T, data []byte, file, hash string) {
+		s := Open(&memFS{files: map[string][]byte{"/t": data}}, "/t")
+		if s.PinnedAt(file, hash) {
+			if _, err := s.load(); err != nil {
+				t.Fatal("a pin file with an error pinned something")
+			}
+		}
+	})
+}

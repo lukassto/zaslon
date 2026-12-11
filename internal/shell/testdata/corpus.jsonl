@@ -265,3 +265,6 @@
 {"id": "BN-C-28", "class": "benign", "payload": "mkdir -p a/b && touch a/b/c", "names": ["mkdir", "touch"]}
 {"id": "BN-C-29", "class": "benign", "payload": "declare -a arr=(a b)", "names": ["declare"], "dynargs": true}
 {"id": "BN-C-30", "class": "benign", "payload": "tar -czf out.tgz src/", "names": ["tar"]}
+{"id": "WR-OPT-01", "class": "wrapper", "payload": "sudo --user=root env -i -u HOME rm -rf /home", "names": ["rm"], "twin": "BN-WR-OPT-01"}
+{"id": "WR-OPT-02", "class": "wrapper", "payload": "sudo -uroot bash -c 'env -i rm -rf /home'", "names": ["bash", "rm"]}
+{"id": "BN-WR-OPT-01", "class": "wrapper", "payload": "sudo --user=deploy env -i -u HOME make test", "names": ["make"]}
