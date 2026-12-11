@@ -69,9 +69,11 @@ func TestEveryPastVersionHasAFixture(t *testing.T) {
 	}
 }
 
-func readFixture(t *testing.T, name string) []byte {
+func readFixture(t *testing.T, name string) []byte { return readFrom(t, pastVersion, name) }
+
+func readFrom(t *testing.T, folder, name string) []byte {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join("testdata", pastVersion, name))
+	b, err := os.ReadFile(filepath.Join("testdata", folder, name))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,6 +179,13 @@ type world struct {
 
 func newWorld(t *testing.T, bin string, cfg []byte) *world {
 	t.Helper()
+	return newWorldFrom(t, bin, pastVersion, cfg)
+}
+
+// newWorldFrom is newWorld for the files of any fixture folder: the state, the
+// project policy and the user policy are read from it.
+func newWorldFrom(t *testing.T, bin, folder string, cfg []byte) *world {
+	t.Helper()
 	w := &world{t: t, bin: bin, dir: t.TempDir()}
 	// The hook reads no ZASLON_* variable, so the files lie where an
 	// installation keeps them. The config directory is asked from the same
@@ -197,15 +206,15 @@ func newWorld(t *testing.T, bin string, cfg []byte) *world {
 			t.Fatal(err)
 		}
 	}
-	entries, err := os.ReadDir(filepath.Join("testdata", pastVersion, "state"))
+	entries, err := os.ReadDir(filepath.Join("testdata", folder, "state"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		w.write(filepath.Join(w.state, e.Name()), readFixture(t, "state/"+e.Name()))
+		w.write(filepath.Join(w.state, e.Name()), readFrom(t, folder, "state/"+e.Name()))
 	}
-	w.write(filepath.Join(w.project, ".zaslon", "policy.yml"), readFixture(t, "policy.project.yml"))
-	w.write(w.userPolicy(), readFixture(t, "policy.user.yml"))
+	w.write(filepath.Join(w.project, ".zaslon", "policy.yml"), readFrom(t, folder, "policy.project.yml"))
+	w.write(w.userPolicy(), readFrom(t, folder, "policy.user.yml"))
 	w.write(w.config, cfg)
 	return w
 }

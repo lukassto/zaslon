@@ -1,0 +1,26 @@
+version: 1
+rules:
+  - id: user.deploy-script
+    commands: [deploy.sh]
+    verdict: ask
+    reason: "The deploy script changes production ({cmd})."
+    intent: run the deploy script
+    examples:
+      match: ["./deploy.sh --prod"]
+      not_match: ["./build.sh"]
+  - id: user.no-prod-host
+    hosts_any: ["*.prod.example.com"]
+    bare_hosts: true
+    verdict: deny
+    reason: "{cmd} would contact the production host {host}."
+    examples:
+      match: ["curl https://api.prod.example.com/x"]
+      not_match: ["curl https://api.dev.example.com/x"]
+  - id: user.allow-tf-destroy
+    kind: allow_exact
+    verdict: allow
+    exact: [terraform, destroy]
+    reason: The sandbox stack may be destroyed.
+    examples:
+      match: ["terraform destroy"]
+      not_match: ["terraform destroy -auto-approve"]
