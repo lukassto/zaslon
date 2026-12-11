@@ -166,7 +166,7 @@ func (p *sedParser) standalone(kind sedArg) bool {
 		p.skipText()
 	case sedExec:
 		p.execCommand()
-	default:
+	case sedNone, sedCount, sedLabel, sedRead, sedWrite, sedSubst, sedTrans, sedClose:
 		return false
 	}
 	return true
