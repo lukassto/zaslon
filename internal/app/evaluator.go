@@ -69,6 +69,7 @@ func New(d Deps) (*Evaluator, error) {
 	if err != nil {
 		return nil, err
 	}
+	d.Call.tools = &tools
 	return &Evaluator{d: d, sh: &analyzer{wrappers: d.Wrappers}, tools: tools}, nil
 }
 

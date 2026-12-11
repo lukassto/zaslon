@@ -100,7 +100,7 @@ func (e *Evaluator) taintSource(in hook.Input) (taint.Source, bool) {
 	if src, ok := taint.ClassifyTool(in.ToolName); ok {
 		return src, true
 	}
-	if isShellTool(in.ToolName) {
+	if e.tools.shell(in.ToolName) {
 		return e.bashSource(str(in.ToolInput, "command"))
 	}
 	if in.ToolName == toolRead {

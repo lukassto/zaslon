@@ -42,8 +42,8 @@ const (
 //     Task, Agent): the page does not document the output object. The host
 //     ignores a replacement that does not match a built-in tool's shape, so
 //     none is attempted.
-func redactResponse(tool string, raw json.RawMessage) (any, map[string]int, outcome) {
-	return redactResponseWith(tool, raw, redactSecrets)
+func redactResponse(tools toolCatalog, tool string, raw json.RawMessage) (any, map[string]int, outcome) {
+	return redactResponseWith(tools, tool, raw, redactSecrets)
 }
 
 // stringRedactor redacts one string and counts what it removed by rule.
@@ -78,7 +78,7 @@ func redactCollecting(s string, counts map[string]int, found *[]string) string {
 
 // redactResponseWith is redactResponse with the redaction of each string
 // chosen by the caller.
-func redactResponseWith(tool string, raw json.RawMessage, red stringRedactor) (any, map[string]int, outcome) {
+func redactResponseWith(tools toolCatalog, tool string, raw json.RawMessage, red stringRedactor) (any, map[string]int, outcome) {
 	if len(raw) == 0 {
 		return nil, nil, outNone
 	}
@@ -93,18 +93,18 @@ func redactResponseWith(tool string, raw json.RawMessage, red stringRedactor) (a
 	if len(counts) == 0 {
 		return nil, nil, outNone
 	}
-	if !shapeKnown(tool, clean) {
+	if !shapeKnown(tools, tool, clean) {
 		return nil, counts, outUnsupported
 	}
 	return clean, counts, outReplaced
 }
 
 // shapeKnown reports whether a replacement of v is safe for the tool.
-func shapeKnown(tool string, v any) bool {
+func shapeKnown(tools toolCatalog, tool string, v any) bool {
 	switch {
 	case strings.HasPrefix(tool, "mcp__"):
 		return true
-	case isShellTool(tool):
+	case tools.shell(tool):
 		m, ok := v.(map[string]any)
 		if !ok {
 			return false

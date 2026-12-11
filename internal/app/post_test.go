@@ -194,8 +194,12 @@ func FuzzRedactResponse(f *testing.F) {
 	f.Add("Bash", []byte(`{"stdout":"x","stderr":""}`))
 	f.Add("mcp__a__b", []byte(`[1,"`+secretValue+`",{"k":null}]`))
 	f.Add("Read", []byte(`"`+secretValue+`"`))
+	tools, err := loadToolCatalog(toolsYAML)
+	if err != nil {
+		f.Fatal(err)
+	}
 	f.Fuzz(func(t *testing.T, tool string, raw []byte) {
-		rep, counts, out := redactResponse(tool, json.RawMessage(raw))
+		rep, counts, out := redactResponse(tools, tool, json.RawMessage(raw))
 		switch out {
 		case outReplaced:
 			if rep == nil || len(counts) == 0 {

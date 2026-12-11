@@ -17,7 +17,7 @@ const maxClaimed = 200
 const maxAgentType = 60
 
 // Names of the host tools that rules and mappings need by name. The tools that
-// run a shell line are listed in tools.yml, see isShellTool.
+// run a shell line are listed in tools.yml, see CallContext.isShell.
 const (
 	toolBash      = "Bash"
 	toolRead      = "Read"
@@ -36,6 +36,8 @@ type CallContext struct {
 	Home string
 	// ProjectDir is the project root, the working directory if empty.
 	ProjectDir string
+	// tools is the evaluator's tool catalog, nil for a context built outside it.
+	tools *toolCatalog
 }
 
 // BuildCall maps the hook input to a policy call. Relative paths are resolved
@@ -59,7 +61,7 @@ func BuildCall(in hook.Input, cc CallContext) policy.Call {
 	if call.ProjectDir == "" {
 		call.ProjectDir = in.Cwd
 	}
-	fillTool(&call, in)
+	fillTool(&call, in, cc)
 	return call
 }
 
@@ -78,12 +80,12 @@ func fileTool(tool string) (field string, write, ok bool) {
 }
 
 // fillTool sets the tool specific fields of a call.
-func fillTool(call *policy.Call, in hook.Input) {
+func fillTool(call *policy.Call, in hook.Input, cc CallContext) {
 	if field, write, ok := fileTool(in.ToolName); ok {
 		call.Paths, call.Write = resolveAll(*call, str(in.ToolInput, field)), write
 		return
 	}
-	if isShellTool(in.ToolName) {
+	if cc.isShell(in.ToolName) {
 		call.Command = str(in.ToolInput, "command")
 		return
 	}

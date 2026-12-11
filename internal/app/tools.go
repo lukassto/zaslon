@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -53,16 +52,16 @@ func (c toolCatalog) known(name string) bool {
 	return false
 }
 
-// embeddedCatalog is the catalog of the embedded tools.yml. BuildCall and the
-// post hook have no evaluator at hand, and a file that is part of the binary
-// is parsed once.
-var embeddedCatalog = sync.OnceValues(func() (toolCatalog, error) { return loadToolCatalog(toolsYAML) })
-
-// isShellTool reports whether the tool's input is a shell line. When the
-// embedded catalog does not load (New refuses to start then), every tool counts
+// isShell reports whether the tool's input is a shell line. The evaluator
+// hands its catalog (parsed once) to the calls it builds. A context without
+// one, as the one-shot commands build, parses the embedded tools.yml on the
+// spot. When that does not load (New refuses to start then), every tool counts
 // as a shell tool, so a command is analysed rather than skipped.
-func isShellTool(name string) bool {
-	c, err := embeddedCatalog()
+func (cc CallContext) isShell(name string) bool {
+	if cc.tools != nil {
+		return cc.tools.shell(name)
+	}
+	c, err := loadToolCatalog(toolsYAML)
 	return err != nil || c.shell(name)
 }
 
