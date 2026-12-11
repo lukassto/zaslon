@@ -136,6 +136,8 @@ A `zaslon.facts` check reads every [file fact](policy.md#file-facts) that the us
 
 A `zaslon.mcp` check loads the MCP policy files (user, project and managed) the way `zaslon mcp status` does and fails when one cannot be read or parsed, because the hook then asks for every MCP tool call.
 
+A `zaslon.mcp-trust` check reads the [MCP trust records](mcp.md#trust-in-a-server). It fails when `mcp-trust.json` does not load, because the hook then ignores every record and asks. It warns about a suspended record, a record that ends within 7 days and a record for a server that no host config file defines any more. Its ok line counts the records and the servers of the host config that have no trust.
+
 A `zaslon.redirect` check appears as a warning whenever [redirect](policy.md#redirect) is on. A `zaslon.monitor` check appears as a warning whenever [monitor mode](policy.md#monitor-mode) is active, and never as ok.
 
 The `host.sandbox` check reads the effective settings of all layers, managed ones included, and reports what the host enforces itself, because a text hook cannot see it. It states whether the OS sandbox is on and how it is set (`sandbox.enabled`, `failIfUnavailable`, `allowUnsandboxedCommands`, `excludedCommands`, the filesystem and network lists), the default `permissions.defaultMode`, and the settings that make a Zaslon verdict the only check or skip an approval: wide `permissions.allow` rules such as `Bash(*)` or `Bash(curl:*)`, `bypassPermissions` as default mode, `enableAllProjectMcpServers` and `skipDangerousModePermissionPrompt`. A sandbox that is off is information with a hint, not a warning, because it is the host default. Every warning names one fix. On Linux the check looks up `bwrap` and `socat` on the `PATH` when the sandbox is on, and it never runs them. A `bypassPermissions` default only counts from user and managed settings, the host ignores it in project and local files since Claude Code 2.1.257. The setting names were checked against the Claude Code documentation (settings, settings reference, sandboxing and permissions) on 2026-12-02. How far each setup protects is in the [protection matrix](guarantees.md).
@@ -554,18 +556,24 @@ zaslon mcp list
 zaslon mcp status [SERVER]
 zaslon mcp pin SERVER [TOOL...]
 zaslon mcp unpin SERVER [TOOL...]
+zaslon mcp trust SERVER [--classes read,write] [--expires DURATION] [--project DIR]
+zaslon mcp trust --configured [--classes read,write] [--expires DURATION] [--project DIR]
+zaslon mcp trust --prune
+zaslon mcp untrust SERVER|ID
 ```
 
-Shows or changes which tools of an MCP server the hook accepts without a question, see [MCP and agent tool checks](mcp.md). The pin file lives in the state directory. `list` and `status` only read: `status` also says whether the MCP policy files load.
+Shows or changes which tools of an MCP server the hook accepts without a question, see [MCP and agent tool checks](mcp.md). The pin file, the trust file and the trust key live in the state directory. `list` and `status` only read: `status` also says whether the MCP policy files load.
 
 | Subcommand | Meaning |
 |---|---|
-| `list` | Every server with pins, the number of pinned and waiting tools. |
-| `status` | The state of the policy files and the pinned and waiting tools, with their input fields. |
+| `list` | Every server with pins, with a trust record or with a definition in the host config: the number of pinned and waiting tools and the state of trust (`active until`, `suspended`, `expired`, `none`). |
+| `status` | The state of the policy files, the trust records of each server with the digest prefix, the definition the host config gives the server now, and the pinned and waiting tools with their input fields. |
 | `pin` | Accept the waiting tools of a server, or only the named ones. |
 | `unpin` | Drop the pins of a server or of the named tools. The next call of the server is the first use again. |
+| `trust` | Trust a server as the host config defines it now, see [trust in a server](mcp.md#trust-in-a-server). The terminal shows the exact launch line. `--classes` takes `read` and `write`, `--expires` a Go duration or a number of days such as `30d` and at most `trust.max_expiry`, `--project` the project root for servers of project or local scope (default: the project directory). `--configured` offers every server of the host config that is not trusted yet, one question each. `--prune` removes the records that expired, were suspended or were revoked. |
+| `untrust` | End the records of a server, or one record by its id. It only takes trust away, so it needs no confirmation and an agent session may run it. |
 
-`pin` and `unpin` change what the hook accepts, so they refuse in an agent session and ask on the controlling terminal, like [`trust`](#trust).
+`pin`, `unpin` and `trust` change what the hook accepts, so they refuse in an agent session and ask on the controlling terminal, like [`trust`](#trust). `zaslon mcp trust` is not `zaslon trust`: the top-level command pins a policy file, `mcp trust` trusts an MCP server.
 
 ## hook
 

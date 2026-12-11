@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -23,10 +24,17 @@ type Catalog struct {
 	Scan    ScanData            `yaml:"scan"`
 	Install InstallData         `yaml:"install"`
 	Limits  Limits              `yaml:"limits"`
+	Trust   TrustData           `yaml:"trust"`
 	// Fields is the table of input field names, loaded from fields.yml.
 	Fields FieldsData `yaml:"-"`
 
 	words map[string]Class
+}
+
+// TrustData is data of the trust checks that no layer changes.
+type TrustData struct {
+	// WarnBefore is how long before a record runs out doctor starts to warn.
+	WarnBefore time.Duration `yaml:"warn_before"`
 }
 
 // ScanData names the tools whose input is searched for secrets.
@@ -68,6 +76,9 @@ type Limits struct {
 	MaxPinServers   int `yaml:"max_pin_servers"`
 	MaxPinTools     int `yaml:"max_pin_tools"`
 	MaxKeys         int `yaml:"max_keys"`
+	// MaxTrustFileBytes and MaxTrustRecords bound the trust file.
+	MaxTrustFileBytes int `yaml:"max_trust_file_bytes"`
+	MaxTrustRecords   int `yaml:"max_trust_records"`
 }
 
 // DefaultCatalog loads the embedded catalog.
@@ -98,10 +109,13 @@ func (c *Catalog) validate() error {
 		}
 	}
 	l := c.Limits
-	for _, v := range []int{l.MaxFileBytes, l.MaxRules, l.MaxServers, l.MaxPinFileBytes, l.MaxPinServers, l.MaxPinTools, l.MaxKeys} {
+	for _, v := range []int{l.MaxFileBytes, l.MaxRules, l.MaxServers, l.MaxPinFileBytes, l.MaxPinServers, l.MaxPinTools, l.MaxKeys, l.MaxTrustFileBytes, l.MaxTrustRecords} {
 		if v <= 0 {
 			return errors.New("every limit must be positive")
 		}
+	}
+	if c.Trust.WarnBefore <= 0 {
+		return errors.New("trust.warn_before must be positive")
 	}
 	if len(c.Install.TempDirs) == 0 || len(c.Install.Launchers) == 0 || c.Install.CLI.Command == "" {
 		return errors.New("install data is incomplete")

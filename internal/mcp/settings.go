@@ -3,6 +3,7 @@ package mcp
 import (
 	"errors"
 	"fmt"
+	"time"
 )
 
 // Verdict is allow, ask or deny.
@@ -53,6 +54,8 @@ type Settings struct {
 	// Rules match whole tool names by glob. The strictest matching rule wins.
 	Rules []Rule `yaml:"rules"`
 	Pins  Pins   `yaml:"pins"`
+	// Trust is how long and how far a person's trust in a server reaches.
+	Trust TrustSettings `yaml:"trust"`
 }
 
 // Server is the policy of one server.
@@ -80,6 +83,43 @@ type Pins struct {
 	ChangedTool Verdict `yaml:"changed_tool"`
 }
 
+// TrustSettings are the keys of the trust: block of mcp.yml. A zero value
+// keeps the value of the layer below.
+type TrustSettings struct {
+	// Enabled switches the use of trust records off with false. The hook then
+	// treats every server as one nobody trusted.
+	Enabled *bool `yaml:"enabled"`
+	// DefaultExpiry is how long `zaslon mcp trust` trusts a server when no
+	// expiry is given. MaxExpiry is the longest a person can ask for.
+	DefaultExpiry time.Duration `yaml:"default_expiry"`
+	MaxExpiry     time.Duration `yaml:"max_expiry"`
+	// MaxConfigBytes is the largest host config file that is read for an
+	// identity. A larger file has none.
+	MaxConfigBytes int `yaml:"max_config_bytes"`
+}
+
+func (t TrustSettings) validate() error {
+	if t.DefaultExpiry < 0 || t.MaxExpiry < 0 || t.MaxConfigBytes < 0 {
+		return errors.New("trust: values must not be negative")
+	}
+	return nil
+}
+
+// Resolved checks a merged value: every key is set and the default fits under
+// the maximum.
+func (t TrustSettings) resolved() error {
+	if t.Enabled == nil || t.DefaultExpiry <= 0 || t.MaxExpiry <= 0 || t.MaxConfigBytes <= 0 {
+		return errors.New("trust settings are incomplete")
+	}
+	if t.DefaultExpiry > t.MaxExpiry {
+		return errors.New("trust: default_expiry is longer than max_expiry")
+	}
+	return nil
+}
+
+// On reports whether trust records are used.
+func (t TrustSettings) On() bool { return t.Enabled != nil && *t.Enabled }
+
 // Tier names of Server.ResultTier.
 const (
 	TierUntrusted = "untrusted"
@@ -99,6 +139,9 @@ func (s Settings) validate(l Limits) error {
 		if r.Match == "" || !r.Verdict.valid() {
 			return fmt.Errorf("rule %d needs a match and a verdict of allow, ask or deny", i+1)
 		}
+	}
+	if err := s.Trust.validate(); err != nil {
+		return err
 	}
 	return s.Pins.validate()
 }
@@ -150,6 +193,7 @@ func merge(base, over Settings, tighten bool) Settings {
 	out.UnknownServer = pick(base.UnknownServer, over.UnknownServer, tighten)
 	out.Pins.NewTool = pick(base.Pins.NewTool, over.Pins.NewTool, tighten)
 	out.Pins.ChangedTool = pick(base.Pins.ChangedTool, over.Pins.ChangedTool, tighten)
+	out.Trust = mergeTrust(base.Trust, over.Trust, tighten)
 	for name, sv := range over.Servers {
 		cur := out.Servers[name]
 		if sv.Default != "" {
@@ -179,6 +223,34 @@ func pick(base, over Verdict, tighten bool) Verdict {
 		return Stricter(base, over)
 	case tighten && over == Allow:
 		return base // a layer that can only tighten cannot start with a lenient value
+	}
+	return over
+}
+
+// mergeTrust applies the trust block of a layer. A layer that can only tighten
+// can switch trust off and shorten what it allows, and nothing else, so a
+// repository file never grants more trust than the user did.
+func mergeTrust(base, over TrustSettings, tighten bool) TrustSettings {
+	out := base
+	if over.Enabled != nil && (!tighten || !*over.Enabled) {
+		out.Enabled = over.Enabled
+	}
+	out.DefaultExpiry = pickNumber(base.DefaultExpiry, over.DefaultExpiry, tighten)
+	out.MaxExpiry = pickNumber(base.MaxExpiry, over.MaxExpiry, tighten)
+	out.MaxConfigBytes = pickNumber(base.MaxConfigBytes, over.MaxConfigBytes, tighten)
+	if tighten && out.DefaultExpiry > out.MaxExpiry && out.MaxExpiry > 0 {
+		out.DefaultExpiry = out.MaxExpiry
+	}
+	return out
+}
+
+// pickNumber returns over when set, or the smaller of both when tighten is set.
+func pickNumber[T ~int | ~int64](base, over T, tighten bool) T {
+	switch {
+	case over == 0:
+		return base
+	case tighten && base != 0 && over > base:
+		return base
 	}
 	return over
 }

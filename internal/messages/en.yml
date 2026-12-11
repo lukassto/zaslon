@@ -691,6 +691,15 @@ doctor.zaslon.monitor.all.detail: "Monitor mode is on: Zaslon evaluates every ca
 doctor.zaslon.monitor.rules.detail: "These rules are observed only and never stop a call: {rules}."
 doctor.zaslon.monitor.all.fix: "Review them with `zaslon monitor report`, then set mode to enforce and empty monitor_rules (config.yml and the monitor list of the policy files)."
 doctor.zaslon.monitor.rules.fix: "Review them with `zaslon monitor report`, then set mode to enforce and empty monitor_rules (config.yml and the monitor list of the policy files)."
+doctor.zaslon.mcp-trust.title: "MCP trust records"
+doctor.zaslon.mcp-trust.ok.detail: "the trust file loads. {records} record(s), {untrusted} server(s) of the host config without trust."
+doctor.zaslon.mcp-trust.warn.detail: "{problems}"
+doctor.zaslon.mcp-trust.warn.fix: "Run `zaslon mcp status` to see the records. `zaslon mcp trust SERVER` trusts a server again, `zaslon mcp trust --prune` removes records that no longer count."
+doctor.zaslon.mcp-trust.suspended: "The trust in {server} (record {id}) is suspended because its definition changed."
+doctor.zaslon.mcp-trust.expiring: "The trust in {server} (record {id}) ends {until}."
+doctor.zaslon.mcp-trust.orphaned: "The trust in {server} (record {id}) is for a server that no host config file defines any more."
+doctor.zaslon.mcp-trust.fail.detail: "the MCP trust file does not load ({error}). The hook ignores every record and asks for the tools of trusted servers."
+doctor.zaslon.mcp-trust.fail.fix: "Remove mcp-trust.json from the state directory and trust the servers again with `zaslon mcp trust --configured`."
 doctor.zaslon.mcp.title: "MCP policy files load"
 doctor.zaslon.mcp.ok.detail: "the MCP policy files (user, project, managed) load."
 doctor.zaslon.mcp.broken.detail: "an MCP policy file is broken ({error}). The hook cannot read it and asks for MCP tool calls."
@@ -1163,22 +1172,37 @@ cli.usage.mcp: |
          zaslon mcp status [SERVER]
          zaslon mcp pin SERVER [TOOL...]
          zaslon mcp unpin SERVER [TOOL...]
+         zaslon mcp trust SERVER [--classes read,write] [--expires DURATION] [--project DIR]
+         zaslon mcp trust --configured [--classes ...] [--expires ...] [--project DIR]
+         zaslon mcp trust --prune
+         zaslon mcp untrust SERVER|ID
 
   Shows or changes which tools of an MCP server the hook accepts without a
   question. The hook pins the first tool a server shows. A later tool of that
   server, or a field of a tool's input that was not seen before, asks and waits
   here. The hook sees tool names and input fields only, not tool descriptions.
 
-    list     every server with pins, the number of pinned and waiting tools
-    status   whether the MCP policy files load, and the pins of the server
+    list     every server with pins, a record or a definition in the host
+             config, with the pinned and waiting tools and the state of trust
+    status   whether the MCP policy files load, the trust records, the
+             definition the host config gives each server, and the pins
     pin      accept the waiting tools of a server, or only the named ones. Only
              a person may run it: it refuses inside an agent session and asks
              on the terminal.
     unpin    drop the pins of a server or of the named tools, so the next call
              of the server is the first use again. The same protection applies.
+    trust    trust a server as the host config defines it now, for read and
+             write tools, until it expires. The hook then stops asking about
+             those tools and pins the tools it has not seen. The server must be
+             defined in a config file of the host. The same protection applies,
+             and the terminal shows the exact launch line. With --configured it
+             offers every server of the config in turn. With --prune it removes
+             records that expired, were suspended or were revoked.
+    untrust  end the trust in a server, by name or record id. A change of the
+             launch line, of the arguments or of the environment also ends it.
 
 cli.mcp.none: "no MCP server has pins yet"
-cli.mcp.row: "{server}: {tools} pinned, {pending} waiting"
+cli.mcp.row: "{server}: {tools} pinned, {pending} waiting, trust: {trust}"
 cli.mcp.policy_ok: "MCP policy: loaded"
 cli.mcp.policy_invalid: "MCP policy: does not load, the hook asks for every MCP tool ({error})"
 cli.mcp.pin_file: "pin file: {path}"
@@ -1187,6 +1211,25 @@ cli.mcp.pending: "waiting {server} {tool} {hash} fields: {keys}"
 cli.mcp.pinned: "pinned {count} tool(s) of {server}"
 cli.mcp.unpinned: "dropped {count} pin(s) of {server}"
 cli.mcp.nothing: "nothing to change for {server}"
+cli.mcp.trust_disabled: "trust is switched off in mcp.yml (trust.enabled), so no record would be used"
+cli.mcp.trust_question: >-
+  Trust the MCP server {server}? The host starts it from {scope} config {source}:
+
+    {line}
+
+  Its {classes} tools will run without a question until {expires}. Tools that
+  can delete, send or run things keep asking. If this line or its environment
+  changes, the trust ends.
+cli.mcp.trusted: "trusted {server} ({classes}) until {until}, record {id}"
+cli.mcp.trust_extended: "extended the trust in {server} ({classes}) until {until}, record {id}"
+cli.mcp.trust_not_found: "{server} cannot be trusted: {error}"
+cli.mcp.configured_none: "every server of the host config is trusted already, or none is defined"
+cli.mcp.configured_skipped: "{count} server(s) of the host config have no usable definition and are left out"
+cli.mcp.untrusted: "ended {count} record(s) for {server}"
+cli.mcp.pruned: "removed {count} record(s)"
+cli.mcp.trust_unreadable: "trust records: cannot be read, the hook ignores them and asks ({error})"
+cli.mcp.trust_record: "trust {server} {id} {state} until {until} classes {classes} from {scope} config {source} digest {digest}: {line}"
+cli.mcp.trust_host: "host config {server}: {scope} config {source} digest {digest}: {line}"
 
 app.mcp.config_invalid: >-
   zaslon could not load the MCP policy, so it asks before {tool} and every
@@ -1213,6 +1256,19 @@ app.mcp.input_field: >-
 app.mcp.input_too_large: >-
   The input of {tool} has more text fields or more nesting than zaslon looks
   through, so it cannot tell what the call carries.
+app.mcp.trust_class: >-
+  {tool} is a {class} tool, and the trust you gave the MCP server {server} does
+  not cover that class.
+app.mcp.trust_expired: >-
+  Your trust in the MCP server {server} ran out, so {tool} asks again. Renew it
+  with zaslon mcp trust {server}.
+app.mcp.trust_identity_changed: >-
+  The MCP server {server} is not started the way it was when you trusted it
+  (it was {old}), or a file of this project now defines a server of that name,
+  so {tool} asks again. Check the definition, then run zaslon mcp trust {server}.
+app.mcp.trust_identity_unavailable: >-
+  zaslon could not read how the host starts the MCP server {server}, so it
+  cannot tell whether the server is the one you trusted. {tool} asks.
 app.mcp.secret_egress: >-
   zaslon blocked this {tool} call: its input contains text that looks like a
   secret ({rules}). The input goes to a model, a web service or an MCP server.
