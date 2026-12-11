@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="assets/03-quad-lockup-animated.svg" alt="Zaslon" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme-header-vertical-white-animated.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme-header-vertical-black-animated.svg">
+    <img src="assets/readme-header-vertical-black.svg" alt="Zaslon" width="240">
+  </picture>
 </p>
 
 <p align="center"><b>Ask before your agent does anything irreversible.</b></p>

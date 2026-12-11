@@ -4,14 +4,14 @@ The website of Zaslon: landing page, documentation and changelog. It is an Astro
 
 Status: local and experimental. Nothing here is deployed. `../.github/workflows/pages.yml` deploys from `main` only and only when the repository variable `PAGES_ENABLED` is `true`.
 
-## Logo and favicon: new, not yet published
+## Logo and favicon
 
-The site shows no logo: the header carries the text wordmark "Zaslon" in the system font and the landing page has no hero mark. Only two kinds of file in `public/brand/` come from the new mark that the owner approved and that is NOT in the public repository yet. When the new logo is released, replace them with the files from `assets/` and delete this notice.
+The site shows no logo: the header carries the text wordmark "Zaslon" in the system font and the landing page has no hero mark. Two kinds of file in `public/brand/` come from the Stack mark of `../assets/`. They are copied by hand when the mark changes, not by the build.
 
 | File | Used for |
 | --- | --- |
 | `favicon.v2.svg`, `favicon-16.v2.png`, `favicon-32.v2.png` | browser tab icon (versioned file names so caches cannot serve an older icon), the SVG is linked first, one colour (black on light, white on dark through `prefers-color-scheme` in the SVG, black in the PNGs), built from `10-stack-small.svg` |
-| `social-preview.png` | `og:image` and `twitter:image` of shared links (1280 by 640), still shows the new logo |
+| `social-preview.png` | `og:image` and `twitter:image` of shared links (1280 by 640) |
 
 ## Commands
 
