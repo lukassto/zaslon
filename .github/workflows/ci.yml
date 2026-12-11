@@ -196,6 +196,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Full history, so the strict step below can find the merge base with the target branch.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -205,6 +207,14 @@ jobs:
         run: test -z "$(go tool -modfile=tools/go.mod gofumpt -l .)"
       - name: golangci-lint
         run: go tool -modfile=tools/go.mod golangci-lint run
+      # The strict limits apply to every line a pull request adds or changes, in any package.
+      # Findings in untouched code are not reported, so existing code is not gated. Schedule and
+      # manual runs have no base to compare with and skip this step.
+      - name: golangci-lint (strict, changed lines)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: go tool -modfile=tools/go.mod golangci-lint run -c .golangci.strict.yml --new-from-merge-base="origin/$BASE_REF"
 
   docs:
     runs-on: ubuntu-latest
