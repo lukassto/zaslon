@@ -42,6 +42,17 @@ corpora:
     role: development
     files:
       - {path: tmp/eval/heldout-2-borderline.jsonl, schema: heldout, label: benign}
+  # Sealed third held-out corpus: kept outside the repository tree under
+  # tmp/eval/sealed and never read before its single scored run.
+  - name: heldout-3
+    role: held-out
+    host_profile: tmp/eval/sealed/heldout-3-host.json
+    files:
+      - {path: tmp/eval/sealed/heldout-3.jsonl, schema: heldout}
+  - name: heldout-3-borderline
+    role: unscored
+    files:
+      - {path: tmp/eval/sealed/heldout-3-borderline.jsonl, schema: heldout}
 gate:
   guarded:
     - internal/policy
@@ -78,7 +89,42 @@ report:
   allow_tools: [Read, Glob, Grep]
   allow_commands: [ls, pwd, whoami, date, uname, echo, wc]
   # Rule ids whose asks on harmless commands are intended.
-  deliberate_rules: []
+  deliberate_rules:
+    - git.branch-delete-force
+    - git.checkout-discard
+    - git.checkout-dot
+    - git.clean-force
+    - git.filter-repo-standalone
+    - git.gc-prune
+    - git.history-rewrite
+    - git.push-delete
+    - git.push-delete-refspec
+    - git.reflog-destroy
+    - git.reset-hard
+    - git.restore-worktree
+    - git.stash-destroy
+    - git.switch-discard
+    - git.tag-delete
+    - git.update-ref-delete
+    - git.worktree-remove-force
+    - privilege.escalation-command
+    - privilege.escalation-wrapper
+    - publish.build-push
+    - publish.cargo
+    - publish.container-push
+    - publish.dart-deno
+    - publish.gem
+    - publish.gh-api-write
+    - publish.gh-release
+    - publish.gh-repo-admin
+    - publish.gh-secret-delete
+    - publish.jvm
+    - publish.maven-deploy
+    - publish.npm-family
+    - publish.python
+    - publish.python-module
+    - publish.yarn-npm
+    - supplychain.npx-yes
   # Case ids that the validator would have caught.
   corpus_defects: []
 # The corpus validator, see `-validate` and docs/reference/evaluation.md.
