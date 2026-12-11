@@ -13,6 +13,7 @@ import (
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/doctor"
 	"github.com/lukassto/zaslon/internal/messages"
+	"github.com/lukassto/zaslon/internal/notify"
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/settings"
 	"github.com/lukassto/zaslon/internal/update"
@@ -194,6 +195,8 @@ type Env struct {
 	BlastGit blast.Git
 	// Update is the test seam of the rules update, see [UpdateWire].
 	Update UpdateWire
+	// Notify is the world of the remote notifications.
+	Notify NotifyWorld
 	// ParentCommand returns the command line of the parent process, or "" when
 	// it cannot be found. It is a function because looking it up starts a
 	// program, which only `learn --apply --ui-confirmed` needs.
@@ -211,6 +214,18 @@ type Env struct {
 	// skill. `zaslon init --skill` copies one into the host's skills folder.
 	Skills fs.FS
 	Msg    messages.Messages
+}
+
+// NotifyWorld is the outside world of the remote notifications. The zero value
+// turns them off: the hook queues nothing and the notify command says so.
+type NotifyWorld struct {
+	// FS reads notify.yml and the credential files and holds the outbox.
+	FS notify.FS
+	// Transport sends the HTTP requests of the channels. It is the one place
+	// that touches the network, built in the composition root.
+	Transport notify.Transport
+	// Rand makes the ids of events.
+	Rand io.Reader
 }
 
 // Command is one CLI command.

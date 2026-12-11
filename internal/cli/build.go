@@ -8,6 +8,7 @@ import (
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/blast"
 	"github.com/lukassto/zaslon/internal/config"
+	"github.com/lukassto/zaslon/internal/notify"
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/taint"
 	"github.com/lukassto/zaslon/internal/taint/provenance"
@@ -79,6 +80,10 @@ func (s shared) protectedPaths(c config.Config, trustPath string) ([]string, err
 	}
 	wrappersPath, _ := s.wrappersFile(c)
 	paths := []string{s.configPath(), trustPath, wrappersPath, state + "/**"}
+	if cfg, err := notify.DefaultConfig(); err == nil {
+		// notify.yml names where messages go and which credential they use.
+		paths = append(paths, s.notifySettingsPath(cfg))
+	}
 	if s.Platform.ZaslonHome != "" {
 		// The whole directory, with the guards on the directories above it.
 		paths = append(paths, s.Platform.ZaslonHome+"/**")

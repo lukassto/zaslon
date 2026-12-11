@@ -45,14 +45,22 @@ type notifyRun struct {
 	timeout time.Duration
 }
 
+// notifier is the hook's notifier: the local one of the notify.* settings and,
+// when notify.yml exists, the queue of the remote channels. Without either it
+// is nil, as it always was.
 func (s shared) notifier(c config.Config) app.Notifier {
-	if !c.Notify.Bell && c.Notify.Command == "" {
-		return nil
+	var local app.Notifier
+	if c.Notify.Bell || c.Notify.Command != "" {
+		local = notifyRun{
+			on: c.Notify.On, bell: c.Notify.Bell, command: c.Notify.Command, out: s.Err, run: s.Runner, detach: s.Detach,
+			timeout: c.NotifyTimeout(),
+		}
 	}
-	return notifyRun{
-		on: c.Notify.On, bell: c.Notify.Bell, command: c.Notify.Command, out: s.Err, run: s.Runner, detach: s.Detach,
-		timeout: c.NotifyTimeout(),
+	if q, ok := s.notifyQueue(c); ok {
+		q.local = local
+		return q
 	}
+	return local
 }
 
 // Notify implements app.Notifier. A call that needs a decision rings the bell

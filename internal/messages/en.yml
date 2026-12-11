@@ -32,6 +32,7 @@ cli.usage.main: |
 
     mcp         list, pin or unpin the MCP tools the hook has seen (a person runs it)
     migrate     bring config.yml and the policy files to the format of this version
+    notify      send waiting events to a phone or chat channel (flush, test, status)
     update      replace this binary with a verified release (a person runs it)
     rules       update the built-in rules from a signed release without a new binary
     licenses    print the third-party notices
@@ -277,6 +278,22 @@ cli.usage.migrate: |
   terminal. A project policy that is rewritten needs `zaslon trust` again,
   because its pin is the hash of the old content.
 
+cli.usage.notify: |
+  usage: zaslon notify flush
+         zaslon notify test CHANNEL
+         zaslon notify status
+
+  Sends the events that the hook queued to the channels named in notify.yml.
+  Nothing is sent unless notify.yml exists and a channel in it is enabled.
+
+    flush    send what is queued and due. It reads no standard input, so the
+             host's Notification hook can run it as it is.
+    test     send a fixed test message to one channel and show the result. A
+             success lifts a pause that an earlier failure caused. Only a person
+             runs it, it refuses in an agent session.
+    status   show the queue and the last result of every channel. It sends
+             nothing and reads no credential.
+
 cli.usage.update: |
   usage: zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation]
 
@@ -398,6 +415,34 @@ cli.migrate.backup: "Backup of the old file: {path}"
 cli.migrate.done: "{name}: {path} now has format version {to}."
 cli.migrate.repin: "{path} changed, so its pin no longer matches. Read it, then run zaslon trust {path}."
 cli.migrate.need_terminal: "zaslon migrate asks on the terminal and found none. Run it yourself in a terminal, or use --check or --dry-run."
+cli.notify.no_world: "notify: this build has no file access for notifications."
+cli.notify.bad_settings: "{error}"
+cli.notify.busy: "notify: another flush is running, nothing was done."
+cli.notify.flush: "notify: sent {sent}, failed {failed}, waiting {held}, repeated {suppressed}, dropped {dropped}."
+cli.notify.state_damaged: "notify: the state file was damaged and started afresh, so a message may repeat."
+cli.notify.test_usage: "notify test needs the name of a channel from notify.yml."
+cli.notify.test_unknown: "notify: {path} has no channel named {channel}."
+cli.notify.test_disabled: "notify: the channel {channel} is disabled in notify.yml."
+cli.notify.test_ok: "notify: the channel {channel} accepted the test message."
+cli.notify.test_fail: "notify: the channel {channel} did not take the test message ({reason})."
+cli.notify.reason.transient: "the service or the network failed, try again"
+cli.notify.reason.rate_limited: "the service asked to slow down"
+cli.notify.reason.forbidden: "the credential is wrong or lacks permission"
+cli.notify.reason.not_found: "the address, topic or chat does not exist"
+cli.notify.reason.bad_request: "the service refused the message"
+cli.notify.reason.ambiguous: "no answer came, the message may have arrived"
+cli.notify.reason.credential: "the credential could not be read"
+cli.notify.status.head: "notify: {queued} queued, {dropped} dropped so far, last flush {last}."
+cli.notify.status.none: "notify: {path} does not exist, remote notifications are off."
+cli.notify.status.channel: "  {name} ({type}), {state}, sends {kinds}, last {result}"
+cli.notify.state.enabled: "enabled"
+cli.notify.state.disabled: "disabled"
+cli.notify.state.paused: "paused until a test succeeds"
+cli.notify.last.never: "never tried"
+cli.notify.last.ok: "ok at {at}"
+cli.notify.last.failed: "failed at {at} ({reason})"
+cli.notify.kinds.none: "nothing"
+cli.notify.never: "never"
 cli.update.no_binary: "zaslon update cannot tell where the running binary is."
 cli.update.bad_url: 'update.url "{value}" is not the address of the latest release of a repository, for example https://api.github.com/repos/owner/name/releases/latest.'
 cli.audit.first_break: "first_break: line {line}: {problem}"

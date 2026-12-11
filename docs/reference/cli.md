@@ -429,6 +429,24 @@ zaslon migrate [--check] [--dry-run]
 
 Brings `config.yml`, the user policy and the project policy to the file format of this version. It shows the diff, keeps a timestamped backup and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade. `--dry-run` shows the diff and writes nothing. A project policy that is rewritten needs `zaslon trust` again. Details: [compatibility](compatibility.md#formats-and-versions).
 
+## notify
+
+```sh
+zaslon notify flush
+zaslon notify test CHANNEL
+zaslon notify status
+```
+
+Sends the events that the hook queued to the remote channels named in `notify.yml`: a webhook, ntfy, Telegram, Slack or a local command. Nothing is sent unless `notify.yml` exists and a channel in it is enabled. The file, the channels and the messages are described in [remote notifications](notify.md).
+
+| Subcommand | Meaning |
+|---|---|
+| `flush` | Send what is queued and due, announce releases that end soon, and print how many messages were sent, failed, wait, repeat an earlier one or were dropped. It reads no standard input and does not refuse in an agent session, so the host's `Notification` hook can run it as it is. Exit 0 also when nothing is configured. |
+| `test CHANNEL` | Send a fixed test message to one channel and show the result. A success lifts the pause that an earlier permanent failure caused. Only a person runs it, it refuses in an agent session. Exit 1 when the channel is unknown, disabled or did not take the message. |
+| `status` | Show the number of queued events, the last flush and, per channel, its type, whether it is enabled or paused, the event kinds routed to it and the result of the last try. It sends nothing and reads no credential. |
+
+A broken `notify.yml` makes every subcommand exit 1 and name the keys at fault. The message never quotes a value, so a secret in the wrong place is not echoed. A second `flush` that starts while one runs does nothing and says so.
+
 ## update
 
 ```sh
@@ -560,7 +578,7 @@ The hook can tell a person about an event with the `notify.*` settings. `notify.
 | `notify.command` | The absolute path of a program, never run through a shell. Empty means off. |
 | `notify.timeout` | How long the bell or the command may take, 100 ms to 10 s, default 1 s. |
 
-For `ask` and `deny` the command runs before the hook answers, with the verdict and the rule id as its two arguments. For `redaction` the command is started in the background, in a session of its own with its output dropped, so the host never waits for it. It reads one JSON document on its standard input, which is written before the hook goes on. The command is ended after `notify.timeout` when it still runs while the hook process lives. A command that cannot be started changes no verdict and no output.
+For `ask` and `deny` the command runs before the hook answers, with the verdict and the rule id as its two arguments. For `redaction` the command is started in the background, in a session of its own with its output dropped, so the host never waits for it. It reads one JSON document on its standard input, which is written before the hook goes on. The command is ended after `notify.timeout` when it still runs while the hook process lives. A command that cannot be started changes no verdict and no output. These settings are local and unchanged by the remote channels of [`zaslon notify`](#notify), which have their own file.
 
 ```json
 {"event":"redaction","labels":["aws-access-token"],"tool":"Bash","session_id":"abc123","agent_type":"researcher","subagent":true}

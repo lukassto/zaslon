@@ -167,6 +167,9 @@ func dynamicKeys(t *testing.T) []string {
 		// ZASLON_HOME: the reason is chosen by the code of the refusal.
 		"cli.home.reason.relative", "cli.home.reason.dotdot", "cli.home.reason.missing", "cli.home.reason.not_dir", "cli.home.reason.link",
 		"cli.home.reason.owner", "cli.home.reason.writable", "cli.home.reason.unknown", "cli.home.reason.stat",
+		// Remote notifications: the reason is chosen by the kind of the failure.
+		"cli.notify.reason.transient", "cli.notify.reason.rate_limited", "cli.notify.reason.forbidden", "cli.notify.reason.not_found",
+		"cli.notify.reason.bad_request", "cli.notify.reason.ambiguous", "cli.notify.reason.credential",
 		"cli.auth.confirm_enable", "cli.auth.confirm_disable", "cli.auth.prompt_first", "cli.auth.prompt_passphrase", "cli.auth.prompt_totp",
 	}
 	src, err := os.ReadFile("../config/config.go")
