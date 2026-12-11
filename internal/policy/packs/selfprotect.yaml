@@ -38,13 +38,15 @@ lists:
     - "zaslon.yaml"
     - ".zaslon.yaml"
   # State that proves a person is present or records what was decided: the
-  # possession factor (auth.json, auth-secret), audit anchors and key, the MCP
+  # possession factor (auth.json, auth-secret), the grace windows of the proof of
+  # presence (presence-grace.json), audit anchors and key, the MCP
   # pins, the approvals store, the learn index and dismissals, taint sidecars and the managed Zaslon files.
   # The default folders are in zaslon_files, these names also cover a state
   # directory that a person moved.
   guard_state:
     - "zaslon/auth.json"
     - "auth-secret"
+    - "presence-grace.json"
     - "audit-key"
     - "audit-anchors.jsonl"
     - "mcp-pins.json"
@@ -147,6 +149,7 @@ rules:
       match:
         - "Write:/home/u/custom/zaslon/auth.json"
         - "rm /home/u/custom/zaslon/auth-secret"
+        - "echo '{}' > /home/u/custom/zaslon/presence-grace.json"
         - "echo '{}' > /home/u/zstate/mcp-pins.json"
         - "Write:/home/u/zstate/approvals.json"
         - "Write:/home/u/zstate/learn-index.json"

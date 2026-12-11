@@ -24,6 +24,7 @@ type learnOpts struct {
 	apply, file, format, dismiss, undismiss string
 	match, list, uiConfirmed                bool
 	hide                                    time.Duration
+	graceFd                                 int
 }
 
 // json says the output is a JSON document.
@@ -37,6 +38,7 @@ func (c learnCmd) parseOpts(args []string) (o learnOpts, done bool, code int) {
 	fs.BoolVar(&o.match, "match", false, "")
 	fs.BoolVar(&o.list, "list", false, "")
 	fs.BoolVar(&o.uiConfirmed, "ui-confirmed", false, "")
+	fs.IntVar(&o.graceFd, "grace-fd", 0, "")
 	fs.StringVar(&o.dismiss, "dismiss", "", "")
 	fs.StringVar(&o.undismiss, "undismiss", "", "")
 	fs.DurationVar(&o.hide, "for", 0, "")
@@ -76,7 +78,7 @@ func (o learnOpts) validModes(suggest bool, args int) bool {
 		return false // the terminal question cannot be part of a JSON document
 	case (o.apply != "" || o.dismiss != "" || o.undismiss != "") && o.format == formatAllowExact:
 		return false
-	case o.uiConfirmed && !o.json():
+	case o.uiConfirmed && !o.json(), o.graceFd != 0 && !o.uiConfirmed, o.graceFd < 0:
 		return false
 	}
 	return true
@@ -221,7 +223,7 @@ func (c learnCmd) applySuggestion(cfg config.Config, ac approval.Config, r learn
 		return c.fail(err)
 	}
 	c.printf(c.Out, "cli.allow.preview", "scope", s.Scope.Kind+" "+s.Scope.Value, "shape", s.Shape, "project", s.Project, "expires", s.TTL.String())
-	if !c.ttyWeaken("learn", "cli.allow.confirm") {
+	if !c.ttyWeakenFor("learn", c.Msg.Text("cli.presence.text.learn", "shape", s.Shape), "cli.allow.confirm") {
 		return ExitFail
 	}
 	a, err := store.Add(approval.NewApproval{Scope: s.Scope, Shape: s.Shape, Project: approval.Project{Path: s.Project}, TTL: s.TTL}, c.Now())

@@ -296,11 +296,18 @@ func TestReleaseAuditLinesVerifyWithTheOldReader(t *testing.T) {
 	h.run("allow", "--session", "s1")
 	h.env.Platform.StdinKind = "null"
 	h.run("allow", "--session", "s2", "--ui-confirmed")
-	lines := strings.Split(strings.TrimSpace(readFile(t, h.auditPath())), "\n")
+	var lines []string
+	for _, l := range strings.Split(strings.TrimSpace(readFile(t, h.auditPath())), "\n") {
+		// Each release also writes a presence entry, which the 0.1.x layout
+		// reproduces as well and is checked below with the others.
+		if strings.Contains(l, `"event":"release_create"`) {
+			lines = append(lines, l)
+		}
+	}
 	if len(lines) != 3 {
 		t.Fatalf("log = %v", lines)
 	}
-	for _, l := range lines {
+	for _, l := range strings.Split(strings.TrimSpace(readFile(t, h.auditPath())), "\n") {
 		var old oldEntry
 		if err := json.Unmarshal([]byte(l), &old); err != nil {
 			t.Fatal(err)

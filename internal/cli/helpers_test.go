@@ -19,6 +19,7 @@ import (
 	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/osfs"
 	"github.com/lukassto/zaslon/internal/policy"
+	"github.com/lukassto/zaslon/internal/presence"
 	"github.com/lukassto/zaslon/internal/taint"
 	"github.com/lukassto/zaslon/internal/version"
 )
@@ -132,6 +133,19 @@ type harness struct {
 	engines int
 	// liveHookEnv hands the ZASLON_* variables to the hook as they are, see runHook.
 	liveHookEnv bool
+	// presenceAsked records what the fake system prompt was asked.
+	presenceAsked []presence.Action
+}
+
+// fakeChain is a chain of a strong system provider with the given answer and
+// the terminal provider, so no test ever shows a real prompt.
+func fakeChain(res presence.Result, asked *[]presence.Action) func(presence.Config) presence.Chain {
+	return func(presence.Config) presence.Chain {
+		return presence.Chain{Links: []presence.Link{
+			{Name: presence.LocalAuth, Strength: presence.Strong, P: presence.Fake{Result: res, Asked: asked}},
+			{Name: presence.Terminal, Strength: presence.Weak, P: presence.NewTerminal()},
+		}}
+	}
 }
 
 func newHarness(t *testing.T) *harness {
@@ -174,6 +188,8 @@ func newHarness(t *testing.T) *harness {
 		},
 		Msg: msg,
 	}
+	// A person who answers the system prompt. Tests of a refusal replace it.
+	h.env.Presence = fakeChain(presence.Granted, &h.presenceAsked)
 	for _, d := range []string{"home", "project"} {
 		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
 			t.Fatal(err)

@@ -12,6 +12,30 @@ Without a command, on a terminal, Zaslon plays the start screen and prints the u
 
 Unless a command says otherwise: 0 success, 1 the command ran and found a problem, 2 bad flags or arguments.
 
+## Proof of human presence
+
+Whether the caller is a person is no longer read from environment variables or from a flag. Every command that creates an approval or weakens the guard needs a proof of presence that a process of the same user cannot produce on its own: a system prompt (Touch ID or the account password on macOS, polkit on Linux), the code of the [possession factor](#auth), or, for a command typed on a terminal, the yes on `/dev/tty`. The providers are tried in the order of `internal/presence/data/presence.yaml`. A provider that cannot work falls through to the next one, a person who says no ends the check, and a check that no provider can answer refuses with exit code 1 and changes nothing. The commands are the ones that ask on the terminal in the section above, plus `auth disable` (which already needs the code). The explanation is in [proof of human presence](../explanation/human-presence.md).
+
+| Way of calling | Providers that count |
+|---|---|
+| Typed on a terminal | The system prompt, the possession factor, and the yes on the terminal, but the yes alone counts only where this machine has no strong prompt (see below). |
+| `--ui-confirmed` (an approval client, no terminal) | The system prompt only. The flag still marks the audit entry `confirmed_by: ui`, but it proves nothing by itself. |
+
+On a terminal the default `terminal_strength` is `auto`. A script can open a pseudo terminal of its own and type the yes, so the yes alone is not a proof wherever a strong provider exists: on macOS always, and on Linux when `pkcheck` is installed. There the command asks for the system prompt, or for the possession factor, and refuses when neither can answer. The one exception is polkit without a running authentication agent: pkcheck reports that nobody can be asked, and the yes counts. Where no strong provider exists, the yes counts too, and `zaslon doctor` warns in its possession factor check that terminal confirmations are weak and names the fixes: enable the possession factor, or install polkit with an authentication agent. The managed file can set `terminal_strength` to `weak`, `strong` or `auto`.
+
+A system prompt names the action, for example `Zaslon: release /work/proj for 4h`. On macOS it is a LocalAuthentication sheet (`LAPolicyDeviceOwnerAuthentication`), started through `/usr/bin/osascript` with an empty environment. On Linux it is `pkcheck --allow-user-interaction` for the polkit action in the YAML, whose dialog shows the wording of that action and not the text above. Windows has the terminal provider only. Each outcome is a `presence` entry in the audit log with a reason such as `granted.localauth.strong`, `granted.grace.tty`, `denied.localauth` or `unavailable`, and never the text of the prompt.
+
+A proof stays good for a grace window, 5 minutes by default and at most 15, so that several approvals in a row ask once:
+
+- Typed on a terminal, the window is bound to that controlling terminal: its device, the session id, the user and the boot, like `tty_tickets` of sudo. A process without that terminal, such as the Bash tool of an agent, has no window.
+- An approval client passes `--grace-fd N`, a descriptor it inherited to the command, which holds the grace token of the client. The first call returns the token in the `grace` member of the document. The client keeps it in memory, never on disk, in an environment variable or in an argument. The record on disk holds only the SHA-256 of the token.
+- Only a strong proof opens a window, and using one never moves its end. The records are in `presence-grace.json` next to `auth.json`, and the selfprotect rules guard that file.
+- The managed file sets a shorter window or switches it off with `presence: {grace: 0s}`. A longer value is cut to the maximum.
+
+An administrator can also set `presence: {required: false}`, `terminal_strength` (`weak`, `strong` or `auto`) and `ui_strength` (`weak` or `strong`) in the managed config file. Only that file reads the section, because any file in the user directory can be written by a script that the agent runs. A user config file that holds it does not load.
+
+A refusal in a client call is a JSON document with the code `presence_required` (no provider could answer) or `presence_denied` (the person declined or the prompt timed out). A terminal command prints the reason on standard error. Both exit with 1.
+
 ## Locations and ZASLON_HOME
 
 By default Zaslon keeps its files in the zaslon folder of the user config directory (`$XDG_CONFIG_HOME` on Linux, `~/Library/Application Support` on macOS, `%AppData%` on Windows) and its state (trust pins, audit log, taint, approvals) in the platform state directory. `ZASLON_HOME` moves all of it into one directory, so that a second, isolated Zaslon can run next to another guard without changing `HOME`, which would break `~` in the commands it judges. `~` still resolves to the real home directory.
@@ -60,7 +84,7 @@ The self-protection rules guard the directory the way they guard the default loc
 
 Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `learn --apply`, `learn --dismiss`, `learn --undismiss`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
 
-The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
+The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. After the yes, each of these commands needs a [proof of human presence](#proof-of-human-presence). See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
 
 ## init
 
@@ -302,12 +326,13 @@ Creates a typed, expiring approval, see [approvals](approvals.md). An approval l
 | `--session ID` | Release this session. Only a hash of the id is stored. Not with `--dir`. |
 | `--for D` | Lifetime of a release, such as `3h`. Default `1h`, at most `24h`. A release cannot be extended. |
 | `--subagents` | Lower the asks of subagents too. Without it a release covers the main session only. |
-| `--ui-confirmed` | Create the release without the terminal question, for an approval client that asked a person. Refused in an agent session, with a pipe or file on standard input, from a hook, while a possession factor is on, and after `release.ui_max_per_day` (default 10) releases in 24 hours. |
+| `--ui-confirmed` | Create the release without the terminal question, for an approval client that asked a person. The command shows the system prompt itself and needs the proof of presence, see [above](#proof-of-human-presence). Refused in an agent session, with a pipe or file on standard input, from a hook, while a possession factor is on, and after `release.ui_max_per_day` (default 10) releases in 24 hours. |
+| `--grace-fd N` | With `--ui-confirmed`: the descriptor (3 or higher) that holds the grace token of the client, see the grace window above. The document then carries a new `grace` member when a window was opened. |
 | `--all` | With `list`: include expired approvals. |
 
 Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove. A release never lowers a deny, a guard rule, a private key, cloud credential or secret rule, a call of a session that saw untrusted content, or a subagent call without `--subagents`.
 
-With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. On success it holds the release: `{"schema":1,"release":{"id":"ab12cd34","scope":"dir","expires":"2026-12-01T13:00:00Z","subagents":false}}`. A refusal has the form of the errors of `zaslon learn`: `{"schema":1,"error":{"code":"refused_agent","message":"..."}}` and exit code 1. The codes are `refused_agent`, `refused_stdin`, `refused_hook`, `factor_required`, `audit_unavailable`, `rate_limited`, `store_full` and `internal`.
+With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. On success it holds the release: `{"schema":1,"release":{"id":"ab12cd34","scope":"dir","expires":"2026-12-01T13:00:00Z","subagents":false}}`. A refusal has the form of the errors of `zaslon learn`: `{"schema":1,"error":{"code":"refused_agent","message":"..."}}` and exit code 1. The codes are `refused_agent`, `refused_stdin`, `refused_hook`, `factor_required`, `presence_required`, `presence_denied`, `audit_unavailable`, `rate_limited`, `store_full` and `internal`.
 
 ## learn
 
@@ -371,12 +396,13 @@ A suggestion has these members:
 - standard input is a pipe or a file (`refused_stdin`): start the command with standard input from the null device,
 - the parent process is a `zaslon hook` (`refused_hook`),
 - a possession factor is on or required (`factor_required`), because a client cannot type the code for the person,
+- no system prompt could ask the person (`presence_required`), or the person declined (`presence_denied`), see [proof of human presence](#proof-of-human-presence). `--grace-fd N` works as for `allow`,
 - the audit log is off (`audit_unavailable`),
 - the suggestion is not backed by the audit log right now (`not_valid`), or it is dismissed (`dismissed`),
 - more learned approvals than `ui.max_applies_per_day` (default 5) were created in the last 24 hours (`rate_limited`),
 - the approvals file is full (`store_full`).
 
-Every accepted apply writes an audit entry with the event `learn_apply` and `"confirmed_by":"ui"`. The flag states that a client asked a person. It does not prove it, see the [threat model](../explanation/threat-model.md#the-approval-client-channel). The selfprotect rules deny `--apply`, `--dismiss`, `--undismiss` and `--ui-confirmed` from inside an agent session in every spelling the flag parser accepts. A client must never pass `--ui-confirmed` without a real click, and never caches the answer of an apply.
+Every accepted apply writes an audit entry with the event `learn_apply` and `"confirmed_by":"ui"`. The flag labels the entry. The proof is the system prompt that the command shows itself. See the [threat model](../explanation/threat-model.md#the-approval-client-channel). The selfprotect rules deny `--apply`, `--dismiss`, `--undismiss` and `--ui-confirmed` from inside an agent session in every spelling the flag parser accepts. A client must never pass `--ui-confirmed` without a real click, and never caches the answer of an apply.
 
 `--dismiss ID` hides a current suggestion from `--suggest --format json`, `--match` and `--list`, and `--apply` refuses it. It is stored in `learn-state.json` in the state directory. Without `--for` it lasts until `--undismiss`. Dismissing and undismissing refuse in an agent session. `--list` prints `suggestions`, `dismissed` and `approvals` (the learned approvals that have not expired, with `in_force` false when the rules changed under them).
 

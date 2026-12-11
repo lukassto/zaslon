@@ -135,6 +135,15 @@ type (
 	ApplyOut struct {
 		Schema   int         `json:"schema"`
 		Approval ApprovalDoc `json:"approval"`
+		// Grace is set when the client passed --grace-fd and a new window was
+		// opened.
+		Grace *GraceDoc `json:"grace,omitempty"`
+	}
+	// GraceDoc is a grace token for an approval client: it keeps the token in
+	// memory and hands it back through --grace-fd until Expires.
+	GraceDoc struct {
+		Token   string `json:"token"`
+		Expires string `json:"expires"`
 	}
 	// DismissOut is the output of `--dismiss`.
 	DismissOut struct {
