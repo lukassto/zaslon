@@ -23,6 +23,11 @@ type unwrapped struct {
 // remote commands, find -exec, interpreter code).
 func (b *builder) simpleCommand(fields []field, c ctx, in cmdInput) {
 	st := b.peel(fields, c)
+	if st.stdinArgs && c.pipe >= 0 && c.pos > 0 {
+		// xargs appends what the element before it prints; a find there
+		// prints the files its name tests select.
+		st.words = append(st.words, b.found[[2]int{c.pipe, c.pos - 1}]...)
+	}
 	cmd := b.buildCommand(&st, in)
 	idx := b.addCommand(cmd, c)
 	if cmd.Name == "" {

@@ -142,6 +142,24 @@
                 "type": "object"
               },
               "type": "array"
+            },
+            "exemptions": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
             }
           },
           "type": "object"

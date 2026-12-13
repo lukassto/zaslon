@@ -42,6 +42,7 @@ type kubeEntry struct {
 type findEntry struct {
 	ExecFlags   []string `yaml:"exec_flags"`
 	Terminators []string `yaml:"terminators"`
+	NameFlags   []string `yaml:"name_flags"`
 }
 
 type watchEntry struct {

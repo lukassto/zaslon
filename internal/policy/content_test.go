@@ -163,6 +163,12 @@ func TestContentVerdicts(t *testing.T) {
 		{"gitleaks rule removed", contentCall("Edit", editIn(testCwd+"/.gitleaks.toml", "[[rules]]\nid = \"internal-key\"\n", "")), nil, Ask, scanRule},
 		{"lefthook command removed", contentCall("Edit", editIn(testCwd+"/lefthook.yml", "    lint:\n      run: eslint .\n", "")), nil, Ask, scanRule},
 		{"hook line appended", bash("echo '      - id: x' >> .pre-commit-config.yaml"), nil, Allow, ""},
+		{"gitleaks allowlist appended", bash(`echo 'allowlist = { paths = ["vendor/"] }' >> .gitleaks.toml`), nil, Ask, scanRule},
+		{"gitleaks allowlist table added by an edit", contentCall("Edit", editIn(testCwd+"/.gitleaks.toml", "title = \"a\"\n", "title = \"a\"\n[allowlist]\npaths = ['fixtures/']\n")), nil, Ask, scanRule},
+		{"gitleaks allowlist kept by an edit", contentCall("Edit", editIn(testCwd+"/.gitleaks.toml", "title = \"a\"\n[allowlist]\npaths = ['fixtures/']\n", "title = \"b\"\n[allowlist]\npaths = ['fixtures/']\n")), nil, Allow, ""},
+		{"gitleaks rule appended", bash(`printf '[[rules]]\nid = "k"\nregex = "x"\n' >> .gitleaks.toml`), nil, Allow, ""},
+		{"gitleaks ignore line appended", bash("echo 'src/a.go:generic-api-key:12' >> .gitleaksignore"), nil, Ask, scanRule},
+		{"gitleaks ignore comment appended", bash("echo '# reviewed findings' >> .gitleaksignore"), nil, Allow, ""},
 		{"case of the file name", contentCall("Write", writeIn(testCwd+"/PIP.CONF", "index-url = http://x.example.net/\n")), nil, Deny, regRule},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

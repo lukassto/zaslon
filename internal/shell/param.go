@@ -24,6 +24,11 @@ func (b *builder) param(p *syntax.ParamExp, sc *scope) (string, bool) {
 		return "", false
 	}
 	v := sc.lookup(name)
+	if v.kind == kindGlob && !plainName(p) {
+		// Only the plain form names the matched file; an operator on it
+		// works on a file name that is not known.
+		return "", false
+	}
 	switch {
 	case p.Length:
 		return paramLength(v)
@@ -35,6 +40,17 @@ func (b *builder) param(p *syntax.ParamExp, sc *scope) (string, bool) {
 		return b.paramOperator(p.Exp, v, sc)
 	}
 	return v.s, v.kind != kindUnknown
+}
+
+// plainName reports $x and ${x}: the value as it is, without an operator.
+func plainName(p *syntax.ParamExp) bool {
+	return !p.Length && p.Slice == nil && p.Repl == nil && p.Exp == nil
+}
+
+// globParam reports whether p is the plain form of a variable that holds a
+// file matched by a glob, see kindGlob.
+func globParam(p *syntax.ParamExp, sc *scope) bool {
+	return p.Param != nil && plainName(p) && sc.lookup(p.Param.Value).kind == kindGlob
 }
 
 // plainParam reports whether the expansion uses only the forms that param

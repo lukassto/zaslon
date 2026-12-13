@@ -119,7 +119,7 @@ content:
     - analyzer: workflow
       files: [".github/workflows/*", .gitlab-ci.yml]
     - analyzer: scanner_config
-      files: [.pre-commit-config.yaml, .gitleaks.toml, "lefthook*.yml", "lefthook*.yaml"]
+      files: [.pre-commit-config.yaml, .gitleaks.toml, .gitleaksignore, "lefthook*.yml", "lefthook*.yaml"]
   # Scripts that run on install or publish, as patterns.
   lifecycle:
     scripts: [preinstall, install, postinstall, prepare, "prepublish*"]
@@ -160,6 +160,12 @@ content:
       - {files: [.pre-commit-config.yaml], pattern: '(?m)^\s*-\s*id:\s*(\S+)'}
       - {files: [.gitleaks.toml], pattern: '(?m)^\s*id\s*=\s*["'']?([^"''\s]+)'}
       - {files: ["lefthook*.yml", "lefthook*.yaml"], pattern: '(?m)^\s*run:\s*(.+?)\s*$'}
+    # An allowlist of gitleaks: its table, the key, and the keys that only an
+    # allowlist has (paths, regexes, stopwords, commits). Every line of the
+    # ignore file of gitleaks names a finding that no longer counts.
+    exemptions:
+      - {files: [.gitleaks.toml], pattern: '(?m)^\s*(\[\[?\s*(?:[\w.]+\.)?allowlists?\s*\]\]?|(?:[\w.]+\.)?(?:allowlists?|paths|regexes|stopwords|commits)\s*=.*?)\s*$'}
+      - {files: [.gitleaksignore], pattern: '(?m)^\s*([^#\s].*?)\s*$'}
   # What a finding says, by class, for the {detail} of a rule text.
   details:
     unparseable: the new text cannot be read, so it cannot be judged
@@ -172,6 +178,7 @@ content:
     exec: the new lines start a process or fetch code, and a build runs this file
     pr_target: the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request
     removed: the edit takes this entry out of the configuration of a check
+    exempted: the edit adds an exception that makes the check skip files or findings
 
 example_tools:
   write: [Write, Edit, MultiEdit, NotebookEdit]

@@ -156,7 +156,7 @@ func generatedDefaults() Config {
 				},
 				{
 					Analyzer: "scanner_config",
-					Files:    []string{".pre-commit-config.yaml", ".gitleaks.toml", "lefthook*.yml", "lefthook*.yaml"},
+					Files:    []string{".pre-commit-config.yaml", ".gitleaks.toml", ".gitleaksignore", "lefthook*.yml", "lefthook*.yaml"},
 				},
 			},
 			Lifecycle: LifecycleCfg{
@@ -231,9 +231,20 @@ func generatedDefaults() Config {
 						Pattern: "(?m)^\\s*run:\\s*(.+?)\\s*$",
 					},
 				},
+				Exemptions: []ScannerEntry{
+					{
+						Files:   []string{".gitleaks.toml"},
+						Pattern: "(?m)^\\s*(\\[\\[?\\s*(?:[\\w.]+\\.)?allowlists?\\s*\\]\\]?|(?:[\\w.]+\\.)?(?:allowlists?|paths|regexes|stopwords|commits)\\s*=.*?)\\s*$",
+					},
+					{
+						Files:   []string{".gitleaksignore"},
+						Pattern: "(?m)^\\s*([^#\\s].*?)\\s*$",
+					},
+				},
 			},
 			Details: map[string]string{
 				"exec":         "the new lines start a process or fetch code, and a build runs this file",
+				"exempted":     "the edit adds an exception that makes the check skip files or findings",
 				"insecure":     "the address uses a scheme without encryption",
 				"lifecycle":    "a script that runs when the package is installed or published",
 				"oversize":     "the new text is too large to check",

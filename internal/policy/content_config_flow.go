@@ -32,6 +32,9 @@ type WorkflowCfg struct {
 // ScannerCfg is the data of the scanner config analyser.
 type ScannerCfg struct {
 	Entries []ScannerEntry `yaml:"entries"`
+	// Exemptions find the exceptions of a check (an allowlist, an ignore
+	// line): one that the new text adds makes the check skip findings.
+	Exemptions []ScannerEntry `yaml:"exemptions"`
 }
 
 // ScannerEntry says how to find the entries (hooks, rules) of the files of one

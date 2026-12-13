@@ -20,6 +20,7 @@ func generatedTemplates() map[string]string {
 		"app.mcp.finding.temp_dir":                         "This {tool} call points an MCP server or package at a temporary directory. Nothing a person installs lives there.",
 		"app.mcp.input_field":                              "The field {field} of {tool} was judged like the same input given to a built-in tool. {why}",
 		"app.mcp.input_too_large":                          "The input of {tool} has more text fields or more nesting than zaslon looks through, so it cannot tell what the call carries.",
+		"app.mcp.path_outside":                             "{path} is outside the project. The host does not check the files an MCP tool reads or writes, so a person decides.",
 		"app.mcp.pin_changed":                              "{tool} was called with an input field that the MCP server {server} did not use before. Accept it with zaslon mcp pin {server}.",
 		"app.mcp.pin_new":                                  "{tool} is a tool that the MCP server {server} did not show before. Servers can add tools after you trusted them. Accept it with zaslon mcp pin {server}.",
 		"app.mcp.pin_unavailable":                          "zaslon could not read the record of MCP tools it has seen, so it cannot tell whether {tool} is new.",

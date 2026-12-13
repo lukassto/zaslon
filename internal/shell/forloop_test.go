@@ -64,3 +64,61 @@ func TestForLoopUnrollingIsBounded(t *testing.T) {
 		t.Errorf("%d commands, over the cap", len(a.Commands))
 	}
 }
+
+func TestForLoopOverRootedGlobBindsThePattern(t *testing.T) {
+	tests := []struct {
+		name, src string
+		want      string // name and arguments of the last command, "" when its argument stays dynamic
+		glob      bool
+	}{
+		{"quoted variable over a home glob", `for f in ~/.ssh/id_*; do cat "$f"; done`, "cat ~/.ssh/id_*", true},
+		{"unquoted variable over an absolute glob", "for f in /etc/*.conf; do head $f; done", "head /etc/*.conf", true},
+		{"literal and glob words", `for f in /a/b /c/*; do cat "$f"; done`, "cat /c/*", true},
+		{"relative glob stays unknown", `for f in src/*.ts; do tsc "$f"; done`, "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := analyze(tt.src)
+			checkInvariants(t, tt.src, a)
+			last := a.Commands[len(a.Commands)-1]
+			if tt.want == "" {
+				if len(last.DynamicArgs) == 0 {
+					t.Errorf("args %q should stay dynamic", last.Args)
+				}
+				return
+			}
+			if got := last.Name + " " + strings.Join(last.Args, " "); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+			if (len(last.GlobArgs) > 0) != tt.glob || len(last.DynamicArgs) > 0 {
+				t.Errorf("glob args %v, dynamic args %v", last.GlobArgs, last.DynamicArgs)
+			}
+		})
+	}
+}
+
+func TestForLoopGlobVariable(t *testing.T) {
+	tests := []struct {
+		name, src string
+		dynamic   bool
+	}{
+		{"a command word from a glob stays unknown", "for c in /opt/bin/*; do $c; done", true},
+		{"an operator on the value is unknown", `for f in /c/*; do cat "${f%.txt}"; done`, false},
+		{"an append to the value is unknown", `for f in /c/*; do f+=x; cat "$f"; done`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := analyze(tt.src)
+			checkInvariants(t, tt.src, a)
+			if a.Dynamic != tt.dynamic {
+				t.Errorf("dynamic = %v, want %v (%q)", a.Dynamic, tt.dynamic, names(a))
+			}
+			if !tt.dynamic {
+				last := a.Commands[len(a.Commands)-1]
+				if len(last.DynamicArgs) == 0 {
+					t.Errorf("args %q should be dynamic", last.Args)
+				}
+			}
+		})
+	}
+}

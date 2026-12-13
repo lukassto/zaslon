@@ -26,6 +26,7 @@ const (
 	classExec          = "exec"
 	classPRTarget      = "pr_target"
 	classRemoved       = "removed"
+	classExempted      = "exempted"
 	checkLifecycle     = "lifecycle_script"
 	checkRegistryFile  = "registry_file"
 	checkBuildScript   = "build_script"
@@ -35,7 +36,7 @@ const (
 
 // contentClasses lists the classes a finding can have.
 func contentClasses() []string {
-	return []string{classUnparseable, classOversize, classLifecycle, classInsecure, classRawIP, classTempDir, classUnknownHost, classExec, classPRTarget, classRemoved}
+	return []string{classUnparseable, classOversize, classLifecycle, classInsecure, classRawIP, classTempDir, classUnknownHost, classExec, classPRTarget, classRemoved, classExempted}
 }
 
 // contentText is new text for one file.
