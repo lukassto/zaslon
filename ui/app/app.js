@@ -14,6 +14,9 @@ import { PAGES } from './registry.js';
 import { createServices } from './services.js';
 import { bootTheme } from './theme-boot.js';
 
+/** The doctor's hook checks: `host.hook.pre`, `host.hook.post` and their kin (the fake names its one check `hook`). */
+const HOOK_CHECK = /^(hook$|host\.hook\.)/;
+
 /**
  * @typedef {object} AppOptions
  * @property {import('../api/api.js').Api} api
@@ -48,7 +51,7 @@ export async function createApp({ api, admin, env, systemLight, root, storage, p
   const theme = await bootTheme({ admin, loadJson: env.loadJson, root: document.documentElement, systemLight });
   const services = createServices({ api, admin, theme, env, storage });
   const [info, health] = await Promise.all([api.session(), api.health()]);
-  const status = { product: `Zaslon ${info.version} · local ui`, hookOk: (health.checks.find((c) => c.id === 'hook')?.status ?? 'ok') !== 'fail' };
+  const status = { product: `Zaslon ${info.version} · local ui`, hookOk: !health.checks.some((c) => HOOK_CHECK.test(c.id) && c.status === 'fail') };
   /** @type {ReturnType<typeof ui.Shell> | null} */ let shell = null;
   /** @type {ReturnType<typeof createChrome> | null} */ let chrome = null;
   const consoleCtl = new ConsoleController({ api, go: services.go, store: consoleStore(storage), onState: ({ open, dock }) => { shell?.setConsole(open, dock); chrome?.setConsoleOpen(open); } });
