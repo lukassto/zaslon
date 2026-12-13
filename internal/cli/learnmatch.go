@@ -126,14 +126,7 @@ type askedCall struct{ rule, shape, project string }
 // askOf judges the call like the hook does and returns the ask that an
 // approval, or the classification of an unlisted tool, could lower.
 func (c learnCmd) askOf(cfg config.Config, ac approval.Config, in hook.Input) (askedCall, bool) {
-	project := in.Cwd
-	if p, is := in.Extra["project_dir"]; is {
-		var dir string
-		if json.Unmarshal(p, &dir) == nil && dir != "" {
-			project = dir
-		}
-	}
-	call := app.BuildCall(in, app.CallContext{Home: c.Platform.Home, ProjectDir: project})
+	call := app.BuildCall(in, app.CallContext{Home: c.Platform.Home, ProjectDir: projectOfInput(in)})
 	if call.Subagent() {
 		return askedCall{}, false
 	}
@@ -176,4 +169,16 @@ func (c learnCmd) indexedSuggestions(cfg config.Config, lc learn.Config, ac appr
 		return learn.Result{}, false
 	}
 	return learn.Suggest(learn.Tally(idx.Entries(), lc, ac, c.Now()), lc, ac), true
+}
+
+// projectOfInput is the project directory a client names, or the working
+// directory of the call.
+func projectOfInput(in hook.Input) string {
+	if p, is := in.Extra["project_dir"]; is {
+		var dir string
+		if json.Unmarshal(p, &dir) == nil && dir != "" {
+			return dir
+		}
+	}
+	return in.Cwd
 }
