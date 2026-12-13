@@ -165,7 +165,7 @@ class FakeServer {
       const t = totals(decisions.filter((e) => Date.parse(e.time) >= from && Date.parse(e.time) < from + DAY));
       return { day: new Date(from + DAY).toISOString().slice(0, 10), allow: t.allow, ask: t.ask, deny: t.deny };
     });
-    return { since: new Date(this.#now() - days * DAY).toISOString(), until: new Date(this.#now()).toISOString(), days, totals: totals(rows), previous: totals([]), series, breakdowns: { rules: breakdown('rule', (e) => e.rule), tools: breakdown('tool', (e) => e.tool), projects: breakdown('project', (e) => e.project), verdicts: breakdown('verdict', (e) => e.verdict) }, sessions: this.world.sessions.length, tainted_sessions: this.world.sessions.filter((s) => s.tainted && Date.parse(s.last) > this.#now() - 3600000).length, chain: { ok: true, entries: this.world.events.length }, index: this.#index() };
+    return { since: new Date(this.#now() - days * DAY).toISOString(), until: new Date(this.#now()).toISOString(), days, totals: totals(rows), previous: totals([]), series, breakdowns: { rules: breakdown('rule', (e) => e.rule), tools: breakdown('tool', (e) => e.tool), projects: breakdown('project', (e) => e.project), verdicts: breakdown('verdict', (e) => e.verdict), decided_by: breakdown('decided_by', (e) => e.decided_by) }, sessions: this.world.sessions.length, tainted_sessions: this.world.sessions.filter((s) => s.tainted && Date.parse(s.last) > this.#now() - 3600000).length, chain: { ok: true, entries: this.world.events.length }, index: this.#index() };
   }
 
   /** @param {string} id */

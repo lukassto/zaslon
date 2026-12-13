@@ -83,7 +83,7 @@ The server holds no model. `POST /api/v1/rules/draft` answers `available: false`
 
 The sealed audit entry has no field for who decided, for the agent or for the type of a subagent, and it gets none. The dashboard derives what is safe to derive and leaves the rest empty:
 
-- `decided_by` is `ui` or `cli` when the entry says so (`confirmed_by`), `release` or `approval` when an approval lowered the ask (a typed and a learned approval look the same in the log), `human_yes` for an ask that a later `post` entry with the same tool use shows as run, `human_no` for an ask without one, and `rule` otherwise.
+- `decided_by` is `ui` or `cli` when the entry says so (`confirmed_by`), `monitor` for an entry that monitor mode only observed, `release` or `approval` when an approval lowered the ask, `learned` when the entry that created that approval has the reason `learned`, `tool_class` for a call of a tool that a person classified (the entry that created the classification has the reason `tool-class`), `human_yes` for an ask that a later `post` entry with the same tool use shows as run, `human_no` for an ask without one, and `rule` otherwise. The overview counts the same values in `breakdowns.decided_by`.
 - `outcome` is `stopped` for a deny and for an ask that never ran, and `ran` for an allow and for an ask that ran. It is empty for entries that are not calls.
 - The `agent` and `subagent` facets, the `taint_source` of a session and its `subagent_types` are empty lists or empty strings until the log records them.
 

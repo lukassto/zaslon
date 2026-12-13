@@ -26,6 +26,7 @@ CREATE INDEX IF NOT EXISTS events_t ON events (t_ms);
 CREATE INDEX IF NOT EXISTS events_session ON events (session, seq);
 CREATE INDEX IF NOT EXISTS events_tool_use ON events (tool_use);
 CREATE INDEX IF NOT EXISTS events_rule ON events (rule);
+CREATE INDEX IF NOT EXISTS events_approval ON events (approval) WHERE approval <> '';
 CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5 (preview, shape, rule, tool, project, content = 'events', content_rowid = 'seq');
 
 -- Views for the Query page. A call is a pre entry: the guard judged one tool call.

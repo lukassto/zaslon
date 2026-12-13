@@ -304,7 +304,10 @@
             "human_yes",
             "human_no",
             "approval",
+            "learned",
             "release",
+            "tool_class",
+            "monitor",
             "ui",
             "cli"
           ]
@@ -448,13 +451,17 @@
             },
             "verdicts": {
               "$ref": "#/$defs/Breakdown"
+            },
+            "decided_by": {
+              "$ref": "#/$defs/Breakdown"
             }
           },
           "required": [
             "rules",
             "tools",
             "projects",
-            "verdicts"
+            "verdicts",
+            "decided_by"
           ]
         },
         "sessions": {

@@ -1,4 +1,5 @@
 /** Filter state of the Activity page: which facet values are on, the chips for them and the query for the server. */
+import { BY_LABELS } from '../lib/audit.js';
 
 /** @typedef {Record<string, readonly string[]>} Selection Facet id to the selected values. */
 
@@ -8,6 +9,7 @@ export const FACETS = Object.freeze([
   { id: 'tool', label: 'Tool' },
   { id: 'rule', label: 'Rule' },
   { id: 'project', label: 'Project' },
+  { id: 'decided_by', label: 'Decided by' },
 ]);
 
 export const RANGES = Object.freeze([
@@ -46,7 +48,7 @@ export function fromParams(params) {
 
 /** @param {Selection} selected @returns {{ id: string, label: string }[]} */
 export function chipsOf(selected) {
-  return FACETS.flatMap((f) => (selected[f.id] ?? []).map((v) => ({ id: `${f.id}\u0000${v}`, label: `${f.label}: ${v}` })));
+  return FACETS.flatMap((f) => (selected[f.id] ?? []).map((v) => ({ id: `${f.id}\u0000${v}`, label: `${f.label}: ${f.id === 'decided_by' ? (BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (v)] ?? v) : v}` })));
 }
 
 /**

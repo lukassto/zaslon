@@ -53,6 +53,8 @@ type Breakdowns struct {
 	Tools    Breakdown `json:"tools"`
 	Projects Breakdown `json:"projects"`
 	Verdicts Breakdown `json:"verdicts"`
+	// DecidedBy counts who decided: see Event.DecidedBy for the values.
+	DecidedBy Breakdown `json:"decided_by"`
 }
 
 // ChainState is the result of the last check of the log itself.

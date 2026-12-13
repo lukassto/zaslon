@@ -56,18 +56,18 @@ test('Overview: greeting, Needs you, and four quiet sections that remember how t
   second.destroy?.();
 });
 
-test('Overview: the share breakdown shows the top three rules, folds the rest into Other and opens Activity on a click', async () => {
+test('Overview: the share breakdown shows the top three deciders, folds the rest into Other and opens Activity on a click', async () => {
   const ctx = makeContext();
   await ctx.needs.refresh();
   const page = await overview(ctx);
   const el = mount(page.el);
   const rows = [...el.querySelectorAll('.z-breakdown__row')].filter((r) => !r.classList.contains('z-breakdown__other') && r.getAttribute('data-state') !== 'sub');
   assert.equal(rows.length, 3);
-  assert.match(text(el, '.z-breakdown__other'), /Other \(2\)/, 'the fourth rule and the sum the server calls other');
-  assert.equal(text(el, '.z-breakdown__title'), 'Decided by rule, last 24 h');
+  assert.match(text(el, '.z-breakdown__other'), /Other \(2\)/, 'the fourth decider and the sum the server calls other');
+  assert.equal(text(el, '.z-breakdown__title'), 'Decided by, last 24 h');
   click(rows[0]);
   assert.equal(ctx.went[0][0], 'activity');
-  assert.ok(ctx.went[0][1]?.rule, 'a rule row opens Activity on that rule');
+  assert.ok(ctx.went[0][1]?.decided_by, 'a row opens Activity on that decider');
   click(el.querySelector('.z-breakdown__other'));
   click([...el.querySelectorAll('.z-breakdown__row[data-state~="sub"]')].find((r) => /Other/.test(r.textContent ?? '')) ?? null);
   assert.deepEqual(ctx.went.at(-1), ['activity', {}], 'the summed Other row opens Activity unfiltered');

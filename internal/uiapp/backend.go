@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/approval"
@@ -59,6 +60,12 @@ type Backend struct {
 	cfg  Config
 	deps Deps
 	hub  *hub
+	// probe keeps the last measured hook latency, see hookprobe.go.
+	probe struct {
+		mu      sync.Mutex
+		at      time.Time
+		samples []float64
+	}
 }
 
 var (

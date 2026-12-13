@@ -174,7 +174,7 @@ test('adapters: a deferred decision reads as an ask, a session is live for ten m
   const wire = { id: 'e', time: new Date(0).toISOString(), session: 's', event: 'pre', tool: 'Bash', verdict: /** @type {const} */ ('defer'), rule: 'r', monitored: false, reason: '', input_sha256: '', preview: '', shape: 'ls -la', host: 'h', project: '', tainted: false, approval: '', confirmed_by: '', tool_use: '' };
   const e = entryOf(wire);
   assert.deepEqual([e.verdict, e.deferred, e.cmd], ['ask', true, 'ls -la']);
-  assert.deepEqual([e, { ...e, verdict: /** @type {const} */ ('allow'), approval: 'l-1' }, { ...e, approval: 'r-3' }, { ...e, approval: 'a-9' }, { ...e, monitored: true }, { ...e, verdict: /** @type {const} */ ('deny') }].map(decidedBy), ['asked', 'learned', 'release', 'typed', 'monitor', 'rule']);
+  assert.deepEqual([e, { ...e, verdict: /** @type {const} */ ('allow'), approval: 'l-1' }, { ...e, approval: 'r-3' }, { ...e, approval: 'a-9' }, { ...e, monitored: true }, { ...e, verdict: /** @type {const} */ ('deny') }, { ...e, decidedBy: /** @type {const} */ ('tool_class') }].map(decidedBy), ['asked', 'learned', 'release', 'approval', 'monitor', 'rule', 'tool_class']);
   const row = { id: 's', first: new Date(0).toISOString(), last: new Date(0).toISOString(), calls: 3, allow: 1, ask: 1, deny: 1, tainted: false, projects: ['~/p'], hosts: ['h'] };
   assert.equal(sessionOf(row, 9 * 60000).live, true);
   assert.equal(sessionOf(row, 11 * 60000).live, false);

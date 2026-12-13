@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/uiapi"
@@ -20,6 +21,18 @@ func (f *fixture) seedDecisions() {
 	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: "git.reset-hard", Session: "sx", Approval: "ab12", Reason: "approval"})
 	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: "git.reset-hard", Session: "sx", Approval: "cd34", Reason: "release.dir"})
 	f.add(audit.Entry{Event: "learn_apply", Tool: "learn", ConfirmedBy: "ui"})
+	f.refresh()
+}
+
+// seedDeciders adds one call for each decider that needs a look at another
+// entry: a learned approval, a classified tool and monitor mode.
+func (f *fixture) seedDeciders() {
+	f.add(audit.Entry{Event: "learn_apply", Tool: "learn", Approval: "le11", ConfirmedBy: "ui", Reason: learnedReason, Shape: "Bash pnpm install", Project: "/p"})
+	f.add(audit.Entry{Event: "learn_apply", Tool: "learn", Approval: "tc22", ConfirmedBy: "ui", Reason: toolClassReason, Shape: "xy_run command"})
+	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: "pkg.install", Session: "sy", Approval: "le11"})
+	f.add(audit.Entry{Tool: "xy_run", Verdict: "allow", Rule: "", Session: "sy"})
+	f.add(audit.Entry{Tool: "xy_run", Verdict: "ask", Rule: unknownToolRule, Session: "sy", Shape: "xy_run other"})
+	f.add(audit.Entry{Tool: "Bash", Verdict: "deny", Rule: "git.force-push", Session: "sy", Monitored: true})
 	f.refresh()
 }
 
@@ -58,6 +71,33 @@ func TestDerivedDecidedByAndOutcome(t *testing.T) {
 		if e.Event != "pre" {
 			t.Errorf("a %s entry in the call list", e.Event)
 		}
+	}
+}
+
+func TestDecidedByTellsLearnedClassAndMonitorApart(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.seedDeciders()
+	all, err := f.store.Activity(context.Background(), Filter{}, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]int{}
+	for _, c := range all.Facets.DecidedBy {
+		got[c.Value] = c.Count
+	}
+	want := map[string]int{"learned": 1, "tool_class": 1, "human_no": 1, "monitor": 1}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("decided_by %s = %d, want %d (%v)", k, got[k], v, got)
+		}
+	}
+	ov, err := f.store.Overview(context.Background(), 30, time.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ov.Breakdowns.DecidedBy.Total != 4 || ov.Breakdowns.DecidedBy.Dimension != "decided_by" {
+		t.Errorf("overview breakdown: %+v", ov.Breakdowns.DecidedBy)
 	}
 }
 

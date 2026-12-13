@@ -56,8 +56,10 @@ func (b *Backend) Health(ctx context.Context) (uiapi.Health, error) {
 	return out, nil
 }
 
-// latency reads hook_ms values from the diagnostic log, in hourly buckets.
-func (b *Backend) latency(context.Context) uiapi.Latency {
+// latency reads hook_ms values from the diagnostic log, in hourly buckets. The
+// hook does not log its time, so without samples the figure comes from the
+// probe of hookprobe.go.
+func (b *Backend) latency(ctx context.Context) uiapi.Latency {
 	out := uiapi.Latency{Series: []uiapi.LatencyPoint{}}
 	lines, err := uilog.Tail(b.deps.LogCfg, b.deps.Paths.LogFile, b.deps.LogCfg.TailMaxLines, "debug")
 	if err != nil {
@@ -72,6 +74,9 @@ func (b *Backend) latency(context.Context) uiapi.Latency {
 		}
 		all = append(all, v)
 		byHour[l.Time[:13]] = append(byHour[l.Time[:13]], v)
+	}
+	if len(all) == 0 {
+		all = b.probeHook(ctx)
 	}
 	out.Samples = len(all)
 	out.P50Ms, out.P95Ms = pct(all, 0.5), pct(all, 0.95)

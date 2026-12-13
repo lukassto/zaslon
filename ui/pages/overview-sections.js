@@ -2,10 +2,12 @@
 import { frag } from '../lib/dom.js';
 import { formatCount } from '../lib/format.js';
 import { releaseOf, runningRelease } from '../api/contract.js';
+import { BY_LABELS } from '../lib/audit.js';
 import { ui } from '../index.js';
 
 const STORAGE_KEY = 'zaslon-ui-sections';
-const RULES_TOP = 3;
+const DECIDED_TOP = 3;
+const P50_DIGITS = 1;
 
 /** @typedef {{ overview: import('../api/types.js').Overview, approvals: readonly import('../api/types.js').WireApproval[], health: import('../api/types.js').Health }} OverviewData */
 
@@ -33,10 +35,10 @@ function todayBody({ ctx, data }, own) {
   if (ring) own.rings.push(ring);
   const verdicts = /** @type {const} */ (['allow', 'ask', 'deny']).map((v) => frag([ui.Chip({ verdict: v }), ` ${formatCount(totals[v])}`]));
   const p50 = data.health.latency.p50_ms;
-  const rows = breakdowns.rules.buckets.map((b) => ({ key: b.key, label: b.other ? 'Other' : b.key, count: b.count, other: b.other }));
+  const rows = breakdowns.decided_by.buckets.map((b) => ({ key: b.key, label: b.other ? 'Other' : (BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (b.key)] ?? b.key), count: b.count, other: b.other }));
   return ui.Stats({
-    items: [...verdicts, frag([`releases ${running(data).length}`, ring ? [' next ends ', ring.el] : null]), frag([`tainted ${tainted}`]), ...(p50 === null ? [] : [frag([`hook p50 ${p50} ms`])])],
-    by: ui.Breakdown({ title: 'Decided by rule, last 24 h', unit: 'decisions', topN: RULES_TOP, rows, onSelect: (key) => ctx.go('activity', key === 'other' ? {} : { rule: key }) }),
+    items: [...verdicts, frag([`releases ${running(data).length}`, ring ? [' next ends ', ring.el] : null]), frag([`tainted ${tainted}`]), ...(p50 === null ? [] : [frag([`hook p50 ${p50.toFixed(P50_DIGITS)} ms`])])],
+    by: ui.Breakdown({ title: 'Decided by, last 24 h', unit: 'decisions', topN: DECIDED_TOP, rows, onSelect: (key) => ctx.go('activity', rows.find((r) => r.key === key)?.other ? {} : { decided_by: key }) }),
   });
 }
 

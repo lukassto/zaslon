@@ -122,11 +122,35 @@ func eventOf(scan func(...any) error) (uiapi.Event, error) {
 // shows as run. The audit entry has no field for the answer of the person.
 const ranExpr = `(tool_use <> '' AND EXISTS (SELECT 1 FROM events p WHERE p.tool_use = events.tool_use AND p.event = 'post'))`
 
+// The audit log keeps these literals of the guard commands: the reason of the
+// entry that creates a learned approval or a tool classification (see
+// internal/cli, learnui.go and learnclass.go), and the rule that asks about a
+// tool nobody classified (internal/toolclass).
+const (
+	learnedReason   = "learned"
+	toolClassReason = "tool-class"
+	unknownToolRule = "zaslon.unknown-tool"
+)
+
+// createdBy is the reason of the entry that created the approval of the row.
+const createdBy = `(SELECT c.reason FROM events c WHERE c.approval = events.approval AND c.event = 'learn_apply' LIMIT 1)`
+
+// classifiedTools are the tools that a person classified, from the entries
+// that created the classifications. Their shape starts with the tool name.
+const classifiedTools = `(SELECT substr(shape, 1, instr(shape || ' ', ' ') - 1) FROM events WHERE event = 'learn_apply' AND reason = '` + toolClassReason + `')`
+
 // outcomeExpr and decidedExpr derive what the sealed audit entry does not
 // hold. They read only fields that exist; see docs/reference/dashboard-api.md.
+// An entry that monitor mode only observed was decided by monitor mode, a call
+// of a classified tool by its class, and an approval is told apart by the
+// reason of the entry that created it.
 const (
 	outcomeExpr = `(CASE WHEN event <> 'pre' THEN '' WHEN verdict = 'deny' THEN 'stopped' WHEN verdict = 'ask' THEN (CASE WHEN ` + ranExpr + ` THEN 'ran' ELSE 'stopped' END) WHEN verdict = 'allow' THEN 'ran' ELSE '' END)`
-	decidedExpr = `(CASE WHEN confirmed_by IN ('ui', 'cli') THEN confirmed_by WHEN event <> 'pre' THEN '' WHEN approval <> '' AND reason LIKE 'release.%' THEN 'release' WHEN approval <> '' THEN 'approval' WHEN verdict = 'ask' THEN (CASE WHEN ` + ranExpr + ` THEN 'human_yes' ELSE 'human_no' END) ELSE 'rule' END)`
+	decidedExpr = `(CASE WHEN confirmed_by IN ('ui', 'cli') THEN confirmed_by WHEN event <> 'pre' THEN '' WHEN monitored = 1 THEN 'monitor'` +
+		` WHEN approval <> '' AND reason LIKE 'release.%' THEN 'release'` +
+		` WHEN approval <> '' THEN (CASE ` + createdBy + ` WHEN '` + learnedReason + `' THEN 'learned' ELSE 'approval' END)` +
+		` WHEN tool IN ` + classifiedTools + ` AND rule <> '` + unknownToolRule + `' THEN 'tool_class'` +
+		` WHEN verdict = 'ask' THEN (CASE WHEN ` + ranExpr + ` THEN 'human_yes' ELSE 'human_no' END) ELSE 'rule' END)`
 )
 
 // exprOf maps a filter name to its column or derived expression.

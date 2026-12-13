@@ -6,6 +6,9 @@ needs:
   taint_days: 7
   max_items: 50
   state_file: ui-state.json
+latency:
+  probe_runs: 5
+  cache_seconds: 300
 settings_file: ui.yml
 theme_file: theme.yml
 policy_backup_suffix: .bak

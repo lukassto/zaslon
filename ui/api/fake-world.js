@@ -15,7 +15,7 @@ function hashOf(text) {
 }
 
 /** The wire's `decided_by` for the generated `by` values; a monitored or plain rule decision is the rule's. */
-const DECIDED_BY = Object.freeze({ typed: 'approval', learned: 'approval', release: 'release', human_yes: 'human_yes', human_no: 'human_no' });
+const DECIDED_BY = Object.freeze({ typed: 'approval', learned: 'learned', release: 'release', monitor: 'monitor', tool_class: 'tool_class', human_yes: 'human_yes', human_no: 'human_no' });
 
 /** @param {{ by?: string }} e @returns {WireEvent['decided_by']} */
 function decidedBy(e) {

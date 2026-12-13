@@ -26,7 +26,7 @@
  * @property {string} approval
  * @property {string} confirmed_by
  * @property {string} tool_use
- * @property {'' | 'rule' | 'human_yes' | 'human_no' | 'approval' | 'release' | 'ui' | 'cli'} decided_by
+ * @property {'' | 'rule' | 'human_yes' | 'human_no' | 'approval' | 'learned' | 'release' | 'tool_class' | 'monitor' | 'ui' | 'cli'} decided_by
  * @property {'' | 'ran' | 'stopped'} outcome
  */
 
@@ -118,7 +118,7 @@
  * @typedef {object} Overview
  * @property {{ calls: number, allow: number, ask: number, deny: number, monitored: number }} totals
  * @property {readonly { day: string, allow: number, ask: number, deny: number }[]} series
- * @property {Record<'rules' | 'tools' | 'projects' | 'verdicts', { total: number, buckets: readonly { key: string, count: number, share: number, other: boolean }[] }>} breakdowns
+ * @property {Record<'rules' | 'tools' | 'projects' | 'verdicts' | 'decided_by', { total: number, buckets: readonly { key: string, count: number, share: number, other: boolean }[] }>} breakdowns
  * @property {number} sessions
  * @property {number} tainted_sessions
  */
@@ -144,6 +144,7 @@
  * @property {string} reason
  * @property {string} toolUse
  * @property {string} inputHash
+ * @property {WireEvent['decided_by']} [decidedBy] Who decided, as the server derived it from the log.
  */
 
 /**

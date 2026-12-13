@@ -23,6 +23,12 @@ type Config struct {
 		MaxItems           int    `yaml:"max_items"`
 		StateFile          string `yaml:"state_file"`
 	} `yaml:"needs"`
+	// Latency is how the hook latency is measured when the diagnostic log has no
+	// hook_ms samples: a few runs of `zaslon doctor --timing`, kept for a while.
+	Latency struct {
+		ProbeRuns    int `yaml:"probe_runs"`
+		CacheSeconds int `yaml:"cache_seconds"`
+	} `yaml:"latency"`
 	SettingsFile       string      `yaml:"settings_file"`
 	ThemeFile          string      `yaml:"theme_file"`
 	PolicyBackupSuffix string      `yaml:"policy_backup_suffix"`
@@ -78,6 +84,7 @@ func (c Config) Validate() error {
 		{c.filesBad(), "file names are missing"},
 		{c.runBad(), "run limits are inconsistent"},
 		{c.Live.PollMs < 50 || c.Live.Buffer < 1, "live feed settings are inconsistent"},
+		{c.Latency.ProbeRuns < 1 || c.Latency.CacheSeconds < 0, "latency probe settings are inconsistent"},
 		{c.Needs.DefaultSnoozeHours < 1 || c.Needs.MaxItems < 1, "needs settings are inconsistent"},
 		{c.themeBad(), "theme settings are incomplete"},
 	}

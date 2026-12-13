@@ -38,6 +38,7 @@ export function entryOf(e) {
     reason: e.reason,
     toolUse: e.tool_use,
     inputHash: e.input_sha256,
+    decidedBy: e.decided_by,
   };
 }
 

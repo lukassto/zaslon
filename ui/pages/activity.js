@@ -3,6 +3,7 @@ import { clock } from '../lib/clock.js';
 import { formatCount, formatDay } from '../lib/format.js';
 import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
+import { BY_LABELS } from '../lib/audit.js';
 import { DEFAULT_RANGE_MS, FACETS, MIN_BAR_DAYS, PAGE_SIZE, RANGES, chipsOf, fromParams, jsonLines, queryOf, toggle } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
@@ -66,7 +67,7 @@ export function render(ctx) {
 
   /** @param {import('../api/types.js').AuditResult['facets']} counts */
   function paintFacets(counts) {
-    facets.update(FACETS.map((f) => ({ id: f.id, label: f.label, options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: value, count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
+    facets.update(FACETS.map((f) => ({ id: f.id, label: f.label, options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: f.id === 'decided_by' ? (BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (value)] ?? value) : value, count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
   }
 
   function list() {

@@ -2,16 +2,34 @@
 
 /** @typedef {import('../api/types.js').Entry} Entry */
 
-export const BY_LABELS = Object.freeze({ rule: 'rule', asked: 'asked', typed: 'typed approval', learned: 'learned', release: 'scoped release', monitor: 'monitor mode' });
+/** The words for each decider the server names in `decided_by`, plus `asked` for an entry that has no answer yet. */
+export const BY_LABELS = Object.freeze({
+  rule: 'rule',
+  human_yes: 'human: yes',
+  human_no: 'human: no',
+  asked: 'asked',
+  approval: 'typed approval',
+  learned: 'learned',
+  release: 'scoped release',
+  tool_class: 'tool class',
+  monitor: 'monitor mode',
+  ui: 'confirmed in the UI',
+  cli: 'confirmed in the terminal',
+});
+
+/** @param {string} key @returns {key is keyof typeof BY_LABELS} */
+const known = (key) => Object.hasOwn(BY_LABELS, key);
 
 /**
- * Who answered, as far as one event says. The log does not record a person's yes or no on the decision itself, so an
- * ask without an approval reads "asked"; the explain view adds whether the call ran afterwards.
+ * Who answered, as far as one event says. The server derives `decided_by` from the log; an entry that carries none
+ * (a live entry, a dry run) is read from its own fields. The log does not record a person's yes or no on the decision
+ * itself, so an ask without an approval reads "asked" until the call is seen to run.
  * @param {Entry} e
  * @returns {keyof typeof BY_LABELS}
  */
 export function decidedBy(e) {
+  if (e.decidedBy && known(e.decidedBy)) return e.decidedBy;
   if (e.monitored) return 'monitor';
-  if (e.approval) return /^l-/.test(e.approval) ? 'learned' : /^r-/.test(e.approval) ? 'release' : 'typed';
+  if (e.approval) return /^l-/.test(e.approval) ? 'learned' : /^r-/.test(e.approval) ? 'release' : 'approval';
   return e.verdict === 'ask' ? 'asked' : 'rule';
 }

@@ -89,7 +89,7 @@ func (s *Store) breakdowns(ctx context.Context, from, to time.Time) (uiapi.Break
 	for _, t := range []struct {
 		dim  string
 		dest *uiapi.Breakdown
-	}{{"rule", &b.Rules}, {"tool", &b.Tools}, {"project", &b.Projects}, {"verdict", &b.Verdicts}} {
+	}{{"rule", &b.Rules}, {"tool", &b.Tools}, {"project", &b.Projects}, {"verdict", &b.Verdicts}, {"decided_by", &b.DecidedBy}} {
 		if *t.dest, err = s.breakdown(ctx, t.dim, from, to); err != nil {
 			return b, err
 		}
@@ -97,11 +97,12 @@ func (s *Store) breakdowns(ctx context.Context, from, to time.Time) (uiapi.Break
 	return b, nil
 }
 
-// breakdown counts calls per value of one column: the top values, then one
-// Other bucket with the rest.
+// breakdown counts calls per value of one dimension, a column or the derived
+// decided_by: the top values, then one Other bucket with the rest.
 func (s *Store) breakdown(ctx context.Context, col string, from, to time.Time) (uiapi.Breakdown, error) {
 	out := uiapi.Breakdown{Dimension: col, Buckets: []uiapi.Bucket{}}
-	rows, err := s.db.QueryContext(ctx, `SELECT `+col+`, count(*) FROM events WHERE event = 'pre' AND t_ms >= ? AND t_ms < ? GROUP BY `+col+` ORDER BY count(*) DESC, `+col, //nolint:gosec // G202: col is one of four fixed column names
+	x := exprOf(col)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+x+`, count(*) FROM events WHERE event = 'pre' AND t_ms >= ? AND t_ms < ? GROUP BY 1 ORDER BY count(*) DESC, 1`, //nolint:gosec // G202: x is a fixed column name or a constant expression
 		from.UnixMilli(), to.UnixMilli())
 	if err != nil {
 		return out, fmt.Errorf("uidata: breakdown %s: %w", col, err)
