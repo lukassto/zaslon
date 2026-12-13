@@ -1,0 +1,40 @@
+@layer components {
+  .z-hourbars {
+    margin: var(--sp-12) 0 var(--sp-8);
+  }
+  .z-hourbars__bars {
+    align-items: flex-end;
+    display: flex;
+    gap: var(--sp-2);
+    height: var(--sz-38);
+  }
+  .z-hourbars__bin {
+    display: flex;
+    flex: 1;
+    flex-direction: column-reverse;
+    gap: var(--sp-1);
+    height: 100%;
+  }
+  .z-hourbars__bin i {
+    border-radius: var(--r-1);
+    display: block;
+    height: var(--_h);
+    min-height: 0;
+  }
+  .z-hourbars [data-verdict="allow"] {
+    background: var(--c-allow-55-border);
+  }
+  .z-hourbars [data-verdict="ask"] {
+    background: var(--c-ask);
+  }
+  .z-hourbars [data-verdict="deny"] {
+    background: var(--c-deny);
+  }
+  .z-hourbars__axis {
+    color: var(--c-text-3);
+    display: flex;
+    font-size: var(--fs-11);
+    justify-content: space-between;
+    margin-top: var(--sp-3);
+  }
+}

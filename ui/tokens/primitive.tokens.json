@@ -1204,6 +1204,13 @@
           "unit": "px"
         }
       },
+      "300": {
+        "$type": "dimension",
+        "$value": {
+          "value": 300,
+          "unit": "px"
+        }
+      },
       "560": {
         "$type": "dimension",
         "$value": {
@@ -1215,6 +1222,13 @@
         "$type": "dimension",
         "$value": {
           "value": 620,
+          "unit": "px"
+        }
+      },
+      "680": {
+        "$type": "dimension",
+        "$value": {
+          "value": 680,
           "unit": "px"
         }
       },

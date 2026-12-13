@@ -1,0 +1,105 @@
+@layer components {
+  .z-facets {
+    display: grid;
+    gap: var(--sp-2);
+    position: sticky;
+    top: 0;
+  }
+  .z-facets__title {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    font-weight: var(--fw-600);
+    letter-spacing: var(--ls-06);
+    padding: var(--sp-4) var(--sp-8);
+    text-transform: uppercase;
+  }
+  .z-facets__toggle {
+    border-radius: var(--r-md);
+    color: var(--c-text-2);
+    display: flex;
+    font-weight: var(--fw-500);
+    justify-content: space-between;
+    padding: var(--sp-5) var(--sp-8);
+    width: 100%;
+  }
+  .z-facets__toggle:hover {
+    background: var(--c-hover);
+  }
+  .z-facets__group[data-state~="open"] > .z-facets__toggle {
+    color: var(--c-text);
+  }
+  .z-facets__picks {
+    color: var(--c-accent);
+    font-size: var(--fs-11);
+  }
+  .z-facets__body {
+    display: grid;
+    gap: var(--sp-1);
+    padding: var(--sp-2) 0 var(--sp-6);
+  }
+  .z-facets__option,
+  .z-facets__other {
+    align-items: center;
+    border-radius: var(--r-md);
+    display: flex;
+    gap: var(--sp-8);
+    padding: var(--sp-3) var(--sp-8) var(--sp-3) var(--sp-12);
+    transition: background var(--dur-fast);
+  }
+  .z-facets__option:hover,
+  .z-facets__other:hover {
+    background: var(--c-hover);
+  }
+  .z-facets__box {
+    border: var(--bw-1) solid var(--c-text-3);
+    border-radius: var(--r-2);
+    flex: none;
+    height: var(--sz-12);
+    transition: background var(--dur-fast);
+    width: var(--sz-12);
+  }
+  .z-facets__option[data-state~="on"] .z-facets__box {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+  }
+  .z-facets__text {
+    flex: 1;
+    font-size: var(--fs-12);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-facets__num {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+  }
+  .z-facets__other {
+    color: var(--c-text-2);
+  }
+  .z-facets__chevron {
+    border-inline-end: var(--bw-1-5) solid var(--c-text-3);
+    border-bottom: var(--bw-1-5) solid var(--c-text-3);
+    flex: none;
+    height: var(--sz-7);
+    margin: 0 var(--sp-3);
+    transform: rotate(-45deg);
+    transition: transform var(--dur-mid) var(--ease-spring);
+    width: var(--sz-7);
+  }
+  .z-facets__other[aria-expanded="true"] .z-facets__chevron {
+    transform: rotate(45deg);
+  }
+  .z-facets__rest {
+    animation: z-page var(--dur-mid) var(--ease-out);
+    border-inline-start: var(--bw-1) solid var(--c-border);
+    display: grid;
+    gap: var(--sp-1);
+    margin-inline-start: var(--sp-6);
+    padding-inline-start: var(--sp-10);
+  }
+  @container view (max-width: 760px) {
+    .z-facets {
+      position: static;
+    }
+  }
+}

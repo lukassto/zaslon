@@ -1,0 +1,33 @@
+@layer components {
+  .z-checkrow {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    display: grid;
+    gap: var(--sp-10);
+    grid-template-columns: var(--sz-44) 1fr;
+    padding: var(--sp-8) var(--sp-10);
+  }
+  .z-checkrow__status {
+    font-size: var(--fs-11);
+    font-weight: var(--fw-700);
+    text-transform: uppercase;
+  }
+  .z-checkrow[data-status="pass"] .z-checkrow__status {
+    color: var(--c-allow);
+  }
+  .z-checkrow[data-status="warn"] .z-checkrow__status {
+    color: var(--c-ask);
+  }
+  .z-checkrow[data-status="fail"] .z-checkrow__status {
+    color: var(--c-deny);
+  }
+  .z-checkrow[data-status="fail"] {
+    border-color: var(--c-deny-50-border);
+  }
+  .z-checkrow__detail {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+    margin-bottom: var(--sp-4);
+  }
+}

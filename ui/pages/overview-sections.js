@@ -1,0 +1,79 @@
+/** The four quiet sections below the Needs-you stack. */
+import { frag } from '../lib/dom.js';
+import { formatCount } from '../lib/format.js';
+import { releaseOf, runningRelease } from '../api/contract.js';
+import { ui } from '../index.js';
+
+const STORAGE_KEY = 'zaslon-ui-sections';
+const RULES_TOP = 3;
+
+/** @typedef {{ overview: import('../api/types.js').Overview, approvals: readonly import('../api/types.js').WireApproval[], health: import('../api/types.js').Health }} OverviewData */
+
+/** @param {string | null} raw @returns {Record<string, boolean>} */
+function readOpen(raw) {
+  try {
+    const v = JSON.parse(raw ?? '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+/** @param {OverviewData} data */
+const running = ({ approvals }) => approvals.filter(runningRelease).map(releaseOf).sort((a, b) => a.expiresAt - b.expiresAt);
+
+/**
+ * @param {{ ctx: import('../app/context.js').AppContext, data: OverviewData }} o
+ * @param {{ rings: { destroy: () => void }[] }} own
+ */
+function todayBody({ ctx, data }, own) {
+  const { totals, breakdowns, tainted_sessions: tainted } = data.overview;
+  const [next] = running(data);
+  const ring = next ? ui.Ring({ createdAt: next.createdAt, expiresAt: next.expiresAt }) : null;
+  if (ring) own.rings.push(ring);
+  const verdicts = /** @type {const} */ (['allow', 'ask', 'deny']).map((v) => frag([ui.Chip({ verdict: v }), ` ${formatCount(totals[v])}`]));
+  const p50 = data.health.latency.p50_ms;
+  const rows = breakdowns.rules.buckets.map((b) => ({ key: b.key, label: b.other ? 'Other' : b.key, count: b.count, other: b.other }));
+  return ui.Stats({
+    items: [...verdicts, frag([`releases ${running(data).length}`, ring ? [' next ends ', ring.el] : null]), frag([`tainted ${tainted}`]), ...(p50 === null ? [] : [frag([`hook p50 ${p50} ms`])])],
+    by: ui.Breakdown({ title: 'Decided by rule, last 24 h', unit: 'decisions', topN: RULES_TOP, rows, onSelect: (key) => ctx.go('activity', key === 'other' ? {} : { rule: key }) }),
+  });
+}
+
+/** @param {OverviewData} data @param {{ rings: { destroy: () => void }[] }} own */
+function releasesBody(data, own) {
+  const list = running(data);
+  if (!list.length) return ui.Text({ text: 'No active releases.', tone: 'note' });
+  const rows = list.map((r) => {
+    const ring = ui.Ring({ createdAt: r.createdAt, expiresAt: r.expiresAt });
+    own.rings.push(ring);
+    return ui.Stack({ dir: 'row', gap: 'md', children: [ring.el, ui.Text({ text: r.title, mono: true })] });
+  });
+  return ui.Stack({ gap: 'sm', children: rows });
+}
+
+/** @param {OverviewData} data */
+function healthBody({ health }) {
+  const notices = health.checks.filter((c) => c.status !== 'ok');
+  return ui.Stack({ gap: 'sm', children: [...notices.map((c) => ui.Checkrow({ status: c.status === 'ok' ? 'pass' : c.status, title: c.id, detail: c.message, action: c.fix ? ui.Cli({ text: c.fix }) : undefined })), ui.Link({ label: 'Open Health', href: '#/health' })] });
+}
+
+/**
+ * @param {{ ctx: import('../app/context.js').AppContext, data: OverviewData, live: { el: HTMLElement, summary: string }, storage: import('../app/context.js').AppContext['storage'] }} o
+ * @returns {{ el: HTMLElement, destroy: () => void }}
+ */
+export function secondarySections({ ctx, data, live, storage }) {
+  const own = { rings: /** @type {{ destroy: () => void }[]} */ ([]) };
+  const open = readOpen(storage.get(STORAGE_KEY));
+  const total = data.overview.totals.calls;
+  const notices = data.health.checks.filter((c) => c.status !== 'ok').length;
+  /** @param {string} id @param {{ title: string, summary: string, body: Node, open: boolean }} o */
+  const section = (id, o) => ui.Section({ ...o, open: id in open ? Boolean(open[id]) : o.open, onToggle: (on) => { open[id] = on; storage.set(STORAGE_KEY, JSON.stringify(open)); } }).el;
+  const el = ui.Stack({ gap: 'xs', children: [
+    section('today', { title: 'Today', summary: `${formatCount(total)} decisions in 24 h`, body: todayBody({ ctx, data }, own), open: true }),
+    section('live', { title: 'Live decisions', summary: live.summary, body: live.el, open: false }),
+    section('releases', { title: 'Running releases', summary: `${running(data).length} active`, body: releasesBody(data, own), open: false }),
+    section('health', { title: 'Health', summary: notices ? `${notices} notice${notices > 1 ? 's' : ''}` : 'all good', body: healthBody(data), open: false }),
+  ] });
+  return { el, destroy: () => own.rings.forEach((r) => r.destroy()) };
+}

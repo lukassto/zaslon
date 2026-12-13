@@ -1,0 +1,78 @@
+/**
+ * The dashboard application: builds the frame from the catalogue, routes between pages, and wires the console, the
+ * explain drawer, the command palette, the keyboard and the write guard to the API. `createApp` takes everything it
+ * talks to as arguments, so tests run it against the fake API and a fake clock.
+ */
+import { ui } from '../index.js';
+import { createChrome } from './chrome.js';
+import { ConsoleController } from './console-controller.js';
+import { createExplainDrawer } from './explain-drawer.js';
+import { createKeyBindings } from './key-bindings.js';
+import { createPageHost } from './page-host.js';
+import { createPalette } from './palette-controller.js';
+import { PAGES } from './registry.js';
+import { createServices } from './services.js';
+
+/**
+ * @typedef {object} AppOptions
+ * @property {import('../api/api.js').Api} api
+ * @property {Element} root Where the frame goes.
+ * @property {import('./services.js').Services['storage']} storage
+ * @property {readonly import('./context.js').PageDef[]} [pages]
+ */
+
+/** @param {import('./services.js').Services['storage']} storage @returns {import('./console-controller.js').ConsoleOptions['store']} */
+function consoleStore(storage) {
+  return {
+    get() {
+      try {
+        const v = JSON.parse(storage.get('zaslon-ui-console') ?? 'null');
+        return v ? { open: Boolean(v.open), dock: v.dock === 'drawer' ? 'drawer' : 'split' } : null;
+      } catch {
+        return null;
+      }
+    },
+    set: (state) => storage.set('zaslon-ui-console', JSON.stringify(state)),
+  };
+}
+
+/**
+ * @param {AppOptions} options
+ * @returns {Promise<{ go: import('./context.js').AppContext['go'], destroy: () => void }>}
+ */
+export async function createApp({ api, root, storage, pages = PAGES }) {
+  const services = createServices({ api, storage });
+  const [info, health] = await Promise.all([api.session(), api.health()]);
+  const status = { product: `Zaslon ${info.version} · local ui`, hookOk: (health.checks.find((c) => c.id === 'hook')?.status ?? 'ok') !== 'fail' };
+  /** @type {ReturnType<typeof ui.Shell> | null} */ let shell = null;
+  /** @type {ReturnType<typeof createChrome> | null} */ let chrome = null;
+  const consoleCtl = new ConsoleController({ api, go: services.go, store: consoleStore(storage), onState: ({ open, dock }) => { shell?.setConsole(open, dock); chrome?.setConsoleOpen(open); } });
+  const drawer = createExplainDrawer({ api, go: services.go, onConsole: (e) => consoleCtl.show(e) });
+  const palette = createPalette({ api, pages, actions: { go: services.go, openEntry: (id) => void api.explain(id).then((x) => x && host.openEntry(x.entry)), enableChanges: () => void services.guard.toggle(true), armed: () => services.guard.isArmed() } });
+  chrome = createChrome({ pages, status, guard: services.guard, onSearch: () => void palette.open(), onConsole: () => consoleCtl.toggle() });
+  shell = ui.Shell({ sidebar: chrome.sidebar, title: pages[0].title, hint: pages[0].hint, topActions: chrome.topActions, console: consoleCtl.pane.el, drawer: drawer.el });
+  shell.setConsole(consoleCtl.isOpen(), consoleCtl.pane.dock());
+  chrome.setConsoleOpen(consoleCtl.isOpen());
+  services.bindArmbar(chrome.armbar);
+  root.appendChild(shell.el);
+  const router = createPageHost({ pages, shell, nav: chrome.nav, services, panels: { close: drawer.close, open: (e) => void drawer.open(e), showInConsole: (e) => consoleCtl.show(e), isConsoleOpen: () => consoleCtl.isOpen(), setSubject: (e) => consoleCtl.set(e) } });
+  const host = { openEntry: (/** @type {import('../api/types.js').Entry} */ e) => (consoleCtl.isOpen() ? consoleCtl.set(e) : void drawer.open(e)) };
+  const stopNeeds = services.needs.subscribe(() => chrome?.nav.setBadge(services.needs.count()));
+  await Promise.all([services.guard.start(), services.needs.refresh()]);
+  const stopRoute = router.start();
+  const stopKeys = createKeyBindings({ pages, services, router, consoleCtl, drawer, palette, view: shell.view });
+  const onResize = () => chrome?.nav.layout();
+  window.addEventListener('resize', onResize);
+  return {
+    go: services.go,
+    destroy() {
+      for (const stop of [stopRoute, stopNeeds, stopKeys]) stop();
+      window.removeEventListener('resize', onResize);
+      services.guard.stop();
+      chrome?.destroy();
+      router.instance()?.destroy?.();
+      for (const part of [shell?.el, palette, services]) if (part && 'destroy' in part) part.destroy();
+      shell?.el.remove();
+    },
+  };
+}

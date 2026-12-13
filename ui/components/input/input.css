@@ -36,6 +36,14 @@
     letter-spacing: var(--ls-3);
     text-align: center;
   }
+  .z-input[data-size="lg"] {
+    font-size: var(--fs-14);
+    height: var(--sz-38);
+  }
+  .z-stack > .z-input[data-kind="text"],
+  .z-stack > .z-input[data-kind="search"] {
+    flex: 1 1 var(--sz-220);
+  }
   .z-formrow .z-input {
     width: var(--sz-220);
   }

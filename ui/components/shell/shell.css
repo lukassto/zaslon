@@ -23,6 +23,7 @@
     margin-top: var(--sp-1);
   }
   .z-shell__view {
+    container: view / inline-size;
     flex: 1;
     min-height: 0;
     outline: 0;

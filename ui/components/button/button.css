@@ -4,12 +4,14 @@
     background: transparent;
     border: var(--bw-1) solid var(--c-border);
     border-radius: var(--r-md);
+    color: inherit;
     display: inline-flex;
     font-weight: var(--fw-500);
     gap: var(--sp-6);
     height: var(--sz-30);
     justify-content: center;
     padding: 0 var(--sp-12);
+    text-decoration: none;
     transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
     white-space: nowrap;
   }

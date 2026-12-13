@@ -1,0 +1,49 @@
+@layer components {
+  .z-explain {
+    display: grid;
+    gap: var(--sp-10);
+  }
+  .z-explain__head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-10);
+  }
+  .z-explain__lowered {
+    color: var(--c-ask);
+    font-size: var(--fs-12);
+  }
+  .z-explain__desc,
+  .z-explain__why {
+    color: var(--c-text-2);
+  }
+  .z-explain__layers {
+    display: grid;
+    gap: var(--sp-4);
+  }
+  .z-explain__layers li {
+    align-items: center;
+    border-radius: var(--r-md);
+    display: flex;
+    font-size: var(--fs-12);
+    gap: var(--sp-8);
+    padding: var(--sp-4) var(--sp-8);
+  }
+  .z-explain__layers li[data-state~="win"] {
+    background: var(--c-accent-soft);
+  }
+  .z-explain__layer {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+  }
+  .z-explain__note {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-explain__actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+}

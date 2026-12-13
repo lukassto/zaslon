@@ -1,0 +1,15 @@
+@layer components {
+  .z-facts {
+    display: grid;
+    font-size: var(--fs-12-5);
+    gap: var(--sp-5) var(--sp-14);
+    grid-template-columns: max-content 1fr;
+  }
+  .z-facts dt {
+    color: var(--c-text-3);
+  }
+  .z-facts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

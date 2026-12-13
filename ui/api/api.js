@@ -1,0 +1,227 @@
+/**
+ * The one client module for the dashboard server. Pages and the app only know the `Api` interface below. It speaks the
+ * JSON API of the contract (`ui/contract/api.v1.schema.json`) over `fetch`; the fake server in `fake-server.js` answers
+ * the same routes, so the pages run on either. Routes live in `ROUTES`: a change of the server's paths is a change here.
+ */
+import { DECISION_EVENT, countMap, entryOf, errorText, evaluationOf, needOf, releaseOf, runningRelease, sessionOf } from './contract.js';
+import { composeExplain, composeLanes, composePalette, composeSearch } from './compose.js';
+
+/** @typedef {import('./types.js').Entry} Entry */
+/** @typedef {import('./types.js').AuditQuery} AuditQuery */
+
+/** @typedef {{ type: 'entry', entry: Entry } | { type: 'status', index: import('./types.js').WireIndex }} ServerEvent */
+
+/**
+ * @typedef {object} Api
+ * @property {() => Promise<import('./types.js').SessionInfo>} session
+ * @property {(enabled: boolean) => Promise<import('./types.js').SessionInfo>} setChanges Arms or disarms the session. Not a write itself.
+ * @property {() => Promise<import('./types.js').Health>} health
+ * @property {(days: number) => Promise<import('./types.js').Overview>} overview
+ * @property {() => Promise<readonly import('./types.js').WireApproval[]>} approvals Typed and learned approvals and releases.
+ * @property {() => Promise<readonly import('./types.js').Need[]>} needs
+ * @property {(need: import('./types.js').Need, decision: 'approve' | 'dismiss') => Promise<import('./types.js').WriteResult>} decideNeed
+ * @property {(query: AuditQuery) => Promise<import('./types.js').AuditResult>} audit Decisions only; the facets come from the server.
+ * @property {(subject: string | Entry) => Promise<import('./types.js').Explanation | null>} explain An entry that the log does not hold is explained from a dry run.
+ * @property {(cmd: string) => Promise<import('./types.js').Evaluation>} evaluate Dry run: no audit entry is written.
+ * @property {() => Promise<readonly import('./types.js').Session[]>} sessions
+ * @property {(id: string) => Promise<import('./types.js').SessionDetail | null>} sessionDetail
+ * @property {(rangeMs: number) => Promise<readonly import('./types.js').LaneSession[]>} lanes
+ * @property {(q: string, group: 'rule' | 'session') => Promise<import('./types.js').SearchResult>} search
+ * @property {() => Promise<import('./types.js').PaletteData>} paletteData
+ * @property {(onEvent: (event: ServerEvent) => void) => () => void} watch Live decisions and index changes; the return value stops listening.
+ */
+
+const V1 = '/api/v1';
+/** Paths of the server, one table. `{name}` parts are filled from the call. */
+export const ROUTES = Object.freeze({
+  session: `${V1}/session`,
+  changes: `${V1}/session/changes`,
+  health: `${V1}/health`,
+  overview: `${V1}/overview`,
+  approvals: `${V1}/approvals`,
+  needs: `${V1}/needs-you`,
+  later: `${V1}/needs-you/{id}/later`,
+  activity: `${V1}/activity`,
+  event: `${V1}/activity/{id}`,
+  sessions: `${V1}/sessions`,
+  sessionDetail: `${V1}/sessions/{id}`,
+  learn: `${V1}/learn`,
+  learnApply: `${V1}/learn/{id}/apply`,
+  learnDismiss: `${V1}/learn/{id}/dismiss`,
+  rules: `${V1}/rules`,
+  rulesTry: `${V1}/rules/try`,
+  events: `${V1}/events`,
+});
+
+/** Header that carries the anti-forgery token on every write; the token is in a `meta` tag of the page. */
+export const CSRF_HEADER = 'X-Zaslon-CSRF';
+const NOT_A_DECISION_HOURS = 168;
+const SEARCH_ROWS = 200;
+const DAY_MS = 86400000;
+
+/**
+ * @param {string} template
+ * @param {Record<string, string>} values
+ * @returns {string}
+ */
+export function fill(template, values) {
+  return template.replace(/\{(\w+)\}/g, (_, name) => encodeURIComponent(values[name] ?? ''));
+}
+
+/**
+ * Query string of an activity request. Decisions only unless the caller names another event kind.
+ * @param {AuditQuery} q
+ * @param {number} now
+ * @returns {string} Without the leading `?`.
+ */
+export function activityParams(q, now) {
+  const p = new URLSearchParams({ event: DECISION_EVENT });
+  p.set('since', new Date(now - q.rangeMs).toISOString());
+  if (q.q) p.set('q', q.q);
+  if (q.limit) p.set('limit', String(q.limit));
+  if (q.cursor) p.set('cursor', q.cursor);
+  for (const [facet, values] of Object.entries(q.filters ?? {})) if (values.length) p.set(facet, values[0]);
+  return p.toString();
+}
+
+/** Raised for a failed request; `message` is safe to show. */
+export class ApiError extends Error {
+  /**
+   * @param {number} status
+   * @param {string} code Code of the contract's Error definition.
+   * @param {string} message
+   */
+  constructor(status, code, message) {
+    super(errorText(code, message));
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/**
+ * @typedef {object} HttpOptions
+ * @property {typeof fetch} fetch
+ * @property {() => string} csrf Current anti-forgery token.
+ * @property {() => number} now
+ * @property {(url: string) => { addEventListener: (type: string, fn: (e: { data: string }) => void) => void, close: () => void }} [eventSource]
+ * @property {string} [base]
+ */
+
+/**
+ * JSON over fetch: the CSRF header on writes, the contract's error object turned into an `ApiError`.
+ * @param {HttpOptions} o
+ */
+function transport({ fetch: doFetch, csrf, base = '' }) {
+  /** @param {string} path @param {string} method @param {unknown} body */
+  async function call(path, method, body) {
+    /** @type {Record<string, string>} */
+    const headers = { accept: 'application/json' };
+    if (method !== 'GET') headers[CSRF_HEADER] = csrf();
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    const res = await doFetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
+    if (res.ok) return res.status === 204 ? null : res.json();
+    const failure = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
+  }
+  return { get: (/** @type {string} */ path) => call(path, 'GET', undefined), post: (/** @type {string} */ path, /** @type {unknown} */ body = {}) => call(path, 'POST', body) };
+}
+
+/** @param {unknown} e @returns {null} A 404 is an answer ("not there"), anything else is passed on. */
+function missing(e) {
+  if (e instanceof ApiError && e.status === 404) return null;
+  throw e;
+}
+
+/** @param {unknown} e @returns {import('./types.js').WriteResult} */
+function failed(e) {
+  if (e instanceof ApiError) return { ok: false, error: e.message };
+  throw e;
+}
+
+/**
+ * @param {HttpOptions} options
+ * @returns {Api}
+ */
+export function createHttpApi(options) {
+  const { get, post } = transport(options);
+  const { now, eventSource, base = '' } = options;
+  /** @type {() => Promise<import('./types.js').WireApproval[]>} */
+  const approvals = async () => (await get(ROUTES.approvals)).items;
+  const sessions = async () => (await get(`${ROUTES.sessions}?limit=100`)).items.map((/** @type {any} */ s) => sessionOf(s, now()));
+  const run = { get, post, now, sessions, approvals };
+
+  /** @type {Api} */
+  const api = {
+    session: () => get(ROUTES.session),
+    setChanges: (enabled) => post(ROUTES.changes, { enabled }),
+    health: () => get(ROUTES.health),
+    overview: (days) => get(`${ROUTES.overview}?days=${days}`),
+    approvals,
+    needs: () => needsOf(run),
+    decideNeed: (need, decision) => decide(run, need, decision),
+    async audit(query) {
+      const r = await get(`${ROUTES.activity}?${activityParams(query, now())}`);
+      /** @type {Record<string, Record<string, number>>} */
+      const facets = {};
+      for (const [facet, rows] of Object.entries(r.facets)) facets[facet] = countMap(rows);
+      return { rows: r.items.map(entryOf), total: r.total, facets, next: r.next_cursor, index: r.index };
+    },
+    explain: (subject) => composeExplain(run, api, subject, missing),
+    evaluate: async (cmd) => evaluationOf(await post(ROUTES.rulesTry, { text: cmd, command: cmd, tool: 'Bash' })),
+    sessions,
+    sessionDetail: (id) => detailOf(run, id, missing),
+    lanes: (rangeMs) => composeLanes(run, api, rangeMs),
+    search: (q, group) => composeSearch({ ...run, rows: SEARCH_ROWS, since: DAY_MS * 14 }, q, group),
+    paletteData: () => composePalette(run),
+    watch(onEvent) {
+      const source = eventSource?.(base + ROUTES.events);
+      source?.addEventListener('audit', (e) => onEvent({ type: 'entry', entry: entryOf(JSON.parse(e.data).event) }));
+      source?.addEventListener('status', (e) => onEvent({ type: 'status', index: JSON.parse(e.data).index }));
+      return () => source?.close();
+    },
+  };
+  return api;
+}
+
+/** @param {import('./compose.js').Run} run @returns {Promise<import('./types.js').Need[]>} */
+async function needsOf({ get, now }) {
+  const [{ items }, learn] = await Promise.all([get(ROUTES.needs), get(ROUTES.learn)]);
+  const byId = new Map((/** @type {import('./types.js').WireSuggestion[]} */ (learn.suggestions)).map((s) => [s.id, s]));
+  return items.map((/** @type {import('./types.js').WireNeed} */ n) => needOf(n, { suggestion: n.ref.type === 'suggestion' ? byId.get(n.ref.id) : undefined, now: now() }));
+}
+
+/**
+ * Approve and dismiss of a learn suggestion are the contract's apply and dismiss; for every other card a dismissal
+ * hides it for the longest time the server allows, and approving is done on the page the card opens.
+ * @param {import('./compose.js').Run} run
+ * @param {import('./types.js').Need} need
+ * @param {'approve' | 'dismiss'} decision
+ * @returns {Promise<import('./types.js').WriteResult>}
+ */
+async function decide({ post }, need, decision) {
+  try {
+    if (need.kind === 'learn_suggestion') {
+      const r = decision === 'approve' ? await post(fill(ROUTES.learnApply, { id: need.ref.id })) : await post(fill(ROUTES.learnDismiss, { id: need.ref.id }), { for_days: 0 });
+      return { ok: true, graceExpires: r.grace_expires ?? null };
+    }
+    if (decision === 'approve') return { ok: false, error: 'This card is decided on its own page. Use Open.' };
+    await post(fill(ROUTES.later, { id: need.id }), { hours: NOT_A_DECISION_HOURS });
+    return { ok: true };
+  } catch (e) {
+    return failed(e);
+  }
+}
+
+/**
+ * @param {import('./compose.js').Run} run
+ * @param {string} id
+ * @param {(e: unknown) => null} onMissing
+ * @returns {Promise<import('./types.js').SessionDetail | null>}
+ */
+async function detailOf({ get, approvals, now }, id, onMissing) {
+  const [d, all] = await Promise.all([get(fill(ROUTES.sessionDetail, { id })).catch(onMissing), approvals()]);
+  if (!d) return null;
+  const session = sessionOf(d.session, now());
+  const mine = all.find((a) => runningRelease(a) && (a.release?.session === id || session.projects.includes(a.release?.dir ?? '\u0000')));
+  return { session, release: mine ? releaseOf(mine) : null, recent: d.events.filter((/** @type {any} */ e) => e.event === DECISION_EVENT).slice(0, 8).map(entryOf), tools: d.lanes, truncated: d.truncated };
+}

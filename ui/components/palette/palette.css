@@ -4,6 +4,7 @@
     border: var(--bw-1) solid var(--c-border);
     border-radius: var(--r-12);
     box-shadow: var(--sh-palette);
+    color: var(--c-text);
     margin: 12vh auto auto;
     padding: 0;
     width: min(var(--sz-620), calc(100vw - var(--sz-32)));
