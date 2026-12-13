@@ -1,6 +1,8 @@
 import { clear, h, toggleState } from '../../lib/dom.js';
 import { formatAgo } from '../../lib/format.js';
 import { clock } from '../../lib/clock.js';
+import { hostLabel } from '../../lib/audit.js';
+import { shortSession } from '../../lib/format.js';
 import { LiveDot } from '../livedot/index.js';
 
 /**
@@ -18,8 +20,8 @@ function item(s, on, props) {
   const btn = h('button', { class: 'z-sessionlist__item', data: { id: s.id }, attrs: { type: 'button', 'aria-pressed': String(on) }, on: { click: () => props.onSelect(s.id) } }, [
     h('span', { class: 'z-sessionlist__top' }, [
       LiveDot({ variant: s.live ? 'live' : 'off' }),
-      h('b', { data: { mono: true }, text: s.id }),
-      h('span', { class: 'z-sessionlist__agent', text: s.hosts[0] ?? '' }),
+      h('b', { data: { mono: true }, attrs: { title: s.id }, text: `s-${shortSession(s.id)}` }),
+      h('span', { class: 'z-sessionlist__agent', text: hostLabel(s.hosts[0]) }),
       s.tainted ? h('span', { class: 'z-sessionlist__badge', text: 'tainted' }) : null,
     ]),
     h('span', { class: 'z-sessionlist__cwd', data: { mono: true }, text: s.projects[0] ?? '' }),

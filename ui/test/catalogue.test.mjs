@@ -78,6 +78,6 @@ test('interactive elements always carry a catalogue class', () => {
 
 test('the DOM helper never parses markup strings', () => {
   const node = /** @type {HTMLElement} */ (MANIFEST.find((e) => e.name === 'codeblock')?.render({ text: '<img src=x onerror=alert(1)>' }));
-  assert.equal(node.querySelector('img'), null);
+  assert.ok(node.querySelector('img') === null);
   assert.equal(node.textContent, '<img src=x onerror=alert(1)>');
 });

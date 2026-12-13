@@ -3,7 +3,7 @@
  * event source, so the whole UI and its tests run without a server. Every answer has the wire shape of the schema.
  */
 import { clock } from '../lib/clock.js';
-import { evaluate } from './fake-rules.js';
+import { RULES, evaluate, wireRuleDetail } from './fake-rules.js';
 import { wireChecks, wireNeeds } from './fake-needs.js';
 import { buildWorld } from './fake-world.js';
 import { createHttpApi } from './api.js';
@@ -69,7 +69,7 @@ class FakeServer {
       ['POST', /^\/api\/v1\/session\/changes$/, ({ body }) => this.#arm(Boolean(body.enabled)), false],
       ['GET', /^\/api\/v1\/overview$/, ({ q }) => json(this.#overview(Number(q.get('days') ?? 1))), false],
       ['GET', /^\/api\/v1\/health$/, () => json(this.#health()), false],
-      ['GET', /^\/api\/v1\/approvals$/, () => json({ items: this.world.approvals }), false],
+      ['GET', /^\/api\/v1\/approvals$/, () => json({ items: this.world.approvals, history: this.world.history }), false],
       ['GET', /^\/api\/v1\/needs-you$/, () => json(this.#needsBody()), false],
       ['POST', /^\/api\/v1\/needs-you\/([^/]+)\/later$/, ({ m }) => { this.state.snoozed.add(decodeURIComponent(m[1])); return json(this.#needsBody()); }, false],
       ['GET', /^\/api\/v1\/learn$/, () => json(this.#learn()), false],
@@ -80,6 +80,7 @@ class FakeServer {
       ['GET', /^\/api\/v1\/sessions$/, () => json({ items: [...this.world.sessions].sort((a, b) => b.last.localeCompare(a.last)), next_cursor: '' }), false],
       ['GET', /^\/api\/v1\/sessions\/([^/]+)$/, ({ m }) => this.#sessionDetail(decodeURIComponent(m[1])), false],
       ['GET', /^\/api\/v1\/rules$/, () => json({ rules: this.world.rules, packs: [], policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: 'abcdef', pinned: null } }), false],
+      ['GET', /^\/api\/v1\/rules\/([^/]+)$/, ({ m }) => { const r = RULES.find((x) => x.id === decodeURIComponent(m[1])); return r ? json(wireRuleDetail(r)) : json({ error: { code: 'not_found', message: 'No such rule.' } }, 404); }, false],
       ['POST', /^\/api\/v1\/rules\/try$/, ({ body }) => json(this.#tried(String(body.command ?? ''))), false],
     ];
   }

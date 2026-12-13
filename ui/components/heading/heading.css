@@ -1,10 +1,24 @@
 @layer components {
-  .z-heading {
+  .z-heading[data-variant="label"] {
     color: var(--c-text-3);
     font-size: var(--fs-11);
     font-weight: var(--fw-600);
     letter-spacing: var(--ls-06);
     margin: var(--sp-14) 0 var(--sp-6);
     text-transform: uppercase;
+  }
+  .z-heading[data-variant="section"] {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-10);
+    margin: 0 0 var(--sp-10);
+  }
+  .z-heading__title {
+    font-size: var(--fs-14);
+  }
+  .z-heading__hint {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
   }
 }

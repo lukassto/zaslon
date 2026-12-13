@@ -10,7 +10,7 @@ export function makeSuggestions(now) {
     id, rule, pack: rule.split('.')[0], shape, tool: 'Bash', project: PROJECTS[0], runs, distinct_days: days,
     first_seen: new Date(now - 14 * DAY).toISOString(), last_seen: new Date(now - ago).toISOString(), suggested_lifetime_seconds: 14 * 86400,
     reason: `${runs} asks on ${days} days, always answered yes.`,
-    why_suggested: { text: 'Suggested after repeated asks on different days.', min_runs: 5, min_distinct_days: 3, window_days: 14 },
+    why_suggested: { text: 'Suggested after repeated asks on different days.', min_runs: 5, min_distinct_days: 3, window_days: 14 }, classify: '',
   });
   return [
     s(['ln-1', 'pkg.install-frozen', 'pnpm install --frozen-lockfile', 23, 9, 2 * 3600000]),

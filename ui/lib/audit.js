@@ -33,3 +33,9 @@ export function decidedBy(e) {
   if (e.approval) return /^l-/.test(e.approval) ? 'learned' : /^r-/.test(e.approval) ? 'release' : 'approval';
   return e.verdict === 'ask' ? 'asked' : 'rule';
 }
+
+/** Names for the host programs the log can name; any other host shows as it is written. */
+const HOSTS = Object.freeze(/** @type {Record<string, string>} */ ({ 'claude-code': 'Claude Code', codex: 'Codex CLI', gemini: 'Gemini CLI', hermes: 'Hermes' }));
+
+/** @param {string | undefined} host @returns {string} The name of the agent that a host is, empty when the log does not say. */
+export const hostLabel = (host) => (host ? (HOSTS[host] ?? host) : '');

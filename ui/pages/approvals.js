@@ -1,15 +1,60 @@
 import { ui } from '../index.js';
 import { clock } from '../lib/clock.js';
 import { newRelease } from './approvals-release.js';
-import { formatAbs, formatHm } from '../lib/format.js';
+import { formatAgo, formatHm } from '../lib/format.js';
 import { approvalTitle } from '../api/contract.js';
-import { Loaded, messageOf, note } from './kit.js';
+import { Loaded, messageOf } from './kit.js';
 
 const UNDO_MS = 10000;
 const EMPTY_CLI = Object.freeze({ release: 'zaslon allow --dir ~/work/app --for 4h', typed: 'zaslon allow --rule git.push-force --for 24h' });
+const HOUR_MS = 3600000;
 
-/** @param {any} a @returns {string} */
-const subOf = (a) => [a.id, a.release ? a.release.scope : `${a.scope.kind} ${a.scope.value}`.trim(), a.kind].join(' · ');
+/** @param {number} n @param {string} word @returns {string} */
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** @param {any} a @returns {string} How long it runs, in hours or minutes. */
+function span(a) {
+  const ms = Date.parse(a.expires) - Date.parse(a.created);
+  return ms >= HOUR_MS ? `${Math.round(ms / HOUR_MS)} h` : `${Math.round(ms / 60000)} min`;
+}
+
+/** @param {any} a @returns {string} What the approval covers, in a few words. */
+function coverOf(a) {
+  if (a.release) return [a.release.scope, span(a), `subagents ${a.release.subagents ? 'on' : 'off'}`].join(', ');
+  if (a.kind === 'learned') return `learned from ${plural(a.evidence?.runs ?? 0, 'ask')}, ${a.project || 'all projects'}`;
+  return [`${a.scope.kind} ${a.scope.value}`.trim(), a.project ? `project ${a.project}` : ''].filter(Boolean).join(', ');
+}
+
+/** @param {any} a @returns {string} The line under an approval: id, what it covers, who made it and what it did. */
+const subOf = (a) => [a.id, coverOf(a), a.by ? `by ${a.by}` : '', `lowered ${plural(a.lowered ?? 0, 'call')}`].filter(Boolean).join(' · ');
+
+/**
+ * @typedef {object} SectionOptions
+ * @property {string} title
+ * @property {string} hint
+ * @property {any[]} items
+ * @property {string} cli What to type when the section is empty.
+ * @property {Node} [action]
+ * @property {(a: any) => Node} rowOf
+ * @property {(text: string) => void} copy
+ */
+
+/** @param {SectionOptions} o */
+function sectionOf({ title, hint, items, cli, action, rowOf, copy }) {
+  return ui.Stack({ gap: 'sm', children: [
+    ui.Heading({ text: title, variant: 'section', hint, action }),
+    items.length ? ui.Stack({ gap: 'xs', children: items.map(rowOf) }) : ui.Empty({ text: 'None active.', action: ui.Cli({ text: cli, onCopy: copy }) }),
+  ] });
+}
+
+/** @param {any[]} gone Approvals that ended, newest first. */
+function historyOf(gone) {
+  const row = (/** @type {any} */ h) => ui.Historyrow({ state: h.state, title: h.title, sub: `${h.id} · lowered ${h.lowered}${h.by ? ` · by ${h.by}` : ''} · ${formatAgo(Date.parse(h.ended), clock().now())}` });
+  return ui.Stack({ gap: 'sm', children: [
+    ui.Heading({ text: 'Expired and revoked', variant: 'section', hint: 'Read-only history' }),
+    gone.length ? ui.Stack({ gap: 'xs', children: gone.map(row) }) : ui.Empty({ text: 'Nothing expired or revoked yet.' }),
+  ] });
+}
 
 /**
  * Approvals: running releases and typed or learned approvals with countdown rings, revoke with undo, and release creation.
@@ -51,25 +96,23 @@ export function render(ctx) {
     rows.push(row);
     return row.el;
   };
-  const section = (/** @type {string} */ title, /** @type {any[]} */ items, /** @type {string} */ cli) => ui.Card({ title, body: items.length ? ui.Stack({ gap: 'sm', children: items.map(rowOf) }) : ui.Empty({ text: 'None active.', action: ui.Cli({ text: cli, onCopy: ctx.copy }) }) });
+  const section = (/** @type {Omit<SectionOptions, 'rowOf' | 'copy'>} */ o) => sectionOf({ ...o, rowOf, copy: ctx.copy });
 
-  const live = Loaded(() => ctx.admin.approvals(true), ({ items }) => {
+  const live = Loaded(() => ctx.admin.approvals(true), ({ items, history }) => {
     for (const r of rows.splice(0)) r.destroy();
-    const now = clock().now();
     const active = items.filter((/** @type {any} */ a) => a.in_force && !pending.has(a.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(a.expires) - Date.parse(b.expires));
-    const history = items.filter((/** @type {any} */ a) => !a.in_force).sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(b.expires) - Date.parse(a.expires));
-    return ui.Stack({ gap: 'lg', children: [
-      section('Scoped releases', active.filter((/** @type {any} */ a) => a.kind === 'release'), EMPTY_CLI.release),
-      section('Typed and learned approvals', active.filter((/** @type {any} */ a) => a.kind !== 'release'), EMPTY_CLI.typed),
-      ui.Card({ title: 'Expired and revoked', body: history.length ? ui.Stack({ gap: 'sm', children: history.map((/** @type {any} */ a) => ui.Historyrow({ state: Date.parse(a.expires) > now ? 'revoked' : 'expired', title: approvalTitle(a), sub: `${a.id} · ${formatAbs(Date.parse(a.expires))}` })) }) : ui.Empty({ text: 'Nothing expired or revoked yet.' }) }),
+    const gone = history.filter((/** @type {any} */ h) => !pending.has(h.id));
+    const newReleaseButton = ui.Button({ label: 'New release', variant: 'primary', size: 'sm', write: true, onClick: () => newRelease(ctx, live.reload) });
+    return ui.Stack({ gap: 'xl', children: [
+      section({ title: 'Scoped releases', hint: 'Directory or session, max 24 h, not extendable', items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release, action: newReleaseButton }),
+      section({ title: 'Typed approvals', hint: 'Shape-based, time limited', items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
+      historyOf(gone),
     ] });
   });
   reloadAll = live.reload;
 
-  const head = ui.Stack({ dir: 'row', gap: 'sm', justify: 'between', children: [note('Releases and approvals lower asks for a limited time. Revoking can be undone for a few seconds. Writes need Enable changes.'), ui.Button({ label: 'New release', variant: 'primary', size: 'sm', write: true, onClick: () => newRelease(ctx, live.reload) })] });
-  const el = ui.Stack({ gap: 'lg', children: [head, live.el] });
   return {
-    el,
+    el: live.el,
     destroy() {
       for (const r of rows) r.destroy();
       for (const { timer, run } of pending.values()) {

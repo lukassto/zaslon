@@ -85,3 +85,20 @@ export function evaluate(cmd) {
     span: m?.[0] ? { start: m.index, end: m.index + m[0].length } : null,
   };
 }
+
+const LOCKED = /^(selfprotect|selfdisable|canary|failclosed)\./;
+
+/** @param {FakeRule} r @returns {{ id: string, pack: string, verdict: Verdict, summary: string, source: string, layer: string, hits: number, locked: boolean }} A rule as the list shows it. */
+export function wireRule(r) {
+  return { id: r.id, pack: r.id.split('.')[0], verdict: r.verdict, summary: r.desc, source: r.layer === 'embedded' ? 'builtin' : 'user', layer: r.layer === 'embedded' ? 'embedded' : 'user', hits: r.hits, locked: LOCKED.test(r.id) };
+}
+
+/** @param {FakeRule} r @returns {Record<string, unknown>} A rule with its text and golden examples, as `GET /rules/{id}` answers. */
+export function wireRuleDetail(r) {
+  const yaml = [`id: ${r.id}`, `verdict: ${r.verdict}`, `scope: ${r.layer === 'embedded' ? 'embedded' : 'user'}`, `match: '${r.pattern}'`, `reason: ${r.desc}`, 'examples:', '  match:', `    - ${r.id.split('.')[1]} example`, '  not_match:', '    - ls'].join('\n');
+  return {
+    rule: wireRule(r), yaml, reason: r.desc, tags: [r.id.split('.')[0], ...r.tags.slice(0, 1)],
+    examples: { match: [`${r.id.split('.')[1]} example`], not_match: ['ls'] },
+    hits: { total: r.hits, allow: 0, ask: r.hits, deny: 0, last_seen: '', per_day: [] },
+  };
+}

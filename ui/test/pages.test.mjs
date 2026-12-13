@@ -127,7 +127,7 @@ test('Activity: facets with counts, filters add chips, the list follows, show mo
   assert.match(ctx.toasts.at(-1)?.[0] ?? '', /^Exported [\d,]+ loaded rows/);
   click(el.querySelector('.z-filterchips .z-quickchip'));
   await flush();
-  assert.equal(el.querySelector('.z-filterchips .z-quickchip'), null);
+  assert.ok(el.querySelector('.z-filterchips .z-quickchip') === null);
   assertCatalogueOnly(el);
   page.destroy?.();
 });
@@ -144,7 +144,7 @@ test('Activity: a route parameter presets a facet, the search box filters after 
   input.value = 'zzz-no-such-command';
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
   await flush();
-  assert.equal(el.querySelector('.z-empty'), null, 'not before the pause');
+  assert.ok(el.querySelector('.z-empty') === null, 'not before the pause');
   clock.tick(150);
   await flush();
   assert.match(text(el, '.z-empty'), /No entries match these filters\./);
@@ -163,13 +163,13 @@ test('Sessions: lanes, a list and the detail of the picked session', async () =>
   assert.equal(el.querySelector('.z-sessionlist__item[aria-pressed="true"]')?.getAttribute('data-id'), 's-c2e8f1');
   const facts = text(el, '.z-facts');
   assert.match(facts, /Taint.*Tainted\. Asks stay asks/s);
-  assert.match(facts, /Host.*claude-code.*Directory.*~\/work\/infra-k8s/s);
+  assert.match(facts, /Agent.*Claude Code.*Directory.*~\/work\/infra-k8s/s);
   assert.match(facts, /Tools.*Bash \d+/s);
   assert.match(text(el, '.z-cli'), /zaslon taint clear s-c2e8f1/);
   click(el.querySelectorAll('.z-sessionlist__item')[0]);
   await flush();
   assert.match(text(el, '.z-facts'), /Taint.*Clean/s);
-  assert.equal(el.querySelector('.z-cli'), null);
+  assert.ok(el.querySelector('.z-cli') === null);
   const release = [...el.querySelectorAll('.z-button')].find((b) => /Release this session/.test(b.textContent ?? ''));
   click(release ?? null);
   assert.deepEqual(ctx.went.at(-1), ['approvals', { release: 'session', session: 's-7f3a2c' }]);

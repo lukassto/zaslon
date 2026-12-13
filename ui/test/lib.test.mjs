@@ -21,7 +21,7 @@ test('h builds elements from props and never parses markup', () => {
   assert.equal(el.hasAttribute('data-none'), false);
   assert.equal(el.getAttribute('role'), 'note');
   assert.equal(el.textContent, '<b>x</b>');
-  assert.equal(el.querySelector('b'), null);
+  assert.ok(el.querySelector('b') === null);
 });
 
 test('h wires listeners and children of every kind', () => {

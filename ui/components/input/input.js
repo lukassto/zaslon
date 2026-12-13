@@ -1,6 +1,6 @@
 import { h } from '../../lib/dom.js';
 
-export const KINDS = Object.freeze({ text: 1, search: 1, textarea: 1, select: 1, code: 1 });
+export const KINDS = Object.freeze({ text: 1, search: 1, textarea: 1, select: 1, code: 1, command: 1 });
 /** Native input type per kind; the others are plain text. */
 const TYPES = /** @type {Record<string, string>} */ ({ search: 'search' });
 export const SIZES = Object.freeze({ sm: 1, md: 1, lg: 1 });
@@ -8,7 +8,7 @@ export const SIZES = Object.freeze({ sm: 1, md: 1, lg: 1 });
 /**
  * @typedef {object} InputProps
  * @property {keyof typeof KINDS} [kind]
- * @property {keyof typeof SIZES} [size] `sm` is the compact control of toolbars; `lg` the one big field of a page, such as Search.
+ * @property {keyof typeof SIZES} [size] `sm` is the compact control of toolbars; `lg` the one big field of a page, such as Search. A `command` is a monospace field for a shell command that grows with its text.
  * @property {string} label Accessible name.
  * @property {string} [value]
  * @property {string} [placeholder]
@@ -23,7 +23,7 @@ export const SIZES = Object.freeze({ sm: 1, md: 1, lg: 1 });
  */
 export function Input({ kind = 'text', size = 'md', label, value = '', placeholder, options = [], maxLength, onInput }) {
   const common = { class: 'z-input', data: { kind, size }, attrs: { 'aria-label': label, placeholder, autocomplete: 'off', spellcheck: 'false' } };
-  const el = kind === 'select' ? select(common, options, value) : kind === 'textarea' ? area(common, value) : line(common, kind, value, maxLength);
+  const el = kind === 'select' ? select(common, options, value) : kind === 'textarea' || kind === 'command' ? area(common, value) : line(common, kind, value, maxLength);
   if (onInput) el.addEventListener(kind === 'select' ? 'change' : 'input', () => onInput(el.value));
   return el;
 }

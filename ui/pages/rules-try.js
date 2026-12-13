@@ -8,13 +8,14 @@ import { messageOf, note } from './kit.js';
  * @returns {{ el: HTMLElement, focus: () => void }}
  */
 export function tryBox(ctx, draft) {
-  const out = ui.Stack({ gap: 'sm', children: [note('Type a command to see the verdict, the deciding rule and what the draft changes.')] });
+  const hint = 'Type a command to see the verdict, the deciding rule and every layer that matched.';
+  const out = ui.Stack({ gap: 'sm', children: [note(hint)] });
   let taint = false;
-  let useDraft = true;
-  const input = ui.Input({ kind: 'textarea', label: 'Try a command', placeholder: 'Try a command, e.g. git push --force origin main' });
+  let useDraft = false;
+  const input = ui.Input({ kind: 'command', label: 'Try a command', placeholder: 'Try a command, e.g. git push --force origin main' });
   async function run() {
     const command = input.value.trim();
-    if (!command) return out.replaceChildren(note('Type a command to see the verdict, the deciding rule and what the draft changes.'));
+    if (!command) return out.replaceChildren(note(hint));
     try {
       const r = await ctx.admin.tryRule({ text: useDraft ? draft.text() : '', command, taint: taint ? 'untrusted' : 'none' });
       out.replaceChildren(ui.Card({ title: 'Verdict', body: ui.Stack({ gap: 'sm', children: [
@@ -31,7 +32,11 @@ export function tryBox(ctx, draft) {
   input.addEventListener('input', run);
   draft.onChange((source) => { if (source !== 'try') run(); });
   const el = ui.Stack({ gap: 'sm', children: [
-    ui.Stack({ dir: 'row', gap: 'sm', children: [input, ui.Check({ label: 'Session is tainted', onChange: (v) => { taint = v; run(); } }), ui.Check({ label: 'Include draft rules', checked: true, onChange: (v) => { useDraft = v; run(); } }), ui.Pill({ variant: 'dry', text: 'dry run, no audit entry' })] }),
+    ui.Stack({ dir: 'row', gap: 'sm', align: 'start', children: [ui.Text({ text: 'try', mono: true, tone: 'accent' }), input] }),
+    ui.Stack({ dir: 'row', gap: 'md', justify: 'between', children: [
+      ui.Stack({ dir: 'row', gap: 'md', children: [ui.Check({ label: 'Session is tainted', onChange: (v) => { taint = v; run(); } }), ui.Check({ label: 'Include draft rules', checked: false, onChange: (v) => { useDraft = v; run(); } })] }),
+      ui.Pill({ variant: 'dry', text: 'dry run, no audit entry' }),
+    ] }),
     out,
   ] });
   return { el, focus: () => input.focus() };

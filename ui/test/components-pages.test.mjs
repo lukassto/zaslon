@@ -125,7 +125,7 @@ test('Explain: layers, facts and the next step depend on the verdict, taint and 
   assert.match(ui.Explain(props({ ...base, entry: { ...base.entry, tainted: true } })).textContent ?? '', /session is tainted/);
   const none = ui.Explain(props({ ...base, evaluation: null, ruleSummary: '', reasonText: '' }));
   assert.match(none.textContent ?? '', /No rule matched/);
-  assert.equal(none.querySelector('.z-explain__desc'), null);
+  assert.ok(none.querySelector('.z-explain__desc') === null);
   assert.match(ui.Explain(props({ ...base, entry: { ...base.entry, verdict: 'ask', approval: '' }, ranAfterAsk: false })).textContent ?? '', /asked, the call did not run/);
 });
 
@@ -170,7 +170,7 @@ test('Facts has a boxed variant and Card a box variant for the small framed bloc
 test('Checkrow: card and line variants, any number of actions', () => {
   const card = ui.Checkrow({ status: 'warn', title: 't', detail: 'd' });
   assert.equal(card.dataset.variant, 'card');
-  assert.equal(card.querySelector('.z-checkrow__actions'), null);
+  assert.ok(card.querySelector('.z-checkrow__actions') === null);
   const line = ui.Checkrow({ status: 'pass', title: 't', detail: 'd', variant: 'line', actions: [ui.Tag('a'), ui.Tag('b')] });
   assert.equal(line.dataset.variant, 'line');
   assert.equal(line.querySelectorAll('.z-checkrow__actions .z-tag').length, 2);

@@ -1,1 +1,1 @@
-export { Picklist } from './picklist.js';
+export { Picklist, SIZES } from './picklist.js';

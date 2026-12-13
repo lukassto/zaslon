@@ -47,6 +47,21 @@
  * @property {boolean} in_force
  * @property {string} suggestion
  * @property {{ scope: 'dir' | 'session', dir: string, session: string, subagents: boolean } | null} release
+ * @property {number} lowered Calls it lowered, from the audit log.
+ * @property {'' | 'ui' | 'cli'} by Who confirmed its creation.
+ */
+
+/**
+ * @typedef {object} WireHistory
+ * @property {string} id
+ * @property {'typed' | 'learned' | 'release'} kind
+ * @property {string} title
+ * @property {string} project
+ * @property {'expired' | 'revoked' | 'ended'} state
+ * @property {number} lowered
+ * @property {'' | 'ui' | 'cli'} by
+ * @property {string} created
+ * @property {string} ended
  */
 
 /**
@@ -62,6 +77,11 @@
  * @property {readonly ('approve' | 'dismiss' | 'later' | 'open' | 'revoke' | 'review')[]} actions
  * @property {string | null} snoozed_until
  * @property {readonly { label: string, value: string }[]} evidence
+ * @property {string} sample The command shape or scope the card is about, empty when it has none.
+ * @property {string} rule The rule that decided the calls behind the card.
+ * @property {string} approve What the Approve button does, empty when the card only opens a page.
+ * @property {string} dismiss What the Dismiss button does.
+ * @property {string} loosens Set when approving lowers protection.
  */
 
 /**
@@ -75,6 +95,7 @@
  * @property {string} last_seen
  * @property {number} suggested_lifetime_seconds
  * @property {{ text: string }} why_suggested
+ * @property {string} classify The class that accepting gives to an unlisted tool, empty for an approval.
  */
 
 /**
@@ -90,6 +111,7 @@
  * @property {readonly string[]} projects
  * @property {readonly string[]} hosts
  * @property {string} taint_source
+ * @property {string} taint_at The first tainted call, empty for a clean session.
  * @property {readonly string[]} subagent_types
  * @property {number} ran
  * @property {number} stopped
@@ -145,6 +167,7 @@
  * @property {string} toolUse
  * @property {string} inputHash
  * @property {WireEvent['decided_by']} [decidedBy] Who decided, as the server derived it from the log.
+ * @property {WireEvent['outcome']} [outcome] Whether the call ran or was stopped, as the server derived it.
  */
 
 /**
@@ -156,6 +179,7 @@
  * @property {boolean} tainted
  * @property {readonly string[]} projects
  * @property {readonly string[]} hosts
+ * @property {number | null} taintAt When the first tainted call happened, null for a clean session.
  * @property {{ calls: number, asks: number, denies: number }} stats
  */
 

@@ -4,7 +4,7 @@
  */
 import { clock } from '../lib/clock.js';
 import { ApiError } from './api.js';
-import { RULES, evaluate } from './fake-rules.js';
+import { RULES, evaluate, wireRule, wireRuleDetail } from './fake-rules.js';
 import { DAY, HOUR, makeAudit, makeReleases } from './fake-data.js';
 import { CHECKS, DRAFT_EXAMPLES, HELD_BACK, USER_POLICY, makeLog, makeSuggestions } from './fake-admin-data.js';
 import { draftFromText, judge, validatePolicy } from './fake-policy.js';
@@ -78,7 +78,11 @@ function createWorld(failSave) {
 
 /** @param {World} w */
 const approvalMethods = (w) => ({
-  approvals: async (all = false) => ({ items: w.items.filter((a) => all || (a.active && Date.parse(a.expires) > w.now())).map(w.stamp) }),
+  approvals: async (all = false) => {
+    const stamped = w.items.map(w.stamp).map((/** @type {any} */ a) => ({ ...a, lowered: a.kind === 'release' ? 12 : 4, by: a.kind === 'learned' ? 'cli' : 'ui' }));
+    const gone = stamped.filter((a) => !a.in_force).map((a) => ({ id: a.id, kind: a.kind, title: a.shape || a.scope.value, project: a.project, state: Date.parse(a.expires) > w.now() ? 'revoked' : 'expired', lowered: a.lowered, by: a.by, created: a.created, ended: a.expires }));
+    return { items: stamped.filter((a) => all || a.in_force), history: all ? gone : [] };
+  },
   async createRelease(/** @type {any} */ body) {
     if (!body.dir === !body.session) throw new ApiError(400, 'invalid', 'Give a directory or a session.');
     const made = approval({ id: `r-${w.nextId++}`, kind: 'release', scope: body.dir ? { kind: 'dir', value: body.dir } : { kind: 'session', value: body.session }, shape: body.dir ?? body.session, created: iso(w.now()), expires: iso(w.now() + body.for_seconds * 1000), active: true, release: { scope: body.dir ? 'dir' : 'session', dir: body.dir ?? '', session: body.session ?? '', subagents: body.subagents } });
@@ -121,7 +125,12 @@ const learnMethods = (w) => ({
 
 /** @param {World} w */
 const policyMethods = (w) => ({
-  rules: async () => ({ rules: RULES.map((r) => ({ id: r.id, pack: r.id.split('.')[0], verdict: r.verdict, summary: r.desc, source: 'builtin' })), packs: [...new Set(RULES.map((r) => r.id.split('.')[0]))].map((name) => ({ name, source: 'builtin', rules: RULES.filter((r) => r.id.startsWith(`${name}.`)).length })), policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: hashOf(w.policy), pinned: true } }),
+  rules: async () => ({ rules: RULES.map(wireRule), packs: [...new Set(RULES.map((r) => r.id.split('.')[0]))].map((name) => ({ name, source: 'builtin', rules: RULES.filter((r) => r.id.startsWith(`${name}.`)).length })), policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: hashOf(w.policy), pinned: true } }),
+  async ruleDetail(/** @type {string} */ id) {
+    const r = RULES.find((x) => x.id === id);
+    if (!r) throw new ApiError(404, 'not_found', 'No such rule.');
+    return wireRuleDetail(r);
+  },
   policy: async () => ({ path: '~/.config/zaslon/policy.yml', text: w.policy, hash: hashOf(w.policy), pinned: true, exists: true }),
   validateRule: async (/** @type {string} */ text) => validatePolicy(text),
   async tryRule(/** @type {{ text: string, command: string, taint?: string }} */ { text, command, taint }) {

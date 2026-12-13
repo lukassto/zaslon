@@ -174,7 +174,7 @@ export class ConsoleController {
 
   /** @param {string} arg */
   async #explain(arg) {
-    const target = arg === 'here' || !arg ? this.#subject?.id : arg;
+    const target = arg === 'here' || !arg ? this.#subject : arg;
     const found = target ? await this.#o.api.explain(target) : null;
     if (!found) return this.pane.print(`no entry ${arg || '(no subject)'}`, 'err');
     this.show(found.entry);

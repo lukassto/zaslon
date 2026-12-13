@@ -50,6 +50,7 @@ export const ROUTES = Object.freeze({
   learnDismiss: `${V1}/learn/{id}/dismiss`,
   learnEvidence: `${V1}/learn/{id}/evidence`,
   rules: `${V1}/rules`,
+  rule: `${V1}/rules/{id}`,
   rulesTry: `${V1}/rules/try`,
   rulesPolicy: `${V1}/rules/policy`,
   rulesValidate: `${V1}/rules/validate`,
@@ -191,7 +192,7 @@ export function createHttpApi(options) {
     evaluate: async (cmd) => evaluationOf(await post(ROUTES.rulesTry, { text: cmd, command: cmd, tool: 'Bash' })),
     sessions,
     sessionDetail: (id) => detailOf(run, id, missing),
-    lanes: (rangeMs) => composeLanes(run, api, rangeMs),
+    lanes: (rangeMs) => composeLanes(run, rangeMs),
     search: (q, group) => composeSearch({ ...run, rows: SEARCH_ROWS, since: DAY_MS * 14 }, q, group),
     paletteData: () => composePalette(run),
     watch(onEvent) {
@@ -205,10 +206,9 @@ export function createHttpApi(options) {
 }
 
 /** @param {import('./compose.js').Run} run @returns {Promise<import('./types.js').Need[]>} */
-async function needsOf({ get, now }) {
-  const [{ items }, learn] = await Promise.all([get(ROUTES.needs), get(ROUTES.learn)]);
-  const byId = new Map((/** @type {import('./types.js').WireSuggestion[]} */ (learn.suggestions)).map((s) => [s.id, s]));
-  return items.map((/** @type {import('./types.js').WireNeed} */ n) => needOf(n, { suggestion: n.ref.type === 'suggestion' ? byId.get(n.ref.id) : undefined, now: now() }));
+async function needsOf({ get }) {
+  const { items } = await get(ROUTES.needs);
+  return items.map((/** @type {import('./types.js').WireNeed} */ n) => needOf(n));
 }
 
 /**
@@ -221,7 +221,7 @@ async function needsOf({ get, now }) {
  */
 async function decide({ post }, need, decision) {
   try {
-    if (need.kind === 'learn_suggestion') {
+    if (need.kind === 'learn_suggestion' || need.kind === 'tool_classification') {
       const r = decision === 'approve' ? await post(fill(ROUTES.learnApply, { id: need.ref.id })) : await post(fill(ROUTES.learnDismiss, { id: need.ref.id }), { for_days: 0 });
       return { ok: true, graceExpires: r.grace_expires ?? null };
     }

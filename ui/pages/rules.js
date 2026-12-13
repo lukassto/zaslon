@@ -1,6 +1,6 @@
 import { ui } from '../index.js';
 import { FILE_HEAD, upsertRule } from '../lib/policyfile.js';
-import { Loaded, note } from './kit.js';
+import { Loaded } from './kit.js';
 import { draftPanel } from './rules-draft.js';
 import { editorCard } from './rules-editor.js';
 import { rulesBrowser } from './rules-browser.js';
@@ -36,5 +36,5 @@ export function render(ctx) {
       ui.Stack({ dir: 'split', children: [editor.el, replay.el] }),
     ] });
   });
-  return { el: ui.Stack({ gap: 'lg', children: [note('Browse rules, try a command, draft with an agent, edit the policy and replay 14 days. Saving needs Enable changes.'), body.el] }) };
+  return { el: body.el };
 }

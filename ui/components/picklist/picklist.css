@@ -5,6 +5,9 @@
     max-height: var(--sz-380);
     overflow: auto;
   }
+  .z-picklist[data-size="lg"] {
+    max-height: var(--sz-520);
+  }
   .z-picklist__item {
     align-items: center;
     display: flex;

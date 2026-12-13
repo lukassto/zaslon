@@ -86,5 +86,5 @@ export function formatAgo(ts, now) {
   return `${Math.round(s / (MS_PER_DAY / SECONDS))} d ago`;
 }
 
-/** @param {string} id @returns {string} Session id without the `s-` prefix, as the lists show it. */
-export const shortSession = (id) => id.slice(2, 8);
+/** @param {string} id @returns {string} The first characters of a session id, without a `s-` prefix, as the lists show it. */
+export const shortSession = (id) => (id.startsWith('s-') ? id.slice(2, 8) : id.slice(0, 6));

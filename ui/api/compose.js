@@ -9,6 +9,7 @@ import { DECISION_EVENT, entryOf, releaseOf, runningRelease } from './contract.j
 
 const V1 = '/api/v1';
 const LANE_SESSIONS = 8;
+const LANE_TICKS = 400;
 const SEARCH_GROUPS = 8;
 const GROUP_EXAMPLES = 3;
 const SESSION_EXAMPLES = 4;
@@ -47,23 +48,24 @@ function explainFields(x = {}) {
 
 /**
  * @param {Run} run
- * @param {import('./api.js').Api} api
  * @param {number} rangeMs
  * @returns {Promise<import('./types.js').LaneSession[]>}
  */
-export async function composeLanes(run, api, rangeMs) {
+export async function composeLanes(run, rangeMs) {
   const from = run.now() - rangeMs;
   const [sessions, approvals] = await Promise.all([run.sessions(), run.approvals()]);
   const shown = sessions.filter((s) => s.last >= from).slice(0, LANE_SESSIONS);
-  const details = await Promise.all(shown.map((s) => api.sessionDetail(s.id)));
+  const since = encodeURIComponent(new Date(from).toISOString());
+  const pages = await Promise.all(shown.map((s) => run.get(`${V1}/activity?event=${DECISION_EVENT}&session=${encodeURIComponent(s.id)}&since=${since}&limit=${LANE_TICKS}`)));
   return shown.map((session, i) => ({
     session,
-    ticks: (details[i]?.recent ?? []).concat(),
+    taintAt: session.taintAt,
+    ticks: pages[i].items.map(entryOf).filter((/** @type {import('./types.js').Entry} */ t) => t.ts >= from).map((/** @type {import('./types.js').Entry} */ t) => ({ id: t.id, ts: t.ts, verdict: t.verdict, cmd: t.cmd, outcome: t.outcome })),
     releases: approvals.filter((a) => runningRelease(a) && (a.release?.session === session.id || session.projects.includes(a.release?.dir ?? '\u0000')) && Date.parse(a.expires) > from).map((a) => {
       const r = releaseOf(a);
       return { id: r.id, title: r.title, from: Math.max(r.createdAt, from), to: Math.min(r.expiresAt, run.now()) };
     }),
-  })).map((lane) => ({ ...lane, ticks: lane.ticks.filter((t) => t.ts >= from).map(({ id, ts, verdict, cmd }) => ({ id, ts, verdict, cmd })) }));
+  }));
 }
 
 /** @param {string} text @returns {string[]} */

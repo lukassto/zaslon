@@ -1,6 +1,6 @@
 import { h } from '../../lib/dom.js';
 
-export const STATES = Object.freeze({ expired: 1, revoked: 1 });
+export const STATES = Object.freeze({ expired: 1, revoked: 1, ended: 1 });
 
 /**
  * @param {{ state: keyof typeof STATES, title: string, sub: string }} props

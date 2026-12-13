@@ -57,7 +57,7 @@ test('the app opens on the Overview with the full frame', async () => {
   assert.ok(document.querySelector('.z-console__toggle'));
   assert.ok(document.querySelector('.z-needstack'));
   assert.match(document.querySelector('.z-nav .z-badge')?.textContent ?? '', /^\d+$/, 'the nav shows how many decisions wait');
-  assert.equal(document.querySelector('.z-pill[data-variant="grace"]'), null, 'no grace chip without a remembered confirmation');
+  assert.ok(document.querySelector('.z-pill[data-variant="grace"]') === null, 'no grace chip without a remembered confirmation');
   assert.equal(storage.data.size, 0, 'nothing is stored before the person changes something');
 });
 
@@ -142,7 +142,7 @@ test('console: c opens it on the front card, commands answer, Escape and ~ close
   assert.equal(document.querySelector('.z-shell')?.getAttribute('data-console'), 'open');
   assert.equal(document.querySelector('.z-console__toggle')?.getAttribute('aria-pressed'), 'true');
   assert.deepEqual([...pane.querySelectorAll('.z-console__heading')].map((h) => h.textContent), ['event', 'syntax and footprint', 'explain trace', 'session lane, 6 h']);
-  assert.match(pane.querySelector('.z-codeblock__pre')?.textContent ?? '', /session\s+"s-/);
+  assert.match(pane.querySelector('.z-codeblock__pre')?.textContent ?? '', /rule\s+"fs.write-outside-project"/);
   assert.match(pane.textContent ?? '', /1 {2}parse/);
   const run = (/** @type {string} */ line) => {
     const input = /** @type {HTMLInputElement} */ (pane.querySelector('.z-console__form input'));
@@ -233,7 +233,7 @@ test('Enable changes: the switch asks, the grace chip shows what the server reme
   assert.match(document.querySelector('.z-pill[data-variant="grace"]')?.textContent ?? '', /04:5\d left/);
   /** @type {HTMLElement} */ (document.querySelector('.z-pill[data-variant="grace"]')).click();
   await flush();
-  assert.equal(document.querySelector('.z-pill[data-variant="grace"]'), null);
+  assert.ok(document.querySelector('.z-pill[data-variant="grace"]') === null);
   assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Read-only');
 });
 

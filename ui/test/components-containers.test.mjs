@@ -255,7 +255,7 @@ test('Console: open, close, dock, commands, log, sections, Escape', () => {
   c.print('hello', 'warn');
   assert.equal(c.el.querySelector('.z-console__out')?.getAttribute('data-state'), 'warn');
   c.clearLog();
-  assert.equal(c.el.querySelector('.z-console__out'), null);
+  assert.ok(c.el.querySelector('.z-console__out') === null);
   c.section('Fields', ui.Tag('x'));
   assert.equal(c.body.querySelectorAll('.z-console__section').length, 1);
   c.empty('No subject');

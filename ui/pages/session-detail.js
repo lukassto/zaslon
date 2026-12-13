@@ -1,5 +1,6 @@
 /** The detail of one session: who and where, taint, the release that covers it, and its latest calls. */
-import { formatAbs } from '../lib/format.js';
+import { formatAbs, shortSession } from '../lib/format.js';
+import { hostLabel } from '../lib/audit.js';
 import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
 
@@ -15,7 +16,7 @@ const TOOLS_SHOWN = 3;
 function factRows(s, tools, release) {
   const { calls, asks, denies } = s.stats;
   return [
-    ['Host', s.hosts.join(', ') || 'unknown'],
+    ['Agent', s.hosts.map(hostLabel).join(', ') || 'unknown'],
     ['Directory', ui.Text({ text: s.projects.join(', ') || 'none', mono: true })],
     ['Started', formatAbs(s.first)],
     ['Last call', formatAbs(s.last)],
@@ -39,7 +40,7 @@ export function sessionDetail({ session: s, release, recent, tools }, ctx, own) 
   const list = ui.Feed({ variant: 'mini' });
   for (const e of recent) list.append(entryRow(e, { onOpen: ctx.openEntry }));
   return ui.Stack({ gap: 'sm', children: [
-    ui.Stack({ dir: 'row', gap: 'md', children: [ui.Text({ text: s.id, mono: true, as: 'h3' }), s.live ? ui.Stack({ dir: 'row', gap: 'xs', children: [ui.LiveDot(), ui.Text({ text: 'live', tone: 'ok' })] }) : ui.Text({ text: 'ended', tone: 'note' })] }),
+    ui.Stack({ dir: 'row', gap: 'md', children: [ui.Text({ text: `s-${shortSession(s.id)}`, mono: true, as: 'h3' }), s.live ? ui.Stack({ dir: 'row', gap: 'xs', children: [ui.LiveDot(), ui.Text({ text: 'live', tone: 'ok' })] }) : ui.Text({ text: 'ended', tone: 'note' })] }),
     ui.Facts({ rows }),
     ui.Stack({ dir: 'row', gap: 'sm', children: [
       ui.Button({ label: `Release this session for ${RELEASE_HOURS} h`, variant: 'primary', write: true, disabled: !s.live, onClick: () => ctx.go('approvals', { release: 'session', session: s.id }) }),

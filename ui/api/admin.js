@@ -9,7 +9,7 @@ import { ApiError, ROUTES, fill, transport } from './api.js';
 
 /**
  * @typedef {object} AdminApi
- * @property {(all?: boolean) => Promise<{ items: Json[] }>} approvals
+ * @property {(all?: boolean) => Promise<{ items: Json[], history: Json[] }>} approvals
  * @property {(body: { dir?: string, session?: string, for_seconds: number, subagents: boolean }) => Promise<Json>} createRelease
  * @property {(id: string) => Promise<{ revoked: string }>} revoke
  * @property {() => Promise<Json>} learn
@@ -17,6 +17,7 @@ import { ApiError, ROUTES, fill, transport } from './api.js';
  * @property {(id: string) => Promise<Json>} applySuggestion
  * @property {(id: string, forDays: number) => Promise<Json>} dismissSuggestion
  * @property {() => Promise<Json>} rules
+ * @property {(id: string) => Promise<Json>} ruleDetail One rule with its text, golden examples and hits.
  * @property {() => Promise<Json>} policy
  * @property {(text: string) => Promise<Json>} validateRule
  * @property {(body: { text: string, command: string, taint?: string }) => Promise<Json>} tryRule
@@ -50,6 +51,7 @@ export function createAdminHttpApi(options) {
     applySuggestion: (id) => post(fill(ROUTES.learnApply, { id })),
     dismissSuggestion: (id, forDays) => post(fill(ROUTES.learnDismiss, { id }), { for_days: forDays }),
     rules: () => get(ROUTES.rules),
+    ruleDetail: (id) => get(fill(ROUTES.rule, { id })),
     policy: () => get(ROUTES.rulesPolicy),
     validateRule: (text) => post(ROUTES.rulesValidate, { text }),
     tryRule: (body) => post(ROUTES.rulesTry, body),

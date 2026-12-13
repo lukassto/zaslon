@@ -1,6 +1,7 @@
 import { clear, h, setLocal } from '../../lib/dom.js';
 import { formatClock, formatDay, formatHm, shortSession } from '../../lib/format.js';
 import { clock } from '../../lib/clock.js';
+import { hostLabel } from '../../lib/audit.js';
 import { Input } from '../input/index.js';
 import { LiveDot } from '../livedot/index.js';
 import { Spacer } from '../spacer/index.js';
@@ -44,12 +45,12 @@ function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
     track.appendChild(span);
   }
   for (const t of ticks) {
-    const tick = h('button', { class: 'z-lanes__tick', data: { verdict: t.verdict, state: [t.outcome === 'stopped' ? 'stopped' : '', t.sub !== 'main' ? 'sub' : ''].filter(Boolean).join(' ') || undefined }, attrs: { type: 'button', title: `${formatClock(t.ts)} ${t.verdict} ${t.cmd}` }, on: { click: () => props.onTick(t.id) } });
+    const tick = h('button', { class: 'z-lanes__tick', data: { verdict: t.verdict, state: [t.outcome === 'stopped' ? 'stopped' : '', t.sub && t.sub !== 'main' ? 'sub' : ''].filter(Boolean).join(' ') || undefined }, attrs: { type: 'button', title: `${formatClock(t.ts)} ${t.verdict} ${t.cmd}` }, on: { click: () => props.onTick(t.id) } });
     setLocal(tick, 'at', percent(t.ts, from, range));
     track.appendChild(tick);
   }
   const label = h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: `Open ${session.id}` }, on: { click: () => props.onSelect(session.id) } }, [
-    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: session.hosts[0] ?? '' }), session.live ? LiveDot() : null,
+    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: hostLabel(session.hosts[0]) }), session.live ? LiveDot() : null,
   ]);
   return h('div', { class: 'z-lanes__lane' }, [label, track]);
 }

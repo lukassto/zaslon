@@ -43,12 +43,16 @@ test('Needs you: wire items become cards with words, evidence from the suggestio
   assert.equal(learn?.sample, 'pnpm install --frozen-lockfile');
   assert.equal(learn?.subject?.cmd, 'pnpm install --frozen-lockfile');
   assert.match(learn?.approve ?? '', /^Approve for 14 days: /);
+  assert.equal(learn?.loosens, 'matching asks run without a prompt.');
   assert.deepEqual(learn?.actions, ['approve', 'dismiss', 'later']);
   const probation = needs.find((n) => n.kind === 'probation_result');
-  assert.deepEqual([probation?.type, probation?.kicker, probation?.actions, probation?.subject], ['probation', 'Release suspended', ['open', 'later'], null]);
-  assert.equal(needs.find((n) => n.kind === 'health' && n.title.startsWith('Search'))?.kicker, 'Health problem');
-  assert.equal(needs.find((n) => n.kind === 'health' && n.title.startsWith('Popup'))?.kicker, 'Health notice');
-  const bare = needOf({ id: 'x', kind: 'taint', severity: 'warn', title: 't', detail: 'd', project: '', created: new Date(0).toISOString(), ref: { type: 'session', id: 's' }, actions: [], snoozed_until: null }, { now: 0 });
+  assert.deepEqual([probation?.type, probation?.kicker, probation?.actions, probation?.approve], ['probation', 'Approval suspended', ['open', 'dismiss', 'later'], '']);
+  assert.deepEqual(probation?.evidence.map(([k]) => k), ['Scope', 'Project', 'Ran', 'Probation saw', 'Created']);
+  const toolclass = needs.find((n) => n.kind === 'tool_classification');
+  assert.deepEqual([toolclass?.type, toolclass?.kicker, toolclass?.actions], ['toolclass', 'Unknown tool', ['approve', 'dismiss', 'later']]);
+  assert.equal(needs.find((n) => n.kind === 'health' && n.title.startsWith('index'))?.kicker, 'Health problem');
+  assert.equal(needs.find((n) => n.kind === 'health' && n.title.startsWith('popup'))?.kicker, 'Health notice');
+  const bare = needOf({ id: 'x', kind: 'taint', severity: 'warn', title: 't', detail: 'd', project: '', created: new Date(0).toISOString(), ref: { type: 'session', id: 's' }, actions: [], snoozed_until: null, evidence: [], sample: '', rule: '', approve: '', dismiss: '', loosens: '' });
   assert.deepEqual(bare.actions, ['dismiss', 'later'], 'a card without actions can still be put aside');
 });
 

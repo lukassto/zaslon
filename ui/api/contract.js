@@ -2,7 +2,6 @@
  * Adapters from the wire shapes of the dashboard API contract to the view models the pages use. Everything the
  * pages derive from a wire field (who decided, whether a session is live, what a card offers) is decided here, once.
  */
-import { formatAgo } from '../lib/format.js';
 import { NEED_TEXT, kickerOf } from './need-text.js';
 
 /** The audit event kind that holds a decision; `post` and the others are not decisions. */
@@ -39,6 +38,7 @@ export function entryOf(e) {
     toolUse: e.tool_use,
     inputHash: e.input_sha256,
     decidedBy: e.decided_by,
+    outcome: e.outcome,
   };
 }
 
@@ -49,7 +49,7 @@ export function entryOf(e) {
  */
 export function sessionOf(s, now) {
   const last = Date.parse(s.last);
-  return { id: s.id, first: Date.parse(s.first), last, live: now - last < LIVE_WINDOW_MS, tainted: s.tainted, projects: s.projects, hosts: s.hosts, stats: { calls: s.calls, asks: s.ask, denies: s.deny } };
+  return { id: s.id, first: Date.parse(s.first), last, live: now - last < LIVE_WINDOW_MS, tainted: s.tainted, projects: s.projects, hosts: s.hosts, taintAt: s.taint_at ? Date.parse(s.taint_at) : null, stats: { calls: s.calls, asks: s.ask, denies: s.deny } };
 }
 
 /**
@@ -83,31 +83,24 @@ export function countMap(rows) {
 
 /**
  * @param {import('./types.js').WireNeed} n
- * @param {{ suggestion?: import('./types.js').WireSuggestion, now: number }} extra
  * @returns {import('./types.js').Need}
  */
-export function needOf(n, { suggestion, now }) {
-  const text = NEED_TEXT[n.kind];
-  const sample = suggestion?.shape;
-  /** @type {[string, string][]} */
-  const evidence = suggestion
-    ? [['Allowed', `${suggestion.runs} times on ${suggestion.distinct_days} days`], ['Project', n.project || 'all projects'], ['Rule', suggestion.rule], ['Last seen', formatAgo(Date.parse(suggestion.last_seen), now)], ['Why suggested', suggestion.why_suggested.text]]
-    : [['Detail', n.detail], ...(n.project ? [/** @type {[string, string]} */ (['Project', n.project])] : []), ['Raised', formatAgo(Date.parse(n.created), now)]];
+export function needOf(n) {
   const offered = n.actions.filter((a) => a === 'approve' || a === 'dismiss' || a === 'later' || a === 'open');
   return {
     id: n.id,
     kind: n.kind,
-    type: text.type,
+    type: NEED_TEXT[n.kind].type,
     kicker: kickerOf(n),
     title: n.title,
-    evidence,
-    sample,
-    approve: suggestion ? `Approve for ${Math.round(suggestion.suggested_lifetime_seconds / 86400)} days: ${text.approve}` : text.approve,
-    dismiss: text.dismiss,
-    loosens: text.loosens,
+    evidence: n.evidence.map((e) => [e.label, e.value]),
+    sample: n.sample || undefined,
+    approve: n.approve,
+    dismiss: n.dismiss,
+    loosens: n.loosens || null,
     actions: offered.length ? offered : ['dismiss', 'later'],
     ref: n.ref,
-    subject: sample ? { id: `e-${n.id}`, ts: Date.parse(n.created), session: '', host: '', tool: 'Bash', event: DECISION_EVENT, cmd: sample, rule: suggestion?.rule ?? '', verdict: 'ask', deferred: false, monitored: false, tainted: false, project: n.project, approval: '', confirmedBy: '', reason: '', toolUse: '', inputHash: '' } : null,
+    subject: n.sample && n.rule ? { id: `e-${n.id}`, ts: Date.parse(n.created), session: '', host: '', tool: 'Bash', event: DECISION_EVENT, cmd: n.sample, rule: n.rule, verdict: 'ask', deferred: false, monitored: false, tainted: false, project: n.project, approval: '', confirmedBy: '', reason: '', toolUse: '', inputHash: '' } : null,
   };
 }
 

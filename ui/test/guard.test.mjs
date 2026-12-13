@@ -28,7 +28,7 @@ test('Enable changes asks once, says that the system asks too, and arms the sess
   const pending = t.guard.toggle(true);
   await flush();
   assert.match(document.querySelector('.z-dialog__lines')?.textContent ?? '', /Your system asks once more with a prompt that a script cannot answer\./);
-  assert.equal(document.querySelector('dialog.z-dialog input'), null, 'no code field: the proof is the system prompt');
+  assert.ok(document.querySelector('dialog.z-dialog input') === null, 'no code field: the proof is the system prompt');
   assert.equal(t.guard.isArmed(), false, 'not before the answer');
   await answerDialog(clock);
   await pending;
@@ -61,7 +61,7 @@ test('a write while read-only nudges the switch and asks nothing; once enabled i
   const write = t.guard.ask({ title: 'Approve something', cta: 'Approve' });
   await flush();
   assert.match(document.querySelector('.z-dialog__lines')?.textContent ?? '', /system asks once more/);
-  assert.equal(document.querySelector('.z-dialog__cap'), null, 'the contract has no write counter to show');
+  assert.ok(document.querySelector('.z-dialog__cap') === null, 'the contract has no write counter to show');
   await answerDialog(clock);
   assert.equal(await write, true);
   t.guard.noteGrace(new Date(clock.now() + 4 * 60000).toISOString());

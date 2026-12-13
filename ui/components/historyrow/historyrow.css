@@ -1,23 +1,32 @@
 @layer components {
   .z-historyrow {
-    align-items: baseline;
-    border-bottom: var(--bw-1) solid var(--c-border-50);
+    align-items: center;
+    border-radius: var(--r-md);
+    color: var(--c-text-2);
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-10);
-    padding: var(--sp-6) var(--sp-4);
+    padding: var(--sp-5) var(--sp-8);
+  }
+  .z-historyrow:hover {
+    background: var(--c-hover);
   }
   .z-historyrow__state {
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-4);
     color: var(--c-text-3);
     font-size: var(--fs-11);
     min-width: var(--sz-52);
-    text-transform: uppercase;
+    padding: var(--sp-1) var(--sp-6);
+    text-align: center;
   }
-  .z-historyrow__state[data-state~="expired"] {
+  .z-historyrow__state[data-state~="expired"],
+  .z-historyrow__state[data-state~="ended"] {
     color: var(--c-text-3);
   }
   .z-historyrow__state[data-state~="revoked"] {
-    color: var(--c-ask);
+    border-color: var(--c-deny);
+    color: var(--c-deny);
   }
   .z-historyrow__title {
     flex: 1;
