@@ -1591,6 +1591,65 @@
         },
         "changed": {
           "type": "boolean"
+        },
+        "matched_span": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "verdict": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/Verdict"
+                  },
+                  {
+                    "const": ""
+                  }
+                ]
+              },
+              "rule": {
+                "type": "string"
+              },
+              "decided": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "verdict",
+              "rule",
+              "decided"
+            ]
+          }
         }
       },
       "required": [
@@ -1600,7 +1659,9 @@
         "message",
         "current_verdict",
         "current_rule",
-        "changed"
+        "changed",
+        "matched_span",
+        "layers"
       ]
     },
     "ReplayDiffRequest": {
@@ -1956,12 +2017,55 @@
                   "type": "null"
                 }
               ]
+            },
+            "series": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "time": {
+                    "type": "string"
+                  },
+                  "p50_ms": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "p95_ms": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "samples": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "time",
+                  "p50_ms",
+                  "p95_ms",
+                  "samples"
+                ]
+              }
             }
           },
           "required": [
             "samples",
             "p50_ms",
-            "p95_ms"
+            "p95_ms",
+            "series"
           ]
         },
         "version": {
@@ -2119,6 +2223,12 @@
             "state_dir",
             "audit_file"
           ]
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/SettingValue"
+          }
         }
       },
       "required": [
@@ -2127,7 +2237,8 @@
         "default_range_days",
         "theme",
         "logo",
-        "about"
+        "about",
+        "fields"
       ]
     },
     "SettingsSave": {
@@ -2152,6 +2263,17 @@
         },
         "theme": {
           "$ref": "#/$defs/Theme"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "integer",
+              "boolean"
+            ]
+          }
         }
       },
       "required": []
@@ -2186,9 +2308,22 @@
         },
         "tokens": {
           "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
+          "additionalProperties": false,
+          "properties": {
+            "dark": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "light": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": []
         },
         "app_name": {
           "type": "string"
@@ -2248,6 +2383,310 @@
     },
     "SessionState": {
       "$ref": "#/$defs/SessionInfo"
+    },
+    "LogoResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data_url": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "data_url",
+        "note"
+      ]
+    },
+    "ThemePresets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "presets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "modes": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "dark",
+                    "light"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "modes"
+            ]
+          }
+        }
+      },
+      "required": [
+        "presets"
+      ]
+    },
+    "SettingValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean"
+          ]
+        },
+        "source": {
+          "enum": [
+            "default",
+            "user",
+            "managed"
+          ]
+        },
+        "writable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "value",
+        "source",
+        "writable"
+      ]
+    },
+    "CreateApproval": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "pack": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "remote": {
+          "type": "boolean"
+        },
+        "expires_seconds": {
+          "type": "integer",
+          "minimum": 60
+        }
+      },
+      "required": [
+        "expires_seconds"
+      ]
+    },
+    "ReleasePreview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "since_days": {
+          "type": "integer"
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "would_lower": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Event"
+          }
+        }
+      },
+      "required": [
+        "since_days",
+        "calls",
+        "would_lower",
+        "examples"
+      ]
+    },
+    "PolicyVersions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "time": {
+                "$ref": "#/$defs/Time"
+              },
+              "hash": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "time",
+              "hash",
+              "size"
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "PolicyRestore": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "RuleDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rule": {
+          "$ref": "#/$defs/RuleInfo"
+        },
+        "hits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "allow": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ask": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "deny": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "last_seen": {
+              "type": "string"
+            },
+            "per_day": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "day": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "day",
+                  "count"
+                ]
+              }
+            }
+          },
+          "required": [
+            "total",
+            "allow",
+            "ask",
+            "deny",
+            "last_seen",
+            "per_day"
+          ]
+        }
+      },
+      "required": [
+        "rule",
+        "hits"
+      ]
+    },
+    "LearnReplay": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "since_days": {
+          "type": "integer"
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "would_lower": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Event"
+          }
+        }
+      },
+      "required": [
+        "since_days",
+        "calls",
+        "would_lower",
+        "examples"
+      ]
+    },
+    "DraftReply": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "available",
+        "message"
+      ]
     }
   }
 }

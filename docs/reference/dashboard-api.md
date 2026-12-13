@@ -44,6 +44,15 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `GET /api/v1/settings` |  | Settings | no |
 | `PUT /api/v1/settings` | SettingsSave | Settings | presence |
 | `GET /api/v1/events` |  | LiveEvent | no |
+| `POST /api/v1/settings/logo` |  | LogoResult | presence |
+| `GET /api/v1/theme/presets` |  | ThemePresets | no |
+| `POST /api/v1/approvals` | CreateApproval | ApprovalResult | presence |
+| `POST /api/v1/releases/preview` | CreateRelease | ReleasePreview | no |
+| `GET /api/v1/rules/policy/versions` |  | PolicyVersions | no |
+| `POST /api/v1/rules/policy/restore` | PolicyRestore | PolicySaved | presence |
+| `GET /api/v1/rules/{id}` |  | RuleDetail | no |
+| `GET /api/v1/learn/{id}/replay` |  | LearnReplay | no |
+| `POST /api/v1/rules/draft` | RuleDraft | DraftReply | no |
 
 What each route does is in the `summary` member of its entry in `routes.json`.
 

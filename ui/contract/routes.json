@@ -272,6 +272,87 @@
       "write": false,
       "presence": false,
       "summary": "Server-sent events. Event names: audit (data is LiveEvent), status (LiveStatus), ping."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/settings/logo",
+      "request": null,
+      "response": "LogoResult",
+      "write": true,
+      "presence": true,
+      "summary": "Upload a logo as the raw request body (SVG or PNG, size capped). SVG is sanitised by an allowlist and served only as an image. Needs content type image/svg+xml or image/png, not JSON."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/theme/presets",
+      "request": null,
+      "response": "ThemePresets",
+      "write": false,
+      "presence": false,
+      "summary": "Theme presets the server knows."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/approvals",
+      "request": "CreateApproval",
+      "response": "ApprovalResult",
+      "write": true,
+      "presence": true,
+      "summary": "Create a typed approval, like zaslon allow --command or --shape."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/releases/preview",
+      "request": "CreateRelease",
+      "response": "ReleasePreview",
+      "write": false,
+      "presence": false,
+      "summary": "Which calls of the last 7 days a release would lower."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/rules/policy/versions",
+      "request": null,
+      "response": "PolicyVersions",
+      "write": false,
+      "presence": false,
+      "summary": "Saved versions of the user policy file."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/rules/policy/restore",
+      "request": "PolicyRestore",
+      "response": "PolicySaved",
+      "write": true,
+      "presence": true,
+      "summary": "Restore a saved version of the policy file."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/rules/{id}",
+      "request": null,
+      "response": "RuleDetail",
+      "write": false,
+      "presence": false,
+      "summary": "One rule with its hit counts from the index."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/learn/{id}/replay",
+      "request": null,
+      "response": "LearnReplay",
+      "write": false,
+      "presence": false,
+      "summary": "What accepting a suggestion would change over past calls."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/rules/draft",
+      "request": "RuleDraft",
+      "response": "DraftReply",
+      "write": false,
+      "presence": false,
+      "summary": "Always available:false. Drafts come from the analyst agent through the MCP draft_rule tool; the server holds no model."
     }
   ]
 }
