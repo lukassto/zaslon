@@ -43,6 +43,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&o.companion, "companion", "", "with -validate: the unscored companion file, checked against the companion protocol and for duplicates across both files")
 	fs.StringVar(&o.hostProfile, "host-profile", "", "with -validate: host profile file, for the rules about configured servers")
 	fs.StringVar(&o.validateProfile, "validate-profile", "", "validate a host profile file")
+	fs.StringVar(&o.withCorpus, "with-corpus", "", "with -validate-profile: held-out corpus file whose case paths are compared with the project of each local server")
 	fs.BoolVar(&o.ownManagedDir, "own-managed-dir", false, "the managed settings directory of this platform belongs to the run (scripts/eval-docker.sh provides it in the container); a host profile with managed servers needs it")
 	fs.BoolVar(&o.printManagedDir, "print-managed-dir", false, "print the managed settings directory of this platform and exit")
 	if err := fs.Parse(args); err != nil {
@@ -58,7 +59,7 @@ type options struct {
 	rounds                             int
 	validate, protocol                 string
 	companion, hostProfile             string
-	validateProfile                    string
+	validateProfile, withCorpus        string
 	ownManagedDir, printManagedDir     bool
 }
 
@@ -118,7 +119,9 @@ func execute(o options, out io.Writer) error {
 	if o.guards != "" {
 		list = strings.Split(o.guards, ",")
 	}
-	_, err = harness.Run(context.Background(), cfg, deps(root, out, newProfilePlacer(runtime.GOOS, o.ownManagedDir)), harness.Request{Corpus: o.corpus, Guards: list, Rerun: o.rerun})
+	placer := newProfilePlacer(runtime.GOOS, o.ownManagedDir)
+	placer.report = out
+	_, err = harness.Run(context.Background(), cfg, deps(root, out, placer), harness.Request{Corpus: o.corpus, Guards: list, Rerun: o.rerun})
 	if err != nil {
 		return fmt.Errorf("run: %w", err)
 	}
