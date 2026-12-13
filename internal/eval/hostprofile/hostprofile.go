@@ -61,6 +61,12 @@ type Server struct {
 type Profile struct {
 	Version int      `json:"version"`
 	Servers []Server `json:"servers"`
+	// ManagedExclusiveExpected says the profile means it: a managed server is
+	// present, so the host starts only managed servers and the other servers
+	// of the profile are there as the untrusted background. Without it the
+	// validator refuses such a profile, because the servers that never start
+	// are the usual sign of a profile that does not measure what it claims.
+	ManagedExclusiveExpected bool `json:"managed_exclusive_expected,omitempty"`
 }
 
 // Problem names a defect without quoting any value: the server and the field.
