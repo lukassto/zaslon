@@ -1,4 +1,5 @@
 import { clear, h } from '../../lib/dom.js';
+import { Quickchip } from '../quickchip/index.js';
 
 /**
  * @typedef {object} FilterChipsProps
@@ -17,7 +18,7 @@ export function FilterChips({ onRemove }) {
     update(items) {
       clear(el);
       for (const item of items) {
-        el.appendChild(h('button', { class: 'z-filterchips__chip', attrs: { type: 'button', title: 'Remove filter' }, on: { click: () => onRemove(item.id) } }, [item.label, h('span', { attrs: { 'aria-hidden': 'true' }, text: ' ×' })]));
+        el.appendChild(Quickchip({ label: item.label, removable: true, title: 'Remove filter', onClick: () => onRemove(item.id) }));
       }
     },
   };

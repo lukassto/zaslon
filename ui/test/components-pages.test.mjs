@@ -148,3 +148,39 @@ test('time helpers: day labels, relative ages, short session ids', () => {
   assert.deepEqual([5000, 30000, 300000, 7200000, 3 * 86400000].map((ms) => formatAgo(now - ms, now)), ['just now', '30 s ago', '5 min ago', '2 h ago', '3 d ago']);
   assert.equal(shortSession('s-7f3a2c'), '7f3a2c');
 });
+
+test('one Stack serves every layout: columns, rows, page grids, spread and alignment', () => {
+  for (const dir of ['column', 'row', 'split', 'aside', 'duo', 'tiles', 'cols']) {
+    assert.equal(ui.Stack({ children: [ui.Tag('a')], dir: /** @type {any} */ (dir) }).dataset.dir, dir);
+  }
+  const bar = ui.Stack({ children: [ui.Tag('a'), ui.Tag('b')], dir: 'row', gap: 'sm', justify: 'between', align: 'start' });
+  assert.deepEqual([bar.dataset.justify, bar.dataset.align, bar.dataset.gap], ['between', 'start', 'sm']);
+  assert.deepEqual([ui.Stack({ children: [] }).dataset.justify, ui.Stack({ children: [] }).dataset.measure], ['start', 'full']);
+});
+
+test('Facts has a boxed variant and Card a box variant for the small framed blocks', () => {
+  assert.equal(ui.Facts({ rows: [['k', 'v']] }).dataset.variant, 'plain');
+  assert.equal(ui.Facts({ rows: [['k', 'v']], variant: 'boxed' }).dataset.variant, 'boxed');
+  const box = ui.Card({ variant: 'box', title: 'Why', body: 'because' });
+  assert.equal(box.dataset.variant, 'box');
+  assert.equal(box.querySelector('h2')?.textContent, 'Why');
+  assert.equal(ui.Card({ title: 'a', body: 'b' }).dataset.variant, 'page');
+});
+
+test('Checkrow: card and line variants, any number of actions', () => {
+  const card = ui.Checkrow({ status: 'warn', title: 't', detail: 'd' });
+  assert.equal(card.dataset.variant, 'card');
+  assert.equal(card.querySelector('.z-checkrow__actions'), null);
+  const line = ui.Checkrow({ status: 'pass', title: 't', detail: 'd', variant: 'line', actions: [ui.Tag('a'), ui.Tag('b')] });
+  assert.equal(line.dataset.variant, 'line');
+  assert.equal(line.querySelectorAll('.z-checkrow__actions .z-tag').length, 2);
+});
+
+test('Quickchip is also the removable filter chip; Input has a compact size', () => {
+  const seen = [];
+  const chip = ui.Quickchip({ label: 'Verdict: ask', removable: true, title: 'Remove filter', onClick: () => seen.push(1) });
+  chip.click();
+  assert.deepEqual([chip.textContent, chip.getAttribute('title'), seen.length], ['Verdict: ask ×', 'Remove filter', 1]);
+  assert.equal(chip.getAttribute('aria-pressed'), null);
+  assert.deepEqual(['sm', 'md', 'lg'].map((size) => ui.Input({ label: 'x', size: /** @type {any} */ (size) }).dataset.size), ['sm', 'md', 'lg']);
+});

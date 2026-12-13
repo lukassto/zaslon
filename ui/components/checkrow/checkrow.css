@@ -1,17 +1,37 @@
 @layer components {
   .z-checkrow {
+    display: grid;
+    min-width: 0;
+  }
+  .z-checkrow[data-variant="card"] {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
     border-radius: var(--r-md);
-    display: grid;
     gap: var(--sp-10);
     grid-template-columns: var(--sz-44) 1fr;
     padding: var(--sp-8) var(--sp-10);
+  }
+  .z-checkrow[data-variant="line"] {
+    align-items: start;
+    border-bottom: var(--bw-1) solid var(--c-border-50);
+    gap: var(--sp-12);
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--sp-8) var(--sp-2);
   }
   .z-checkrow__status {
     font-size: var(--fs-11);
     font-weight: var(--fw-700);
     text-transform: uppercase;
+  }
+  .z-checkrow[data-variant="line"] .z-checkrow__status {
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-pill);
+    color: var(--c-text-3);
+    font-size: var(--fs-10-5);
+    font-weight: normal;
+    min-width: var(--sz-44);
+    padding: var(--sp-1) var(--sp-7);
+    text-align: center;
   }
   .z-checkrow[data-status="pass"] .z-checkrow__status {
     color: var(--c-allow);
@@ -22,12 +42,30 @@
   .z-checkrow[data-status="fail"] .z-checkrow__status {
     color: var(--c-deny);
   }
-  .z-checkrow[data-status="fail"] {
+  .z-checkrow[data-variant="card"][data-status="fail"] {
     border-color: var(--c-deny-50-border);
+  }
+  .z-checkrow[data-variant="line"][data-status="pass"] .z-checkrow__status {
+    border-color: var(--c-allow-55-border);
+  }
+  .z-checkrow[data-variant="line"][data-status="warn"] .z-checkrow__status {
+    border-color: var(--c-ask-60-border);
+  }
+  .z-checkrow[data-variant="line"][data-status="fail"] .z-checkrow__status {
+    border-color: var(--c-deny-50-border);
+  }
+  .z-checkrow__body {
+    display: grid;
+    gap: var(--sp-2);
+    min-width: 0;
   }
   .z-checkrow__detail {
     color: var(--c-text-3);
     font-size: var(--fs-12);
-    margin-bottom: var(--sp-4);
+  }
+  .z-checkrow__actions {
+    display: flex;
+    gap: var(--sp-6);
+    margin-block-start: var(--sp-4);
   }
 }

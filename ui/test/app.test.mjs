@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, fakeClock } from './helpers/dom.mjs';
-import { answerDialog, flush, memoryStorage, settle, spyApi } from './helpers/app.mjs';
+import { answerDialog, appDeps, flush, memoryStorage, settle, spyApi } from './helpers/app.mjs';
 import '../pages/overview.js';
 import '../pages/activity.js';
 import '../pages/sessions.js';
@@ -20,7 +20,7 @@ afterEach(() => { app?.destroy(); app = null; clock.restore(); dom.restore(); })
 async function boot(options) {
   const spy = spyApi(options);
   const storage = memoryStorage();
-  app = await createApp({ api: spy.api, root: document.body, storage, pages: PAGES });
+  app = await createApp({ api: spy.api, ...appDeps(), root: document.body, storage, pages: PAGES });
   await settle();
   return { ...spy, storage };
 }
@@ -61,7 +61,7 @@ test('the app opens on the Overview with the full frame', async () => {
   assert.equal(storage.data.size, 0, 'nothing is stored before the person changes something');
 });
 
-test('pages swap on the hash, unbuilt pages say so, unknown routes fall back to the Overview', async () => {
+test('pages swap on the hash, unknown routes fall back to the Overview', async () => {
   await boot();
   await visit('activity');
   assert.equal(title(), 'Activity');
@@ -69,7 +69,7 @@ test('pages swap on the hash, unbuilt pages say so, unknown routes fall back to 
   assert.ok(document.querySelector('.z-facets'));
   await visit('approvals');
   assert.equal(title(), 'Approvals');
-  assert.equal(document.querySelector('.z-shell__view .z-empty')?.textContent, 'This page is not part of this build yet.');
+  assert.ok(document.querySelector('.z-approvalrow'));
   await visit('sessions');
   assert.ok(document.querySelector('.z-lanes'));
   window.location.hash = '#/nonsense';
@@ -219,7 +219,7 @@ test('/ focuses the page search, j and k walk the rows', async () => {
 test('Enable changes: the switch asks, the grace chip shows what the server remembers and ending it switches changes off', async () => {
   const spy = spyApi();
   spy.fake.server.state.graceUntil = clock.now() + 5 * 60000;
-  app = await createApp({ api: spy.api, root: document.body, storage: memoryStorage(), pages: PAGES });
+  app = await createApp({ api: spy.api, ...appDeps(), root: document.body, storage: memoryStorage(), pages: PAGES });
   await settle();
   const chip = /** @type {HTMLElement} */ (document.querySelector('.z-pill[data-variant="grace"]'));
   assert.match(chip.textContent ?? '', /^Confirmed, 05:00 left$/);
@@ -235,4 +235,27 @@ test('Enable changes: the switch asks, the grace chip shows what the server reme
   await flush();
   assert.equal(document.querySelector('.z-pill[data-variant="grace"]'), null);
   assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Read-only');
+});
+
+test('every admin page opens through the shell registry with its title and content', async () => {
+  await boot();
+  for (const [id, heading, probe] of [['approvals', 'Approvals', '.z-approvalrow'], ['learn', 'Learn', '.z-needstack'], ['query', 'Query', '.z-editor'], ['rules', 'Rules and policy', '.z-editor'], ['health', 'Health', '.z-checkrow'], ['settings', 'Settings', '.z-tabs']]) {
+    await visit(id);
+    assert.equal(title(), heading);
+    assert.ok(document.querySelector(`.z-shell__view ${probe}`), `${id} shows ${probe}`);
+    assert.equal(document.querySelector('.z-shell__view .z-empty'), null, `${id} is not the not-built notice`);
+  }
+});
+
+test('the live theme starts from the saved settings', async () => {
+  await boot();
+  assert.equal(document.documentElement.dataset.theme, 'dark');
+  assert.equal(document.documentElement.dataset.motion, 'full');
+});
+
+test('a page that is not built yet says so instead of failing', async () => {
+  app = await createApp({ api: spyApi().api, ...appDeps(), root: document.body, storage: memoryStorage(), pages: PAGES.map((p) => (p.id === 'query' ? { ...p, load: null } : p)) });
+  await settle();
+  await visit('query');
+  assert.equal(document.querySelector('.z-shell__view .z-empty')?.textContent, 'This page is not part of this build yet.');
 });

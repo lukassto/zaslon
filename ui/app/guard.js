@@ -147,12 +147,20 @@ export class Guard {
    * @returns {Promise<boolean>}
    */
   async ask(options) {
+    return this.quick() && this.#confirm(options);
+  }
+
+  /**
+   * The Enable-changes check alone, for a write that asks nothing because it can be undone (a revoke). When changes are
+   * off it nudges the switch and says so.
+   * @returns {boolean}
+   */
+  quick() {
     if (!this.#armed) {
       this.#view.nudge();
       this.#toast('Read-only. Switch on "Enable changes" first.', { kind: 'warn' });
-      return false;
     }
-    return this.#confirm(options);
+    return this.#armed;
   }
 
   /** @param {AskOptions} options */

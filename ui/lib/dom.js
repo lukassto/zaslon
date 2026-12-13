@@ -145,3 +145,19 @@ export function retrigger(el, state) {
   void el.offsetWidth;
   toggleState(el, state, true);
 }
+
+/** Semantic colour tokens only: the theme preview overrides these and nothing else on the root element. */
+const THEME_VAR = /^--c-[a-z0-9-]+$/;
+
+/**
+ * Live theme preview: sets one semantic colour token on an element, usually the root.
+ * The colours are a preview in this browser; the saved theme reaches every visitor through the server's theme stylesheet.
+ * @param {HTMLElement} el
+ * @param {string} name A `--c-*` token.
+ * @param {string | null} value Null removes the override.
+ */
+export function setThemeVar(el, name, value) {
+  if (!THEME_VAR.test(name)) throw new Error(`not a colour token: ${name}`);
+  if (value === null) el.style.removeProperty(name);
+  else el.style.setProperty(name, value);
+}

@@ -55,7 +55,7 @@ function releasesBody(data, own) {
 /** @param {OverviewData} data */
 function healthBody({ health }) {
   const notices = health.checks.filter((c) => c.status !== 'ok');
-  return ui.Stack({ gap: 'sm', children: [...notices.map((c) => ui.Checkrow({ status: c.status === 'ok' ? 'pass' : c.status, title: c.id, detail: c.message, action: c.fix ? ui.Cli({ text: c.fix }) : undefined })), ui.Link({ label: 'Open Health', href: '#/health' })] });
+  return ui.Stack({ gap: 'sm', children: [...notices.map((c) => ui.Checkrow({ status: c.status === 'ok' ? 'pass' : c.status, title: c.id, detail: c.message, actions: c.fix ? [ui.Cli({ text: c.fix })] : [] })), ui.Link({ label: 'Open Health', href: '#/health' })] });
 }
 
 /**

@@ -6,13 +6,19 @@
 /**
  * @typedef {object} AppContext
  * @property {import('../api/api.js').Api} api
+ * @property {import('../api/admin.js').AdminApi} admin The admin pages' routes: approvals, learn, rules, query, health, settings.
+ * @property {ReturnType<typeof import('../lib/theme.js').createTheme>} theme The live theme the Settings page edits.
+ * @property {(path: string) => Promise<any>} loadJson Static JSON shipped with the front end (theme presets).
+ * @property {(text: string) => void} copy
+ * @property {(filename: string, text: string, mime: string) => void} download Hands a text file to the browser as a download; nothing is written to server state.
+ * @property {() => void} onWrite Told after a successful write so the shell can refresh its counters.
  * @property {Record<string, string>} params Query parameters of the route.
  * @property {(page: string, params?: Record<string, string>) => void} go Navigate to a page.
  * @property {(entry: import('../api/types.js').Entry) => void} openEntry Explain an entry: in the console when it is open, else in the drawer.
  * @property {(message: string, options?: import('../components/toast/toast.js').ToastOptions) => void} toast
  * @property {{ get: (key: string) => string | null, set: (key: string, value: string) => void }} storage Small browser-local memory, for example which sections are open.
  * @property {import('./needs.js').NeedsStore} needs
- * @property {import('./guard.js').Guard} guard
+ * @property {import('./guard.js').Guard} guard The write guard: `ask` for a write with a confirmation, `quick` for one that can be undone.
  * @property {(entry: import('../api/types.js').Entry) => void} showInConsole Open the console on this entry.
  */
 

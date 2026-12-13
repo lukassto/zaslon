@@ -3,12 +3,12 @@ import { h } from '../../lib/dom.js';
 export const KINDS = Object.freeze({ text: 1, search: 1, textarea: 1, select: 1, code: 1 });
 /** Native input type per kind; the others are plain text. */
 const TYPES = /** @type {Record<string, string>} */ ({ search: 'search' });
-export const SIZES = Object.freeze({ md: 1, lg: 1 });
+export const SIZES = Object.freeze({ sm: 1, md: 1, lg: 1 });
 
 /**
  * @typedef {object} InputProps
  * @property {keyof typeof KINDS} [kind]
- * @property {keyof typeof SIZES} [size] `lg` for the one big field of a page, such as Search.
+ * @property {keyof typeof SIZES} [size] `sm` is the compact control of toolbars; `lg` the one big field of a page, such as Search.
  * @property {string} label Accessible name.
  * @property {string} [value]
  * @property {string} [placeholder]

@@ -28,13 +28,14 @@ const NO_SAMPLE = Object.freeze(new Set(['taint', 'health', 'expiring']));
  * @property {NeedItem} item
  * @property {(kind: 'approve' | 'dismiss' | 'later') => void} onAct
  * @property {() => void} [onDetails]
+ * @property {Node | string} [body] The full case, shown between the facts and the decision; pages that need more than the facts pass it.
  */
 
 /**
  * @param {NeedCardProps} props
  * @returns {HTMLElement}
  */
-export function NeedCard({ item, onAct, onDetails }) {
+export function NeedCard({ item, onAct, onDetails, body }) {
   const open = () => onDetails?.();
   const offers = item.actions ?? ['approve', 'dismiss', 'later'];
   const opens = !offers.includes('approve');
@@ -47,6 +48,7 @@ export function NeedCard({ item, onAct, onDetails }) {
     h('h3', { class: 'z-needcard__intent', data: { clickable: true }, attrs: { title: 'Open details' }, text: item.title, on: { click: open } }),
     h('dl', { class: 'z-needcard__evidence', data: { clickable: true }, attrs: { title: 'Open details' }, on: { click: open } }, item.evidence.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
     item.sample && !NO_SAMPLE.has(item.type) ? h('pre', { class: 'z-codeblock', data: { variant: 'card', mono: true }, text: item.sample }) : null,
+    body ? h('div', { class: 'z-needcard__case' }, body) : null,
     h('div', { class: 'z-needcard__will' }, [
       opens ? null : h('div', {}, [h('b', { text: 'Approve: ' }), item.approve]),
       offers.includes('dismiss') ? h('div', {}, [h('b', { text: 'Dismiss: ' }), item.dismiss]) : null,

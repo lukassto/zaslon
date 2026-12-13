@@ -32,6 +32,7 @@ const TITLE_IN_TOAST = 48;
  * @property {(item: NeedItem) => void} [onConsole]
  * @property {string} [empty]
  * @property {Node} [cli]
+ * @property {(item: NeedItem) => Node | string} [caseOf] The full case of one card, built when the card is created.
  */
 
 /** @param {NeedItem} item @param {string} kind @returns {boolean} Whether the card offers this decision; a card that names no actions offers all. */
@@ -78,7 +79,7 @@ class NeedStackView {
 
   /** @param {NeedItem} item */
   #build(item) {
-    const card = NeedCard({ item, onAct: (kind) => this.act(kind), onDetails: () => this.details() });
+    const card = NeedCard({ item, onAct: (kind) => this.act(kind), onDetails: () => this.details(), body: this.#props.caseOf?.(item) });
     const wrap = h('div', { class: 'z-needstack__wrap', attrs: { 'aria-hidden': 'true' }, data: { id: item.id } }, h('div', { class: 'z-needstack__wrapin' }, card));
     this.#wraps.set(item.id, wrap);
     this.#stage.appendChild(wrap);

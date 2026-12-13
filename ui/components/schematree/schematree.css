@@ -1,0 +1,45 @@
+@layer components {
+  .z-schematree__view {
+    align-items: center;
+    border-radius: var(--r-md);
+    display: flex;
+    font: var(--fs-12-5) var(--ff-mono);
+    gap: var(--sp-6);
+    padding: var(--sp-4) var(--sp-6);
+    width: 100%;
+  }
+  .z-schematree__view:hover {
+    background: var(--c-hover);
+  }
+  .z-schematree__chevron {
+    border-block-end: var(--bw-1-5) solid var(--c-text-3);
+    border-inline-end: var(--bw-1-5) solid var(--c-text-3);
+    height: var(--sz-7);
+    rotate: -45deg;
+    transition: rotate var(--dur-fast);
+    width: var(--sz-7);
+  }
+  .z-schematree__view[data-state~="open"] .z-schematree__chevron {
+    rotate: 45deg;
+  }
+  .z-schematree__count {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    margin-inline-start: auto;
+  }
+  .z-schematree__cols {
+    display: grid;
+    padding: 0 0 var(--sp-4) var(--sp-22);
+  }
+  .z-schematree__col {
+    border-radius: var(--r-md);
+    color: var(--c-text-2);
+    font: var(--fs-12) var(--ff-mono);
+    padding: var(--sp-2) var(--sp-6);
+    text-align: start;
+  }
+  .z-schematree__col:hover {
+    background: var(--c-hover);
+    color: var(--c-text);
+  }
+}

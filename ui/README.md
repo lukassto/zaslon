@@ -14,12 +14,13 @@ The front end of the dashboard: plain ES modules and plain CSS, no build step in
 | `css/tokens.css`, `tokens.manifest.json` | Generated from the tokens and committed. `pnpm tokens:check` fails when they differ from a fresh build. |
 | `css/layers.css`, `base.css`, `motion.css` | Layer order (`tokens, base, components, utilities`), element defaults, keyframes and the motion modes. |
 | `components/<name>/` | One folder per component: `<name>.js`, `<name>.css`, `index.js`. |
+| `api/admin.js`, `api/fake-admin.js` | The admin routes of `contract/api.v1.schema.json` behind one interface, the HTTP client and a fake server that the page tests run against. |
 | `lib/` | DOM construction (`h`, `s`), the clock, motion mode, key helpers and formatting. |
 | `manifest.js` | The closed catalogue: every component with its variants, states, parts and a sample. |
 | `index.js` | The entry for pages: `ui.Button({ label: 'Save' })`. |
 | `api/` | The one client for the server: the `Api` interface and HTTP client over the dashboard API contract (`api.js`, `compose.js`), the wire shapes and view models (`types.js`, `contract.js`) and a deterministic fake server that answers the contract's routes (`fake-server.js`). |
 | `app/` | The frame around the pages: router, page registry, navigation, console, explain drawer, command palette, keyboard, the write guard and the Needs-you store. |
-| `pages/` | One module per page (`render(ctx)`), composed from catalogue components only. No CSS of their own. |
+| `pages/` | One module per page (`render(ctx)`), composed from catalogue components only. No CSS of their own. They take everything else from the `AppContext` (`app/context.js`): the APIs, the write guard, toasts, the theme and the route parameters. Core pages: Overview, Activity, Sessions, Search. Admin pages: Approvals, Learn, Query, Rules, Health, Settings. |
 | `index.html`, `main.js` | The entry: loads the stylesheets, picks the server or, with `?fake`, the fake API, and starts the app. |
 | `gallery/` | A static page that renders every component, variant and state in every theme. |
 | `test/` | Unit tests (`node --test` with happy-dom) and the lint fixtures. |

@@ -1,0 +1,30 @@
+@layer components {
+  .z-logview {
+    background: var(--c-bg);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    font: var(--fs-12) / var(--lh-1-45) var(--ff-mono);
+    max-height: var(--sz-380);
+    overflow: auto;
+    padding: var(--sp-6) var(--sp-8);
+  }
+  .z-logview__line {
+    display: grid;
+    gap: var(--sp-10);
+    grid-template-columns: var(--sz-62) var(--sz-44) var(--sz-52) minmax(0, 1fr);
+    padding: var(--sp-1) 0;
+  }
+  .z-logview__line > span:last-child {
+    overflow-wrap: anywhere;
+  }
+  .z-logview__level,
+  .z-logview__source {
+    color: var(--c-text-3);
+  }
+  .z-logview__line[data-state~="warn"] .z-logview__level {
+    color: var(--c-ask);
+  }
+  .z-logview__line[data-state~="error"] .z-logview__level {
+    color: var(--c-deny);
+  }
+}
