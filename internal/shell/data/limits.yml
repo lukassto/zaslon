@@ -37,3 +37,10 @@ max_notes: 32
 max_reason: 500
 # How many wrappers are peeled off one command.
 max_wrapper_chain: 16
+# The longest word list of a for loop whose body is analysed once per word.
+# A longer list keeps the loop variable unknown, so a command built from it
+# asks, which is the strict reading.
+max_loop_words: 32
+# How many loop iterations one analysis unrolls over all its loops. Past it
+# the variables of later loops stay unknown.
+max_loop_iterations: 256

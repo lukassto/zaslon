@@ -334,6 +334,8 @@ Creates a typed, expiring approval, see [approvals](approvals.md). An approval l
 | `--grace-fd N` | With `--ui-confirmed`: the descriptor (3 or higher) that holds the grace token of the client, see the grace window above. The document then carries a new `grace` member when a window was opened. |
 | `--all` | With `list`: include expired approvals. |
 
+`list` prints the [probation](approvals.md#probation) state under each approval: watching, confirmed or suspended. `prune` also removes the probation lines of approvals that no longer exist.
+
 Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove. A release never lowers a deny, a guard rule, a private key, cloud credential or secret rule, a call of a session that saw untrusted content, or a subagent call without `--subagents`.
 
 With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. On success it holds the release: `{"schema":1,"release":{"id":"ab12cd34","scope":"dir","expires":"2026-12-01T13:00:00Z","subagents":false}}`. A refusal has the form of the errors of `zaslon learn`: `{"schema":1,"error":{"code":"refused_agent","message":"..."}}` and exit code 1. The codes are `refused_agent`, `refused_stdin`, `refused_hook`, `factor_required`, `presence_required`, `presence_denied`, `audit_unavailable`, `rate_limited`, `store_full` and `internal`.

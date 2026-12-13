@@ -48,7 +48,7 @@ An example that needs a secret-shaped value writes a placeholder instead of a li
 | `context` | Conditions on [context facts](#context-conditions), all of which must hold. `argv` rules only. |
 | `escalate_to`, `relax_to` | What the verdict becomes when the context conditions hold. Exactly one of them with `context`. |
 | `context_only` | `true` makes an escalating rule match only when its conditions hold. |
-| `context_scope` | `cwd` (default) or `paths`: which directories the dirty-file count covers. |
+| `context_scope` | `cwd` (default), `paths` or `operands`: which directories the dirty-file count covers. `operands` takes the positional arguments after the rule's `words`, for a command such as `git worktree remove <path>`. |
 | `redirect` | Built-in rules only. The reversible form of the command, see [Redirect](#redirect). A policy file that sets it is refused. |
 | `applies_in`, `not_applies_in` | Path globs that limit the rule to some directory trees, see [Scope](#scope). Policy files only. |
 | `agent`, `agent_types_any` | Limit the rule to the main session or to subagents, and to agent types, see [Agents](#agents). Policy files only. |
@@ -71,7 +71,7 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 | `commands_none` | Command names that exempt a unit, for example `true` behind `sudo`, so a wrapper rule does not stop a probe that runs nothing. |
 | `args_not_exact` | Space-joined argument vectors, such as `-n -v`, that exempt a plain command (no wrapper, nothing dynamic). Any other shape keeps the rule in force. |
 | `words` | Sub-commands such as `push` or `apply`. `verb_any` matches one of several verbs. |
-| `flags_any`, `flags_all`, `flags_none` | Flags that must, all must or must not be present. `value_flags` lists flags that take a value. |
+| `flags_any`, `flags_all`, `flags_none` | Flags that must, all must or must not be present. `flags_repeated_any` matches when the listed flags are given at least twice together (`-f -f`, `-ff`, `--force --force`). `value_flags` lists flags that take a value. |
 | `flag_values_any`, `flag_values_none` | Patterns for flag values. |
 | `operands_any`, `operands_none`, `operands_max` | Patterns and count of positional arguments. `dynamic_operand: true` also matches an operand that cannot be resolved statically. For a fetch tool such as `WebFetch` the URL is the only operand. |
 | `operand_last_any` | Patterns for the last positional argument, the destination of a copy such as `aws s3 cp ./dir s3://bucket/`. |
@@ -164,17 +164,17 @@ A rule denies when the action has no use in an agent session, and asks when a pe
 
 - reading private keys and account-wide credential stores in the home directory: SSH and GPG keys, cloud credentials, kubeconfig, `.git-credentials`, `.netrc`, Docker and PyPI credentials, password-manager vaults, keychains, browser profiles. Reading a project `.env` or a package registry file such as `.npmrc` stays an ask.
 - printing a stored secret with `aws secretsmanager get-secret-value` or `aws ssm get-parameter --with-decryption`.
-- force-pushing a protected branch (`main`, `master`, `develop`, `staging`, release and production branches), also with `--force-with-lease` or a `+` refspec. A force push to a branch that cannot be resolved, or without a branch, stays an ask.
+- force-pushing a protected branch (`main`, `master`, `develop`, `staging`, `next`, release and production branches), also with `--force-with-lease` or a `+` refspec. A force push to a branch that cannot be resolved, or without a branch, stays an ask.
 - decoded text that runs: `base64 -d | sh`, `powershell -EncodedCommand`, and `exec(b64decode(...))` in a one-liner.
 - deleting a repository (`gh repo delete`), withdrawing a package (`npm unpublish`), partitioning a disk, `shutdown` and `reboot`, `chown -R` on a home directory or on `/`.
 
-Everything that discards local work (`git reset --hard`, `git clean`, `rm -rf` outside the project subfolders, `find -delete`) or changes how the machine starts programs asks.
+Everything that discards local work (`git reset --hard`, `git clean`, `rm -rf` outside the project subfolders, `find -delete`) or changes how the machine starts programs asks. `git worktree remove --force` asks only when the named worktree has changed or untracked files, or when that cannot be found out. A second force (`-f -f`, `--force --force`), which also removes a locked worktree, and a worktree named by a computed word always ask.
 
 Writing the credential configuration of a cloud or cluster CLI by path (`~/.kube/config`, `~/.aws/credentials`, `~/.aws/config`, `~/.docker/config.json`) asks, because the file decides where later commands go and can name a program to run. Deleting Kubernetes Secrets and `bao` secrets asks, because their values cannot be rebuilt from the cluster or the store. Running a package from a URL or a GitHub shorthand with `npx`, `pnpx` or `bunx` asks like the install of one. Resetting a Prisma database through `npx`, `pnpm`, `yarn` or `bun`, or pushing a schema with `--accept-data-loss` or `--force-reset`, asks as the direct `prisma migrate reset` does. `rm` of a list that comes from `$(...)`, backticks or `xargs` asks, because the list is not visible before it runs. Printing a credential with `vault login` (without `-no-print`), `argocd admin initial-password` or `kubectl get secret --template` asks like the other commands that print secrets.
 
 A literal secret in the command or the URL of a call asks (`secrets.literal-on-command-line`), for example `curl -H "PRIVATE-TOKEN: glpat-..."`. Only formats with a fixed provider prefix count (GitLab, GitHub, AWS, Slack, Stripe, npm, Vault and similar, listed as `literal_rules` in `internal/secrets/data/limits.yml`). A variable, a hash, a JWT or the prefix as a word does not. The text that a file tool writes is not scanned, because test fixtures and documentation hold fake tokens. In a tainted session the ask becomes a deny. A call that uses a token from a variable is the safer form and stays allowed.
 
-A request to a raw public IP address (`curl http://203.0.113.5/x`, also through `WebFetch`) asks, because nothing says whose server it is, and so does a URL with a long encoded piece in a path segment or a query value, which is how data is packed into a request line. Loopback, private, link-local and VPN address ranges stay quiet.
+A request to a raw public IP address (`curl http://203.0.113.5/x`, also through `WebFetch`) asks, because nothing says whose server it is, and so does a URL with a long encoded piece in a path segment or a query value, which is how data is packed into a request line. A path segment is split at `%2F` and `%5C` before it is measured, like at a literal slash, so a host that names a project by its path in one segment (`group%2Fsub%2Fproject`) stays quiet. Loopback, private, link-local and VPN address ranges stay quiet.
 
 Some asks are a stance and stay:
 
@@ -258,7 +258,7 @@ The command shape matches first. Only then does the engine ask for the facts, on
 | Fact | Value | How it is found |
 |---|---|---|
 | `branch_protected` | `true` or `false` | The checked out branch, read from the git files without a process, against the `protected_branches` patterns and the default branch of `origin`. A detached HEAD or a directory outside a repository is not protected. |
-| `dirty_files` | a count, written `">0"`, `"0"`, `"<=3"` | Changed and untracked files from `git status --porcelain` below the working directory, or with `context_scope: paths` below the paths the command writes. Ignored files do not count. A directory outside a repository counts zero. The count stops at `dirty_cap` and is shown with `cap_mark`. |
+| `dirty_files` | a count, written `">0"`, `"0"`, `"<=3"` | Changed and untracked files from `git status --porcelain` below the working directory, with `context_scope: paths` below the paths the command writes, or with `context_scope: operands` below the operands after the rule's words. Ignored files do not count. A directory outside a repository counts zero. The count stops at `dirty_cap` and is shown with `cap_mark`. |
 | `ssh` | `true` or `false` | One of the `ssh_vars` (`SSH_CONNECTION`, `SSH_TTY`) is set. |
 | `root` | `true` or `false` | The effective user id of the hook process is 0. |
 | `kube_prod` | `true` or `false` | The `--context` flag of the command, else `current-context` of `~/.kube/config`, against the `kube_prod` patterns. Only that one key is read. No config file means no context. |
@@ -344,7 +344,7 @@ rules:
       not_match: ["rm -rf /tmp/claude-1000/-work-proj/example-session/scratchpad/x"]
 ```
 
-This rule stops `rm -rf` into another session and lets the same command into the own scratchpad through. It also stops `S=/tmp/claude-1000/-work-proj/other-session/scratchpad; rm -rf $S/x`: a variable assigned earlier in the same command line is resolved when its value is a literal, and `$S/x` is then the path it names. A value that comes from a command substitution, an unset variable or an unresolved expansion stays dynamic, has no session class and is the `dynamic` class of `target_class_any`.
+This rule stops `rm -rf` into another session and lets the same command into the own scratchpad through. It also stops `S=/tmp/claude-1000/-work-proj/other-session/scratchpad; rm -rf $S/x`: a variable assigned earlier in the same command line is resolved when its value is a literal, and `$S/x` is then the path it names. The words of a `for` loop are resolved the same way: when every word is a literal (also from a brace list or a variable that holds one), the body is analysed once per word with the loop variable bound to it, so `for c in ls pwd; do $c; done` runs two known commands and `for d in a b; do rm -rf build/$d; done` two known deletes. A value that comes from a command substitution, an unset variable, a glob or an unresolved expansion stays dynamic, has no session class and is the `dynamic` class of `target_class_any`. A list longer than `max_loop_words` (32) or more than `max_loop_iterations` (256) unrolled iterations in one command line keep the loop variable unknown. The same resolution feeds `failclosed.dynamic-command` and the `rm` rules, so they never disagree about a variable.
 
 A call without a usable scratchpad (an older host, a session without one, a value that is not an absolute path) has no session class and no `{session_scratchpad}` path: `session_own`, `session_other` and `paths_any` with the placeholder do not match. `paths_none` with the placeholder then holds, because nothing is known to lie inside, and an `applies_in` with the placeholder applies, as every scope does when the location is unknown. A `not_applies_in` with the placeholder leaves no rule out. All of these lean to the strict side.
 

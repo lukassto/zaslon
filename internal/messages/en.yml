@@ -723,6 +723,16 @@ app.no_command: >-
   zaslon cannot check this {tool} call because it has no command to read
   (the command is missing, empty or not a string, or the call opens a
   WebSocket instead). Allow it only if you know what it does.
+app.probation.suspended: >-
+  The approval {id} was suspended on {at}: {reason} It lowers no ask until
+  you run `zaslon allow revoke {id}` and approve again.
+app.probation.signal.outside_project: "a call came from a project other than the one it was made for."
+app.probation.signal.new_remote: "a call came from a repository with another git remote than the first call it covered."
+app.probation.signal.earlier_untrusted: "the session had seen untrusted content."
+app.probation.signal.other_agent: "another kind of agent made a call it covered."
+app.probation.signal.new_host: "a call went to a host it had not covered before."
+app.probation.signal.larger_blast: "a call had a larger blast radius than the ones before."
+app.probation.signal.tight_shape: "its shape only just fits the size limit."
 cli.confirm_weaken: >-
   zaslon {command} changes what protects this machine from the agent.
   Type y to continue:
@@ -981,6 +991,9 @@ cli.allow.row_release_expired: "{id}  expired {expires}  release  {what}  ({who}
 cli.allow.err.audit_off: "refused: the audit log is off or cannot be written, and every release is recorded there"
 cli.allow.err.factor_required: "refused: a possession factor is on, a client cannot type it. Run `zaslon allow` in a terminal"
 cli.allow.err.rate_limited: "{count} releases were already created by a client in the last 24 hours, the limit is {max}"
+cli.allow.probation_watching: "  probation: watching, {calls} of {of} calls, until {until}, {soft} soft signals"
+cli.allow.probation_confirmed: "  probation: confirmed after {calls} calls, {soft} soft signals"
+cli.allow.probation_suspended: "  probation: suspended ({reason}) after {calls} calls"
 cli.allow.row: "{id}  until {expires}  {scope}  {shape}  {project}"
 cli.allow.row_expired: "{id}  expired {expires}  {scope}  {shape}  {project}"
 cli.allow.row_learned: "{id}  until {expires}  {scope}  {shape}  {project}  (learned)"

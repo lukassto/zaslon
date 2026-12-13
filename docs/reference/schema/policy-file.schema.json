@@ -280,6 +280,12 @@
             },
             "type": "array"
           },
+          "flags_repeated_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "host_class_any": {
             "items": {
               "type": "string"

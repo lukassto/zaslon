@@ -3,6 +3,7 @@ package policy
 import (
 	"errors"
 	"fmt"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +15,10 @@ import (
 const (
 	scopeCwd   = "cwd"
 	scopePaths = "paths"
+	// scopeOperands reads the positional arguments after the rule's words as
+	// the paths, for commands such as `git worktree remove <path>` that name
+	// their target without the shell analysis seeing a write.
+	scopeOperands = "operands"
 )
 
 // ctxGate makes an argv rule depend on the context. The rule matches by the
@@ -25,6 +30,8 @@ type ctxGate struct {
 	relax    Verdict
 	only     bool
 	scope    string
+	// words is how many leading positional words the rule names.
+	words int
 }
 
 func hasContext(s *RuleSpec) bool {
@@ -39,13 +46,13 @@ func buildGate(spec *RuleSpec, d *deps) (*ctxGate, error) {
 	if (spec.EscalateTo == "") == (spec.RelaxTo == "") {
 		return nil, errors.New("a context rule needs exactly one of escalate_to and relax_to")
 	}
-	g := &ctxGate{escalate: spec.EscalateTo, relax: spec.RelaxTo, only: spec.ContextOnly, scope: spec.ContextScope}
+	g := &ctxGate{escalate: spec.EscalateTo, relax: spec.RelaxTo, only: spec.ContextOnly, scope: spec.ContextScope, words: len(spec.Words)}
 	switch g.scope {
 	case "":
 		g.scope = scopeCwd
-	case scopeCwd, scopePaths:
+	case scopeCwd, scopePaths, scopeOperands:
 	default:
-		return nil, fmt.Errorf("context_scope must be %s or %s, got %q", scopeCwd, scopePaths, g.scope)
+		return nil, fmt.Errorf("context_scope must be %s, %s or %s, got %q", scopeCwd, scopePaths, scopeOperands, g.scope)
 	}
 	if err := g.checkVerdicts(spec, d); err != nil {
 		return nil, err
@@ -116,6 +123,10 @@ func (g *ctxGate) request(mc *matchCtx) ctxfacts.Request {
 			req.ApplyGitGlobals(u.probes.s.Git)
 		}
 	}
+	if g.scope == scopeOperands {
+		g.operandPaths(mc, &req)
+		return req
+	}
 	if g.scope != scopePaths {
 		return req
 	}
@@ -125,6 +136,27 @@ func (g *ctxGate) request(mc *matchCtx) ctxfacts.Request {
 		}
 	}
 	return req
+}
+
+// operandPaths sets the paths of the positional arguments after the rule's
+// words, made absolute against the directory the command acts in. A computed
+// operand names no path that can be read now, so it is left out and the
+// probe then looks at the directory alone.
+func (g *ctxGate) operandPaths(mc *matchCtx, req *ctxfacts.Request) {
+	av := mc.argv()
+	if av == nil {
+		return
+	}
+	for _, o := range av.operandsAfter(g.words) {
+		if o.dynamic || o.glob {
+			continue
+		}
+		if path.IsAbs(o.val) {
+			req.Paths = append(req.Paths, path.Clean(o.val))
+		} else {
+			req.Paths = append(req.Paths, path.Join(req.Dir, o.val))
+		}
+	}
 }
 
 // evaluate tests the conditions in order and stops at the first miss. holds

@@ -36,11 +36,29 @@ func (s shared) hookApprovals(c config.Config) *app.Approvals {
 	if err != nil {
 		return nil
 	}
-	return &app.Approvals{
+	ap := &app.Approvals{
 		Config: ac, Source: store, Shaper: approval.NewShaperWith(ac, wrappers), Now: s.Now,
 		Remote: func(dir string) string { return approval.RemoteOf(s.FS, dir) },
 		Basis:  func() string { return s.rulesBasis(c) },
 	}
+	if p := s.probation(c, ac, store); p != nil {
+		ap.Probation = p
+	}
+	return ap
+}
+
+// probation opens the probation log next to the approvals file. A file system
+// that cannot append leaves the approvals unwatched, as they were before.
+func (s shared) probation(c config.Config, ac approval.Config, store *approval.Store) *approval.Probation {
+	lf, ok := s.FS.(approval.LogFS)
+	if !ok {
+		return nil
+	}
+	dir, err := s.stateDir(c)
+	if err != nil {
+		return nil
+	}
+	return approval.NewProbation(lf, filepath.Join(dir, ac.Probation.FileName), ac, store)
 }
 
 // ttyAnswer asks a yes or no question on the controlling terminal. The
