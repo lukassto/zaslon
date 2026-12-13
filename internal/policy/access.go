@@ -31,6 +31,14 @@ type AccessFile struct {
 	// PatternFlags are the flags that give the pattern or a file of patterns,
 	// in which case no operand is the pattern.
 	PatternFlags []string `yaml:"pattern_flags"`
+	// PatternValueFlags maps a command to the flags whose value is a file name
+	// pattern, such as grep --include=*.json or find -name: it narrows what the
+	// command looks at and reads nothing itself.
+	PatternValueFlags map[string][]string `yaml:"pattern_value_flags"`
+	// PathspecCommands maps a command to the subcommands whose operands are
+	// pathspecs (git ls-files '*.json'), which select tracked files by name and
+	// do not read them.
+	PathspecCommands map[string][]string `yaml:"pathspec_commands"`
 	// OutputCounters maps a command to the flags that make it print only a
 	// count or an exit status of what it reads. An empty list means it always
 	// does. `env | grep -c .` shows no secret, so it is not a dump of them.
@@ -42,8 +50,12 @@ type AccessFile struct {
 	// CodeWriteWords are substrings of interpreter code that mean the code writes
 	// files, so the paths it names count as written.
 	CodeWriteWords []string `yaml:"code_write_words"`
-	// CodeDelimiters are the characters that separate path-like tokens in code.
-	CodeDelimiters string `yaml:"code_delimiters"`
+	// CodeFileCalls are the names of calls in interpreter code whose string
+	// arguments are file paths (open, Path, readFileSync).
+	CodeFileCalls []string `yaml:"code_file_calls"`
+	// CodeExecCalls are the names of calls whose string arguments are a command
+	// line or its words (subprocess.run, system, execSync), so every word counts.
+	CodeExecCalls []string `yaml:"code_exec_calls"`
 	// HarmlessPaths are device files that are neither read nor written in a way that matters.
 	HarmlessPaths []string `yaml:"harmless_paths"`
 	// HarmlessGlobs are path patterns of ordinary source files. A glob such as
@@ -58,13 +70,14 @@ type accessData struct {
 	skip     map[string]struct{}
 	writeAll map[string]struct{}
 	last     map[string]struct{}
+	calls    *codeCalls
 }
 
 func newAccessData(f AccessFile) (*accessData, error) {
 	if len(f.WriteRedirects) == 0 {
 		return nil, errors.New("policy: access data has no write_redirects")
 	}
-	return &accessData{f: f, skip: toSet(f.SkipRead), writeAll: toSet(f.WriteAll), last: toSet(f.WriteLast)}, nil
+	return &accessData{f: f, skip: toSet(f.SkipRead), writeAll: toSet(f.WriteAll), last: toSet(f.WriteLast), calls: newCodeCalls(f.CodeFileCalls, f.CodeExecCalls)}, nil
 }
 
 func toSet(items []string) map[string]struct{} {
@@ -103,9 +116,12 @@ func commandAccesses(c *shell.Command, d *accessData, maxPath int) []access {
 	return out
 }
 
-// codeAccesses treats every token of an interpreter one-liner as a path that
-// may be read, and written too when the code contains a write word. Most tokens are
-// no paths at all, which is harmless: only guard and credential globs match.
+// codeAccesses lists the paths interpreter code names in calls that take a file
+// (open, Path, readFileSync) or run a command line, and written too when the code
+// contains a write word. Other strings, such as regular expressions, glob
+// patterns and text, are no reads: calling them paths made every guard test and
+// every search script a question. A path kept in a variable is followed when the
+// variable was assigned a string literal, see [codeCalls.paths].
 func codeAccesses(code string, d *accessData, maxPath int) []access {
 	write := false
 	for _, w := range d.f.CodeWriteWords {
@@ -115,9 +131,7 @@ func codeAccesses(code string, d *accessData, maxPath int) []access {
 		}
 	}
 	var out []access
-	for _, t := range strings.FieldsFunc(code, func(r rune) bool {
-		return r <= ' ' || strings.ContainsRune(d.f.CodeDelimiters, r)
-	}) {
+	for _, t := range d.calls.paths(code) {
 		if len(t) < minTokenLen || len(t) > maxPath {
 			continue
 		}
@@ -134,16 +148,16 @@ func codeAccesses(code string, d *accessData, maxPath int) []access {
 	return out
 }
 
-// minTokenLen is the shortest token of interpreter code worth treating as a
-// path: the shortest guard or credential file name has three characters.
+// minTokenLen is the shortest path of interpreter code worth checking: the
+// shortest guard or credential file name has three characters.
 const minTokenLen = 3
 
 func argAccesses(c *shell.Command, name string, d *accessData, maxPath int) []access {
-	args := c.Args
+	args := pathspecOperandsDropped(c.Args, d.f.PathspecCommands[name])
 	if vf, ok := d.f.PatternFirst[name]; ok {
 		args = withoutPattern(args, vf, d.f.PatternFlags)
 	}
-	cands := candidates(args, d.f.TextFlags[name], maxPath)
+	cands := candidates(args, d.f.TextFlags[name], d.f.PatternValueFlags[name], maxPath)
 	_, all := d.writeAll[name]
 	_, last := d.last[name]
 	withFlag := hasAnyFlag(c.Args, d.f.WriteWithFlag[name])
@@ -212,19 +226,39 @@ func hasFlagWithValue(a string, flags []string) bool {
 	return ok && slices.Contains(flags, name)
 }
 
+// pathspecOperandsDropped removes the operands of a subcommand that takes
+// pathspecs, so `git ls-files '*.json'` names no file. Options stay, because
+// --exclude-from=FILE reads one.
+func pathspecOperandsDropped(args, subcommands []string) []string {
+	at := slices.IndexFunc(args, func(a string) bool { return slices.Contains(subcommands, a) })
+	if at < 0 {
+		return args
+	}
+	out := slices.Clone(args[:at+1])
+	for _, a := range args[at+1:] {
+		if strings.HasPrefix(a, "-") {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 // candidate is an argument that may name a file.
 type candidate struct {
 	raw, path string
 }
 
-// candidates picks the arguments that can be paths. Values of text flags are
-// skipped, "--flag=value", "@file" and "key=value" forms yield their value.
-func candidates(args, textFlags []string, maxPath int) []candidate {
+// candidates picks the arguments that can be paths. Values of text flags and of
+// file name pattern flags are skipped, "--flag=value", "@file" and "key=value" forms yield their value.
+func candidates(args, textFlags, patternFlags []string, maxPath int) []candidate {
 	var out []candidate
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		if slices.Contains(textFlags, a) {
+		if slices.Contains(textFlags, a) || slices.Contains(patternFlags, a) {
 			i++
+			continue
+		}
+		if hasFlagWithValue(a, patternFlags) {
 			continue
 		}
 		if p, ok := pathOfArg(a, maxPath); ok {

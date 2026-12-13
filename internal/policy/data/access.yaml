@@ -25,6 +25,19 @@ pattern_first:
   ack: [-A, -B, -C, -m, --type, --ignore-dir]
 # Flags that give the pattern, or a file of patterns, so no operand is the pattern.
 pattern_flags: [-e, --regexp, -f, --file]
+# Flags whose value is a file name pattern, not a file: it narrows what the command
+# looks at and reads nothing, so grep --include=*.json is no read of client_secret*.json.
+pattern_value_flags:
+  grep: [--include, --exclude, --exclude-dir]
+  egrep: [--include, --exclude, --exclude-dir]
+  fgrep: [--include, --exclude, --exclude-dir]
+  rg: [-g, --glob, --iglob, -t, -T, --type, --type-not]
+  ag: [-G, -g, --ignore]
+  ack: [--type, --ignore-dir]
+  find: [-name, -iname, -path, -ipath, -wholename, -iwholename, -regex, -iregex, -lname, -ilname]
+# Subcommands whose operands are pathspecs: they select tracked files by name.
+pathspec_commands:
+  git: [ls-files]
 # Commands that print only a count when they get the output of another command.
 output_counters:
   wc: []
@@ -41,5 +54,9 @@ write_redirects: [">", ">>", ">|", "&>", "&>>", "<>", ">&"]
 read_redirects: ["<"]
 harmless_paths: [/dev/null, /dev/stdout, /dev/stderr, /dev/stdin, /dev/tty, /dev/zero, /dev/urandom, /dev/fd/1, /dev/fd/2]
 code_write_words: ["'w'", '"w"', "'a'", '"a"', "'wb'", '"wb"', "'ab'", '"ab"', ".write(", "writeFile", "appendFile", "createWriteStream", "shutil.", "os.rename", "os.remove", "os.unlink", "rmtree", "unlink", "File.write", "fs.rm", "fs.unlink", "fs.rename", ">>", "sed -i"]
-code_delimiters: "\"'`()[]{},;=|&<>"
+# Calls of interpreter code that take a file. Only the string arguments of these
+# calls (and of the exec calls) are paths; other strings in the code are not.
+code_file_calls: [open, Path, PurePath, read_text, read_bytes, write_text, write_bytes, expanduser, expandvars, copyfile, copy, copy2, copytree, move, read_csv, read_json, read_excel, read_table, read_parquet, load_dotenv, dotenv_values, readFileSync, readFile, createReadStream, createWriteStream, copyFileSync, copyFile, cpSync, readlines, read, load, file_get_contents, fopen, readfile, sqlite3.connect, fs.promises.readFile, FileReader, Open, ReadFile, OpenFile]
+# Calls that run a command line or an argument list: every word is checked.
+code_exec_calls: [subprocess.run, subprocess.call, subprocess.check_output, subprocess.check_call, subprocess.Popen, run, call, check_output, Popen, system, popen, exec, execSync, execFileSync, execFile, spawn, spawnSync, shell_exec, passthru, proc_open, Command, exec.Command, qx]
 harmless_globs: ["*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto"]
