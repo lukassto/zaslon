@@ -106,6 +106,22 @@
     .z-feedrow .z-feedrow__cmd {
       grid-column: 1 / -1;
     }
+    .z-feedrow .z-feedrow__cmd:has(.z-feedrow__cmdtext:empty) {
+      display: contents;
+    }
+    .z-feedrow__cmdtext:empty {
+      display: none;
+    }
+    .z-feedrow:has(.z-feedrow__cmdtext:empty) .z-feedrow__rule {
+      grid-column: 3;
+      grid-row: 1;
+      padding-inline-end: var(--sz-30);
+    }
+    .z-feedrow .z-feedrow__cmd .z-feedrow__count {
+      grid-column: 3;
+      grid-row: 1;
+      justify-self: end;
+    }
     .z-feedrow .z-feedrow__by,
     .z-feedrow .z-feedrow__session {
       display: none;

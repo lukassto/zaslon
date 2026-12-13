@@ -29,6 +29,7 @@ export function createPageHost({ pages, shell, nav, services, panels }) {
     },
     place: (node) => {
       shell.view.replaceChildren(...(node ? [node] : []));
+      shell.view.scrollTop = 0;
       if (node instanceof Element) node.setAttribute('data-enter', 'page');
     },
     transition: (run) => (motionFull() && typeof document.startViewTransition === 'function' ? void document.startViewTransition(run) : run()),
