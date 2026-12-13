@@ -52,28 +52,33 @@ func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(data) //nolint:gosec // G705: the bytes are embedded files of this program, not user input
 }
 
-// servable allows a clean relative path inside a configured folder, or one of
-// the configured single files.
+// servable allows a clean relative path to a file of the embed that has a known
+// type and is not in a hidden folder. There is no second list of folders: a
+// page folder that joins the embed is served.
 func (s *Server) servable(name string) bool {
-	if !fs.ValidPath(name) || name != path.Clean(name) {
+	if !fs.ValidPath(name) || name != path.Clean(name) || contentTypes()[path.Ext(name)] == "" {
 		return false
 	}
-	st := s.opt.Config.Static
-	if slices.Contains(st.Files, name) {
-		return true
+	first, _, nested := strings.Cut(name, "/")
+	if nested && slices.Contains(s.opt.Config.Static.Hidden, first) || name == s.opt.Config.Static.Index {
+		return false
 	}
-	first, _, found := strings.Cut(name, "/")
-	return found && slices.Contains(st.Folders, first) && contentTypes()[path.Ext(name)] != ""
+	info, err := fs.Stat(s.opt.Static, name)
+	return err == nil && info.Mode().IsRegular()
 }
 
+// serveIndex sends the index of the front end with two additions before the end
+// of the head: the CSRF token of the session in a meta tag, and the theme
+// sheet. The theme sheet is not in a layer, so it wins over the token sheets
+// whatever the order in which the page loads them.
 func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
 	data, err := fs.ReadFile(s.opt.Static, s.opt.Config.Static.Index)
 	if err != nil {
 		s.fail(w, uiapi.CodeInternal, "index missing")
 		return
 	}
-	sess := sessionOf(r)
-	page := strings.ReplaceAll(string(data), s.opt.Config.Static.CSRFPlaceholder, sess.csrf)
+	extra := `<meta name="zaslon-csrf" content="` + sessionOf(r).csrf + `"><link rel="stylesheet" href="/theme.css">`
+	page := strings.Replace(string(data), "</head>", extra+"</head>", 1)
 	w.Header().Set("Content-Type", contentTypes()[".html"])
 	_, _ = w.Write([]byte(page))
 }

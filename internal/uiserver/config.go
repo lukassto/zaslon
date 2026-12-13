@@ -59,10 +59,8 @@ type Config struct {
 		CacheControl       string `yaml:"cache_control"`
 	} `yaml:"headers"`
 	Static struct {
-		Folders         []string `yaml:"folders"`
-		Files           []string `yaml:"files"`
-		Index           string   `yaml:"index"`
-		CSRFPlaceholder string   `yaml:"csrf_placeholder"`
+		Hidden []string `yaml:"hidden"`
+		Index  string   `yaml:"index"`
 	} `yaml:"static"`
 	Messages struct {
 		Draft string `yaml:"draft"`
@@ -113,13 +111,14 @@ func (c Config) Validate() error {
 }
 
 func (c Config) staticBad() bool {
-	return len(c.Static.Folders) == 0 || c.Static.Index == "" || c.Static.CSRFPlaceholder == "" ||
+	return len(c.Static.Hidden) == 0 || c.Static.Index == "" ||
 		c.Control.Header == "" || c.Control.Path == "" || c.Control.SecretBytes < 16
 }
 
 func (c Config) portsBad() bool {
 	n := c.Network
-	return n.PortMin < 1024 || n.PortMax < n.PortMin || n.PortMax > 65535 || n.PortTries < 1
+	// One block of 100 ports, so that the selfprotect rule can name it with ??.
+	return n.PortMin < 1024 || n.PortMin%100 != 0 || n.PortMax != n.PortMin+99 || n.PortMax > 65535 || n.PortTries < 1
 }
 
 func (c Config) sessionBad() bool {

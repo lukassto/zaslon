@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -12,10 +13,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/uiapi"
-	"github.com/lukassto/zaslon/ui"
 )
 
 const testPort = 47650
@@ -55,7 +56,7 @@ func newRig(t *testing.T) *rig {
 		t.Fatal(err)
 	}
 	fb, clk := &fakeBackend{}, &clock{t: time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)}
-	s, err := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: ui.Files, Version: "9.9.9", Port: testPort, Now: clk.Now, Rand: &seqReader{}})
+	s, err := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: testStatic(), Version: "9.9.9", Port: testPort, Now: clk.Now, Rand: &seqReader{}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +231,7 @@ func TestLaunchTicket(t *testing.T) {
 		link, _ := r.s.NewTicket(time.Minute)
 		ticket := link[strings.Index(link, "t=")+2:]
 		ck, _ := r.login()
-		for _, p := range []string{"/", "/api/v1/session", "/app/main.js"} {
+		for _, p := range []string{"/", "/api/v1/session", "/main.js"} {
 			if strings.Contains(r.do(req{method: http.MethodGet, path: p, cookie: ck}).Body.String(), ticket) {
 				t.Errorf("%s carries the ticket", p)
 			}
@@ -347,21 +348,21 @@ func TestStaticFiles(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	ck, csrf := r.login()
-	ok := []string{"/css/tokens.css", "/app/main.js", "/index.js", "/components/button/button.js", "/tokens.manifest.json"}
+	ok := []string{"/css/tokens.css", "/main.js", "/index.js", "/components/button/button.js", "/tokens.manifest.json"}
 	for _, p := range ok {
 		if rec := r.do(req{method: http.MethodGet, path: p, cookie: ck}); rec.Code != 200 {
 			t.Errorf("%s: %d", p, rec.Code)
 		}
 	}
-	notOK := []string{"/contract/api.v1.schema.json", "/embed.go", "/../go.mod", "/css/../contract/routes.json", "/css/", "/css", "/components/%2e%2e/contract/routes.json", "/app/index.html", "/api"}
+	notOK := []string{"/contract/api.v1.schema.json", "/embed.go", "/../go.mod", "/css/../contract/routes.json", "/css/", "/css", "/components/%2e%2e/contract/routes.json", "/contract/routes.json", "/api"}
 	for _, p := range notOK {
 		if rec := r.do(req{method: http.MethodGet, path: p, cookie: ck}); rec.Code == 200 && !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
 			t.Errorf("%s was served: %d", p, rec.Code)
 		}
 	}
 	page := r.do(req{method: http.MethodGet, path: "/", cookie: ck}).Body.String()
-	if !strings.Contains(page, csrf) || strings.Contains(page, "{{csrf}}") {
-		t.Error("the index does not carry the session token")
+	if !strings.Contains(page, `<meta name="zaslon-csrf" content="`+csrf+`">`) || !strings.Contains(page, `href="/theme.css"`) || strings.Index(page, "zaslon-csrf") > strings.Index(page, "</head>") {
+		t.Error("the index does not carry the session token and the theme sheet in its head")
 	}
 	if strings.Contains(page, "<script>") || strings.Contains(page, "style=") {
 		t.Error("the index holds inline script or style")
@@ -398,7 +399,7 @@ func TestIdleShutdown(t *testing.T) {
 	t.Parallel()
 	cfg, _ := DefaultConfig()
 	fb := &fakeBackend{}
-	s, err := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: ui.Files, Idle: time.Second, Now: time.Now})
+	s, err := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: testStatic(), Idle: time.Second, Now: time.Now})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -559,5 +560,23 @@ func TestBodyOfErrorIsJSON(t *testing.T) {
 	b, _ := json.Marshal(uiapi.Body(uiapi.Fail("not_found", "x")))
 	if !bytes.Contains(b, []byte(`"code":"not_found"`)) {
 		t.Fatal(string(b))
+	}
+}
+
+// testStatic is a small front end with the shape of the embed: an index, folders
+// of the pages, and the contract folder that must not be served.
+func testStatic() fs.FS {
+	file := func(s string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(s)} }
+	return fstest.MapFS{
+		"index.html":                  file("<!doctype html><html><head><title>t</title></head><body></body></html>"),
+		"main.js":                     file("export {};"),
+		"index.js":                    file("export {};"),
+		"tokens.manifest.json":        file("{}"),
+		"css/tokens.css":              file(":root{}"),
+		"components/button/button.js": file("export {};"),
+		"pages/x.js":                  file("export {};"),
+		"api/api.js":                  file("export {};"),
+		"contract/api.v1.schema.json": file("{}"),
+		"contract/routes.json":        file("{}"),
 	}
 }

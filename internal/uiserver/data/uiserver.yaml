@@ -36,11 +36,11 @@ headers:
   content_type_options: nosniff
   cache_control: no-store
 static:
-  # Folders and files of the embedded front end that the server may serve.
-  folders: [css, components, lib, app]
-  files: [index.js, manifest.js, tokens.manifest.json]
-  index: app/index.html
-  csrf_placeholder: "{{csrf}}"
+  # What the embedded front end serves is the embed itself (ui/embed.go): every
+  # file in it, except the folders named here and the index, which is served
+  # with the session token and the theme added.
+  hidden: [contract]
+  index: index.html
 control:
   header: X-Zaslon-Control
   path: /_control/ticket

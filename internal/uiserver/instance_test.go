@@ -11,8 +11,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/lukassto/zaslon/ui"
 )
 
 func TestLinkFileIsPrivateAndHoldsTheLink(t *testing.T) {
@@ -57,7 +55,7 @@ func TestSecondStartGetsAFreshLink(t *testing.T) {
 	t.Parallel()
 	cfg, _ := DefaultConfig()
 	fb := &fakeBackend{}
-	s, err := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: ui.Files, Now: time.Now})
+	s, err := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: testStatic(), Now: time.Now})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +142,7 @@ func TestPortOutsideTheRangeIsIgnored(t *testing.T) {
 	t.Parallel()
 	cfg, _ := DefaultConfig()
 	fb := &fakeBackend{}
-	s, _ := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: ui.Files, Port: 80, Now: time.Now})
+	s, _ := New(Options{Config: cfg, Reads: fb, Writes: fb, Static: testStatic(), Port: 80, Now: time.Now})
 	if err := s.Listen(context.Background()); err != nil {
 		t.Fatal(err)
 	}
