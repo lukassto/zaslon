@@ -28,10 +28,14 @@ const TITLE_IN_TOAST = 48;
  * @property {(message: string, options: { kind: 'info' | 'ok' | 'warn', life?: number, undo?: () => void }) => void} notify
  * @property {(decision: Decision, item: NeedItem) => void} [onFinalized] Called when the undo window ended and the decision is sent.
  * @property {(item: NeedItem) => void} [onDetails]
+ * @property {(item: NeedItem) => void} [onOpen] The main button of a card that has no Approve: go to the page that decides it.
  * @property {(item: NeedItem) => void} [onConsole]
  * @property {string} [empty]
  * @property {Node} [cli]
  */
+
+/** @param {NeedItem} item @param {string} kind @returns {boolean} Whether the card offers this decision; a card that names no actions offers all. */
+const offers = (item, kind) => !item.actions || item.actions.includes(/** @type {any} */ (kind));
 
 /** @param {number} n */
 const waitingText = (n) => (n ? `${n} decision${n > 1 ? 's' : ''} will be sent in a few seconds. Use Undo to take it back.` : '');
@@ -194,6 +198,11 @@ class NeedStackView {
   act(kind) {
     const item = this.#queue.front();
     if (!item) return false;
+    if (kind === 'approve' && !offers(item, 'approve')) {
+      this.#props.onOpen?.(item);
+      return true;
+    }
+    if (kind !== 'approve' && !offers(item, kind)) return false;
     if (kind !== 'approve') {
       this.#commit(kind);
       return true;

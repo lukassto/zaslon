@@ -22,9 +22,9 @@ function loadSheet(href) {
 
 /** @returns {Promise<import('./api/api.js').Api>} */
 async function pickApi() {
-  if (new URLSearchParams(window.location.search).has('fake')) return (await import('./api/fake.js')).createFakeApi();
+  if (new URLSearchParams(window.location.search).has('fake')) return (await import('./api/fake-server.js')).createFakeApi();
   const csrf = document.querySelector('meta[name="zaslon-csrf"]')?.getAttribute('content') ?? '';
-  return createHttpApi({ fetch: window.fetch.bind(window), csrf: () => csrf, eventSource: (url) => new EventSource(url) });
+  return createHttpApi({ fetch: window.fetch.bind(window), csrf: () => csrf, now: () => Date.now(), eventSource: (url) => new EventSource(url) });
 }
 
 /** @returns {{ get: (key: string) => string | null, set: (key: string, value: string) => void }} Browser-local memory that never throws. */

@@ -1,5 +1,5 @@
 // Shared by the page and app tests: a recorded fake API, a page context and answers for the confirmation dialog.
-import { createFakeApi } from '../../api/fake.js';
+import { createFakeApi } from '../../api/fake-server.js';
 import { createServices } from '../../app/services.js';
 import { LOCK_MS } from '../../components/dialog/index.js';
 
@@ -23,9 +23,9 @@ export function spyApi(options = { live: false }) {
   const fake = createFakeApi(options);
   /** @type {[string, unknown[]][]} */
   const calls = [];
-  const api = /** @type {import('../../api/api.js').Api & { emitEntry: () => import('../../api/types.js').Entry }} */ ({});
-  for (const name of Object.getOwnPropertyNames(Object.getPrototypeOf(fake))) {
-    if (name === 'constructor') continue;
+  const api = /** @type {import('../../api/api.js').Api & { emitEntry: () => import('../../api/types.js').WireEvent }} */ ({ emitEntry: fake.emitEntry });
+  for (const name of Object.keys(fake)) {
+    if (typeof (/** @type {any} */ (fake)[name]) !== 'function' || name === 'emitEntry') continue;
     /** @type {any} */ (api)[name] = (/** @type {unknown[]} */ ...args) => { calls.push([name, args]); return /** @type {any} */ (fake)[name](...args); };
   }
   return { api, calls, fake };
@@ -58,17 +58,14 @@ export function makeContext({ api = spyApi().api, params = {} } = {}) {
 }
 
 /**
- * Answers the confirmation dialog that is open (or about to open): optional code, wait out the lock, press confirm.
+ * Answers the confirmation dialog that is open (or about to open): wait out the lock, press confirm.
  * @param {{ tick: (ms: number) => void }} clock
- * @param {{ code?: string }} [o]
  * @returns {Promise<string>} The error text under the dialog after the answer, empty when it closed.
  */
-export async function answerDialog(clock, { code } = {}) {
+export async function answerDialog(clock) {
   await flush();
   const dialog = /** @type {HTMLDialogElement} */ (document.querySelector('dialog.z-dialog'));
   if (!dialog) throw new Error('no dialog is open');
-  const input = /** @type {HTMLInputElement | null} */ (dialog.querySelector('input'));
-  if (input && code !== undefined) input.value = code;
   clock.tick(LOCK_MS);
   /** @type {HTMLButtonElement} */ (dialog.querySelector('.z-dialog__confirm')).click();
   await flush();

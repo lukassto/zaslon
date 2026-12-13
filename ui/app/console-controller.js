@@ -15,59 +15,62 @@ const HELP = 'try <command> | explain <e-id|here> | release dir <path> [hours] |
 /** @typedef {import('../api/types.js').Entry} Entry */
 
 /** @param {unknown} v @returns {[string, 'str' | 'lit' | 'null']} Text and tone of one field value. */
-const rendered = (v) => (v === null ? ['null', 'null'] : typeof v === 'string' ? [JSON.stringify(v), 'str'] : [String(v), 'lit']);
+const rendered = (v) => (v === null || v === '' ? ['null', 'null'] : typeof v === 'string' ? [JSON.stringify(v), 'str'] : [String(v), 'lit']);
 
 /**
+ * The raw event, with the names the audit log and the API use.
  * @param {Entry} e
  * @returns {[string, string, 'str' | 'lit' | 'null'][]}
  */
 export function fieldRows(e) {
   /** @type {[string, unknown][]} */
-  const raw = [['id', e.id], ['ts', new Date(e.ts).toISOString()], ['session', e.session], ['agent', e.agent], ['subagent', e.sub], ['tool', e.tool], ['project', e.project], ['verdict', e.verdict], ['base_verdict', e.base], ['rule', e.rule], ['layer', e.layer],
-    ['decided_by', e.by], ['outcome', e.outcome], ['tainted', e.tainted], ['approval', e.approvalId], ['release', e.releaseId], ['confirmed_by', e.confirmedBy], ['monitored', e.monitored], ['shape', e.cmd]];
+  const raw = [['id', e.id], ['time', new Date(e.ts).toISOString()], ['session', e.session], ['event', e.event], ['tool', e.tool], ['verdict', e.deferred ? 'defer' : e.verdict], ['rule', e.rule], ['monitored', e.monitored], ['reason', e.reason],
+    ['host', e.host], ['project', e.project], ['tainted', e.tainted], ['approval', e.approval], ['confirmed_by', e.confirmedBy], ['tool_use', e.toolUse], ['input_sha256', e.inputHash], ['preview', e.cmd]];
   return raw.map(([k, v]) => [k, ...rendered(v)]);
 }
 
 /** @typedef {[string, 'win' | 'hit' | 'dim' | 'step']} TraceLine */
 
-/**
- * @param {Entry} e
- * @param {import('../api/types.js').Evaluation} ev
- * @returns {TraceLine[]}
- */
-function ruleLines(e, ev) {
-  /** @type {TraceLine[]} */
-  const out = [
-    ['1  normalize   collapse spaces, strip env prefix, redact values', 'step'],
-    [`2  parse       ${parseCommand(e.cmd).length} segment(s), see tree above`, 'step'],
-    [`3  rules       ${ev.rulesEvaluated} evaluated, ${ev.hits.length} matched`, 'step'],
-  ];
-  for (const x of ev.hits) out.push([`     ${x.id === ev.rule.id ? '=> ' : '   '}${x.id.padEnd(28)}${`[${x.layer}]`.padEnd(11)}${x.verdict}`, x.id === ev.rule.id ? 'win' : 'hit']);
-  if (!ev.hits.length) out.push(['     (no rule matched, default allow for read-only shapes)', 'dim']);
-  return out;
-}
-
 /** @param {Entry} e @returns {string} What lowered the verdict, if anything. */
 function loweringText(e) {
-  if (e.approvalId) return `approval ${e.approvalId} (confirmed_by ${e.confirmedBy})`;
-  return e.releaseId ? `release ${e.releaseId} (confirmed_by ${e.confirmedBy})` : 'none active';
+  return e.approval ? `approval ${e.approval}${e.confirmedBy ? ` (confirmed_by ${e.confirmedBy})` : ''}` : 'none';
+}
+
+/** @param {boolean | null} ran @returns {string} */
+function afterAsk(ran) {
+  return ran === null ? 'not an ask, or no later call to compare' : ran ? 'the call ran after the ask' : 'the call did not run';
+}
+
+/** @param {import('../api/types.js').Evaluation | null} ev @returns {TraceLine[]} One line per layer that matched. */
+function layerLines(ev) {
+  const layers = ev?.layers ?? [];
+  if (!layers.length) return [['     (no rule matched, default allow for read-only shapes)', 'dim']];
+  return layers.map((l) => [`     ${l.decided ? '=> ' : '   '}${(l.rule || '-').padEnd(28)}${`[${l.name}]`.padEnd(11)}${l.verdict}`, l.decided ? 'win' : 'hit']);
+}
+
+/** @param {import('../api/types.js').Explanation} x @returns {TraceLine[]} The parse, the rule and its layers. */
+function ruleLines({ entry: e, evaluation, ruleSummary }) {
+  return [
+    [`1  parse       ${parseCommand(e.cmd).length} segment(s), see tree above`, 'step'],
+    [`2  rule        ${e.rule || 'none matched, default'}${ruleSummary ? `: ${ruleSummary}` : ''}`, 'step'],
+    ...layerLines(evaluation),
+  ];
 }
 
 /**
- * @param {Entry} e
- * @param {import('../api/types.js').Evaluation} ev
- * @param {string | null} taint
+ * Why the verdict came out as it did, from the explanation the server gave and a dry run.
+ * @param {import('../api/types.js').Explanation} x
  * @returns {TraceLine[]}
  */
-export function traceLines(e, ev, taint) {
-  const tainted = e.tainted ? `session tainted${taint ? ` (${taint})` : ''}: approvals and releases do not apply` : 'clean';
-  const base = e.base !== e.verdict ? ` (base ${e.base})` : '';
+export function traceLines(x) {
+  const e = x.entry;
   return [
-    ...ruleLines(e, ev),
-    [`4  layers      most specific layer wins, a deny is never lowered: ${ev.rule.layer} / ${ev.rule.verdict}`, 'step'],
-    [`5  taint       ${tainted}`, 'step'],
-    [`6  lowering    ${loweringText(e)}`, e.approvalId || e.releaseId ? 'hit' : 'dim'],
-    [`=> verdict ${e.verdict}${base}${e.outcome ? `, then ${e.outcome} by human` : ''}`, 'win'],
+    ...ruleLines(x),
+    [`3  reason      ${x.reasonText || e.reason || 'none recorded'}`, 'step'],
+    [`4  taint       ${e.tainted ? 'session tainted: approvals and releases do not apply' : 'clean'}`, 'step'],
+    [`5  lowering    ${loweringText(e)}`, e.approval ? 'hit' : 'dim'],
+    [`6  outcome     ${afterAsk(x.ranAfterAsk)}`, 'step'],
+    [`=> verdict ${e.verdict}${e.deferred ? ' (deferred)' : ''}${e.monitored ? ', monitor mode: recorded only' : ''}`, 'win'],
   ];
 }
 
@@ -125,22 +128,21 @@ export class ConsoleController {
     this.pane.body.replaceChildren();
     if (!e) return this.pane.empty('No subject yet. Open a card, a feed row or an audit row, then press c. Or type explain <id> below.');
     this.pane.setTitle(`${e.id}  ${e.verdict}`);
-    const explained = await this.#o.api.explain(e.id);
-    const ev = explained?.evaluation ?? (await this.#o.api.evaluate(e.cmd));
+    const explained = await this.#o.api.explain(e);
     if (this.#subject !== e) return undefined;
     this.pane.section('event', ui.Codeblock({ variant: 'fields', fields: fieldRows(e) }));
     this.pane.section('syntax and footprint', ui.Codeblock({ variant: 'trace', lines: treeLines(e.cmd).map((l) => [l, 'step']) }));
-    this.pane.section('explain trace', ui.Codeblock({ variant: 'trace', lines: traceLines(e, ev, explained?.session?.taint ?? null) }));
+    if (explained) this.pane.section('explain trace', ui.Codeblock({ variant: 'trace', lines: traceLines(explained) }));
     this.pane.section('session lane, 6 h', await this.#lane(e));
     return undefined;
   }
 
   /** @param {Entry} e */
   async #lane(e) {
-    const { rows } = await this.#o.api.audit({ rangeMs: LANE_RANGE_MS, filters: { session: [e.session] }, limit: 500 });
+    const { rows } = e.session ? await this.#o.api.audit({ rangeMs: LANE_RANGE_MS, filters: { session: [e.session] }, limit: 500 }) : { rows: [] };
     const from = clock().now() - LANE_RANGE_MS;
     const ticks = rows.filter((x) => x.ts >= from).map((x) => ({ at: ((x.ts - from) / LANE_RANGE_MS) * PERCENT, verdict: x.verdict, me: x.id === e.id }));
-    return this.pane.lane({ label: `${e.session}  ${e.agent}`, ticks, axis: ['-6 h', 'now'] });
+    return this.pane.lane({ label: `${e.session || 'no session'}  ${e.host}`, ticks, axis: ['-6 h', 'now'] });
   }
 
   /** @param {string} line */
@@ -163,9 +165,10 @@ export class ConsoleController {
   async #try(cmd) {
     if (!cmd) return this.pane.print('usage: try <command>', 'err');
     const ev = await this.#o.api.evaluate(cmd);
-    const tone = ev.rule.verdict === 'deny' ? 'err' : ev.rule.verdict === 'ask' ? 'warn' : 'ok';
-    this.pane.print(`${ev.rule.verdict}  ${ev.rule.id} [${ev.rule.layer}]  dry run, no audit entry`, tone);
-    for (const x of ev.hits.slice(1, 4)) this.pane.print(`   also matched ${x.id} ${x.verdict}`, 'dim');
+    const tone = ev.verdict === 'deny' ? 'err' : ev.verdict === 'ask' ? 'warn' : 'ok';
+    const decided = ev.layers.find((l) => l.decided);
+    this.pane.print(`${ev.verdict}  ${ev.rule || 'no rule'} [${decided?.name ?? 'default'}]  dry run, no audit entry`, tone);
+    for (const x of ev.layers.filter((l) => !l.decided).slice(0, 3)) this.pane.print(`   also matched ${x.rule} ${x.verdict}`, 'dim');
     return undefined;
   }
 

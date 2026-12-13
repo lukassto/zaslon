@@ -32,8 +32,8 @@ const percent = (at, from, range) => `${((at - from) / range) * PERCENT}%`;
  */
 function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
   const track = h('div', { class: 'z-lanes__track' });
-  if (taintAt !== null) {
-    const flag = h('span', { class: 'z-lanes__taint', attrs: { title: `Taint started: ${session.taint}` }, text: 'taint' });
+  if (taintAt != null) {
+    const flag = h('span', { class: 'z-lanes__taint', attrs: { title: 'Taint started here' }, text: 'taint' });
     setLocal(flag, 'at', percent(Math.max(from, taintAt), from, range));
     track.appendChild(flag);
   }
@@ -49,7 +49,7 @@ function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
     track.appendChild(tick);
   }
   const label = h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: `Open ${session.id}` }, on: { click: () => props.onSelect(session.id) } }, [
-    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: session.agent }), session.live ? LiveDot() : null,
+    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: session.hosts[0] ?? '' }), session.live ? LiveDot() : null,
   ]);
   return h('div', { class: 'z-lanes__lane' }, [label, track]);
 }

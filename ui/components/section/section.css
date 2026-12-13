@@ -62,5 +62,7 @@
   }
   .z-breakdown__rest .z-section__collapse {
     grid-template-rows: 1fr;
+    min-height: 0;
+    overflow: hidden;
   }
 }

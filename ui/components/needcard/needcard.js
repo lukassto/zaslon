@@ -15,6 +15,7 @@ export const TYPES = Object.freeze({ probation: 1, taint: 1, learn: 1, toolclass
  * @property {string} approve What Approve does.
  * @property {string} dismiss What Dismiss does.
  * @property {string | null} [loosens] Set when approving loosens policy.
+ * @property {readonly ('approve' | 'dismiss' | 'later' | 'open')[]} [actions] What the card offers; all three decisions when not given. Without `approve` the main button is `Open`.
  * @property {() => void} [apply]
  * @property {() => void} [drop]
  */
@@ -35,20 +36,21 @@ const NO_SAMPLE = Object.freeze(new Set(['taint', 'health', 'expiring']));
  */
 export function NeedCard({ item, onAct, onDetails }) {
   const open = () => onDetails?.();
+  const offers = item.actions ?? ['approve', 'dismiss', 'later'];
+  const opens = !offers.includes('approve');
   const armFill = h('span', { class: 'z-needcard__armfill' });
-  const approve = h('button', { class: 'z-button z-needcard__approve', data: { variant: 'primary', size: 'md', write: true }, attrs: { type: 'button' }, on: { click: () => onAct('approve') } }, [armFill, h('span', { text: 'Approve' }), Kbd('a')]);
+  const approve = h('button', { class: 'z-button z-needcard__approve', data: { variant: 'primary', size: 'md', write: !opens }, attrs: { type: 'button' }, on: { click: () => onAct('approve') } }, [armFill, h('span', { text: opens ? 'Open' : 'Approve' }), Kbd('a')]);
   const dismiss = h('button', { class: 'z-button z-needcard__dismiss', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, on: { click: () => onAct('dismiss') } }, ['Dismiss', Kbd('d')]);
   const later = h('button', { class: 'z-button', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, on: { click: () => onAct('later') } }, ['Later', Kbd('l')]);
-  const card = h('article', { class: 'z-needcard', data: { id: item.id, type: item.type } }, [
+  return h('article', { class: 'z-needcard', data: { id: item.id, type: item.type } }, [
     h('div', { class: 'z-needcard__top' }, [h('span', { class: 'z-needcard__kick', data: { state: item.type }, text: item.kicker }), h('span', { class: 'z-needcard__note', text: 'not time-critical' })]),
     h('h3', { class: 'z-needcard__intent', data: { clickable: true }, attrs: { title: 'Open details' }, text: item.title, on: { click: open } }),
     h('dl', { class: 'z-needcard__evidence', data: { clickable: true }, attrs: { title: 'Open details' }, on: { click: open } }, item.evidence.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
     item.sample && !NO_SAMPLE.has(item.type) ? h('pre', { class: 'z-codeblock', data: { variant: 'card', mono: true }, text: item.sample }) : null,
     h('div', { class: 'z-needcard__will' }, [
-      h('div', {}, [h('b', { text: 'Approve: ' }), item.approve]),
-      h('div', {}, [h('b', { text: 'Dismiss: ' }), item.dismiss]),
+      opens ? null : h('div', {}, [h('b', { text: 'Approve: ' }), item.approve]),
+      offers.includes('dismiss') ? h('div', {}, [h('b', { text: 'Dismiss: ' }), item.dismiss]) : null,
     ]),
-    h('div', { class: 'z-needcard__options' }, [dismiss, later, approve]),
+    h('div', { class: 'z-needcard__options' }, [offers.includes('dismiss') ? dismiss : null, offers.includes('later') ? later : null, approve]),
   ]);
-  return card;
 }

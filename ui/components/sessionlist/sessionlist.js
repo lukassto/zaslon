@@ -19,11 +19,11 @@ function item(s, on, props) {
     h('span', { class: 'z-sessionlist__top' }, [
       LiveDot({ variant: s.live ? 'live' : 'off' }),
       h('b', { data: { mono: true }, text: s.id }),
-      h('span', { class: 'z-sessionlist__agent', text: s.agent }),
-      s.taint ? h('span', { class: 'z-sessionlist__badge', text: 'tainted' }) : null,
+      h('span', { class: 'z-sessionlist__agent', text: s.hosts[0] ?? '' }),
+      s.tainted ? h('span', { class: 'z-sessionlist__badge', text: 'tainted' }) : null,
     ]),
-    h('span', { class: 'z-sessionlist__cwd', data: { mono: true }, text: s.cwd }),
-    h('span', { class: 'z-sessionlist__stats', data: { num: true }, text: `${calls} calls · ${asks} asks · ${denies} denies · ${formatAgo(s.started, clock().now())}` }),
+    h('span', { class: 'z-sessionlist__cwd', data: { mono: true }, text: s.projects[0] ?? '' }),
+    h('span', { class: 'z-sessionlist__stats', data: { num: true }, text: `${calls} calls · ${asks} asks · ${denies} denies · ${formatAgo(s.first, clock().now())}` }),
   ]);
   toggleState(btn, 'on', on);
   return btn;

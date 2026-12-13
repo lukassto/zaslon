@@ -10,6 +10,9 @@
     color: var(--c-text-3);
     font-size: var(--fs-12);
   }
+  .z-text[data-as="h3"] {
+    font-size: var(--fs-14);
+  }
   .z-text[data-tone="ok"] {
     color: var(--c-allow);
     font-size: var(--fs-12);

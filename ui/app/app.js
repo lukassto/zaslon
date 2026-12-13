@@ -42,7 +42,8 @@ function consoleStore(storage) {
  */
 export async function createApp({ api, root, storage, pages = PAGES }) {
   const services = createServices({ api, storage });
-  const status = await api.status();
+  const [info, health] = await Promise.all([api.session(), api.health()]);
+  const status = { product: `Zaslon ${info.version} · local ui`, hookOk: (health.checks.find((c) => c.id === 'hook')?.status ?? 'ok') !== 'fail' };
   /** @type {ReturnType<typeof ui.Shell> | null} */ let shell = null;
   /** @type {ReturnType<typeof createChrome> | null} */ let chrome = null;
   const consoleCtl = new ConsoleController({ api, go: services.go, store: consoleStore(storage), onState: ({ open, dock }) => { shell?.setConsole(open, dock); chrome?.setConsoleOpen(open); } });
@@ -57,7 +58,6 @@ export async function createApp({ api, root, storage, pages = PAGES }) {
   const router = createPageHost({ pages, shell, nav: chrome.nav, services, panels: { close: drawer.close, open: (e) => void drawer.open(e), showInConsole: (e) => consoleCtl.show(e), isConsoleOpen: () => consoleCtl.isOpen(), setSubject: (e) => consoleCtl.set(e) } });
   const host = { openEntry: (/** @type {import('../api/types.js').Entry} */ e) => (consoleCtl.isOpen() ? consoleCtl.set(e) : void drawer.open(e)) };
   const stopNeeds = services.needs.subscribe(() => chrome?.nav.setBadge(services.needs.count()));
-  const stopWatch = api.watch((e) => { if (e.type === 'needs') void services.needs.refresh(); });
   await Promise.all([services.guard.start(), services.needs.refresh()]);
   const stopRoute = router.start();
   const stopKeys = createKeyBindings({ pages, services, router, consoleCtl, drawer, palette, view: shell.view });
@@ -66,7 +66,7 @@ export async function createApp({ api, root, storage, pages = PAGES }) {
   return {
     go: services.go,
     destroy() {
-      for (const stop of [stopRoute, stopNeeds, stopWatch, stopKeys]) stop();
+      for (const stop of [stopRoute, stopNeeds, stopKeys]) stop();
       window.removeEventListener('resize', onResize);
       services.guard.stop();
       chrome?.destroy();

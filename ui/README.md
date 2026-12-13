@@ -13,6 +13,10 @@ The front end of the dashboard: plain ES modules and plain CSS, no build step in
 | `lib/` | DOM construction (`h`, `s`), the clock, motion mode, key helpers and formatting. |
 | `manifest.js` | The closed catalogue: every component with its variants, states, parts and a sample. |
 | `index.js` | The entry for pages: `ui.Button({ label: 'Save' })`. |
+| `api/` | The one client for the server: the `Api` interface and HTTP client (`api.js`), the JSON shapes (`types.js`) and a deterministic fake server (`fake*.js`). |
+| `app/` | The frame around the pages: router, page registry, navigation, console, explain drawer, command palette, keyboard, the write guard and the Needs-you store. |
+| `pages/` | One module per page (`render(ctx)`), composed from catalogue components only. No CSS of their own. |
+| `index.html`, `main.js` | The entry: loads the stylesheets, picks the server or, with `?fake`, the fake API, and starts the app. |
 | `gallery/` | A static page that renders every component, variant and state in every theme. |
 | `test/` | Unit tests (`node --test` with happy-dom) and the lint fixtures. |
 
@@ -29,6 +33,8 @@ Scripts hand a dynamic value to CSS through a component-local custom property (`
 Pages create DOM only through `ui.*`. A component takes plain props, no `class`, `style` or `attrs`. Variants and states are data attributes (`data-variant`, `data-size`, `[data-state~="open"]`), and the frozen maps in the component file are the single source for the types, the CSS, the gallery and the tests. A new component needs a proposal that names two usages, and an entry in `manifest.js` in the same change.
 
 ## Checks
+
+`pnpm --dir ui gallery` serves this folder on 127.0.0.1: `/gallery/` is the component gallery and `/index.html?fake` is the whole dashboard on the fake API, so it runs without a server.
 
 `make ui-check` runs `pnpm --dir ui run check`: token drift, stylelint, ESLint, `tsc --checkJs` and the tests. Run `pnpm --dir ui install --frozen-lockfile` first. `pnpm --dir ui gallery` serves the gallery on 127.0.0.1.
 

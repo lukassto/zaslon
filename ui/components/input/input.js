@@ -1,6 +1,8 @@
 import { h } from '../../lib/dom.js';
 
-export const KINDS = Object.freeze({ text: 1, textarea: 1, select: 1, code: 1 });
+export const KINDS = Object.freeze({ text: 1, search: 1, textarea: 1, select: 1, code: 1 });
+/** Native input type per kind; the others are plain text. */
+const TYPES = /** @type {Record<string, string>} */ ({ search: 'search' });
 export const SIZES = Object.freeze({ md: 1, lg: 1 });
 
 /**
@@ -21,17 +23,26 @@ export const SIZES = Object.freeze({ md: 1, lg: 1 });
  */
 export function Input({ kind = 'text', size = 'md', label, value = '', placeholder, options = [], maxLength, onInput }) {
   const common = { class: 'z-input', data: { kind, size }, attrs: { 'aria-label': label, placeholder, autocomplete: 'off', spellcheck: 'false' } };
-  /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} */
-  let el;
-  if (kind === 'select') {
-    el = h('select', common, options.map((o) => h('option', { text: o, attrs: { value: o, selected: o === value } })));
-  } else if (kind === 'textarea') {
-    el = h('textarea', common);
-    el.value = value;
-  } else {
-    el = h('input', { ...common, attrs: { ...common.attrs, type: 'text', maxlength: maxLength, inputmode: kind === 'code' ? 'numeric' : undefined } });
-    el.value = value;
-  }
+  const el = kind === 'select' ? select(common, options, value) : kind === 'textarea' ? area(common, value) : line(common, kind, value, maxLength);
   if (onInput) el.addEventListener(kind === 'select' ? 'change' : 'input', () => onInput(el.value));
+  return el;
+}
+
+/** @param {object} common @param {readonly string[]} options @param {string} value */
+function select(common, options, value) {
+  return h('select', common, options.map((o) => h('option', { text: o, attrs: { value: o, selected: o === value } })));
+}
+
+/** @param {object} common @param {string} value */
+function area(common, value) {
+  const el = h('textarea', common);
+  el.value = value;
+  return el;
+}
+
+/** @param {{ attrs: Record<string, string | undefined> }} common @param {string} kind @param {string} value @param {number | undefined} maxLength */
+function line(common, kind, value, maxLength) {
+  const el = h('input', { ...common, attrs: { ...common.attrs, type: TYPES[kind] ?? 'text', maxlength: maxLength, inputmode: kind === 'code' ? 'numeric' : undefined } });
+  el.value = value;
   return el;
 }

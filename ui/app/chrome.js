@@ -11,7 +11,7 @@ const GRACE_TITLE = 'Confirmation is remembered for this UI session only, tied t
 /**
  * @typedef {object} ChromeOptions
  * @property {readonly import('./context.js').PageDef[]} pages
- * @property {import('../api/types.js').Status} status
+ * @property {{ product: string, hookOk: boolean }} status
  * @property {import('./guard.js').Guard} guard
  * @property {() => void} onSearch
  * @property {() => void} onConsole

@@ -3,6 +3,7 @@ import { Chip } from '../chip/index.js';
 
 /**
  * @typedef {object} FeedrowProps
+ * @property {string} id Audit entry id, so an opened row can be found again.
  * @property {string} time Display time.
  * @property {import('../chip/chip.js').ChipProps} chip
  * @property {string} rule
@@ -19,9 +20,9 @@ import { Chip } from '../chip/index.js';
  * @param {FeedrowProps} props
  * @returns {HTMLButtonElement}
  */
-export function Feedrow({ time, chip, rule, cmd, by, session, tainted = false, selected = false, onClick }) {
+export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = false, selected = false, onClick }) {
   const states = [tainted ? 'tainted' : '', selected ? 'sel' : ''].filter(Boolean).join(' ');
-  return h('button', { class: 'z-feedrow', data: { state: states || undefined }, attrs: { type: 'button' }, on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {} }, [
+  return h('button', { class: 'z-feedrow', data: { id, state: states || undefined }, attrs: { type: 'button' }, on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {} }, [
     h('span', { class: 'z-feedrow__time', data: { num: true }, text: time }),
     Chip(chip),
     h('span', { class: 'z-feedrow__rule', text: rule }),

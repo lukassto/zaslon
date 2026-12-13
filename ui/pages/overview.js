@@ -4,6 +4,7 @@
  */
 import { clock } from '../lib/clock.js';
 import { ui } from '../index.js';
+import { NEED_PAGE } from '../api/need-text.js';
 import { createLiveFeed } from './live-feed.js';
 import { secondarySections } from './overview-sections.js';
 
@@ -25,7 +26,7 @@ export function greetingText(count, now) {
  */
 export async function render(ctx) {
   const { api, needs, guard, storage } = ctx;
-  const overview = await api.overview();
+  const [overview, approvals, health] = await Promise.all([api.overview(1), api.approvals(), api.health()]);
   const greeting = ui.Greeting({ text: greetingText(needs.count(), clock().now()), note: 'Live asks open in the popup, not here.', link: { label: 'Popup settings', href: '#/settings?tab=approvals' } });
   const subjectOf = (/** @type {{ id: string }} */ item) => needs.subjectOf(item.id);
   const stack = ui.NeedStack({
@@ -33,12 +34,13 @@ export async function render(ctx) {
     cli: ui.Cli({ text: 'zaslon learn' }),
     empty: 'No decisions are waiting. Suggestions and notices show up here when there is something to judge.',
     notify: (message, options) => ctx.toast(message, options),
+    onOpen: (item) => { const n = needs.get(item.id); if (n) ctx.go(NEED_PAGE[n.kind]); },
     confirm: (item) => guard.ask({ title: `Approve: ${item.title}`, lines: [item.approve, 'Your decision can be undone for 5 s before it is sent.', 'Recorded as confirmed_by: ui.'], loosens: item.loosens ?? undefined, never: item.loosens ? NEVER : undefined, cta: 'Approve' }),
     onDetails: (item) => { const s = subjectOf(item); if (s) ctx.openEntry(s); },
     onConsole: (item) => { const s = subjectOf(item); if (s) ctx.showInConsole(s); },
   });
   const live = createLiveFeed({ api, onOpen: ctx.openEntry, limit: LIVE_LIMIT });
-  const sections = secondarySections({ ctx, overview, live, storage });
+  const sections = secondarySections({ ctx, data: { overview, approvals, health }, live, storage });
   const stop = needs.subscribe(() => {
     greeting.setText(greetingText(needs.count(), clock().now()));
     stack.sync();

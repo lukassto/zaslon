@@ -16,12 +16,12 @@ const INTRO = 'Search is exact text plus a synonym table. It resolves the questi
 function groupNode(g, group, ctx) {
   const rows = g.entries.map((e) => entryRow(e, { onOpen: ctx.openEntry }));
   if (group === 'rule' && g.rule) {
-    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.layer], count: `${g.count} entries`, why: g.why, rows, actions: [
+    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.source], count: `${g.count} entries`, why: g.why, rows, actions: [
       ui.Button({ label: 'Open rule', size: 'sm', onClick: () => ctx.go('rules', { rule: g.key }) }),
       ui.Button({ label: 'All in Activity', size: 'sm', onClick: () => ctx.go('activity', { rule: g.key }) }),
     ] });
   }
-  return ui.Searchgroup({ title: g.key, meta: [g.session?.agent ?? '', g.session?.cwd ?? ''], count: `${g.count} entries`, rows });
+  return ui.Searchgroup({ title: g.key, meta: [g.session?.hosts[0] ?? '', g.session?.projects[0] ?? ''], count: `${g.count} entries`, rows });
 }
 
 /**
@@ -34,7 +34,7 @@ export function render(ctx) {
   let serial = 0;
   /** @type {unknown} */ let typing = null;
   const out = ui.Stack({ gap: 'sm', children: [] });
-  const input = ui.Input({ size: 'lg', label: 'Search', value: q, placeholder: 'Search rules, command shapes and reasons, e.g. kubernetes secrets', onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => set(v), TYPING_DELAY_MS); } });
+  const input = ui.Input({ kind: 'search', size: 'lg', label: 'Search', value: q, placeholder: 'Search rules, command shapes and reasons, e.g. kubernetes secrets', onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => set(v), TYPING_DELAY_MS); } });
   const seg = ui.Segmented({ value: group, items: [{ value: 'rule', label: 'Group by rule' }, { value: 'session', label: 'Group by session' }], onChange: (v) => { group = /** @type {'rule' | 'session'} */ (v); void run(); } });
 
   /** @param {string} text */
@@ -60,7 +60,7 @@ export function render(ctx) {
   void run();
   clock().setTimeout(() => input.focus(), 0);
   return {
-    el: ui.Stack({ children: [ui.Stack({ dir: 'row', children: [input, seg.el] }), out] }),
+    el: ui.Stack({ children: [ui.Stack({ dir: 'row', gap: 'snug', align: 'stretch', children: [input, seg.el] }), out] }),
     focusSearch: () => input.focus(),
     destroy: () => clock().clearTimeout(typing),
   };

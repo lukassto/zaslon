@@ -1,7 +1,7 @@
 import { h } from '../../lib/dom.js';
 
 export const TONES = Object.freeze({ default: 1, dim: 1, note: 1, ok: 1 });
-export const TAGS = Object.freeze({ span: 1, p: 1, code: 1 });
+export const TAGS = Object.freeze({ span: 1, p: 1, code: 1, h3: 1 });
 
 /**
  * @typedef {object} TextProps
@@ -17,5 +17,5 @@ export const TAGS = Object.freeze({ span: 1, p: 1, code: 1 });
  * @returns {HTMLElement}
  */
 export function Text({ text, tone = 'default', as = 'span', mono = false, num = false }) {
-  return h(as, { class: 'z-text', data: { tone, mono, num }, text });
+  return h(as, { class: 'z-text', data: { tone, mono, num, as }, text });
 }

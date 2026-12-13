@@ -7,23 +7,28 @@ export const OTHER = 'o';
 export const DEFAULT_TOP = 4;
 
 /**
- * Splits rows into the top rows and the rest. The rest is only folded when it has at least two rows.
- * @template {{ count: number }} T
+ * Splits rows into the top rows and the rest. The rest is only folded when it has at least two rows. A row the server
+ * already summed up as "other" (`other: true`) never ranks: it ends the list, or joins the folded rest.
+ * @template {{ count: number, other?: boolean }} T
  * @param {readonly T[]} rows
  * @param {number} topN
  * @returns {{ top: T[], rest: T[], total: number }}
  */
 export function splitRows(rows, topN) {
-  const all = rows.filter((r) => r.count > 0).sort((a, b) => b.count - a.count);
-  const total = all.reduce((sum, r) => sum + r.count, 0) || 1;
-  const fold = all.length > topN + 1;
-  return { top: fold ? all.slice(0, topN) : all, rest: fold ? all.slice(topN) : [], total };
+  const live = rows.filter((r) => r.count > 0);
+  const named = live.filter((r) => !r.other).sort((a, b) => b.count - a.count);
+  const summed = live.filter((r) => r.other);
+  const total = live.reduce((sum, r) => sum + r.count, 0) || 1;
+  const fold = named.length + summed.length > topN + 1;
+  const shown = fold ? named.slice(0, topN) : named;
+  const rest = fold ? [...named.slice(topN), ...summed] : [];
+  return { top: fold ? shown : [...shown, ...summed], rest, total };
 }
 
 /**
  * @typedef {object} BreakdownProps
  * @property {string} title
- * @property {readonly { key: string, label: string, count: number }[]} rows
+ * @property {readonly { key: string, label: string, count: number, other?: boolean }[]} rows
  * @property {number} [topN]
  * @property {string} [unit]
  * @property {(key: string) => void} [onSelect] Opens the matching filter in Activity.
@@ -59,10 +64,10 @@ export function Breakdown({ title, rows, topN = DEFAULT_TOP, unit = '', onSelect
     return i;
   };
   const bar = h('div', { class: 'z-breakdown__bar', attrs: { role: 'img', 'aria-label': `${title} proportions` } }, [
-    top.map((r, i) => segment(r.count, SLOTS[i % SLOTS.length], r.label)),
+    top.map((r, i) => segment(r.count, r.other ? OTHER : SLOTS[i % SLOTS.length], r.label)),
     rest.length ? segment(restSum, OTHER, 'Other') : null,
   ]);
-  const list = h('div', { class: 'z-breakdown__list' }, top.map((r, i) => row(r, SLOTS[i % SLOTS.length])));
+  const list = h('div', { class: 'z-breakdown__list' }, top.map((r, i) => row(r, r.other ? OTHER : SLOTS[i % SLOTS.length])));
   if (rest.length) {
     const inner = h('div', { class: 'z-breakdown__restin' }, rest.map((r) => row(r, OTHER, true)));
     const wrap = h('div', { class: 'z-breakdown__rest' }, h('div', { class: 'z-section__collapse' }, h('div', { class: 'z-section__collapsein' }, inner)));

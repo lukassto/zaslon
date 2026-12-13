@@ -11,6 +11,9 @@
   .z-stack[data-gap="sm"] {
     gap: var(--sp-8);
   }
+  .z-stack[data-gap="snug"] {
+    gap: var(--sp-10);
+  }
   .z-stack[data-gap="lg"] {
     gap: var(--sp-20);
   }
@@ -26,6 +29,9 @@
     align-items: center;
     flex-direction: row;
     flex-wrap: wrap;
+  }
+  .z-stack[data-dir="row"][data-align="stretch"] {
+    align-items: stretch;
   }
   .z-stack[data-dir="split"],
   .z-stack[data-dir="aside"],

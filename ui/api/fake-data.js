@@ -10,6 +10,11 @@ const BUSY_FROM = 8;
 const BUSY_TO = 19;
 const RECENT_DENSITY = 24;
 
+/**
+ * A generated audit entry: the wire fields plus the ones the generator needs.
+ * @typedef {{ id: string, ts: number, session: string, agent: string, sub: string, tool: string, cmd: string, rule: string, layer: string, verdict: 'allow' | 'ask' | 'deny', base: string, by: string, outcome: string | null, confirmedBy: string | null, approvalId: string | null, releaseId: string | null, monitored: boolean, tainted: boolean, project: string }} GenEntry
+ */
+
 /** @param {number} seed @returns {() => number} Mulberry32. */
 export function rng(seed) {
   let a = seed;
@@ -53,7 +58,7 @@ const POOL = [
 
 /**
  * @param {number} now
- * @returns {{ entries: import('./types.js').Entry[], sessions: ReturnType<typeof makeSessions>, next: () => import('./types.js').Entry }}
+ * @returns {{ entries: GenEntry[], sessions: ReturnType<typeof makeSessions>, next: () => GenEntry }}
  */
 export function makeAudit(now) {
   const rand = rng(SEED);
@@ -69,12 +74,12 @@ export function makeAudit(now) {
     }
     return POOL[0];
   }
-  /** @param {number} ts @param {(typeof sessions)[number]} [forced] @returns {import('./types.js').Entry} */
+  /** @param {number} ts @param {(typeof sessions)[number]} [forced] @returns {GenEntry} */
   function make(ts, forced) {
     const [tool, cmd] = pickCommand();
     const s = forced ?? pick(sessions.filter((x) => x.started <= ts + 4 * HOUR).concat(sessions[0], sessions[1]));
     const win = evaluate(String(cmd)).rule;
-    /** @type {import('./types.js').Entry} */
+    /** @type {GenEntry} */
     const e = { id: '', ts, session: s.id, agent: s.agent, sub: s.agent === 'Claude Code' ? pick([...SUBAGENTS, 'main', 'main', 'main']) : 'main', tool: String(tool), cmd: String(cmd), rule: win.id, layer: win.layer, verdict: win.verdict, base: win.verdict, by: 'rule', outcome: null, confirmedBy: null, approvalId: null, releaseId: null, monitored: false, tainted: false, project: s.cwd };
     if (win.verdict === 'ask') lowerAsk(e, rand(), rand, s.cwd);
     seq += 1 + Math.floor(rand() * 3);
@@ -95,7 +100,7 @@ export function makeAudit(now) {
 
 /**
  * An ask is answered by a person, an approval, a learned shape, a release or only recorded (monitor mode).
- * @param {import('./types.js').Entry} e
+ * @param {GenEntry} e
  * @param {number} roll
  * @param {() => number} rand
  * @param {string} cwd

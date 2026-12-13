@@ -1,33 +1,154 @@
 /**
- * The JSON shapes the pages read, in one place. The fake API and the HTTP client both produce exactly these,
- * so swapping the server in changes this file and nothing else.
+ * The shapes the pages read. The wire shapes are the dashboard API contract (`ui/contract/api.v1.schema.json`) and
+ * are typed here as `Wire*`; everything else is a view model that `contract.js` derives from them, so a page never
+ * sees a wire field it did not ask for and a change of the contract is a change in one adapter.
  */
 
 /** @typedef {'allow' | 'ask' | 'deny'} Verdict */
-/** @typedef {'rule' | 'human_yes' | 'human_no' | 'typed' | 'learned' | 'release' | 'monitor'} DecidedBy */
 
 /**
- * One audit entry.
+ * @typedef {object} WireEvent
+ * @property {string} id
+ * @property {string} time
+ * @property {string} session
+ * @property {string} event
+ * @property {string} tool
+ * @property {'allow' | 'ask' | 'deny' | 'defer' | ''} verdict
+ * @property {string} rule
+ * @property {boolean} monitored
+ * @property {string} reason
+ * @property {string} input_sha256
+ * @property {string} preview
+ * @property {string} shape
+ * @property {string} host
+ * @property {string} project
+ * @property {boolean} tainted
+ * @property {string} approval
+ * @property {string} confirmed_by
+ * @property {string} tool_use
+ */
+
+/** @typedef {{ value: string, count: number }} WireCount */
+/** @typedef {{ state: 'ready' | 'building' | 'stale' | 'error', entries: number, indexed_until: string | null, chain_ok: boolean | null, message: string }} WireIndex */
+
+/**
+ * @typedef {object} WireApproval
+ * @property {string} id
+ * @property {'typed' | 'learned' | 'release'} kind
+ * @property {{ kind: string, value: string }} scope
+ * @property {string} shape
+ * @property {string} project
+ * @property {string} created
+ * @property {string} expires
+ * @property {number} seconds_left
+ * @property {boolean} active
+ * @property {boolean} in_force
+ * @property {string} suggestion
+ * @property {{ scope: 'dir' | 'session', dir: string, session: string, subagents: boolean } | null} release
+ */
+
+/**
+ * @typedef {object} WireNeed
+ * @property {string} id
+ * @property {'learn_suggestion' | 'tool_classification' | 'probation_result' | 'release_expiring' | 'taint' | 'health'} kind
+ * @property {'info' | 'warn' | 'critical'} severity
+ * @property {string} title
+ * @property {string} detail
+ * @property {string} project
+ * @property {string} created
+ * @property {{ type: string, id: string }} ref
+ * @property {readonly ('approve' | 'dismiss' | 'later' | 'open' | 'revoke' | 'review')[]} actions
+ * @property {string | null} snoozed_until
+ */
+
+/**
+ * @typedef {object} WireSuggestion
+ * @property {string} id
+ * @property {string} rule
+ * @property {string} shape
+ * @property {string} project
+ * @property {number} runs
+ * @property {number} distinct_days
+ * @property {string} last_seen
+ * @property {number} suggested_lifetime_seconds
+ * @property {{ text: string }} why_suggested
+ */
+
+/**
+ * @typedef {object} WireSession
+ * @property {string} id
+ * @property {string} first
+ * @property {string} last
+ * @property {number} calls
+ * @property {number} allow
+ * @property {number} ask
+ * @property {number} deny
+ * @property {boolean} tainted
+ * @property {readonly string[]} projects
+ * @property {readonly string[]} hosts
+ */
+
+/**
+ * @typedef {object} SessionInfo
+ * @property {string} version
+ * @property {boolean} read_only
+ * @property {boolean} changes_enabled
+ * @property {string | null} grace_expires
+ * @property {string} started
+ * @property {number} idle_timeout_seconds
+ * @property {WireIndex} index
+ * @property {string} origin
+ */
+
+/**
+ * @typedef {object} Health
+ * @property {readonly { id: string, status: 'ok' | 'warn' | 'fail', message: string, fix: string }[]} checks
+ * @property {{ ok: number, warn: number, fail: number }} summary
+ * @property {{ samples: number, p50_ms: number | null, p95_ms: number | null }} latency
+ */
+
+/**
+ * @typedef {object} Overview
+ * @property {{ calls: number, allow: number, ask: number, deny: number, monitored: number }} totals
+ * @property {readonly { day: string, allow: number, ask: number, deny: number }[]} series
+ * @property {Record<'rules' | 'tools' | 'projects' | 'verdicts', { total: number, buckets: readonly { key: string, count: number, share: number, other: boolean }[] }>} breakdowns
+ * @property {number} sessions
+ * @property {number} tainted_sessions
+ */
+
+/**
+ * One audit event as the lists show it.
  * @typedef {object} Entry
  * @property {string} id
  * @property {number} ts Epoch ms.
  * @property {string} session
- * @property {string} agent
- * @property {string} sub Subagent type, `main` for the agent itself.
+ * @property {string} host The host program, for example `claude-code`.
  * @property {string} tool
- * @property {string} cmd Command shape as stored, already redacted.
+ * @property {string} event `pre` for a decision.
+ * @property {string} cmd The redacted preview, or the shape when there is none.
  * @property {string} rule
- * @property {string} layer `embedded`, `user` or `project`.
- * @property {Verdict} verdict
- * @property {Verdict} base Verdict before an approval or release lowered it.
- * @property {DecidedBy} by
- * @property {'ran' | 'stopped' | null} outcome
- * @property {'ui' | 'cli' | null} confirmedBy
- * @property {string | null} approvalId
- * @property {string | null} releaseId
+ * @property {Verdict} verdict A deferred decision shows as an ask.
+ * @property {boolean} deferred
  * @property {boolean} monitored
  * @property {boolean} tainted
  * @property {string} project
+ * @property {string} approval Id of the approval that lowered an ask, empty when none.
+ * @property {string} confirmedBy
+ * @property {string} reason
+ * @property {string} toolUse
+ * @property {string} inputHash
+ */
+
+/**
+ * @typedef {object} Session
+ * @property {string} id
+ * @property {number} first
+ * @property {number} last
+ * @property {boolean} live A call in the last ten minutes.
+ * @property {boolean} tainted
+ * @property {readonly string[]} projects
+ * @property {readonly string[]} hosts
+ * @property {{ calls: number, asks: number, denies: number }} stats
  */
 
 /**
@@ -39,93 +160,69 @@
  */
 
 /**
- * @typedef {object} Session
- * @property {string} id
- * @property {string} agent
- * @property {string} host
- * @property {string} cwd
- * @property {number} started
- * @property {boolean} live
- * @property {string | null} taint Source of the taint, null when clean.
- * @property {{ calls: number, asks: number, denies: number }} stats
- */
-
-/**
- * @typedef {object} RuleInfo
- * @property {string} id
- * @property {Verdict} verdict
- * @property {string} layer
- * @property {string} desc
- * @property {readonly string[]} tags
- */
-
-/**
- * Result of evaluating a command, the same for a dry run and for an audit entry.
+ * The outcome of trying a command against the rules, also used to explain an event.
  * @typedef {object} Evaluation
- * @property {RuleInfo} rule The winning rule.
- * @property {readonly { id: string, verdict: Verdict, layer: string }[]} hits Every matching rule, winner first.
- * @property {number} rulesEvaluated
- * @property {{ start: number, end: number } | null} span The part of the command the winner matched.
+ * @property {Verdict} verdict
+ * @property {string} rule The winning rule, empty when none matched.
+ * @property {string} reason
+ * @property {readonly { name: string, verdict: Verdict | '', rule: string, decided: boolean }[]} layers
+ * @property {{ start: number, end: number } | null} span The part of the command the rule matched.
  */
 
 /**
  * @typedef {object} Explanation
  * @property {Entry} entry
  * @property {Session | null} session
- * @property {Evaluation} evaluation
- * @property {string} blast Plain sentence about what the command can reach, empty when unknown.
- * @property {number} redactions Value-like strings hidden in the stored preview.
+ * @property {string} ruleSummary
+ * @property {string} reasonText
+ * @property {boolean | null} ranAfterAsk
+ * @property {WireApproval | null} approval
+ * @property {Evaluation | null} evaluation
+ * @property {readonly Entry[]} related
  */
 
 /**
  * A decision that can wait (the Needs-you stack).
  * @typedef {object} Need
  * @property {string} id
- * @property {'probation' | 'taint' | 'learn' | 'toolclass' | 'expiring' | 'health'} type
+ * @property {WireNeed['kind']} kind
+ * @property {'probation' | 'taint' | 'learn' | 'toolclass' | 'expiring' | 'health'} type Card style.
  * @property {string} kicker
  * @property {string} title
  * @property {readonly (readonly [string, string])[]} evidence
- * @property {string} [sample]
- * @property {string} approve
- * @property {string} dismiss
- * @property {string | null} [loosens]
- * @property {Entry} subject The entry the Console shows for this card.
- */
-
-/** @typedef {{ status: 'pass' | 'warn' | 'fail', title: string, detail: string }} Check */
-
-/**
- * @typedef {object} Overview
- * @property {{ allow: number, ask: number, deny: number }} day Decisions in the last 24 h.
- * @property {readonly { key: DecidedBy, count: number }[]} decidedBy Last 24 h.
- * @property {readonly Release[]} releases
- * @property {number} taintedLive
- * @property {number} hookP50Ms
- * @property {readonly Check[]} checks
+ * @property {string} [sample] The command shape behind the card.
+ * @property {string} approve What Approve does.
+ * @property {string} dismiss What Dismiss does.
+ * @property {string | null} loosens
+ * @property {readonly ('approve' | 'dismiss' | 'later' | 'open')[]} actions
+ * @property {{ type: string, id: string }} ref
+ * @property {Entry | null} subject An entry for the console, when the card has a command.
  */
 
 /**
  * @typedef {object} AuditQuery
  * @property {number} rangeMs
  * @property {string} [q]
- * @property {Record<string, readonly string[]>} [filters] Facet id to the selected values.
+ * @property {Record<string, readonly string[]>} [filters] Facet id to the selected values; one value per facet is sent to the server.
  * @property {number} [limit]
+ * @property {string} [cursor]
  */
 
 /**
  * @typedef {object} AuditResult
- * @property {readonly Entry[]} rows Newest first, at most `limit`.
+ * @property {readonly Entry[]} rows Newest first.
  * @property {number} total Rows that match, not only the returned ones.
- * @property {Record<string, Record<string, number>>} facets Facet id to value to count; each facet ignores its own selection.
- * @property {readonly { allow: number, ask: number, deny: number }[]} hours The last 24 hours, oldest first.
+ * @property {Record<string, Record<string, number>>} facets Facet id to value to count.
+ * @property {string} next Cursor of the next page, empty on the last one.
+ * @property {WireIndex} index
  */
 
 /**
  * @typedef {object} LaneSession
  * @property {Session} session
- * @property {readonly Pick<Entry, 'id' | 'ts' | 'verdict' | 'outcome' | 'sub' | 'cmd'>[]} ticks
+ * @property {readonly (Pick<Entry, 'id' | 'ts' | 'verdict' | 'cmd'> & { outcome?: string | null, sub?: string })[]} ticks
  * @property {readonly { id: string, title: string, from: number, to: number }[]} releases
- * @property {number | null} taintAt
+ * @property {number | null} [taintAt] When the session was tainted, when the server says.
  */
 
 /**
@@ -133,13 +230,14 @@
  * @property {Session} session
  * @property {Release | null} release
  * @property {readonly Entry[]} recent
- * @property {number} fingerprints Secret fingerprints tracked for the session; the values are never stored.
+ * @property {readonly { tool: string, count: number, ask: number, deny: number }[]} tools
+ * @property {boolean} truncated
  */
 
 /**
  * @typedef {object} SearchGroup
  * @property {string} key Rule id or session id.
- * @property {RuleInfo | null} rule
+ * @property {{ id: string, verdict: Verdict, source: string, summary: string } | null} rule
  * @property {Session | null} session
  * @property {string} why Sentence that says which words matched.
  * @property {number} count
@@ -156,29 +254,18 @@
 /**
  * Everything the command palette ranks locally.
  * @typedef {object} PaletteData
- * @property {readonly RuleInfo[]} rules
- * @property {readonly Pick<Session, 'id' | 'agent' | 'cwd'>[]} sessions
+ * @property {readonly { id: string, verdict: Verdict, source: string, summary: string, tags: readonly string[] }[]} rules
+ * @property {readonly { id: string, host: string, cwd: string }[]} sessions
  * @property {readonly { id: string, cmd: string, verdict: Verdict }[]} recent
  * @property {readonly Pick<Entry, 'cmd' | 'rule' | 'session'>[]} entries Compact recent entries for grouped audit hits.
  * @property {Readonly<Record<string, readonly string[]>>} synonyms
  */
 
 /**
- * @typedef {object} Status
- * @property {string} product Product and version line.
- * @property {boolean} hookOk
- * @property {boolean} armed
- * @property {boolean} factor Whether a possession factor code is asked for.
- * @property {number} graceMs Remaining time of a remembered confirmation.
- * @property {number} idleStopMs Idle time after which the server stops.
- * @property {number} writesToday Writes confirmed in the UI in the last 24 h.
- * @property {number} writeCap Daily cap of UI writes.
- */
-
-/**
  * @typedef {object} WriteResult
  * @property {boolean} ok
  * @property {string} [error] Plain sentence for the user.
+ * @property {string | null} [graceExpires] A new end of the remembered confirmation.
  */
 
 export {};

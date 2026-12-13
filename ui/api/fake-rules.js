@@ -1,7 +1,9 @@
 /** Rules of the fake server and the evaluation that every fake answer uses. Neutral sample data only. */
 
 /** @typedef {import('./types.js').Verdict} Verdict */
-/** @typedef {import('./types.js').RuleInfo & { pattern: string, hits: number }} FakeRule */
+/** @typedef {{ id: string, verdict: Verdict, layer: string, desc: string, tags: readonly string[] }} RuleInfo */
+/** @typedef {RuleInfo & { pattern: string, hits: number }} FakeRule */
+/** @typedef {{ rule: RuleInfo, hits: readonly { id: string, verdict: Verdict, layer: string }[], rulesEvaluated: number, span: { start: number, end: number } | null }} FakeEvaluation */
 
 /** @param {[string, Verdict, string, string, string[], number, string?]} row id, verdict, pattern, description, tags, hits, layer @returns {FakeRule} */
 const rule = ([id, verdict, pattern, desc, tags, hits, layer = 'embedded']) => ({ id, verdict, layer, pattern, desc, tags, hits });
@@ -52,7 +54,7 @@ export const BLAST = Object.freeze({
   net: 'Sends data off this machine.',
 });
 
-/** @param {import('./types.js').RuleInfo} r */
+/** @param {RuleInfo} r */
 export function blastOf(r) {
   const tag = r.tags.find((t) => t in BLAST);
   return tag ? BLAST[/** @type {keyof typeof BLAST} */ (tag)] : '';
@@ -62,7 +64,7 @@ export function blastOf(r) {
  * The same logic for dry runs, explain and the audit generator: the strictest verdict wins, and a more specific
  * layer may lower an ask but never a deny.
  * @param {string} cmd
- * @returns {import('./types.js').Evaluation}
+ * @returns {FakeEvaluation}
  */
 export function evaluate(cmd) {
   const hits = RULES.filter((r) => patterns.get(r.id)?.test(cmd)).sort((a, b) => RANK[b.verdict] - RANK[a.verdict] || LAYER_RANK[b.layer] - LAYER_RANK[a.layer]);

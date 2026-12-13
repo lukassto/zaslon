@@ -1,18 +1,13 @@
 /** Filter state of the Activity page: which facet values are on, the chips for them and the query for the server. */
-import { BY_LABELS } from '../components/explain/index.js';
 
 /** @typedef {Record<string, readonly string[]>} Selection Facet id to the selected values. */
 
-/** The facets in display order. The server owns the values; the page owns the words. */
+/** The facets the server counts, in display order. The server owns the values; the page owns the words. */
 export const FACETS = Object.freeze([
-  { id: 'verdict', label: 'Verdict', labels: /** @type {Record<string, string>} */ ({}) },
-  { id: 'by', label: 'Decided by', labels: /** @type {Record<string, string>} */ (BY_LABELS) },
-  { id: 'agent', label: 'Agent', labels: {} },
-  { id: 'sub', label: 'Subagent type', labels: {} },
-  { id: 'session', label: 'Session', labels: {} },
-  { id: 'tool', label: 'Tool', labels: {} },
-  { id: 'rule', label: 'Rule', labels: {} },
-  { id: 'via', label: 'Confirmed via', labels: { ui: 'ui', cli: 'cli', none: 'no approval' } },
+  { id: 'verdict', label: 'Verdict' },
+  { id: 'tool', label: 'Tool' },
+  { id: 'rule', label: 'Rule' },
+  { id: 'project', label: 'Project' },
 ]);
 
 export const RANGES = Object.freeze([
@@ -22,21 +17,19 @@ export const RANGES = Object.freeze([
 ]);
 export const DEFAULT_RANGE_MS = RANGES[1].value;
 export const PAGE_SIZE = 120;
-
-/** @param {string} facet @param {string} value */
-export const labelOf = (facet, value) => FACETS.find((f) => f.id === facet)?.labels[value] ?? value;
+/** The bars show at least this many days, so the 24 h range still draws a shape. */
+export const MIN_BAR_DAYS = 7;
 
 /**
+ * The server filters on one value per facet, so choosing another value replaces the first.
  * @param {Selection} selected
  * @param {string} facet
  * @param {string} value
  * @returns {Selection} A new selection with the value switched.
  */
 export function toggle(selected, facet, value) {
-  const list = selected[facet] ?? [];
-  const next = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-  const out = { ...selected, [facet]: next };
-  if (!next.length) delete out[facet];
+  const out = { ...selected, [facet]: [value] };
+  if (selected[facet]?.includes(value)) delete out[facet];
   return out;
 }
 
@@ -53,13 +46,23 @@ export function fromParams(params) {
 
 /** @param {Selection} selected @returns {{ id: string, label: string }[]} */
 export function chipsOf(selected) {
-  return FACETS.flatMap((f) => (selected[f.id] ?? []).map((v) => ({ id: `${f.id}\u0000${v}`, label: `${f.label}: ${labelOf(f.id, v)}` })));
+  return FACETS.flatMap((f) => (selected[f.id] ?? []).map((v) => ({ id: `${f.id}\u0000${v}`, label: `${f.label}: ${v}` })));
 }
 
 /**
- * @param {{ selected: Selection, q: string, rangeMs: number, shown: number }} state
+ * @param {{ selected: Selection, q: string, rangeMs: number }} state
+ * @param {{ limit?: number, cursor?: string }} [page]
  * @returns {import('../api/types.js').AuditQuery}
  */
-export function queryOf({ selected, q, rangeMs, shown }) {
-  return { rangeMs, q: q || undefined, filters: selected, limit: shown };
+export function queryOf({ selected, q, rangeMs }, page = {}) {
+  return { rangeMs, q: q || undefined, filters: selected, ...page };
+}
+
+/**
+ * The rows as JSON lines, one object per decision, with the names of the audit log.
+ * @param {readonly import('../api/types.js').Entry[]} rows
+ * @returns {string}
+ */
+export function jsonLines(rows) {
+  return `${rows.map((e) => JSON.stringify({ id: e.id, time: new Date(e.ts).toISOString(), session: e.session, tool: e.tool, rule: e.rule, verdict: e.deferred ? 'defer' : e.verdict, project: e.project, approval: e.approval })).join('\n')}\n`;
 }

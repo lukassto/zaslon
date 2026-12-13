@@ -7,9 +7,9 @@ import { ui } from '../index.js';
  */
 export function createExplainDrawer({ api, go, onConsole }) {
   /** @type {import('../api/types.js').Entry | null} */ let subject = null;
-  /** @param {Element | null} row */
-  const mark = (row) => {
-    for (const r of document.querySelectorAll('.z-feedrow')) toggleState(/** @type {HTMLElement} */ (r), 'sel', r === row);
+  /** @param {string | null} id Marks the rows of this entry as the opened ones. */
+  const mark = (id) => {
+    for (const r of document.querySelectorAll('.z-feedrow')) toggleState(/** @type {HTMLElement} */ (r), 'sel', r.getAttribute('data-id') === id);
   };
   const drawer = ui.Drawer({
     title: 'Explain',
@@ -27,12 +27,11 @@ export function createExplainDrawer({ api, go, onConsole }) {
     /** @param {import('../api/types.js').Entry} entry */
     async open(entry) {
       subject = entry;
-      const trigger = document.activeElement;
       const ex = await api.explain(entry.id);
       if (!ex) return;
       drawer.body.replaceChildren(ui.Explain({ explanation: ex, onRule: (id) => go('rules', { rule: id }), onSession: (id) => go('sessions', { session: id }), onSuggest: (x) => go('approvals', { suggest: x.id }) }));
       drawer.open();
-      mark(trigger?.classList.contains('z-feedrow') ? trigger : null);
+      mark(entry.id);
     },
   };
 }

@@ -2,7 +2,7 @@
 import { clock } from '../lib/clock.js';
 import { formatClock, formatHm, shortSession } from '../lib/format.js';
 import { ui } from '../index.js';
-import { BY_LABELS } from '../components/explain/index.js';
+import { BY_LABELS, decidedBy } from '../lib/audit.js';
 
 /**
  * @param {import('../api/types.js').Entry} e
@@ -11,12 +11,13 @@ import { BY_LABELS } from '../components/explain/index.js';
  */
 export function entryRow(e, { onOpen, day = false }) {
   return ui.Feedrow({
+    id: e.id,
     time: day ? formatHm(e.ts) : formatClock(e.ts),
-    chip: { verdict: e.verdict, ...(e.outcome ? { outcome: e.outcome } : {}), monitored: e.monitored },
+    chip: { verdict: e.verdict, monitored: e.monitored },
     rule: e.rule,
     cmd: e.cmd,
-    by: BY_LABELS[e.by] + (e.outcome ? ` (${e.outcome})` : ''),
-    session: shortSession(e.session) + (e.sub !== 'main' ? ` · ${e.sub}` : ''),
+    by: BY_LABELS[decidedBy(e)],
+    session: shortSession(e.session),
     tainted: e.tainted,
     onClick: () => onOpen(e),
   });

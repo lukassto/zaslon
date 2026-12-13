@@ -42,36 +42,44 @@ test('Overview: greeting, Needs you, and four quiet sections that remember how t
   assert.deepEqual(titles, ['Today', 'Live decisions', 'Running releases', 'Health']);
   const sections = [...el.querySelectorAll('.z-section')];
   assert.deepEqual(sections.map((s) => s.getAttribute('data-state')?.includes('open') ?? false), [true, false, false, false], 'only Today starts open');
-  assert.match(text(el, '.z-section__summary'), /\d+ decisions in 24 h/);
+  assert.match(text(el, '.z-section__summary'), /[\d,]+ decisions in 24 h/);
   click(sections[2].querySelector('.z-section__head'));
   assert.equal(JSON.parse(ctx.storage.get('zaslon-ui-sections') ?? '{}').releases, true);
   const stats = text(el, '.z-stats');
-  assert.match(stats, /allow \d+.*ask \d+.*deny \d+.*releases 3.*tainted 1.*hook p50 3\.4 ms/s);
+  assert.match(stats, /allow \d+.*ask \d+.*deny \d+.*releases 3.*tainted \d.*hook p50 3\.4 ms/s);
   assert.ok(el.querySelectorAll('.z-stats .z-ring').length === 1, 'the next release shows its countdown');
   assertCatalogueOnly(el);
   page.destroy?.();
-  const again = mount((await overview(ctx)).el);
+  const second = await overview(ctx);
+  const again = mount(second.el);
   assert.equal(again.querySelectorAll('.z-section')[2].getAttribute('data-state')?.includes('open'), true, 'the choice is remembered');
+  second.destroy?.();
 });
 
-test('Overview: the share breakdown shows the top three, folds the rest into Other and opens Activity on a click', async () => {
+test('Overview: the share breakdown shows the top three rules, folds the rest into Other and opens Activity on a click', async () => {
   const ctx = makeContext();
   await ctx.needs.refresh();
-  const el = mount((await overview(ctx)).el);
-  const rows = [...el.querySelectorAll('.z-breakdown__row')].filter((r) => !r.classList.contains('z-breakdown__other'));
-  assert.ok(rows.length >= 3);
-  const other = el.querySelector('.z-breakdown__other');
-  assert.match(other?.textContent ?? '', /Other \(\d+\)/);
+  const page = await overview(ctx);
+  const el = mount(page.el);
+  const rows = [...el.querySelectorAll('.z-breakdown__row')].filter((r) => !r.classList.contains('z-breakdown__other') && r.getAttribute('data-state') !== 'sub');
+  assert.equal(rows.length, 3);
+  assert.match(text(el, '.z-breakdown__other'), /Other \(2\)/, 'the fourth rule and the sum the server calls other');
+  assert.equal(text(el, '.z-breakdown__title'), 'Decided by rule, last 24 h');
   click(rows[0]);
   assert.equal(ctx.went[0][0], 'activity');
-  assert.ok(ctx.went[0][1]?.by);
+  assert.ok(ctx.went[0][1]?.rule, 'a rule row opens Activity on that rule');
+  click(el.querySelector('.z-breakdown__other'));
+  click([...el.querySelectorAll('.z-breakdown__row[data-state~="sub"]')].find((r) => /Other/.test(r.textContent ?? '')) ?? null);
+  assert.deepEqual(ctx.went.at(-1), ['activity', {}], 'the summed Other row opens Activity unfiltered');
+  page.destroy?.();
 });
 
 test('Overview: live decisions list the newest first, wait behind a pill while paused, and flush in order', async () => {
   const spy = spyApi({ live: false });
   const ctx = makeContext({ api: spy.api });
   await ctx.needs.refresh();
-  const el = mount((await overview(ctx)).el);
+  const page = await overview(ctx);
+  const el = mount(page.el);
   await flush();
   const list = /** @type {HTMLElement} */ (el.querySelector('.z-feed__list'));
   assert.equal(list.children.length, 10);
@@ -84,13 +92,13 @@ test('Overview: live decisions list the newest first, wait behind a pill while p
   assert.equal(text(el, '.z-feed__new'), '2 new');
   pause.click();
   assert.equal(list.children.length, 12);
-  assert.match(list.children[0].textContent ?? '', new RegExp(b.rule.replace('.', '\\.')));
-  assert.equal(list.children[0].querySelector('.z-feedrow__cmd')?.textContent, b.cmd);
-  assert.equal(list.children[1].querySelector('.z-feedrow__cmd')?.textContent, a.cmd);
+  assert.equal(list.children[0].querySelector('.z-feedrow__cmd')?.textContent, b.preview);
+  assert.equal(list.children[1].querySelector('.z-feedrow__cmd')?.textContent, a.preview);
   spy.fake.emitEntry();
   assert.equal(list.children.length, 13, 'live again: new rows come in at once');
   click(list.querySelector('.z-feedrow'));
   assert.equal(ctx.opened.length, 1);
+  page.destroy?.();
 });
 
 test('Activity: facets with counts, filters add chips, the list follows, show more and export', async () => {
@@ -105,18 +113,18 @@ test('Activity: facets with counts, filters add chips, the list follows, show mo
   assert.match(text(el, '.z-feed__more'), /Show more \([\d,]+\)/);
   click(el.querySelector('.z-feed__more'));
   await flush();
-  assert.equal(el.querySelectorAll('.z-feed__audit .z-feedrow').length, 240);
+  assert.equal(el.querySelectorAll('.z-feed__audit .z-feedrow').length, 240, 'the next page is added below the first');
   const ask = /** @type {HTMLElement} */ (el.querySelector('[data-id="verdict"][data-value="ask"]'));
   ask.click();
   await flush();
   assert.equal(el.querySelector('.z-filterchips__chip')?.textContent, 'Verdict: ask ×');
   const rows = [...el.querySelectorAll('.z-feed__audit .z-feedrow .z-chip')];
   assert.ok(rows.length > 0 && rows.every((c) => c.textContent === 'ask'));
-  assert.equal(spy.calls.filter(([n]) => n === 'audit').at(-1)?.[1][0].limit, 120, 'a new filter starts at the first page again');
+  assert.equal(spy.calls.filter(([n]) => n === 'audit').at(-1)?.[1][0].cursor, undefined, 'a new filter starts at the first page again');
   const href = () => /** @type {HTMLAnchorElement} */ (el.querySelector('a.z-button')).href;
   click(el.querySelector('a.z-button'));
-  assert.match(decodeURIComponent(href()), /^data:application\/x-ndjson/);
-  assert.match(ctx.toasts.at(-1)?.[0] ?? '', /^Exported \d+ rows/);
+  assert.match(href(), /^blob:/);
+  assert.match(ctx.toasts.at(-1)?.[0] ?? '', /^Exported [\d,]+ loaded rows/);
   click(el.querySelector('.z-filterchips__chip'));
   await flush();
   assert.equal(el.querySelector('.z-filterchips__chip'), null);
@@ -154,8 +162,9 @@ test('Sessions: lanes, a list and the detail of the picked session', async () =>
   assert.equal(el.querySelectorAll('.z-sessionlist__item').length, 6);
   assert.equal(el.querySelector('.z-sessionlist__item[aria-pressed="true"]')?.getAttribute('data-id'), 's-c2e8f1');
   const facts = text(el, '.z-facts');
-  assert.match(facts, /Taint.*Tainted: web page read at 09:41/s);
-  assert.match(facts, /Secret fingerprints.*3 tracked/s);
+  assert.match(facts, /Taint.*Tainted\. Asks stay asks/s);
+  assert.match(facts, /Host.*claude-code.*Directory.*~\/work\/infra-k8s/s);
+  assert.match(facts, /Tools.*Bash \d+/s);
   assert.match(text(el, '.z-cli'), /zaslon taint clear s-c2e8f1/);
   click(el.querySelectorAll('.z-sessionlist__item')[0]);
   await flush();

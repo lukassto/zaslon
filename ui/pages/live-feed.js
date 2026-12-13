@@ -24,6 +24,7 @@ const KEEP_FACTOR = 2;
 export function createLiveFeed({ api, onOpen, limit }) {
   /** @type {import('../api/types.js').Entry[]} */ let waiting = [];
   let paused = false;
+  let dead = false;
   const feed = ui.Feed({ onFlush: () => flush(), onPause: (next) => { paused = next; feed.setPaused(next); if (!next) flush(); } });
   /** @param {import('../api/types.js').Entry} e @param {boolean} fresh */
   const insert = (e, fresh) => {
@@ -36,14 +37,15 @@ export function createLiveFeed({ api, onOpen, limit }) {
     feed.setPending(0);
   }
   void api.audit({ rangeMs: DAY_MS, limit }).then(({ rows }) => {
+    if (dead) return;
     for (const e of [...rows].reverse()) insert(e, false);
   });
   const stop = api.watch((event) => {
-    if (event.type !== 'entry') return;
+    if (event.type !== 'entry' || event.entry.event !== 'pre') return;
     if (paused || feed.list.scrollTop > READING_SCROLL) {
       waiting.push(event.entry);
       feed.setPending(waiting.length);
     } else insert(event.entry, true);
   });
-  return { el: feed.el, summary: 'newest first', destroy: stop };
+  return { el: feed.el, summary: 'newest first', destroy: () => { dead = true; stop(); } };
 }

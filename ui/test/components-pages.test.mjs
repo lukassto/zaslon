@@ -72,8 +72,8 @@ test('Lanes: ticks, release bars and taint flags sit at their time; labels and t
   const picked = [];
   const l = ui.Lanes({ ranges: [{ value: 1000, label: 'Short' }, { value: 2000, label: 'Long' }], range: 1000, onRange: (r) => picked.push(['range', r]), onSelect: (id) => picked.push(['lane', id]), onTick: (id) => picked.push(['tick', id]) });
   const now = clock.now();
-  const session = { id: 's-abcdef', agent: 'A', host: 'h', cwd: '~/x', started: now, live: true, taint: 'web', stats: { calls: 1, asks: 0, denies: 0 } };
-  l.update([{ session, ticks: [{ id: 'e-1', ts: now - 500, verdict: 'ask', outcome: 'stopped', sub: 'main', cmd: 'c' }], releases: [{ id: 'r', title: 't', from: now - 800, to: now }], taintAt: now - 900 }], 1000);
+  const session = { id: 's-abcdef', hosts: ['h'], projects: ['~/x'], first: now, last: now, live: true, tainted: true, stats: { calls: 1, asks: 0, denies: 0 } };
+  l.update([{ session, ticks: [{ id: 'e-1', ts: now - 500, verdict: 'ask', outcome: 'stopped', cmd: 'c' }], releases: [{ id: 'r', title: 't', from: now - 800, to: now }], taintAt: now - 900 }], 1000);
   const tick = /** @type {HTMLElement} */ (l.el.querySelector('.z-lanes__tick'));
   assert.equal(tick.style.getPropertyValue('--_at'), '50%');
   assert.ok(hasState(tick, 'stopped'));
@@ -92,8 +92,8 @@ test('Lanes: ticks, release bars and taint flags sit at their time; labels and t
 test('SessionList: marks the selected session and reports a pick', () => {
   const picked = [];
   const l = ui.SessionList({ onSelect: (id) => picked.push(id) });
-  const mk = (/** @type {string} */ id, /** @type {boolean} */ live, /** @type {string | null} */ taint) => ({ id, agent: 'A', host: 'h', cwd: '~/x', started: clock.now() - 60000, live, taint, stats: { calls: 3, asks: 2, denies: 1 } });
-  l.update([mk('s-1', true, null), mk('s-2', false, 'web')], 's-2');
+  const mk = (/** @type {string} */ id, /** @type {boolean} */ live, /** @type {boolean} */ tainted) => ({ id, hosts: ['h'], projects: ['~/x'], first: clock.now() - 60000, last: clock.now(), live, tainted, stats: { calls: 3, asks: 2, denies: 1 } });
+  l.update([mk('s-1', true, false), mk('s-2', false, true)], 's-2');
   const items = l.el.querySelectorAll('.z-sessionlist__item');
   assert.equal(items[1].getAttribute('aria-pressed'), 'true');
   assert.ok(items[1].querySelector('.z-sessionlist__badge'));
@@ -107,25 +107,26 @@ test('SessionList: marks the selected session and reports a pick', () => {
 });
 
 test('Explain: layers, facts and the next step depend on the verdict, taint and approvals', () => {
-  const base = /** @type {any} */ ({ entry: { id: 'e-1', ts: clock.now(), session: 's-1', agent: 'A', sub: 'main', tool: 'Bash', cmd: 'git push --force x', rule: 'git.push-force', layer: 'embedded', verdict: 'allow', base: 'ask', by: 'typed', outcome: null, confirmedBy: 'ui', approvalId: 'a-1', releaseId: null, monitored: false, tainted: false, project: '~/p' }, session: null, evaluation: { rule: { id: 'git.push-force', verdict: 'ask', layer: 'embedded', desc: 'D', tags: [] }, hits: [{ id: 'git.push-force', verdict: 'ask', layer: 'embedded' }, { id: 'user.x', verdict: 'allow', layer: 'user' }], rulesEvaluated: 3, span: { start: 0, end: 8 } }, blast: 'B', redactions: 0 });
+  const base = /** @type {any} */ ({ entry: { id: 'e-1', ts: clock.now(), session: 's-1', host: 'claude-code', tool: 'Bash', event: 'pre', cmd: 'git push --force x', rule: 'git.push-force', verdict: 'allow', deferred: false, monitored: false, tainted: false, project: '~/p', approval: 'a-1', confirmedBy: 'ui', reason: 'approval', toolUse: '', inputHash: '' }, session: null, ruleSummary: 'D', reasonText: 'Lowered by approval a-1.', ranAfterAsk: null, approval: null, related: [], evaluation: { verdict: 'ask', rule: 'git.push-force', reason: 'rule', span: { start: 0, end: 8 }, layers: [{ name: 'embedded', verdict: 'ask', rule: 'git.push-force', decided: true }, { name: 'user', verdict: 'allow', rule: 'user.x', decided: false }] } });
   const calls = [];
   const props = (/** @type {any} */ e) => ({ explanation: e, onRule: (/** @type {string} */ id) => calls.push(['rule', id]), onSession: (/** @type {string} */ id) => calls.push(['session', id]), onSuggest: (/** @type {any} */ x) => calls.push(['suggest', x.id]) });
   const el = ui.Explain(props(base));
-  assert.equal(el.querySelector('.z-explain__lowered')?.textContent, 'lowered from ask');
   assert.equal(el.querySelector('mark')?.textContent, 'git push');
   assert.equal(el.querySelectorAll('.z-explain__layers li').length, 2);
   assert.ok(hasState(/** @type {HTMLElement} */ (el.querySelector('.z-explain__layers li')), 'win'));
+  assert.match(el.textContent ?? '', /Why: Lowered by approval a-1\./);
   assert.match(el.textContent ?? '', /Approval.*a-1 \(confirmed_by ui\)/);
   assert.match(el.textContent ?? '', /typed approval/);
   for (const b of el.querySelectorAll('button')) if (/Suggest approval|Open in Rules/.test(b.textContent ?? '') || b.textContent?.includes('git.push-force') || b.textContent?.includes('s-1')) b.click();
   assert.deepEqual(calls.map((c) => c[0]).sort(), ['rule', 'rule', 'session', 'suggest']);
-  const denied = ui.Explain(props({ ...base, entry: { ...base.entry, base: 'deny', verdict: 'deny' } }));
+  const denied = ui.Explain(props({ ...base, entry: { ...base.entry, verdict: 'deny' } }));
   assert.match(denied.textContent ?? '', /never lowered/);
   assert.equal(denied.textContent?.includes('Suggest approval'), false);
-  const tainted = ui.Explain(props({ ...base, entry: { ...base.entry, tainted: true } }));
-  assert.match(tainted.textContent ?? '', /session is tainted/);
-  const none = ui.Explain(props({ ...base, evaluation: { ...base.evaluation, hits: [], span: null } }));
+  assert.match(ui.Explain(props({ ...base, entry: { ...base.entry, tainted: true } })).textContent ?? '', /session is tainted/);
+  const none = ui.Explain(props({ ...base, evaluation: null, ruleSummary: '', reasonText: '' }));
   assert.match(none.textContent ?? '', /No rule matched/);
+  assert.equal(none.querySelector('.z-explain__desc'), null);
+  assert.match(ui.Explain(props({ ...base, entry: { ...base.entry, verdict: 'ask', approval: '' }, ranAfterAsk: false })).textContent ?? '', /asked, the call did not run/);
 });
 
 test('Searchgroup and Stack and Facts and Checkrow compose their parts', () => {

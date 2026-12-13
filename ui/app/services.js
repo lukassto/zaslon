@@ -32,7 +32,7 @@ export function createServices({ api, storage }) {
     storage,
     toast,
     guard,
-    needs: new NeedsStore(api, (m) => toast(m, { kind: 'warn' })),
+    needs: new NeedsStore(api, { onFail: (m) => toast(m, { kind: 'warn' }), onGrace: (until) => guard.noteGrace(until) }),
     bindArmbar: (bar) => { armbar = bar; },
     go(page, params = {}) {
       const next = formatHash(page, params);

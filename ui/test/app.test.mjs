@@ -136,14 +136,14 @@ test('the palette ranks pages, offers actions and a full search for a query', as
 test('console: c opens it on the front card, commands answer, Escape and ~ close it, the state is remembered', async () => {
   const { storage } = await boot();
   press('c');
-  await flush();
+  await settle();
   const pane = /** @type {HTMLElement} */ (document.querySelector('.z-console'));
   assert.equal(pane.getAttribute('aria-hidden'), 'false');
   assert.equal(document.querySelector('.z-shell')?.getAttribute('data-console'), 'open');
   assert.equal(document.querySelector('.z-console__toggle')?.getAttribute('aria-pressed'), 'true');
   assert.deepEqual([...pane.querySelectorAll('.z-console__heading')].map((h) => h.textContent), ['event', 'syntax and footprint', 'explain trace', 'session lane, 6 h']);
-  assert.match(pane.querySelector('.z-codeblock__pre')?.textContent ?? '', /decided_by\s+"rule"/);
-  assert.match(pane.textContent ?? '', /1 {2}normalize/);
+  assert.match(pane.querySelector('.z-codeblock__pre')?.textContent ?? '', /session\s+"s-/);
+  assert.match(pane.textContent ?? '', /1 {2}parse/);
   const run = (/** @type {string} */ line) => {
     const input = /** @type {HTMLInputElement} */ (pane.querySelector('.z-console__form input'));
     input.value = line;
@@ -216,19 +216,23 @@ test('/ focuses the page search, j and k walk the rows', async () => {
   assert.ok(document.querySelector('dialog.z-palette')?.hasAttribute('open'), 'a page without search opens the palette');
 });
 
-test('Enable changes: the switch asks, the grace chip shows and ends on a click', async () => {
-  await boot();
+test('Enable changes: the switch asks, the grace chip shows what the server remembers and ending it switches changes off', async () => {
+  const spy = spyApi();
+  spy.fake.server.state.graceUntil = clock.now() + 5 * 60000;
+  app = await createApp({ api: spy.api, root: document.body, storage: memoryStorage(), pages: PAGES });
+  await settle();
+  const chip = /** @type {HTMLElement} */ (document.querySelector('.z-pill[data-variant="grace"]'));
+  assert.match(chip.textContent ?? '', /^Confirmed, 05:00 left$/);
+  assert.match(chip.getAttribute('title') ?? '', /session cookie/);
   const sw = /** @type {HTMLInputElement} */ (document.querySelector('.z-armbar input, .z-armbar [role="switch"]'));
   sw.click();
-  assert.equal(await answerDialog(clock, { code: '123456' }), '');
+  assert.equal(await answerDialog(clock), '');
   await flush();
   assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Changes enabled');
-  const chip = /** @type {HTMLElement} */ (document.querySelector('.z-pill[data-variant="grace"]'));
-  assert.match(chip.textContent ?? '', /^Confirmed, 0?\d:\d\d left$/);
-  assert.match(chip.getAttribute('title') ?? '', /session cookie/);
   clock.tick(1000);
-  assert.match(document.querySelector('.z-pill[data-variant="grace"]')?.textContent ?? '', /4:5\d left/);
+  assert.match(document.querySelector('.z-pill[data-variant="grace"]')?.textContent ?? '', /04:5\d left/);
   /** @type {HTMLElement} */ (document.querySelector('.z-pill[data-variant="grace"]')).click();
   await flush();
   assert.equal(document.querySelector('.z-pill[data-variant="grace"]'), null);
+  assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Read-only');
 });

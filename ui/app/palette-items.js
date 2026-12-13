@@ -72,8 +72,8 @@ function candidates({ pages, data, actions }) {
     act('Create typed approval', 'write', () => actions.go('approvals', { mode: 'typed' }), 'allow approve'),
     act('Try a command', 't', () => actions.go('rules', { try: '1' }), 'dry run explain'),
     ...(actions.armed() ? [] : [act('Enable changes', '', () => actions.enableChanges(), 'arm write')]),
-    ...data.rules.map((r) => ({ group: 'Rules', label: r.id, hint: `${r.verdict} · ${r.layer}`, run: () => actions.go('rules', { rule: r.id }), keywords: `${r.desc} ${r.tags.join(' ')}` })),
-    ...data.sessions.map((s) => ({ group: 'Sessions', label: `${s.id} ${s.cwd}`, hint: s.agent, run: () => actions.go('sessions', { session: s.id }) })),
+    ...data.rules.map((r) => ({ group: 'Rules', label: r.id, hint: `${r.verdict} · ${r.source}`, run: () => actions.go('rules', { rule: r.id }), keywords: `${r.summary} ${r.tags.join(' ')}` })),
+    ...data.sessions.map((s) => ({ group: 'Sessions', label: `${s.id} ${s.cwd}`, hint: s.host, run: () => actions.go('sessions', { session: s.id }) })),
     ...data.recent.slice(0, RECENT_LIMIT).map((e) => ({ group: 'Recent commands', label: e.cmd, hint: e.verdict, run: () => actions.openEntry(e.id) })),
   ];
 }

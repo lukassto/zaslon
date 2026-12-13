@@ -4,6 +4,7 @@
     background: transparent;
     border: var(--bw-1) solid var(--c-border);
     border-radius: var(--r-md);
+    color: inherit;
     display: inline-flex;
     font-weight: var(--fw-500);
     gap: var(--sp-6);

@@ -1,3 +1,4 @@
+import { BY_LABELS, decidedBy } from '../../lib/audit.js';
 import { formatAbs } from '../../lib/format.js';
 import { h } from '../../lib/dom.js';
 import { Button } from '../button/index.js';
@@ -9,11 +10,6 @@ import { Heading } from '../heading/index.js';
 import { Link } from '../link/index.js';
 import { Text } from '../text/index.js';
 
-/** Plain labels of who decided; the server sends the key. */
-export const BY_LABELS = Object.freeze({
-  rule: 'rule', human_yes: 'human: yes', human_no: 'human: no', typed: 'typed approval', learned: 'learned', release: 'scoped release', monitor: 'monitor mode',
-});
-
 /**
  * @typedef {object} ExplainProps
  * @property {import('../../api/types.js').Explanation} explanation
@@ -22,40 +18,39 @@ export const BY_LABELS = Object.freeze({
  * @property {(entry: import('../../api/types.js').Entry) => void} onSuggest Starts an approval for this shape (a write, asked for elsewhere).
  */
 
-/** @param {import('../../api/types.js').Entry} e */
-const byText = (e) => `${BY_LABELS[e.by] ?? e.by}${e.outcome ? `, command ${e.outcome}` : ''}`;
+/** @param {import('../../api/types.js').Explanation} x */
+function byText({ entry: e, ranAfterAsk }) {
+  const ran = e.verdict === 'ask' && ranAfterAsk !== null ? (ranAfterAsk ? ', the call ran' : ', the call did not run') : '';
+  return `${BY_LABELS[decidedBy(e)]}${ran}`;
+}
 
 /** @param {ExplainProps} p @returns {[string, import('../../lib/dom.js').Child][]} */
-function factRows({ explanation: { entry: e, session, evaluation, redactions }, onRule, onSession }) {
+function factRows({ explanation: x, onRule, onSession }) {
+  const e = x.entry;
   /** @type {[string, import('../../lib/dom.js').Child][]} */
-  const rows = [
-    ['Decided by', byText(e)],
-    ['Rule', Link({ label: `${evaluation.rule.id} (${evaluation.rule.layer})`, onClick: () => onRule(evaluation.rule.id) })],
-    ['Session', Link({ label: `${e.session} / ${e.agent}`, onClick: () => onSession(e.session) })],
-    ['Subagent', e.sub],
-    ['Tool', e.tool],
-    ['Project', e.project],
-    ['Taint', e.tainted ? `session tainted: ${session?.taint ?? 'unknown source'}` : 'clean'],
-  ];
-  if (e.approvalId) rows.push(['Approval', `${e.approvalId} (confirmed_by ${e.confirmedBy})`]);
-  if (e.releaseId) rows.push(['Release', `${e.releaseId} (confirmed_by ${e.confirmedBy})`]);
-  rows.push(['Time', formatAbs(e.ts)], ['Redactions', redactions ? `${redactions} value-like string hidden in preview` : 'none applied']);
+  const rows = [['Decided by', byText(x)]];
+  if (e.rule) rows.push(['Rule', Link({ label: e.rule, onClick: () => onRule(e.rule) })]);
+  if (e.session) rows.push(['Session', Link({ label: e.session, onClick: () => onSession(e.session) })]);
+  rows.push(['Host', e.host], ['Tool', e.tool], ['Project', e.project || 'none'], ['Taint', e.tainted ? 'session tainted' : 'clean']);
+  if (e.approval) rows.push(['Approval', `${e.approval}${e.confirmedBy ? ` (confirmed_by ${e.confirmedBy})` : ''}`]);
+  rows.push(['Reason code', e.reason || 'none'], ['Time', formatAbs(e.ts)]);
   return rows;
 }
 
-/** @param {ExplainProps} p */
-function layerList({ explanation: { evaluation } }) {
-  if (!evaluation.hits.length) return h('ol', { class: 'z-explain__layers' }, h('li', { text: 'No rule matched, default applied' }));
-  return h('ol', { class: 'z-explain__layers' }, evaluation.hits.map((x, i) => h('li', { data: { state: i === 0 ? 'win' : undefined } }, [
-    Text({ text: x.id, mono: true }),
-    Chip({ verdict: x.verdict }),
-    h('span', { class: 'z-explain__layer', text: x.layer + (i === 0 ? ', wins' : '') }),
+/** @param {import('../../api/types.js').Explanation} x */
+function layerList({ evaluation }) {
+  const layers = evaluation?.layers ?? [];
+  if (!layers.length) return h('ol', { class: 'z-explain__layers' }, h('li', { text: 'No rule matched, default applied' }));
+  return h('ol', { class: 'z-explain__layers' }, layers.map((l) => h('li', { data: { state: l.decided ? 'win' : undefined } }, [
+    Text({ text: l.rule || '-', mono: true }),
+    l.verdict ? Chip({ verdict: l.verdict }) : null,
+    h('span', { class: 'z-explain__layer', text: l.name + (l.decided ? ', wins' : '') }),
   ])));
 }
 
 /** @param {ExplainProps} p What the person may do next, or why nothing can be done. */
 function change({ explanation: { entry: e }, onSuggest }) {
-  if (e.base === 'deny') return h('p', { class: 'z-explain__note', text: 'A deny is never lowered by approvals, releases or learn. Change it only by editing policy in the CLI.' });
+  if (e.verdict === 'deny') return h('p', { class: 'z-explain__note', text: 'A deny is never lowered by approvals, releases or learn. Change it only by editing policy in the CLI.' });
   if (e.tainted) return h('p', { class: 'z-explain__note', text: 'This session is tainted. Releases and approvals do not apply until the taint ends.' });
   return h('div', { class: 'z-explain__actions' }, [
     Button({ label: 'Suggest approval', variant: 'primary', write: true, onClick: () => onSuggest(e) }),
@@ -69,20 +64,21 @@ function change({ explanation: { entry: e }, onSuggest }) {
  * @returns {HTMLDivElement}
  */
 export function Explain(props) {
-  const { explanation: { entry: e, evaluation, blast }, onRule } = props;
+  const { explanation: x, onRule } = props;
+  const e = x.entry;
   return h('div', { class: 'z-explain' }, [
     h('div', { class: 'z-explain__head' }, [
       Chip({ verdict: e.verdict, monitored: e.monitored }),
       Text({ text: e.id, mono: true, tone: 'dim' }),
-      e.base !== e.verdict ? h('span', { class: 'z-explain__lowered', text: `lowered from ${e.base}` }) : null,
+      e.deferred ? h('span', { class: 'z-explain__lowered', text: 'deferred to the host' }) : null,
     ]),
-    h('p', { class: 'z-explain__desc', text: evaluation.rule.desc }),
-    Codeblock({ text: e.cmd, variant: 'detail', span: evaluation.span ?? undefined }),
-    blast ? h('p', { class: 'z-explain__blast' }, [h('b', { text: 'Blast radius: ' }), blast]) : null,
+    x.ruleSummary ? h('p', { class: 'z-explain__desc', text: x.ruleSummary }) : null,
+    Codeblock({ text: e.cmd, variant: 'detail', span: x.evaluation?.span ?? undefined }),
+    x.reasonText ? h('p', { class: 'z-explain__why' }, [h('b', { text: 'Why: ' }), x.reasonText]) : null,
     Heading({ text: 'Layers, most specific wins' }),
-    layerList(props),
+    layerList(x),
     Facts({ rows: factRows(props) }),
     change(props),
-    h('div', { class: 'z-explain__actions' }, [Cli({ text: `zaslon explain ${e.id}` }), Button({ label: 'Open in Rules', size: 'sm', onClick: () => onRule(evaluation.rule.id) })]),
+    h('div', { class: 'z-explain__actions' }, [Cli({ text: `zaslon explain ${e.id}` }), e.rule ? Button({ label: 'Open in Rules', size: 'sm', onClick: () => onRule(e.rule) }) : null]),
   ]);
 }

@@ -14,7 +14,7 @@
     font-size: var(--fs-12);
   }
   .z-explain__desc,
-  .z-explain__blast {
+  .z-explain__why {
     color: var(--c-text-2);
   }
   .z-explain__layers {

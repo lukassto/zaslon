@@ -8,6 +8,7 @@
 export class NeedsStore {
   #api;
   #onFail;
+  #onGrace;
   /** @type {readonly import('../api/types.js').Need[]} */ #all = [];
   /** @type {Set<string>} */ #decided = new Set();
   /** @type {Set<() => void>} */ #listeners = new Set();
@@ -15,11 +16,12 @@ export class NeedsStore {
 
   /**
    * @param {import('../api/api.js').Api} api
-   * @param {(message: string) => void} onFail Shown when the server did not take a decision.
+   * @param {{ onFail: (message: string) => void, onGrace: (until: string | null | undefined) => void }} hooks `onFail` is shown when the server did not take a decision; `onGrace` gets a new end of the remembered confirmation.
    */
-  constructor(api, onFail) {
+  constructor(api, { onFail, onGrace }) {
     this.#api = api;
     this.#onFail = onFail;
+    this.#onGrace = onGrace;
   }
 
   /** Loads the list again. Decisions that are still in flight stay hidden. */
@@ -32,22 +34,24 @@ export class NeedsStore {
   #rebuild() {
     this.#cache = this.#all.filter((n) => !this.#decided.has(n.id)).map((n) => ({
       ...n,
-      apply: () => void this.#decide(n.id, 'approve'),
-      drop: () => void this.#decide(n.id, 'dismiss'),
+      apply: () => void this.#decide(n, 'approve'),
+      drop: () => void this.#decide(n, 'dismiss'),
     }));
     this.#listeners.forEach((fn) => fn());
   }
 
   /**
-   * @param {string} id
+   * @param {import('../api/types.js').Need} need
    * @param {'approve' | 'dismiss'} decision
    */
-  async #decide(id, decision) {
+  async #decide(need, decision) {
+    const { id } = need;
     this.#decided.add(id);
     this.#rebuild();
     try {
-      const result = await this.#api.decideNeed(id, decision);
+      const result = await this.#api.decideNeed(need, decision);
       if (!result.ok) throw new Error(result.error);
+      if (result.graceExpires !== undefined) this.#onGrace(result.graceExpires);
     } catch (e) {
       this.#decided.delete(id);
       this.#onFail(e instanceof Error && e.message ? e.message : 'The decision was not saved.');
@@ -64,9 +68,14 @@ export class NeedsStore {
     return this.#cache.length;
   }
 
+  /** @param {string} id @returns {import('../api/types.js').Need | null} */
+  get(id) {
+    return this.#all.find((n) => n.id === id) ?? null;
+  }
+
   /** @param {string} id @returns {import('../api/types.js').Entry | null} */
   subjectOf(id) {
-    return this.#all.find((n) => n.id === id)?.subject ?? null;
+    return this.get(id)?.subject ?? null;
   }
 
   /**
