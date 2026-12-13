@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -127,7 +128,7 @@ func (c uiCmd) places(cfg config.Config) ([]string, bool) {
 	}
 	return []string{
 		"--state-dir", state, "--audit-file", audit, "--config-dir", c.configRoot(), "--policy-file", c.userPolicy(cfg),
-		"--zaslon", c.Platform.Binary, "--zaslon-version", version.Version,
+		"--zaslon", c.Platform.Binary, "--zaslon-version", version.Version, "--managed-config", c.Platform.ManagedConfig,
 	}, true
 }
 
@@ -163,7 +164,7 @@ func (c uiCmd) install(ctx context.Context, res config.Resolved, args []string) 
 			return c.fail(err)
 		}
 	}
-	cmd, err := c.buildUI(res, target)
+	cmd, err := c.buildUI(res, target, "0.0.0")
 	if err == nil {
 		err = cmd.Run(ctx, append([]string{"--version", version.Version, "--force"}, args...), c.Out)
 	}
@@ -179,7 +180,7 @@ func (c uiCmd) install(ctx context.Context, res config.Resolved, args []string) 
 // buildUI is the update command of the dashboard binary: the same release, the
 // archive zaslon-ui_<version>_<os>_<arch>, and no post-install doctor because
 // the dashboard has none.
-func (c uiCmd) buildUI(res config.Resolved, target string) (*update.Command, error) {
+func (c uiCmd) buildUI(res config.Resolved, target, current string) (*update.Command, error) {
 	cfg, err := update.DefaultConfig()
 	if err != nil {
 		return nil, err
@@ -188,14 +189,12 @@ func (c uiCmd) buildUI(res config.Resolved, target string) (*update.Command, err
 	if cfg, err = u.applySettings(cfg, res); err != nil {
 		return nil, err
 	}
-	cfg.Assets.Project, cfg.Assets.BinaryName = uiBinary, uiBinary
-	cfg.PostInstall.Enabled = false
-	cfg.VersionCheck.Args = []string{"--version"}
+	cfg = cfg.Companion(uiBinary)
 	runner := update.ExecRunner{MaxOutput: cfg.Limits.CommandOutputBytes}
 	return update.New(cfg, update.Deps{
 		HTTP: update.NewHTTPClient(cfg, nil), FS: update.OSFS{}, Runner: runner, Finder: runner, Validator: update.SettingsValidator{},
 		Clock: clock{now: c.Now}, Prompter: update.NewReaderPrompter(cfg, c.In, c.Out, c.Platform.StdinTTY), Env: c.Getenv,
-		Platform: update.Platform{GOOS: c.Platform.GOOS, GOARCH: runtime.GOARCH}, Target: target, ProjectDir: c.projectDir(), CurrentVersion: "0.0.0",
+		Platform: update.Platform{GOOS: c.Platform.GOOS, GOARCH: runtime.GOARCH}, Target: target, ProjectDir: c.projectDir(), CurrentVersion: current,
 	})
 }
 
@@ -216,4 +215,45 @@ func (c uiCmd) uninstall(args []string) int {
 	}
 	c.printf(c.Out, "cli.ui.removed", "path", target)
 	return ExitOK
+}
+
+// updateUI brings zaslon-ui to the release when it is installed, after zaslon
+// itself was updated: same tag, same checks. It is called with the arguments
+// of `zaslon update`. The person has said yes to the update of zaslon, so the
+// second one does not ask again. Nothing happens when zaslon-ui is not there.
+func (c updateCmd) updateUI(ctx context.Context, res config.Resolved, args []string) int {
+	ui := uiCmd(c)
+	target := ui.uiPath()
+	if c.UI == nil || !c.UI.Exists(target) {
+		return ExitOK
+	}
+	c.printf(c.Out, "cli.ui.updating", "path", target)
+	cmd, err := ui.buildUI(res, target, ui.installedVersion(ctx, target))
+	if err == nil {
+		err = cmd.Run(ctx, uiUpdateArgs(args), c.Out)
+	}
+	if err != nil {
+		return c.updateFailure(err)
+	}
+	return ExitOK
+}
+
+// uiUpdateArgs are the arguments of the update of zaslon-ui: those of zaslon,
+// and --yes when the first update was confirmed already.
+func uiUpdateArgs(args []string) []string {
+	out := append([]string(nil), args...)
+	if changesBinary(args) && !slices.Contains(args, "--yes") && !slices.Contains(args, "-y") {
+		out = append(out, "--yes")
+	}
+	return out
+}
+
+// installedVersion is the version zaslon-ui reports, or 0.0.0 when it reports none.
+func (c uiCmd) installedVersion(ctx context.Context, bin string) string {
+	for _, w := range strings.Fields(c.uiVersion(ctx, bin)) {
+		if _, err := update.ParseVersion(w); err == nil {
+			return w
+		}
+	}
+	return "0.0.0"
 }

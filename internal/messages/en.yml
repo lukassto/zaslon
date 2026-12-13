@@ -416,6 +416,7 @@ cli.ui.not_installed: "zaslon-ui is not installed next to {binary}. Run: zaslon 
 cli.ui.version_mismatch: "zaslon-ui {ui} does not match zaslon {zaslon}. Run: zaslon update"
 cli.ui.no_host: "This build of zaslon cannot start the dashboard."
 cli.ui.state_failed: "The dashboard could not find the state directory: {error}"
+cli.ui.updating: "Updating {path} to the same release."
 cli.ui.removed: "Removed {path}. Your state and the audit log are untouched."
 cli.ui.not_there: "zaslon-ui is not installed, nothing to remove."
 cli.update.no_binary: "zaslon update cannot tell where the running binary is."

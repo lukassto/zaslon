@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/version"
 )
 
@@ -42,6 +43,37 @@ func fakeUIBinary(t *testing.T, h *harness, printed string) string {
 		t.Fatal(err)
 	}
 	return p
+}
+
+func TestUIUpdateArgs(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		in, want []string
+	}{
+		{nil, []string{"--yes"}},
+		{[]string{"--yes"}, []string{"--yes"}},
+		{[]string{"-y", "--version", "1.2.3"}, []string{"-y", "--version", "1.2.3"}},
+		{[]string{"--check"}, []string{"--check"}},
+		{[]string{"--dry-run"}, []string{"--dry-run"}},
+		{[]string{"--version", "1.2.3"}, []string{"--version", "1.2.3", "--yes"}},
+	}
+	for _, tc := range cases {
+		if got := uiUpdateArgs(tc.in); !slices.Equal(got, tc.want) {
+			t.Errorf("%v: got %v, want %v", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestUpdateLeavesAMissingUIAlone(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.env.UI = &fakeUIHost{present: map[string]bool{}}
+	if code := (updateCmd{shared{Env: h.env}}).updateUI(context.Background(), config.Resolved{}, nil); code != ExitOK {
+		t.Fatalf("exit %d", code)
+	}
+	if h.out.Len() != 0 {
+		t.Fatalf("something was printed for a dashboard that is not installed: %s", h.out)
+	}
 }
 
 func TestUICommand(t *testing.T) {
@@ -78,7 +110,7 @@ func TestUICommand(t *testing.T) {
 			t.Fatalf("ran %v", host.ran)
 		}
 		got := host.ran[0]
-		for _, want := range []string{"--state-dir", "--audit-file", "--config-dir", "--policy-file", "--zaslon-version", version.Version, "--no-open", "47650"} {
+		for _, want := range []string{"--state-dir", "--audit-file", "--config-dir", "--policy-file", "--zaslon-version", version.Version, "--managed-config", "--no-open", "47650"} {
 			if !slices.Contains(got, want) {
 				t.Errorf("arguments lack %q: %v", want, got)
 			}

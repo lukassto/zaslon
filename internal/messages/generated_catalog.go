@@ -458,6 +458,7 @@ func generatedTemplates() map[string]string {
 		"cli.ui.not_there":                                 "zaslon-ui is not installed, nothing to remove.",
 		"cli.ui.removed":                                   "Removed {path}. Your state and the audit log are untouched.",
 		"cli.ui.state_failed":                              "The dashboard could not find the state directory: {error}",
+		"cli.ui.updating":                                  "Updating {path} to the same release.",
 		"cli.ui.version_mismatch":                          "zaslon-ui {ui} does not match zaslon {zaslon}. Run: zaslon update",
 		"cli.uninstall.done":                               "Removed the Zaslon hooks from {path}.",
 		"cli.uninstall.unchanged":                          "{path} has no Zaslon hooks, nothing to do.",

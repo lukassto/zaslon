@@ -32,7 +32,7 @@ The audit log records every change with `confirmed_by: ui`. The log cannot prove
 
 ## The agent
 
-The selfprotect rules stop an agent from running `zaslon ui` and `zaslon ui install`, and from reaching the port of the server with `curl`, `wget`, `nc`, a Python or Node one-liner or a similar tool. The server answers 401 to every request without the session cookie, reads included, because the audit log is sensitive. The ticket exists only in your terminal and in the one file that opens your browser.
+The selfprotect rules stop an agent from running `zaslon ui` and `zaslon ui install`, and from reaching the port of the server with `curl`, `wget`, `nc`, a Python or Node one-liner or a similar tool. The server answers 401 to every request without the session cookie, reads included, because the audit log is sensitive. The ticket exists only in your terminal and in the one file that opens your browser. The record of the running dashboard, `ui-instance.json`, holds the secret that a second `zaslon ui` uses to ask for a link. It has the mode 0600, and the selfprotect rules deny an agent reading or changing it, like the other guard state.
 
 ## What remains
 

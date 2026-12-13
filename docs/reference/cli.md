@@ -476,6 +476,8 @@ Replaces the binary with a release after checking the cosign signature of `check
 | `--version X.Y.Z` | Install this release instead of the latest. |
 | `--skip-attestation` | Skip only the GitHub attestation. The cosign signature and the checksum stay mandatory. |
 
+When [`zaslon-ui`](#ui) is installed next to the binary, the same flags then run for it: the archive `zaslon-ui_<version>_<os>_<arch>` of the same release, the same checks, and no second question. Without it nothing else is touched.
+
 ## rules
 
 ```sh
@@ -526,7 +528,7 @@ The server binds `127.0.0.1` and nothing else, on a random free port from 47600 
 | `install` | Download `zaslon-ui` of exactly this version next to `zaslon`. It runs the checks of [`update`](#update): the cosign signature of `checksums.txt`, the SHA-256 of the archive, the GitHub attestation when `gh` is logged in. It asks on the terminal. `--yes` and `--dry-run` work as in `update`. |
 | `uninstall` | Remove `zaslon-ui`. Your state, the audit log and the index stay. |
 
-`zaslon update` replaces `zaslon`. Run `zaslon ui install` again afterwards, or install with `install.sh --with-ui`, which installs both binaries of one release. `zaslon ui`, `zaslon ui install`, `zaslon ui uninstall` and `zaslon-ui` refuse inside an agent session, and the selfprotect rules deny them and the network clients that reach the port range.
+`zaslon update` replaces `zaslon` and, when `zaslon-ui` is installed next to it, `zaslon-ui` too: the same release, the same checks, one confirmation. Without `zaslon-ui` it changes nothing else. `install.sh --with-ui` installs both binaries of one release. `zaslon ui`, `zaslon ui install`, `zaslon ui uninstall` and `zaslon-ui` refuse inside an agent session, and the selfprotect rules deny them and the network clients that reach the port range.
 
 The dashboard keeps three more files: `ui-index.sqlite` (a search index that is built from the audit log and can be deleted), `zaslon.log` (a diagnostic log with no command text, rotated at 5 MiB, 3 files) and `ui-state.json`. `ui.yml` and `theme.yml` in the config directory hold its settings and theme.
 

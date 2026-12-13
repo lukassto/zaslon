@@ -40,7 +40,7 @@ func (c updateCmd) Run(ctx context.Context, args []string) int {
 	if err := cmd.Run(ctx, args, c.Out); err != nil {
 		return c.updateFailure(err)
 	}
-	return ExitOK
+	return c.updateUI(ctx, res, args)
 }
 
 // build wires internal/update to the real world.
