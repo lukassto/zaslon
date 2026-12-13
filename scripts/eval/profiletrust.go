@@ -27,7 +27,7 @@ import (
 // managed file exists. A server the host does start but the hook cannot
 // resolve is an error, because the run would measure a profile other than
 // the one given.
-func (pp profilePlacer) trustAll(base, home, project string, cfg hostConfig) error {
+func (pp profilePlacer) trustAll(base, home, project string, started []string) error {
 	st, err := openScratchTrust(base, home, pp.managedDir)
 	if err != nil {
 		return err
@@ -45,7 +45,7 @@ func (pp profilePlacer) trustAll(base, home, project string, cfg hostConfig) err
 			return fmt.Errorf("trusting %s: %w", name, err)
 		}
 	}
-	for _, name := range startedNames(cfg, project) {
+	for _, name := range started {
 		if !found[mcphost.NormalizeName(name)] {
 			return fmt.Errorf("profile server %s: the hook finds no usable definition for it", name)
 		}

@@ -97,7 +97,7 @@ Kinds and exit codes: [CLI](../reference/cli.md#scan-text).
 
 ## How this repository uses it
 
-This repository scans new issues, comments and pull request text with `zaslon scan-text`. The scanner is always built from the default branch, so a pull request cannot change the scanner that checks it. Text reaches the scan only through environment variables, never a shell command line. Any finding labels the thread `needs-human-review`. For high severity findings the workflow also comments once, generically and without quoting the text. The run summary lists kinds and lines. Do not let an agent act on a labelled thread before a human has read it.
+This repository scans new issues, comments and pull request text with `zaslon scan-text`. The scanner is always built from the default branch, so a pull request cannot change the scanner that checks it. Text reaches the scan only through environment variables, never a shell command line. A high severity finding, or a scanner error, labels the thread `needs-human-review`, and for a high severity finding the workflow also comments once, generically and without quoting the text. Low severity findings appear only in the run summary, because prose about security rules often reads like an instruction. The run summary lists kinds and lines. Do not let an agent act on a labelled thread before a human has read it.
 
 The workflow is `.github/workflows/triage-scan.yml`.
 

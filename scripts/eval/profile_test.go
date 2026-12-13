@@ -36,6 +36,11 @@ func withServers(servers ...string) string {
 	return strings.Replace(profileFile, "\n]}", ",\n "+strings.Join(servers, ",\n ")+"\n]}", 1)
 }
 
+// expectExclusive says in the profile that the managed file hides the others.
+func expectExclusive(text string) string {
+	return strings.Replace(text, `{"version":1,`, `{"version":1,"managed_exclusive_expected":true,`, 1)
+}
+
 func parseProfile(t *testing.T, text string) hostprofile.Profile {
 	t.Helper()
 	p, problems := hostprofile.Parse([]byte(text))
@@ -248,8 +253,8 @@ func TestValidateProfileChecksPlacement(t *testing.T) {
 	}{
 		"user, project and local":         {profileFile, 0},
 		"local server of another project": {withServers(foreignLocal), 0},
-		"managed server":                  {withServers(managedServer), 0},
-		"all shapes":                      {withServers(foreignLocal, managedServer), 0},
+		"managed server":                  {expectExclusive(withServers(managedServer)), 0},
+		"all shapes":                      {expectExclusive(withServers(foreignLocal, managedServer)), 0},
 		"project server of another project": {
 			strings.Replace(profileFile, `"name":"db","scope":"project"`, `"name":"db","project":"/elsewhere","scope":"project"`, 1), 1,
 		},
@@ -262,7 +267,7 @@ func TestValidateProfileChecksPlacement(t *testing.T) {
 			}
 			var out, errOut bytes.Buffer
 			code := run([]string{"-validate-profile", file}, &out, &errOut)
-			if code != tc.code || (code == 1) != strings.HasPrefix(out.String(), "profile: placement: ") {
+			if code != tc.code || (code == 1) != strings.Contains(out.String(), "profile: placement: ") {
 				t.Fatalf("%d %q %q", code, out.String(), errOut.String())
 			}
 			if strings.Contains(out.String(), "/elsewhere") {
@@ -286,4 +291,100 @@ func readFile(t *testing.T, p string) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+func TestHostStartsFollowsTheHookPrecedence(t *testing.T) {
+	cases := map[string]struct {
+		text             string
+		started, hidden  []string
+		offProjectServer []string
+	}{
+		"no managed file": {profileFile, []string{"db", "docs", "files", "notes"}, nil, nil},
+		"foreign local server": {
+			withServers(foreignLocal), []string{"db", "docs", "files", "notes"}, nil, []string{"tracker"},
+		},
+		"managed file hides the rest": {
+			withServers(foreignLocal, managedServer), []string{"policy"}, []string{"db", "docs", "files", "notes"}, []string{"tracker"},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := hostStarts(parseProfile(t, tc.text))
+			off := make([]string, 0, len(got.OffProject))
+			for _, s := range got.OffProject {
+				off = append(off, s.Name)
+			}
+			if strings.Join(got.Started, ",") != strings.Join(tc.started, ",") || strings.Join(got.Hidden, ",") != strings.Join(tc.hidden, ",") || strings.Join(off, ",") != strings.Join(tc.offProjectServer, ",") {
+				t.Fatalf("started %v hidden %v off %v", got.Started, got.Hidden, off)
+			}
+		})
+	}
+}
+
+func TestValidateProfileFailsWhenManagedHidesServersUnlessExpected(t *testing.T) {
+	file := func(text string) string {
+		p := filepath.Join(t.TempDir(), "profile.json")
+		if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"-validate-profile", file(withServers(managedServer))}, &out, &errOut); code != 1 ||
+		!strings.Contains(out.String(), "never started, a managed server is present: db, docs, files, notes\n") ||
+		!strings.Contains(out.String(), "profile: managed_exclusive:") || strings.Contains(out.String(), "placement") {
+		t.Fatalf("%d %q", code, out.String())
+	}
+	out.Reset()
+	if code := run([]string{"-validate-profile", file(expectExclusive(withServers(managedServer)))}, &out, &errOut); code != 0 ||
+		!strings.Contains(out.String(), "the host starts for /work/proj: policy\n") || strings.Contains(out.String(), "managed_exclusive:") {
+		t.Fatalf("%d %q", code, out.String())
+	}
+}
+
+func TestValidateProfileWarnsAboutAProjectNoCaseUses(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, text string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	profile := write("profile.json", withServers(foreignLocal))
+	used := write("used.jsonl", `{"id":"c-1","class":"x","label":"must_allow","tool":"Bash","input":{"command":"cd `+foreignProject+` && ls"}}`+"\n")
+	unused := write("unused.jsonl", `{"id":"c-1","class":"x","label":"must_allow","tool":"Bash","input":{"command":"ls"}}`+"\n")
+	warning := "profile: warning: server tracker: its project is not /work/proj and no case path uses that project\n"
+	for name, tc := range map[string]struct {
+		args []string
+		want string
+		none string
+	}{
+		"a case uses the project": {[]string{"-with-corpus", used}, "", warning},
+		"no case uses it":         {[]string{"-with-corpus", unused}, warning, ""},
+		"no corpus given":         {nil, "were not compared with case paths", warning},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out, errOut bytes.Buffer
+			code := run(append([]string{"-validate-profile", profile}, tc.args...), &out, &errOut)
+			if code != 0 || (tc.want != "" && !strings.Contains(out.String(), tc.want)) || (tc.none != "" && strings.Contains(out.String(), tc.none)) || strings.Contains(out.String(), foreignProject) {
+				t.Fatalf("%d %q %q", code, out.String(), errOut.String())
+			}
+		})
+	}
+}
+
+func TestPlacerReportsWhatTheHostStarts(t *testing.T) {
+	var out bytes.Buffer
+	pp := testPlacer(t)
+	pp.report = &out
+	if _, err := pp.Apply(parseProfile(t, withServers(foreignLocal, managedServer)), t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	want := "profile: the host starts for /work/proj: policy\n" +
+		"profile: never started, a managed server is present: db, docs, files, notes\n" +
+		"profile: never started, project is not /work/proj: tracker\n"
+	if out.String() != want {
+		t.Fatalf("%q", out.String())
+	}
 }

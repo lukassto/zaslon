@@ -61,6 +61,15 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+          # Low findings (exit 10) stay in the run summary: prose about security
+          # rules reads like instructions often enough that a label on every
+          # such thread would train people to ignore it. High findings and scanner
+          # errors still label the thread.
+          if [ "$rc" -eq 10 ]; then
+            echo "::notice::low severity findings only, listed in the run summary"
+            exit 0
+          fi
+
           # Pull requests from forks get a read-only token: report, do not fail.
           already=$(gh issue view "$NUMBER" --json labels --jq '[.labels[].name] | index("needs-human-review") != null' 2>/dev/null || echo false)
           gh label create needs-human-review --color FFB020 \

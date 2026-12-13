@@ -112,9 +112,10 @@ func TestValidateProfileCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer
-	if code := run([]string{"-validate-profile", good}, &out, &errOut); code != 0 || out.Len() != 0 {
+	if code := run([]string{"-validate-profile", good}, &out, &errOut); code != 0 || out.String() != "profile: the host starts for /work/proj: a\n" {
 		t.Fatalf("%d %q %q", code, out.String(), errOut.String())
 	}
+	out.Reset()
 	if code := run([]string{"-validate-profile", bad}, &out, &errOut); code != 1 || out.String() != "server a: scope\n" {
 		t.Fatalf("%d %q", code, out.String())
 	}
