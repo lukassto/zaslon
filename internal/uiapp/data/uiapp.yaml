@@ -1,0 +1,35 @@
+# Settings of the dashboard backend. Strict decoding: an unknown key fails.
+version: 1
+needs:
+  default_snooze_hours: 8
+  expiring_hours: 24
+  taint_days: 7
+  max_items: 50
+  state_file: ui-state.json
+settings_file: ui.yml
+theme_file: theme.yml
+policy_backup_suffix: .bak
+policy_file_mode: 0o600
+run:
+  timeout_seconds: 60
+  replay_default_days: 14
+  replay_max_days: 90
+  examples_max: 25
+  grace_fd: 3
+  tmp_pattern: zaslon-ui-draft-
+  tmp_policy_name: policy.yml
+  default_taint: none
+  presence_grace_file: presence-grace.json
+live:
+  poll_ms: 1000
+  buffer: 64
+settings:
+  idle_timeout_minutes: 30
+  default_range_days: 7
+  log_level: warn
+  modes: [system, dark, light]
+  densities: [compact, default, roomy]
+  motions: [full, reduced, off]
+  max_tokens: 200
+  max_value_bytes: 80
+  app_name_max: 40

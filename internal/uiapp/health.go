@@ -1,0 +1,111 @@
+package uiapp
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+
+	"github.com/lukassto/zaslon/internal/uiapi"
+	"github.com/lukassto/zaslon/internal/uilog"
+)
+
+// parseDoctor reads `zaslon doctor --json`. A document that does not parse is no checks.
+func parseDoctor(raw []byte) []uiapi.Check {
+	var doc struct {
+		Results []struct {
+			ID     string `json:"id"`
+			Status string `json:"status"`
+			Detail string `json:"detail"`
+			Fix    string `json:"fix"`
+		} `json:"results"`
+	}
+	if json.Unmarshal(raw, &doc) != nil {
+		return []uiapi.Check{}
+	}
+	out := make([]uiapi.Check, 0, len(doc.Results))
+	for _, r := range doc.Results {
+		out = append(out, uiapi.Check{ID: r.ID, Status: strings.ToLower(r.Status), Message: r.Detail, Fix: r.Fix})
+	}
+	return out
+}
+
+// Health runs the doctor and adds the index, the chain and the hook latency.
+func (b *Backend) Health(ctx context.Context) (uiapi.Health, error) {
+	res, err := b.run(ctx, Cmd{Args: []string{"doctor", "--json"}})
+	if err != nil {
+		return uiapi.Health{}, err
+	}
+	out := uiapi.Health{Checks: parseDoctor(res.Stdout), Version: b.deps.Version, ZaslonVersion: b.deps.Version, Index: b.indexStatus(), Latency: b.latency(ctx)}
+	for _, c := range out.Checks {
+		switch c.Status {
+		case "ok":
+			out.Summary.OK++
+		case "warn":
+			out.Summary.Warn++
+		default:
+			out.Summary.Fail++
+		}
+	}
+	out.Chain = uiapi.ChainReport{OK: out.Index.ChainOK, Entries: out.Index.Entries}
+	if out.Index.ChainOK != nil && !*out.Index.ChainOK {
+		out.Chain.Problem = out.Index.Message
+	}
+	return out, nil
+}
+
+// latency reads hook_ms values from the diagnostic log, in hourly buckets.
+func (b *Backend) latency(context.Context) uiapi.Latency {
+	out := uiapi.Latency{Series: []uiapi.LatencyPoint{}}
+	lines, err := uilog.Tail(b.deps.LogCfg, b.deps.Paths.LogFile, b.deps.LogCfg.TailMaxLines, "debug")
+	if err != nil {
+		return out
+	}
+	byHour := map[string][]float64{}
+	var all []float64
+	for _, l := range lines {
+		v, ok := l.Fields["hook_ms"].(float64)
+		if !ok || len(l.Time) < 13 {
+			continue
+		}
+		all = append(all, v)
+		byHour[l.Time[:13]] = append(byHour[l.Time[:13]], v)
+	}
+	out.Samples = len(all)
+	out.P50Ms, out.P95Ms = pct(all, 0.5), pct(all, 0.95)
+	keys := make([]string, 0, len(byHour))
+	for k := range byHour {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		out.Series = append(out.Series, uiapi.LatencyPoint{Time: k + ":00:00Z", P50Ms: pct(byHour[k], 0.5), P95Ms: pct(byHour[k], 0.95), Samples: len(byHour[k])})
+	}
+	return out
+}
+
+func pct(v []float64, p float64) *float64 {
+	if len(v) == 0 {
+		return nil
+	}
+	s := slices.Clone(v)
+	sort.Float64s(s)
+	x := s[int(float64(len(s)-1)*p)]
+	return &x
+}
+
+// LogTail shows the tail of the diagnostic log.
+func (b *Backend) LogTail(_ context.Context, q uiapi.Query) (uiapi.LogTail, error) {
+	n, _ := strconv.Atoi(q["lines"])
+	lines, err := uilog.Tail(b.deps.LogCfg, b.deps.Paths.LogFile, n, q["level"])
+	if err != nil {
+		return uiapi.LogTail{}, uiapi.Fail(uiapi.CodeBadRequest, "unknown level")
+	}
+	out := uiapi.LogTail{Lines: make([]uiapi.LogLine, 0, len(lines)), Path: b.deps.Paths.LogFile}
+	for _, l := range lines {
+		out.Lines = append(out.Lines, uiapi.LogLine{Time: l.Time, Level: l.Level, Component: l.Component, Event: l.Event, Fields: l.Fields})
+	}
+	return out, nil
+}

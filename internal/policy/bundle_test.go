@@ -230,3 +230,27 @@ func mustFiles(tb testing.TB) map[string][]byte {
 	}
 	return files
 }
+
+func TestListRulesMatchesPackCounts(t *testing.T) {
+	t.Parallel()
+	packs, err := ListPacks(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules, err := ListRules(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := 0
+	for _, p := range packs {
+		want += p.Rules
+	}
+	if len(rules) != want || want == 0 {
+		t.Fatalf("ListRules returned %d rules, the packs hold %d", len(rules), want)
+	}
+	for _, r := range rules {
+		if r.ID == "" || r.Pack == "" || r.Verdict == "" {
+			t.Fatalf("incomplete rule summary: %+v", r)
+		}
+	}
+}

@@ -1,0 +1,103 @@
+package uiapp
+
+import (
+	"bytes"
+	_ "embed"
+	"errors"
+	"fmt"
+	"io/fs"
+
+	"go.yaml.in/yaml/v3"
+)
+
+//go:embed data/uiapp.yaml
+var configYAML []byte
+
+// Config is data/uiapp.yaml.
+type Config struct {
+	Version int `yaml:"version"`
+	Needs   struct {
+		DefaultSnoozeHours int    `yaml:"default_snooze_hours"`
+		ExpiringHours      int    `yaml:"expiring_hours"`
+		TaintDays          int    `yaml:"taint_days"`
+		MaxItems           int    `yaml:"max_items"`
+		StateFile          string `yaml:"state_file"`
+	} `yaml:"needs"`
+	SettingsFile       string      `yaml:"settings_file"`
+	ThemeFile          string      `yaml:"theme_file"`
+	PolicyBackupSuffix string      `yaml:"policy_backup_suffix"`
+	PolicyFileMode     fs.FileMode `yaml:"policy_file_mode"`
+	Run                struct {
+		TimeoutSeconds    int    `yaml:"timeout_seconds"`
+		ReplayDefaultDays int    `yaml:"replay_default_days"`
+		ReplayMaxDays     int    `yaml:"replay_max_days"`
+		ExamplesMax       int    `yaml:"examples_max"`
+		GraceFD           int    `yaml:"grace_fd"`
+		TmpPattern        string `yaml:"tmp_pattern"`
+		TmpPolicyName     string `yaml:"tmp_policy_name"`
+		DefaultTaint      string `yaml:"default_taint"`
+		PresenceGraceFile string `yaml:"presence_grace_file"`
+	} `yaml:"run"`
+	Live struct {
+		PollMs int `yaml:"poll_ms"`
+		Buffer int `yaml:"buffer"`
+	} `yaml:"live"`
+	Settings struct {
+		IdleTimeoutMinutes int      `yaml:"idle_timeout_minutes"`
+		DefaultRangeDays   int      `yaml:"default_range_days"`
+		LogLevel           string   `yaml:"log_level"`
+		Modes              []string `yaml:"modes"`
+		Densities          []string `yaml:"densities"`
+		Motions            []string `yaml:"motions"`
+		MaxTokens          int      `yaml:"max_tokens"`
+		MaxValueBytes      int      `yaml:"max_value_bytes"`
+		AppNameMax         int      `yaml:"app_name_max"`
+	} `yaml:"settings"`
+}
+
+// DefaultConfig decodes the embedded configuration.
+func DefaultConfig() (Config, error) { return ParseConfig(configYAML) }
+
+// ParseConfig decodes strictly and validates.
+func ParseConfig(data []byte) (Config, error) {
+	var c Config
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(&c); err != nil {
+		return Config{}, fmt.Errorf("uiapp: decode config: %w", err)
+	}
+	return c, c.Validate()
+}
+
+// Validate rejects a configuration that cannot work.
+func (c Config) Validate() error {
+	checks := []struct {
+		bad bool
+		msg string
+	}{
+		{c.filesBad(), "file names are missing"},
+		{c.runBad(), "run limits are inconsistent"},
+		{c.Live.PollMs < 50 || c.Live.Buffer < 1, "live feed settings are inconsistent"},
+		{c.Needs.DefaultSnoozeHours < 1 || c.Needs.MaxItems < 1, "needs settings are inconsistent"},
+		{c.themeBad(), "theme settings are incomplete"},
+	}
+	for _, ch := range checks {
+		if ch.bad {
+			return errors.New("uiapp: " + ch.msg)
+		}
+	}
+	return nil
+}
+
+func (c Config) filesBad() bool {
+	return c.Version != 1 || c.SettingsFile == "" || c.ThemeFile == "" || c.Needs.StateFile == ""
+}
+
+func (c Config) runBad() bool {
+	return c.Run.TimeoutSeconds < 1 || c.Run.GraceFD < 3 || c.Run.ReplayDefaultDays < 1 || c.Run.ReplayMaxDays < c.Run.ReplayDefaultDays
+}
+
+func (c Config) themeBad() bool {
+	s := c.Settings
+	return len(s.Modes) == 0 || len(s.Densities) == 0 || len(s.Motions) == 0 || s.MaxTokens < 1
+}

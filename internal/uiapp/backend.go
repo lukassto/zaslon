@@ -1,0 +1,103 @@
+package uiapp
+
+import (
+	"context"
+	"log/slog"
+	"strconv"
+	"time"
+
+	"github.com/lukassto/zaslon/internal/approval"
+	"github.com/lukassto/zaslon/internal/uiapi"
+	"github.com/lukassto/zaslon/internal/uidata"
+	"github.com/lukassto/zaslon/internal/uilog"
+)
+
+// Paths are the places the backend reads and writes, resolved by `zaslon ui`.
+type Paths struct {
+	StateDir   string
+	AuditFile  string
+	ConfigDir  string
+	PolicyFile string
+	LogFile    string
+}
+
+// Prover asks for the proof of human presence for a change that the backend
+// writes itself. It returns a uiapi error with the code presence_required or
+// presence_denied. A strong proof opens the grace window held by the actor.
+type Prover interface {
+	Prove(ctx context.Context, who *uiapi.Actor, action string) error
+}
+
+// Files is the file access of the backend.
+type Files interface {
+	approval.FS
+	// List returns the names of the files in a directory, empty for a missing one.
+	List(dir string) ([]string, error)
+}
+
+// Deps is everything the backend needs from the world.
+type Deps struct {
+	Index       *uidata.Store
+	Run         Runner
+	Prover      Prover
+	Paths       Paths
+	Approvals   *approval.Store
+	ApprovalCfg approval.Config
+	Files       Files
+	// Audit appends an entry for a change that the guard commands do not record.
+	Audit   func(event string) error
+	Log     *uilog.Logger
+	LogCfg  uilog.Config
+	Now     func() time.Time
+	Version string
+	// TempDir makes a private directory and returns the function that removes it.
+	TempDir func(pattern string) (string, func(), error)
+}
+
+// Backend implements uiapi.Reads and uiapi.Writes.
+type Backend struct {
+	cfg  Config
+	deps Deps
+	hub  *hub
+}
+
+var (
+	_ uiapi.Reads  = (*Backend)(nil)
+	_ uiapi.Writes = (*Backend)(nil)
+)
+
+// New builds the backend.
+func New(cfg Config, deps Deps) *Backend {
+	b := &Backend{cfg: cfg, deps: deps}
+	b.hub = newHub(cfg.Live.Buffer)
+	return b
+}
+
+func (b *Backend) logf(event string, kv ...any) {
+	if b.deps.Log == nil {
+		return
+	}
+	fields := make([]uilog.F, 0, len(kv)/2)
+	for i := 0; i+1 < len(kv); i += 2 {
+		if k, ok := kv[i].(string); ok {
+			fields = append(fields, uilog.F{Key: k, Value: kv[i+1]})
+		}
+	}
+	b.deps.Log.Log(slog.LevelWarn, event, fields...)
+}
+
+// indexStatus maps the state of the index to the API type.
+func (b *Backend) indexStatus() uiapi.IndexStatus {
+	st := b.deps.Index.Status()
+	out := uiapi.IndexStatus{State: st.State, Entries: st.Entries, ChainOK: st.ChainOK, Message: st.Message}
+	if st.IndexedUntil != "" {
+		v := st.IndexedUntil
+		out.IndexedUntil = &v
+	}
+	return out
+}
+
+// Session returns the state of the index for the session info.
+func (b *Backend) Session(context.Context) (uiapi.IndexStatus, error) { return b.indexStatus(), nil }
+
+func itoa(n int) string { return strconv.Itoa(n) }

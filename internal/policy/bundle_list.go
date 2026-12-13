@@ -23,16 +23,50 @@ func ListPacks(b *Bundle) ([]PackSummary, error) {
 	}
 	out := make([]PackSummary, 0, len(tb.Defaults.Packs))
 	for _, n := range tb.Defaults.Packs {
-		_, bundled := packOf(b, n)
+		bundled := inBundle(b, n)
 		out = append(out, PackSummary{Name: n, Rules: len(tb.Packs[n].Rules), FromBundle: bundled})
 	}
 	return out, nil
 }
 
-func packOf(b *Bundle, name string) (PackFile, bool) {
+func inBundle(b *Bundle, name string) bool {
 	if b == nil {
-		return PackFile{}, false
+		return false
 	}
-	pf, ok := b.packs[name]
-	return pf, ok
+	_, ok := b.packs[name]
+	return ok
+}
+
+// RuleSummary describes one rule of the rules in effect, for listings.
+type RuleSummary struct {
+	ID     string
+	Pack   string
+	Kind   string
+	Intent string
+	// Verdict is allow, ask or deny, as the rule is written.
+	Verdict string
+	// FromBundle is true when the rule comes from a bundle pack.
+	FromBundle bool
+}
+
+// ListRules returns every rule of the packs in effect, in evaluation order
+// (nil means built-in only).
+func ListRules(b *Bundle) ([]RuleSummary, error) {
+	tb, err := builtinTables()
+	if err != nil {
+		return nil, err
+	}
+	if b != nil {
+		if tb, err = b.apply(tb); err != nil {
+			return nil, err
+		}
+	}
+	var out []RuleSummary
+	for _, n := range tb.Defaults.Packs {
+		bundled := inBundle(b, n)
+		for _, r := range tb.Packs[n].Rules {
+			out = append(out, RuleSummary{ID: r.ID, Pack: n, Kind: r.Kind, Intent: r.Intent, Verdict: string(r.Verdict), FromBundle: bundled})
+		}
+	}
+	return out, nil
 }
