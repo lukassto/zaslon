@@ -74,6 +74,7 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`auth`](#auth) | Turn the possession factor for weakening commands on or off. |
 | [`migrate`](#migrate) | Bring files to the format of this version. |
 | [`update`](#update) | Replace the binary with a verified release. |
+| [`ui`](#ui) | Open the dashboard on 127.0.0.1. |
 | [`licenses`](#licenses) | Print the third-party notices. |
 | [`canary`](#canary) | Plant, list, check or remove decoy credential files. |
 | [`taint`](#taint) | List, show or clear the taint of sessions. |
@@ -147,8 +148,8 @@ Exit codes: 0 all ok, 1 warnings, 2 failures.
 ## explain
 
 ```sh
-zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] "<command>"
-zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
+zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] [--json] "<command>"
+zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all] [--json]
 ```
 
 Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. When an active [scoped release](approvals.md#releasing-a-directory-or-a-session) would lower the ask, it also names the release. Nothing is executed.
@@ -161,6 +162,7 @@ Builds the call and prints the shell analysis, the rule steps that matched, the 
 | `--session ID` | Match a session [release](approvals.md#releasing-a-directory-or-a-session) of that session. Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
 | `--cwd DIR` | Judge the call as if it ran in `DIR`, which is then its working directory and its project directory (a relative `DIR` is taken from the current directory). It shows whether a rule with a [scope](policy.md#scope) applies there. |
 | `--all` | Also list the rule steps that did not match. |
+| `--json` | Print `{"schema":1,"verdict":...,"rule":...,"reason":...,"message":...}` and nothing else. The dashboard uses it to judge a draft policy. |
 
 ## try
 
@@ -501,6 +503,32 @@ Updates the rules without a new binary. Every release carries a signed rules bun
 `update` takes the release from the same repository as [`zaslon update`](#update) and checks it the same way: the cosign signature of `checksums.txt`, the SHA-256 of the bundle, then its build provenance attestation. No flag skips a step. It then refuses a bundle that is damaged, newer in format than this binary reads (`schema`), outside the binary range of its manifest, not newer than the installed one, or weaker than the built-in `selfprotect`, `canary` and `failclosed` packs.
 
 Before it installs, it runs the examples of both rule sets through the engine and prints how many inputs change from `ask` to `deny`, `deny` to `ask`, `allow` to `ask` and `ask` to `allow`. Rules that only tighten need a yes on `/dev/tty`. Rules that make any input less strict need the yes and the possession factor, like every weakening command. After the install the engine is built from the store and every example runs once more. A bundle that fails is taken out again. `update` and `rollback` refuse inside an agent session. Neither takes a flag that skips the terminal.
+
+## ui
+
+```sh
+zaslon ui [--no-open] [--port N]
+zaslon ui install [--yes] [--dry-run]
+zaslon ui uninstall
+```
+
+Starts the dashboard in the foreground and opens your browser on it. The dashboard is a second program, `zaslon-ui`, which lives next to `zaslon` and is released with it. `zaslon ui` finds it, checks that it reports the same version as `zaslon` (otherwise it prints `run: zaslon update` and exits 1), hands it the places of the guard (state directory, audit log, config directory, user policy) and runs it until Ctrl-C. The hook binary has no code that listens on a socket.
+
+The server binds `127.0.0.1` and nothing else, on a random free port from 47600 to 47699. It prints a one-use link, valid for 60 seconds, only when standard output is a terminal, and opens the browser on a file that only you can read and that redirects to the link, so the link is on no command line. Over SSH, or without a display on Linux, nothing is opened and the link is printed. A second `zaslon ui` finds the running dashboard and prints a fresh link, valid for 30 seconds. The dashboard stops on Ctrl-C, on SIGTERM and after 30 idle minutes. What it checks on every request, and what a change needs, is in [the security of the dashboard](../explanation/dashboard-security.md). The routes are in the [dashboard API](dashboard-api.md).
+
+| Flag | Meaning |
+|---|---|
+| `--no-open` | Print the link and do not open a browser. |
+| `--port N` | Try this port first, from 47600 to 47699. A port outside the range or a taken one means a random free port of the range. There is no flag for another address. |
+
+| Subcommand | Meaning |
+|---|---|
+| `install` | Download `zaslon-ui` of exactly this version next to `zaslon`. It runs the checks of [`update`](#update): the cosign signature of `checksums.txt`, the SHA-256 of the archive, the GitHub attestation when `gh` is logged in. It asks on the terminal. `--yes` and `--dry-run` work as in `update`. |
+| `uninstall` | Remove `zaslon-ui`. Your state, the audit log and the index stay. |
+
+`zaslon update` replaces `zaslon`. Run `zaslon ui install` again afterwards, or install with `install.sh --with-ui`, which installs both binaries of one release. `zaslon ui`, `zaslon ui install`, `zaslon ui uninstall` and `zaslon-ui` refuse inside an agent session, and the selfprotect rules deny them and the network clients that reach the port range.
+
+The dashboard keeps three more files: `ui-index.sqlite` (a search index that is built from the audit log and can be deleted), `zaslon.log` (a diagnostic log with no command text, rotated at 5 MiB, 3 files) and `ui-state.json`. `ui.yml` and `theme.yml` in the config directory hold its settings and theme.
 
 ## licenses
 

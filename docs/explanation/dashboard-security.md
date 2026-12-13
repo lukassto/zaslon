@@ -17,7 +17,7 @@
 - A change is a `POST`, `PUT` or `DELETE` with a JSON body, the header `X-Zaslon-CSRF` (delivered in a `meta` tag of the page, never through a readable API), an `Origin` that equals the origin of the page, and `Sec-Fetch-Site: same-origin` when the browser sends it. A request without `Origin` is refused. Nothing changes on a `GET`.
 - There are no CORS headers, no JSONP and no WebSocket. The live feed is a plain `GET` with the cookie.
 - The policy is `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, together with `nosniff`, `no-store`, `no-referrer` and `Cross-Origin-Resource-Policy: same-origin`. The pages have no inline script or style. Your theme is served as `/theme.css`. Commands and paths from the audit log are inserted as text, never as markup.
-- There is no endpoint that runs a command, reads a file by path or serves a directory. The static files are the ones compiled into `zaslon-ui`.
+- There is no endpoint that runs a command, reads a file by path or serves a directory. The static files are the ones compiled into `zaslon-ui`, and only from a fixed list of folders.
 - The server stops on Ctrl-C, on SIGTERM and after 30 idle minutes. A second `zaslon ui` finds the running server and prints a fresh link for it, valid for 30 seconds.
 
 ## What a change needs

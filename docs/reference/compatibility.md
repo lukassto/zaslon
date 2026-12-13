@@ -46,6 +46,10 @@ Files carry their own format version, separate from the version of the binary: a
 - `zaslon migrate` writes the upgrade to disk: it shows a diff, keeps a timestamped backup next to the file and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade, `--dry-run` only shows the diff. Only a person can run it, and it asks on the terminal.
 - The audit log is never rewritten, because every line is part of a hash chain. A new line format needs a reader for the old one.
 
+## The dashboard
+
+The dashboard is optional and separate. An installation without `zaslon-ui` behaves as before: no flag, exit code, file format or hook answer changed, and the archives of `zaslon` keep their names, so `install.sh` and `zaslon update` of earlier versions work as they did. `zaslon-ui` and `zaslon` must report the same version, otherwise `zaslon ui` refuses and asks for `zaslon update`. The audit entry has no new field. The files the dashboard adds (`ui-index.sqlite`, `ui-instance.json`, `ui-state.json`, `zaslon.log`, `ui.yml`, `theme.yml`, `policy-history/`) are read by no hook. The index is a cache that is rebuilt from the audit log whenever it does not continue it. After a downgrade the hook ignores all of them, and no guard decision depends on any of them. `zaslon explain --json` is the one new flag of an existing command, and it only adds output.
+
 ## Proof of human presence
 
 Existing approvals and releases stay valid, and no flag or exit code changes. What changes is what a command needs before it creates one:
