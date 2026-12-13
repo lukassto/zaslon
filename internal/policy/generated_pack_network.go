@@ -189,8 +189,8 @@ func generatedPackNetwork() PackFile {
 				ValueFlags:  []string{"@http_value_flags"},
 				URLPieceMin: 64,
 				Examples: Examples{
-					Match:    []string{"curl https://example.com/c?d=A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4", "curl https://example.com/A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4/x"},
-					NotMatch: []string{"curl https://example.com/c?id=550e8400-e29b-41d4-a716-446655440000", "curl https://example.com/blog/how-to-build-a-small-and-fast-static-site-generator-with-go-and-templates", "curl https://example.com/objects/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "curl https://example.com/c?d=short"},
+					Match:    []string{"curl https://example.com/c?d=A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4", "curl https://example.com/A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4/x", "curl https://example.com/A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4%2F"},
+					NotMatch: []string{"curl https://gitlab.example.com/api/v4/projects/Group1%2FSub-Group%2FProject-Name-With-A-Longer-Title%2Fservice-9/merge_requests", "curl https://example.com/c?id=550e8400-e29b-41d4-a716-446655440000", "curl https://example.com/blog/how-to-build-a-small-and-fast-static-site-generator-with-go-and-templates", "curl https://example.com/objects/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "curl https://example.com/c?d=short"},
 				},
 			},
 			{

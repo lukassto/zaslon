@@ -18,7 +18,16 @@ type Tracker struct {
 	x   *Extractor
 	st  *Store
 	fs  taint.FS
+	// research is the user's switch for the research stance, see [Tracker.researchAllowed].
+	research bool
 }
+
+// Option changes how a tracker is opened.
+type Option func(*Tracker)
+
+// WithResearchFetch switches the research stance on or off. It is on by
+// default in the configuration of the CLI, not here, so a bare tracker is strict.
+func WithResearchFetch(on bool) Option { return func(t *Tracker) { t.research = on } }
 
 // New builds a tracker for the state directory dir.
 func New(dir string, cfg Config, tcfg taint.Config, deps Deps) (*Tracker, error) {
@@ -31,7 +40,7 @@ func New(dir string, cfg Config, tcfg taint.Config, deps Deps) (*Tracker, error)
 
 // Open wires the embedded configuration and the real machine. The directory
 // must be one the taint store has opened, so it is already known to be private.
-func Open(dir string) (*Tracker, error) {
+func Open(dir string, opts ...Option) (*Tracker, error) {
 	cfg, err := DefaultConfig()
 	if err != nil {
 		return nil, err
@@ -40,12 +49,22 @@ func Open(dir string) (*Tracker, error) {
 	if err != nil {
 		return nil, err
 	}
-	return New(dir, cfg, tcfg, Deps{Deps: taint.SystemDeps(tcfg), Rand: rand.Reader})
+	t, err := New(dir, cfg, tcfg, Deps{Deps: taint.SystemDeps(tcfg), Rand: rand.Reader})
+	if err != nil {
+		return nil, err
+	}
+	for _, o := range opts {
+		o(t)
+	}
+	return t, nil
 }
 
 // Record remembers the values of an untrusted tool output. The values of the
 // call that produced it are left out: the agent already talked to that host.
 func (t *Tracker) Record(session, tool string, response json.RawMessage, input map[string]any) error {
+	if err := t.noteFetch(session, tool, input); err != nil {
+		return err
+	}
 	vals := t.x.Extract(responseText(response, t.cfg.Limits.MaxText))
 	if len(vals) == 0 {
 		return nil
@@ -79,16 +98,31 @@ func (t *Tracker) Check(session, tool, projectDir string, input map[string]any) 
 		return nil, nil
 	}
 	leaves := inputLeaves(input, t.cfg.SkipFields, t.cfg.Limits.MaxInput)
+	shell := slices.Contains(t.cfg.CheckedTools.Shell, tool)
+	codeCall := false
+	if shell {
+		leaves, codeCall = t.withoutDataHeredocs(leaves)
+	}
 	vals := t.x.ExtractLeaves(leaves)
-	if slices.Contains(t.cfg.CheckedTools.Shell, tool) && !t.x.p.execCtx.MatchString(strings.Join(leaves, "\n")) {
+	if shell && !codeCall && !t.x.p.execCtx.MatchString(strings.Join(leaves, "\n")) {
 		vals = slices.DeleteFunc(vals, func(v Value) bool { return networkKind(v.Kind) })
 	}
 	hits, err := t.st.Match(session, vals)
 	if err != nil || len(hits) == 0 {
 		return hits, err
 	}
+	if hits, err = t.researchAllowed(session, tool, hits); err != nil || len(hits) == 0 {
+		return hits, err
+	}
 	known := t.projectText(projectDir)
 	return slices.DeleteFunc(hits, func(h Hit) bool { return known != "" && strings.Contains(known, needle(h.val)) }), nil
+}
+
+// withoutDataHeredocs applies [Extractor.withoutDataHeredocs] to the lines of
+// the fields, which are split at newlines and so may hold a heredoc together.
+func (t *Tracker) withoutDataHeredocs(leaves []string) ([]string, bool) {
+	text, code := t.x.withoutDataHeredocs(strings.Join(leaves, "\n"))
+	return strings.Split(text, "\n"), code
 }
 
 func networkKind(k Kind) bool {

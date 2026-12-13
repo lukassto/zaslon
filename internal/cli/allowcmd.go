@@ -246,6 +246,7 @@ func (c allowCmd) list(args []string) int {
 	}
 	shown := 0
 	basis := c.rulesBasis(su.cfg)
+	status := c.probationStatus(su, list)
 	for _, a := range list {
 		active := a.Active(c.Now())
 		if !active && !*all {
@@ -253,13 +254,14 @@ func (c allowCmd) list(args []string) int {
 		}
 		if a.Kind == approval.KindRelease && a.Release != nil {
 			c.releaseRow(a, active)
-			shown++
-			continue
+		} else {
+			key := allowRowKey(a, active, basis)
+			c.printf(c.Out, key, "id", a.ID, "expires", a.Expires, "scope", a.Scope.Kind+" "+a.Scope.Value, "shape", a.Shape, "project", projectText(a.Project))
 		}
-		key := allowRowKey(a, active, basis)
-		c.printf(c.Out, key, "id", a.ID, "expires", a.Expires, "scope", a.Scope.Kind+" "+a.Scope.Value, "shape", a.Shape, "project", projectText(a.Project))
+		c.probationRow(status[a.ID])
 		shown++
 	}
+	shown += c.classRows(su.cfg)
 	if shown == 0 {
 		c.printf(c.Out, "cli.allow.none")
 	}
@@ -279,6 +281,9 @@ func (c allowCmd) revoke(args []string) int {
 		return c.fail(err)
 	}
 	if err := su.store.Revoke(fs.Arg(0)); err != nil {
+		if errors.Is(err, approval.ErrNotFound) {
+			return c.revokeClass(su.cfg, fs.Arg(0))
+		}
 		return c.fail(err)
 	}
 	c.printf(c.Out, "cli.allow.revoked", "id", fs.Arg(0))
@@ -301,6 +306,7 @@ func (c allowCmd) prune(args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
+	c.compactProbation(su)
 	c.printf(c.Out, "cli.allow.pruned", "count", itoa(n))
 	return ExitOK
 }

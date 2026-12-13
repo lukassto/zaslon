@@ -132,6 +132,29 @@ func TestAllowListHidesExpiredUnlessAsked(t *testing.T) {
 	h.mustContain("prune", h.out.String(), "1 expired")
 }
 
+func TestAllowListShowsTheProbation(t *testing.T) {
+	h := newHarness(t)
+	h.asking()
+	h.run("allow", "--command", "git push --force origin main", "--expires", "1h")
+	id := regexp.MustCompile(`approval (\w+) created`).FindStringSubmatch(h.out.String())[1]
+	log := h.root + "/state/probation.jsonl"
+	line := func(extra string) []byte {
+		return []byte(`{"v":1,"kind":"call","approval":"` + id + `","verdict":"ask"` + extra + "}\n")
+	}
+	h.fs.files[log] = append(line(""), line(`,"signals":["new_host"]`)...)
+	h.run("allow", "list")
+	h.mustContain("watching", h.out.String(), "probation: watching, 2 of 20 calls", "1 soft")
+
+	h.fs.files[log] = append(h.fs.files[log], []byte(`{"v":1,"kind":"suspend","approval":"`+id+`","signal":"new_remote"}`+"\n")...)
+	h.run("allow", "list")
+	h.mustContain("suspended", h.out.String(), "probation: suspended", "git remote")
+
+	h.fs.files[log] = append(h.fs.files[log], []byte(`{"v":1,"kind":"call","approval":"gone0000"}`+"\n")...)
+	h.run("allow", "prune")
+	h.mustNotContain("prune", string(h.fs.files[log]), "gone0000")
+	h.mustContain("prune", string(h.fs.files[log]), id)
+}
+
 // --- learn ---
 
 type fixedClock time.Time
@@ -162,12 +185,18 @@ func writeAudit(t *testing.T, path string, entries []audit.Entry, times []time.T
 // askAndRun appends an ask and its run for each time.
 func askAndRun(t *testing.T, path, shape string, tainted bool, at ...time.Time) {
 	t.Helper()
+	askAndRunRule(t, path, testRule, shape, tainted, at...)
+}
+
+// askAndRunRule is askAndRun for the ask of another rule.
+func askAndRunRule(t *testing.T, path, rule, shape string, tainted bool, at ...time.Time) {
+	t.Helper()
 	es := make([]audit.Entry, 0, 2*len(at))
 	ts := make([]time.Time, 0, 2*len(at))
 	for i, when := range at {
 		id := fmt.Sprintf("tu-%d-%d", when.Unix(), i)
 		es = append(es,
-			audit.Entry{Event: "pre", Session: "s", Verdict: "ask", Rule: testRule, ToolUse: id, Project: "/work/proj", Shape: shape, Tainted: tainted},
+			audit.Entry{Event: "pre", Session: "s", Verdict: "ask", Rule: rule, ToolUse: id, Project: "/work/proj", Shape: shape, Tainted: tainted},
 			audit.Entry{Event: "post", Session: "s", ToolUse: id, Reason: "ran"})
 		ts = append(ts, when, when.Add(time.Second))
 	}

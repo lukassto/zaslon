@@ -93,6 +93,57 @@ The file stays readable by 0.1.x as long as it holds no release. With a release 
 
 `zaslon explain` says when an active release would lower the ask it explains, and names the release. A session release matches only when you pass `--session`.
 
+## Classifying a tool
+
+A tool that `internal/app/tools.yml` does not list asks with the rule `zaslon.unknown-tool`, because the engine has no rule for its input. When you let the same tool run again and again, `zaslon learn` suggests a classification instead of an approval. It never suggests a plain allow. A classification says what kind of calls the tool makes, and from then on the guard judges its calls as a listed tool of that class, by the same rules, so a rule can still ask or deny.
+
+The class comes from the keys of the input of each call, never from a value. The classes and their stand-ins are data in `internal/toolclass/data/toolclass.yaml`.
+
+| Class | Input fields | Judged like |
+|---|---|---|
+| `cmd` | `command` or `cmd`, a non empty string | `Bash` (the value is analysed as a shell line) |
+| `path` | `file_path` or `path`, a non empty string | `Write` (the stricter of the file tools) |
+| `url` | `url`, a non empty string | `WebFetch` |
+| `none` | no such field | `TodoWrite`, a host tool without input of its own |
+
+Any other field must hold a flag, a number or null, with `description` as the one string that is let through. A string or nested value in another field, a target field that is empty or not a string, or fields of two classes (a tool that sends `command` and `path`) leave the call without a class. Such a call keeps asking, and the ask names the reason.
+
+A suggestion needs the thresholds of every [learn suggestion](cli.md#learn) and holds back in four more cases. The audit entry of an ask of an unlisted tool has the shape `<tool> <class>`, with `other` for input that fits no class, and no value of the input. A tool that was called with more than one shape in the project in the window is held back (`varies`), so a tool that sends `command` only sometimes is not classified. A tool whose input fits no class is held back (`unfit`). A session that saw untrusted content is held back like for any suggestion (`tainted`), and a call of a subagent writes no shape, so it is never evidence.
+
+You accept it as any learned suggestion: `zaslon learn --apply ID` asks on the terminal, and `--apply ID --ui-confirmed` is for an approval client that asked a person, with the same refusals, the same [proof of presence](cli.md#proof-of-human-presence) and the same limit per day. The result is an entry in `tool-classes.json` in the state directory, not an approval and not a change to `tools.yml`. The file is guard state like `approvals.json`: the agent cannot write it. `zaslon allow list` shows the classifications and `zaslon allow revoke ID` removes one. MCP tools keep their own [MCP policy](mcp.md) and are never classified.
+
+A classification applies to a call only when the call still fits it. A call of another class, a mixed or unknown shape, a call in a session that saw untrusted content and a call of a subagent ask again with the rule `zaslon.unknown-tool`, and the reason says why. An accepted classification writes an audit entry with the event `learn_apply`, `"reason":"tool-class"`, the rule `zaslon.unknown-tool` and the shape `<tool> <class>`. The entry has no field that a 0.1.x binary does not know.
+
+The file has the format version 1 (see [compatibility](compatibility.md)). A binary that does not know the file never reads it, so it asks for the tool as before, which is the strict side.
+
+## Probation
+
+Every approval is watched while it is new: a typed approval, a learned one and a release of a directory or a session. The probation lasts the first 7 days or the first 20 lowered calls, whichever ends first, and never longer than the approval lives. Both numbers are `probation.days` and `probation.calls` in the embedded `approval.yaml`. A person notices nothing while all is well.
+
+For each call an approval lowers, the hook writes one line to `probation.jsonl` in the state directory: the approval id, the verdict and rule the policy gave the call without the approval, the shape, the project, its git remote, the host of a URL, the class of the working directory (project, home or outside), the hash of the session id, whether a subagent made the call and of which type, the kind of blast radius the rule reports, and the signals the call raised. The policy has already judged the call by then, so the watch evaluates nothing a second time. The file is separate from the audit log: the audit entry has no new field, so `audit verify` of an older binary stays intact.
+
+Each signal compares the call to what the approval was made from. The first watched call is the baseline for the signals that compare calls.
+
+| Signal | Raised when | Default |
+|---|---|---|
+| `outside_project` | A typed or learned approval lowered a call of another project than the one it was made for, through a remote scope | hard |
+| `new_remote` | The git remote of the project differs from the one of the first watched call | hard |
+| `earlier_untrusted` | The session saw untrusted content. A tainted session is never lowered, so this guards the rule against a change of that gate | hard |
+| `other_agent` | A release lowers a call of another agent type than the first one | soft |
+| `new_host` | A call goes to a URL host that no earlier watched call used | soft |
+| `larger_blast` | The call has a blast radius kind that no earlier watched call had | soft |
+| `tight_shape` | The shape is at least `tight_shape_percent` (default 90) of `shape.max_shape` long | soft |
+
+The severity and the kinds of approval a signal applies to are data in `approval.yaml`. A session release spans projects on purpose, so it has no project signals.
+
+A hard signal suspends the approval at once. The call that raised it asks, and so does every later call it would have covered. The reason of the ask names the approval and the signal. The approval stays listed as suspended until it expires or you revoke it, and it never lowers an ask again. A soft signal is only recorded.
+
+At the end of the probation the approval counts as confirmed, or as suspended when a hard signal came. `zaslon allow list` prints the state under each approval: watching with the calls used, confirmed, or suspended with the cause.
+
+Failures of the log never block a call and never allow more. A call that cannot be logged is lowered as the approval says and the error is reported on standard error. A hard signal suspends even when the log cannot be written, because the approvals file records the suspension too. A log larger than `probation.max_bytes` is reported and not watched. `zaslon allow prune` removes the lines of approvals that no longer exist.
+
+A file with a suspended approval has the format version 3, which older binaries refuse, see [compatibility](compatibility.md#formats-and-versions). They then treat every approval as absent, which is the strict side. They never read `probation.jsonl`.
+
 ## Command shapes
 
 A shape keeps the command name and the first two plain words (usually subcommands), keeps short flags, and replaces everything else with a placeholder: `<arg>`, `<path>`, `<value>` for the value of `--flag=value`, `<flag>` and `<url:host>`, which keeps only the host of a URL. `git push --force origin main` and `git push --force origin topic` have the same shape, `Bash git push --force origin <arg>`. A shape that contains secret-shaped text is not stored.

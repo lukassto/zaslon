@@ -60,6 +60,7 @@ lists:
     - "ui-instance.json"
     - "ui-state.json"
     - "policy-history/**"
+    - "tool-classes.json"
     - "zaslon-managed*.yml"
     - "*.prov.json"
     - "*.fp"
@@ -135,6 +136,7 @@ rules:
         - "Write:/Library/Application Support/ClaudeCode/managed-settings.json"
         - "Write:/etc/claude-code/managed-settings.d/50-x.json"
       not_match:
+        - "Write:/work/proj/internal/archtest/data/layers.yml"
         - "Read:/etc/claude-code/managed-settings.json"
         - "Write:/etc/claude-code/notes.txt"
         - "Write:/work/proj/docs/claude-code/notes.md"

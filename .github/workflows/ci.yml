@@ -343,9 +343,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: shellcheck
-        run: shellcheck -S style scripts/release-version-rule.sh scripts/release-frozen-check.sh tests/release/test.sh
+        run: shellcheck -S style scripts/release-version-rule.sh scripts/release-frozen-check.sh scripts/release-train.sh scripts/release-proof-verify.sh tests/release/test.sh tests/release/train.sh
       - name: Release script tests
-        run: bash tests/release/test.sh
+        run: |
+          bash tests/release/test.sh
+          bash tests/release/train.sh
       - name: Version rule
         env:
           EVENT: ${{ github.event_name }}

@@ -12,6 +12,7 @@ import (
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/shell"
 	"github.com/lukassto/zaslon/internal/taint"
+	"github.com/lukassto/zaslon/internal/toolclass"
 )
 
 // Deps are the collaborators of an [Evaluator]. Judge, Taint and Msg are
@@ -49,6 +50,9 @@ type Deps struct {
 	Blast *Blast
 	// MCP is the MCP and agent tool hygiene. Nil means off.
 	MCP *MCP
+	// ToolClasses judges a tool that tools.yml does not list by the class a
+	// person gave it. Nil means no classification, every such tool asks.
+	ToolClasses *ToolClasses
 	// Wrappers is the user's table of extra command wrappers, see
 	// [shell.Options]. Nil means none.
 	Wrappers []byte
@@ -80,11 +84,19 @@ var _ hook.Evaluator = (*Evaluator)(nil)
 // A taint state that cannot be read arrives as a tainted state, which only
 // makes the judge stricter, so the read error needs no handling beyond a report.
 func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision {
-	call := BuildCall(in, e.d.Call)
+	orig := in
 	e.hiddenInInput(in)
 	st, err := e.d.Taint.Get(in.SessionID)
 	e.report(err)
+	// A classified tool is judged as its stand-in from here on, so every check
+	// below sees the command, path or URL the stand-in rules read. The audit
+	// entry keeps the tool as called.
+	in, unk := e.classify(in, BuildCall(in, e.d.Call), st)
+	call := BuildCall(in, e.d.Call)
 	d := e.judge(in, call, st)
+	if d.RuleID == ruleUnknownTool {
+		d.Reason = e.unknownReason(in, unk)
+	}
 	d = e.mcpGuard(in, call, st, d)
 	d, appr := e.applyApproval(call, d, st)
 	d, hits := e.ApplyProvenance(in, call, st, d)
@@ -105,10 +117,15 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	}
 	observed := e.d.Monitor.Observes(d)
 	entry := audit.Entry{
-		Event: "pre", Session: in.SessionID, Tool: in.ToolName,
-		Verdict: out.Verdict, Rule: out.RuleID, InputSHA256: inputHash(in), Monitored: observed,
+		Event: "pre", Session: in.SessionID, Tool: orig.ToolName,
+		Verdict: out.Verdict, Rule: out.RuleID, InputSHA256: inputHash(orig), Monitored: observed,
 		Reason: reason, Preview: provenanceNote(hits),
 		ToolUse: in.ToolUseID, Project: call.ProjectDir, Shape: appr.Shape, Tainted: st.Tainted, Approval: appr.ID,
+	}
+	if d.RuleID == ruleUnknownTool {
+		// The ask of an unlisted tool is evidence for a classification, see
+		// internal/learn. The shape holds the tool and its class word only.
+		entry.Shape = unk.Shape
 	}
 	if rd, ok := e.redirect(in, call, d, gate{st: st, approved: appr.ID != "", hits: len(hits), observed: observed}); ok {
 		out = e.redirectDecision(out, rd)
@@ -149,7 +166,7 @@ func (e *Evaluator) blastLine(ctx context.Context, kind string, call policy.Call
 
 // ruleUnknownTool is the rule id of the answer for a tool that is not in
 // tools.yml.
-const ruleUnknownTool = "zaslon.unknown-tool"
+const ruleUnknownTool = toolclass.RuleUnknownTool
 
 // ruleNoCommand is the rule id of the answer for a shell tool call whose input
 // has no usable command, such as a Monitor call that watches a WebSocket.

@@ -20,6 +20,7 @@ type fakeProv struct {
 	recorded  []string
 	checked   int
 	learned   []string
+	sessions  []string
 }
 
 func (f *fakeProv) Record(_, tool string, _ json.RawMessage, _ map[string]any) error {
@@ -27,8 +28,9 @@ func (f *fakeProv) Record(_, tool string, _ json.RawMessage, _ map[string]any) e
 	return f.recordErr
 }
 
-func (f *fakeProv) Check(string, string, string, map[string]any) ([]provenance.Hit, error) {
+func (f *fakeProv) Check(session, _, _ string, _ map[string]any) ([]provenance.Hit, error) {
 	f.checked++
+	f.sessions = append(f.sessions, session)
 	return f.hits, f.checkErr
 }
 
@@ -142,4 +144,17 @@ func TestUserPromptIsLearned(t *testing.T) {
 	}
 	off := newRig(t)
 	off.ev.UserPrompt(context.Background(), "x", hook.Input{}) // no tracker: must not panic
+}
+
+// TestSubagentCallUsesTheSessionOfTheUserPrompt: the record is keyed by the
+// session id only, and a subagent call carries the id of its parent, so what
+// the user typed is known to the subagent without a parent link of our own.
+func TestSubagentCallUsesTheSessionOfTheUserPrompt(t *testing.T) {
+	r, fp := provRig(t, policy.Allow, true)
+	r.ev.UserPrompt(context.Background(), "use https://x.example/doc", hook.Input{SessionID: "s"})
+	sub := `{"hook_event_name":"PreToolUse","session_id":"s","agent_id":"a1","agent_type":"general-purpose","cwd":"/w","tool_name":"WebFetch","tool_input":{"url":"https://x.example/doc"}}`
+	r.ev.PreToolUse(context.Background(), input(t, sub))
+	if len(fp.sessions) != 1 || fp.sessions[0] != "s" {
+		t.Errorf("sessions = %v", fp.sessions)
+	}
 }

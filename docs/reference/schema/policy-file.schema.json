@@ -125,6 +125,12 @@
           "check": {
             "type": "string"
           },
+          "code_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "commands": {
             "items": {
               "type": "string"
@@ -269,6 +275,12 @@
             "type": "array"
           },
           "flags_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "flags_repeated_any": {
             "items": {
               "type": "string"
             },

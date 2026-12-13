@@ -7,6 +7,8 @@ type interpScan struct {
 	spec    *interpreterSpec
 	codes   []string
 	dynamic bool
+	// inline is set when some code came from a word of the command line.
+	inline bool
 	// viaFile is set when the program is in a file, which is not visible.
 	viaFile bool
 }
@@ -32,6 +34,10 @@ func (b *builder) followInterpreter(idx int, lang string, args []field, in cmdIn
 	cmd := &b.a.Commands[idx]
 	cmd.Interpreter = lang
 	cmd.Code = strings.Join(sc.codes, "\n")
+	cmd.CodeBlock = !sc.inline
+	if !sc.dynamic {
+		cmd.CodeMasked, _ = spec.mask.mask(cmd.Code)
+	}
 	if sc.dynamic {
 		b.markDynamic(idx, noteInterpreter)
 	}
@@ -42,6 +48,7 @@ func (s *interpScan) addStdinBodies(redirs []Redirect) {
 	for _, r := range redirs {
 		if isHereText(r.Op) && r.Body != "" {
 			s.codes = append(s.codes, r.Body)
+			s.inline = s.inline || r.Op == "<<<"
 		}
 		s.dynamic = s.dynamic || r.BodyDynamic
 	}
@@ -83,6 +90,7 @@ func (s *interpScan) step(args []field, i int) (int, bool) {
 	}
 	if s.spec.firstOperand && (t == "" || t[0] != '-') {
 		s.codes = append(s.codes, t)
+		s.inline = true
 		return i, false
 	}
 	if len(t) < 2 || t[0] != '-' {
@@ -99,6 +107,7 @@ func (s *interpScan) option(args []field, i int) (int, bool) {
 		code := args[i+1]
 		s.dynamic = s.dynamic || code.dyn || code.glob
 		s.codes = append(s.codes, code.text)
+		s.inline = true
 		return i + 2, s.spec.accumulate
 	case s.spec.fileFlag != "" && t == s.spec.fileFlag:
 		s.viaFile = true
@@ -114,6 +123,7 @@ func (s *interpScan) option(args []field, i int) (int, bool) {
 func (s *interpScan) dynamicOperand(text string) {
 	if len(s.codes) == 0 && s.spec.firstOperand {
 		s.dynamic = true
+		s.inline = true
 		s.codes = append(s.codes, text)
 	}
 }

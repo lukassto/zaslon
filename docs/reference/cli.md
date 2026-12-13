@@ -315,7 +315,7 @@ zaslon allow revoke ID
 zaslon allow prune
 ```
 
-Creates a typed, expiring approval, see [approvals](approvals.md). An approval lowers one ask to an allow, for one rule or pack, one command shape, one project and a limited time. It never covers a deny, a guard rule or a session that saw untrusted content. With `--dir` or `--session` it creates a [release](approvals.md#releasing-a-directory-or-a-session) instead: every ask inside one directory tree or one session is lowered to an allow for a limited time.
+Creates a typed, expiring approval, see [approvals](approvals.md). An approval lowers one ask to an allow, for one rule or pack, one command shape, one project and a limited time. It never covers a deny, a guard rule or a session that saw untrusted content. With `--dir` or `--session` it creates a [release](approvals.md#releasing-a-directory-or-a-session) instead: every ask inside one directory tree or one session is lowered to an allow for a limited time. `list` and `revoke` also cover the [tool classifications](approvals.md#classifying-a-tool) that `learn --apply` creates.
 
 | Flag | Meaning |
 |---|---|
@@ -333,6 +333,8 @@ Creates a typed, expiring approval, see [approvals](approvals.md). An approval l
 | `--ui-confirmed` | Create the release without the terminal question, for an approval client that asked a person. The command shows the system prompt itself and needs the proof of presence, see [above](#proof-of-human-presence). Refused in an agent session, with a pipe or file on standard input, from a hook, while a possession factor is on, and after `release.ui_max_per_day` (default 10) releases in 24 hours. |
 | `--grace-fd N` | With `--ui-confirmed`: the descriptor (3 or higher) that holds the grace token of the client, see the grace window above. The document then carries a new `grace` member when a window was opened. |
 | `--all` | With `list`: include expired approvals. |
+
+`list` prints the [probation](approvals.md#probation) state under each approval: watching, confirmed or suspended. `prune` also removes the probation lines of approvals that no longer exist.
 
 Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove. A release never lowers a deny, a guard rule, a private key, cloud credential or secret rule, a call of a session that saw untrusted content, or a subagent call without `--subagents`.
 
@@ -393,6 +395,8 @@ A suggestion has these members:
 `--match` reads one call in the shape the host sends to the hook: `tool_name`, `tool_input`, `cwd` and `session_id`. `hook_event_name` may be left out. An optional `project_dir` names the project directory when it differs from `cwd`, as `CLAUDE_PROJECT_DIR` does for the hook. It prints the one suggestion that fits, or `{"schema":1,"match":null}`. There is no match for a call of a session that saw untrusted content, a call of a subagent, a call that is not an ask, a rule of the guard itself, a command without a shape, a dismissed suggestion, and a pattern with too little evidence. These use the same checks as `--suggest`. Any internal failure ends in no match, never in a suggestion.
 
 `--match` aims for less than 150 ms on a log of 30 days (`ui.match_budget_ms` in `internal/learn/data/learn.yaml`). It keeps an index of the asks in the state directory (`learn-index.json`) and reads only what was appended since the last call. A missing, outdated or damaged index is rebuilt from the audit log. The index is a cache. A hit is checked against the audit log before it is shown, and `--apply` never reads the index: it reads the audit log again and checks the evidence itself. A planted index can therefore hide a suggestion but cannot show one that the log does not hold, and it cannot create an approval. On a log of 30 days the warm path takes about a millisecond, and the first call or one after a rotation rebuilds the index from the log.
+
+For a suggestion that classifies a tool, `--apply` stores the [classification](approvals.md#classifying-a-tool) instead of an approval, through the same confirmation. The suggestion document has `classify` set to the class, `suggested_lifetime_seconds` is 0 and `approval.kind` of the result is `tool-class`.
 
 `--apply ID --ui-confirmed` creates a learned approval and prints it as `{"schema":1,"approval":{...}}`. It is the only way to accept without a terminal, and it refuses when:
 

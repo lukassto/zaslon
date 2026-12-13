@@ -57,13 +57,14 @@ packages:
   internal/hook:      {layer: host, may_import: [internal/secrets, internal/textcat]}
   internal/settings:  {layer: host, may_import: [internal/textcat]}
   internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell, internal/slashpath]}
+  internal/toolclass: {layer: domain, may_import: [internal/migrate]}
   internal/audit:     {layer: domain, may_import: [internal/taint]}
   internal/messages:  {layer: domain, may_import: [internal/hook]}
   internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/fakesecret, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
   internal/app:
     layer: app
-    may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/mcphost, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/untrusted]
-  internal/learn:     {layer: app, may_import: [internal/approval, internal/audit]}
+    may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/mcphost, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/toolclass, internal/untrusted]
+  internal/learn:     {layer: app, may_import: [internal/approval, internal/audit, internal/toolclass]}
   internal/improve:   {layer: app, may_import: [internal/approval, internal/secrets]}
   internal/doctor:    {layer: app, may_import: [internal/hook, internal/settings, internal/textcat]}
   internal/replay:    {layer: app, may_import: []}
@@ -101,6 +102,7 @@ packages:
       - internal/shell
       - internal/slashpath
       - internal/taint
+      - internal/toolclass
       - internal/trust
       - internal/try
       - internal/untrusted
