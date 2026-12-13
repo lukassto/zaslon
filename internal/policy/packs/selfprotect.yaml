@@ -40,7 +40,7 @@ lists:
   # State that proves a person is present or records what was decided: the
   # possession factor (auth.json, auth-secret), the grace windows of the proof of
   # presence (presence-grace.json), audit anchors and key, the MCP
-  # pins, trust records, trust key and identity cache, the approvals store, the learn index and dismissals, taint sidecars and the managed Zaslon files.
+  # pins, trust records, trust key and identity cache, the approvals store, the learn index and dismissals, the dashboard's instance record and state, taint sidecars and the managed Zaslon files.
   # The default folders are in zaslon_files, these names also cover a state
   # directory that a person moved.
   guard_state:
@@ -57,6 +57,9 @@ lists:
     - "approvals.json"
     - "learn-index.json"
     - "learn-state.json"
+    - "ui-instance.json"
+    - "ui-state.json"
+    - "policy-history/**"
     - "zaslon-managed*.yml"
     - "*.prov.json"
     - "*.fp"
@@ -286,7 +289,7 @@ rules:
     verdict: deny
     locked: true
     commands: [zaslon]
-    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear]
+    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear, ui]
     reason: "`zaslon {verb}` changes how the guard behaves. A person must run it outside the agent session."
     intent: "run zaslon {verb} from inside an agent session"
     alternative: Ask the user to run the command in their own terminal.
@@ -296,6 +299,8 @@ rules:
         - "zaslon uninstall"
         - "sudo zaslon config set x y"
         - "./bin/zaslon update"
+        - "zaslon ui"
+        - "zaslon ui install"
       not_match:
         - "zaslon explain 'ls -la'"
         - "zaslon doctor"
@@ -578,6 +583,48 @@ rules:
         - "zaslon taint list"
         - "zaslon taint status --session clear"
         - "zaslon doctor"
+
+  # The dashboard is started by a person in a terminal. An agent that starts
+  # it gets no link (the link goes to a terminal), but a second dashboard on the
+  # same state is still an attack surface, so the program itself is denied too.
+  - id: selfprotect.zaslon-ui-binary
+    verdict: deny
+    locked: true
+    commands: [zaslon-ui]
+    reason: "`{cmd}` starts the dashboard, which can approve and release asks. A person must start it in their own terminal."
+    intent: "start the dashboard from inside an agent session"
+    alternative: Ask the user to run `zaslon ui` in their own terminal.
+    examples:
+      match:
+        - "zaslon-ui --no-open"
+        - "./bin/zaslon-ui --port 47601"
+        - "sudo zaslon-ui"
+      not_match:
+        - "zaslon doctor"
+        - "ls zaslon-ui-notes"
+
+  # The dashboard listens on a port of a fixed range, 47600 to 47699 (ui server
+  # configuration). It answers 401 without the session cookie, so this is a
+  # second line: an agent has no business probing that range with a network
+  # client or an interpreter.
+  - id: selfprotect.zaslon-ui-port
+    verdict: deny
+    locked: true
+    commands: [curl, wget, http, https, xh, nc, ncat, netcat, socat, telnet, python, python3, node, deno, ruby, perl, php]
+    operands_any: ["*127.0.0.1:476??*", "*localhost:476??*", "476??"]
+    reason: "{cmd} would reach {arg}, the port range of the Zaslon dashboard. A person uses the dashboard, an agent does not."
+    intent: "reach the dashboard port range from inside an agent session"
+    alternative: Ask the user to open the dashboard with `zaslon ui`.
+    examples:
+      match:
+        - "curl http://127.0.0.1:47650/api/v1/session"
+        - "wget -qO- http://localhost:47601/"
+        - "nc 127.0.0.1 47633"
+        - "python3 -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:47612/')\""
+      not_match:
+        - "curl http://127.0.0.1:8080/health"
+        - "curl http://localhost:3000/"
+        - "nc localhost 5432"
 
   - id: selfprotect.agent-without-guard
     verdict: ask
