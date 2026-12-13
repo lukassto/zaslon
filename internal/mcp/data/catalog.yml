@@ -47,6 +47,10 @@ install:
   text_fields: [content, new_string, new_source]
   edit_list_field: edits
 
+trust:
+  # Doctor warns about a record that runs out within this time.
+  warn_before: 168h
+
 limits:
   max_file_bytes: 65536       # a policy file larger than this was not written by a person
   max_rules: 256
@@ -55,3 +59,5 @@ limits:
   max_pin_servers: 256
   max_pin_tools: 1024         # per server, pinned and pending each
   max_keys: 64                # input fields kept per pinned tool
+  max_trust_file_bytes: 1048576
+  max_trust_records: 1024

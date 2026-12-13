@@ -1,6 +1,6 @@
 // Copies the documentation figures that the landing page and the docs show from the repository's
-// assets/ into public/assets (git-ignored), and the JSON Schemas into public/docs/reference/schema. The logo files are NOT copied here: the new logo is not
-// published yet and lives in public/brand (see README.md of the site).
+// assets/ into public/assets (git-ignored), and the JSON Schemas into public/docs/reference/schema.
+// The logo files are not copied here: the favicon and the social preview live in public/brand (see README.md of the site).
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

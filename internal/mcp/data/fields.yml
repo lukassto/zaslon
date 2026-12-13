@@ -1,0 +1,22 @@
+# Input fields of MCP tools by what they hold. A string leaf of a tool input is
+# judged by the checks of its kind, and every other string is text. Field names
+# are compared in lower case, with no separators, so file_path, filePath and
+# file-path are one name.
+kinds:
+  # A file the tool reads or writes: judged as Read or Write, by tool class.
+  path: [path, filepath, filename, file, directory, dir, source, destination]
+  # A shell line: judged as a Bash call.
+  command: [command, cmd, script, shellcommand]
+  # A SQL statement, only for a tool whose name has a word of sql_tools.
+  sql: [sql, query, statement]
+  # An address: judged as a WebFetch call.
+  url: [url, uri, href, endpoint]
+
+# Words of a tool name that make its sql field a statement.
+sql_tools: [sql, query, postgres, postgresql, mysql, sqlite, db, database, execute, exec, run]
+
+limits:
+  # String leaves that are looked at in one input. More asks with mcp.input-too-large.
+  max_leaves: 256
+  # Nesting depth of objects and arrays that is followed. Deeper asks the same way.
+  max_depth: 32

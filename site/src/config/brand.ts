@@ -1,8 +1,7 @@
 /**
  * The site shows no logo: the header carries a text wordmark. Only the favicon is built from the
- * approved new mark (10-stack-small.svg), in one colour: black on light, white on dark. These files
- * come from the owner's local logo set and are NOT in the public repository yet. The social preview
- * PNG (the og:image of shared links) still shows the new logo.
+ * Stack mark (10-stack-small.svg), in one colour: black on light, white on dark. The social preview
+ * PNG (the og:image of shared links) is the one of assets/.
  */
 export const BRAND = {
   dir: '/brand',

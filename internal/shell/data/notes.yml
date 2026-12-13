@@ -30,6 +30,8 @@ notes:
   ssh_dynamic: a remote command cannot be resolved statically
   watch_dynamic: a command run by watch cannot be resolved statically
   su_dynamic: a command run by su cannot be resolved statically
+  option_exec_dynamic: an option or variable that runs a program has a value that cannot be resolved statically
+  sed_script_unreadable: a sed script cannot be read, or it runs the pattern space as a command
   interpreter_dynamic: interpreter code cannot be resolved statically
   tree_depth: syntax tree is nested too deeply
   unsupported_construct: an unsupported shell construct was found
