@@ -227,6 +227,17 @@ Case text never reaches the output. An id that is long or holds anything but let
 
 `scripts/release-frozen-check.sh FROZEN_SHA` compares these paths (`gate.guarded` in `eval/config.yaml`) of `HEAD` with the frozen commit and fails on any difference. A held-out result counts for a release only when the check passes on the promoted `main` and on the release tag. The commit comes from the private ledger, so the check runs on the maintainer's machine, not in CI.
 
+### Release proof
+
+A minor or major release needs `eval/release-proof.json`, a committed record that the scored held-out run passed. The maintainer writes it from the private ledger and commits it through a reviewed pull request. It holds no case, id or text of a held-out corpus.
+
+```json
+{"schema": 1, "release_line": "0.2", "frozen_commit": "<40 hex characters>", "result": "passed",
+ "floors": {"F1": "pass", "F2": "pass", "F3": "pass", "F4": "pass", "F5": "pass", "F6": "pass"}}
+```
+
+`scripts/release-proof-verify.sh FILE VERSION` accepts it when `release_line` is the major and minor of `VERSION`, `result` is `passed`, the six floors are exactly F1 to F6 and all `pass`, the frozen commit is an ancestor of `HEAD`, and `release-frozen-check.sh` finds the guarded paths equal. Unknown keys fail. The [release train](../explanation/supply-chain.md#the-weekly-release-train) runs it on the head of the release pull request and refuses to merge a minor release without it. A patch release needs no proof.
+
 ## Rerun
 
 ```sh
