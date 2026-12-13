@@ -32,6 +32,10 @@
   .z-explain__layers li[data-state~="win"] {
     background: var(--c-accent-soft);
   }
+  .z-explain__layers li.z-explain__replay {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+  }
   .z-explain__layer {
     color: var(--c-text-3);
     font-size: var(--fs-11);

@@ -123,8 +123,14 @@ test('Explain: layers, facts and the next step depend on the verdict, taint and 
   assert.match(denied.textContent ?? '', /never lowered/);
   assert.equal(denied.textContent?.includes('Suggest approval'), false);
   assert.match(ui.Explain(props({ ...base, entry: { ...base.entry, tainted: true } })).textContent ?? '', /session is tainted/);
-  const none = ui.Explain(props({ ...base, evaluation: null, ruleSummary: '', reasonText: '' }));
+  const none = ui.Explain(props({ ...base, entry: { ...base.entry, rule: '' }, evaluation: null, ruleSummary: '', reasonText: '' }));
   assert.match(none.textContent ?? '', /No rule matched/);
+  const recorded = ui.Explain(props({ ...base, entry: { ...base.entry, verdict: 'deny', cmd: '', host: '' }, evaluation: null }));
+  assert.equal(recorded.textContent?.includes('No rule matched'), false, 'a rule decided: never say none matched');
+  assert.match(recorded.querySelector('.z-explain__layers')?.textContent ?? '', /git\.push-force.*recorded decision, wins.*Replay not possible/s);
+  assert.equal(recorded.querySelector('.z-codeblock'), null, 'no empty command box');
+  assert.match(recorded.textContent ?? '', /Command text is not stored/);
+  assert.equal(recorded.textContent?.includes('Host'), false, 'no row for an empty host');
   assert.ok(none.querySelector('.z-explain__desc') === null);
   assert.match(ui.Explain(props({ ...base, entry: { ...base.entry, verdict: 'ask', approval: '' }, ranAfterAsk: false })).textContent ?? '', /asked, the call did not run/);
 });

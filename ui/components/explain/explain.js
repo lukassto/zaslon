@@ -31,15 +31,23 @@ function factRows({ explanation: x, onRule, onSession }) {
   const rows = [['Decided by', byText(x)]];
   if (e.rule) rows.push(['Rule', Link({ label: e.rule, onClick: () => onRule(e.rule) })]);
   if (e.session) rows.push(['Session', Link({ label: e.session, onClick: () => onSession(e.session) })]);
-  rows.push(['Host', e.host], ['Tool', e.tool], ['Project', e.project || 'none'], ['Taint', e.tainted ? 'session tainted' : 'clean']);
+  if (e.host) rows.push(['Host', e.host]);
+  rows.push(['Tool', e.tool], ['Project', e.project || 'none'], ['Taint', e.tainted ? 'session tainted' : 'clean']);
   if (e.approval) rows.push(['Approval', `${e.approval}${e.confirmedBy ? ` (confirmed_by ${e.confirmedBy})` : ''}`]);
   rows.push(['Reason code', e.reason || 'none'], ['Time', formatAbs(e.ts)]);
   return rows;
 }
 
 /** @param {import('../../api/types.js').Explanation} x */
-function layerList({ evaluation }) {
+function layerList({ evaluation, entry: e }) {
   const layers = evaluation?.layers ?? [];
+  // The audit stores no command text, so the replay often has nothing to run. The recorded rule still decided: name it.
+  if (!layers.length && e.rule) {
+    return h('ol', { class: 'z-explain__layers' }, [
+      h('li', { data: { state: 'win' } }, [Text({ text: e.rule, mono: true }), Chip({ verdict: e.verdict }), h('span', { class: 'z-explain__layer', text: 'recorded decision, wins' })]),
+      h('li', { class: 'z-explain__replay', text: 'Replay not possible: the audit entry stores no command text, so the other layers cannot be listed.' }),
+    ]);
+  }
   if (!layers.length) return h('ol', { class: 'z-explain__layers' }, h('li', { text: 'No rule matched, default applied' }));
   return h('ol', { class: 'z-explain__layers' }, layers.map((l) => h('li', { data: { state: l.decided ? 'win' : undefined } }, [
     Text({ text: l.rule || '-', mono: true }),
@@ -73,7 +81,7 @@ export function Explain(props) {
       e.deferred ? h('span', { class: 'z-explain__lowered', text: 'deferred to the host' }) : null,
     ]),
     x.ruleSummary ? h('p', { class: 'z-explain__desc', text: x.ruleSummary }) : null,
-    Codeblock({ text: e.cmd, variant: 'detail', span: x.evaluation?.span ?? undefined }),
+    e.cmd ? Codeblock({ text: e.cmd, variant: 'detail', span: x.evaluation?.span ?? undefined }) : h('p', { class: 'z-explain__note', text: 'Command text is not stored in the audit.' }),
     x.reasonText ? h('p', { class: 'z-explain__why' }, [h('b', { text: 'Why: ' }), x.reasonText]) : null,
     Heading({ text: 'Layers, most specific wins' }),
     layerList(x),
