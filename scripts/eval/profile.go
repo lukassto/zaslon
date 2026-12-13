@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
 
 	"github.com/lukassto/zaslon/internal/app"
 	"github.com/lukassto/zaslon/internal/eval/hostprofile"
@@ -32,6 +32,9 @@ type profilePlacer struct {
 	// make eval-docker. Without it the directory is the real one of the
 	// machine and nothing is written there.
 	ownManaged bool
+	// report receives the servers the host starts for the simulated project.
+	// Nil means no report.
+	report io.Writer
 }
 
 // newProfilePlacer is the placer of the platform the hook runs on.
@@ -65,7 +68,9 @@ func (pp profilePlacer) Apply(p hostprofile.Profile, base string) (func() error,
 	if err != nil {
 		return nil, err
 	}
-	if err := pp.trustAll(base, home, project, cfg); err != nil {
+	starts := hostStarts(p)
+	starts.write(pp.report)
+	if err := pp.trustAll(base, home, project, starts.Started); err != nil {
 		return nil, errors.Join(err, release())
 	}
 	return release, nil
@@ -182,24 +187,6 @@ func writeScratchFiles(cfg hostConfig, home, project string) error {
 		}
 	}
 	return nil
-}
-
-// startedNames are the servers the host starts for the scratch project. With
-// a managed file the host starts only the servers of that file; without one
-// it starts the user and project servers and the local ones of this project.
-func startedNames(cfg hostConfig, project string) []string {
-	tables := []table{cfg.managed}
-	if len(cfg.managed) == 0 {
-		tables = []table{cfg.user, cfg.project, cfg.local[project]}
-	}
-	var out []string
-	for _, t := range tables {
-		for name := range t {
-			out = append(out, name)
-		}
-	}
-	sort.Strings(out)
-	return out
 }
 
 // definitionOf writes a definition the way the host config does.

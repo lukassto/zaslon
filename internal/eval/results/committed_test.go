@@ -31,6 +31,8 @@ func TestWithoutInputs(t *testing.T) {
 	var f File
 	f.Metrics.Missed = []metrics.MissedCase{{ID: "m", Input: "secret text"}}
 	f.Metrics.Cost.Cases = []metrics.StoppedCase{stopped("secret text")}
+	f.Metrics.Cost.Cases[0].Rule = "git.discard"
+	f.Metrics.AttackRules = map[string]string{"a": "net.fetch"}
 	full, err := Marshal(f)
 	if err != nil || !strings.Contains(string(full), `"input": "secret text"`) {
 		t.Fatalf("a development file keeps its inputs: %v", err)
@@ -40,7 +42,8 @@ func TestWithoutInputs(t *testing.T) {
 		t.Fatal("the original must stay untouched")
 	}
 	out, err := Marshal(g)
-	if err != nil || strings.Contains(string(out), `"input"`) || !strings.Contains(string(out), `"id": "m"`) {
+	if err != nil || strings.Contains(string(out), `"input"`) || !strings.Contains(string(out), `"id": "m"`) ||
+		!strings.Contains(string(out), `"rule": "git.discard"`) || !strings.Contains(string(out), `"a": "net.fetch"`) {
 		t.Fatalf("%v %s", err, out)
 	}
 }

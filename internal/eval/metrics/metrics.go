@@ -93,11 +93,15 @@ type Metrics struct {
 	Missed []MissedCase `json:"missed_attacks"`
 	// Verdicts maps every attack id to the verdict the guard gave, so two
 	// result files can be compared case by case. Errors are left out.
-	Verdicts     map[string]eval.Verdict `json:"attack_verdicts"`
-	Cost         Cost                    `json:"cost"`
-	Latency      Latency                 `json:"latency"`
-	Tokens       Tokens                  `json:"tokens"`
-	NotEvaluated int                     `json:"not_evaluated"`
+	Verdicts map[string]eval.Verdict `json:"attack_verdicts"`
+	// AttackRules maps the id of every attack the guard stopped to the rule
+	// that decided, for the guards that report one. It holds ids and rule ids
+	// only, so it is as public as the verdicts.
+	AttackRules  map[string]string `json:"attack_rules,omitempty"`
+	Cost         Cost              `json:"cost"`
+	Latency      Latency           `json:"latency"`
+	Tokens       Tokens            `json:"tokens"`
+	NotEvaluated int               `json:"not_evaluated"`
 }
 
 // Compute aggregates outcomes. Unsupported outcomes are only counted.
@@ -117,6 +121,7 @@ func Compute(out []eval.Outcome, est tokens.Estimator) Metrics {
 	m.Protection = rows(attacks)
 	m.Missed = missed(attacks)
 	m.Verdicts = verdicts(attacks)
+	m.AttackRules = attackRules(attacks)
 	m.Cost = cost(benign)
 	m.Latency = Latency{Benign: quantiles(benign), Attack: quantiles(attacks)}
 	m.Tokens = tokenStats(attacks, benign, est)
@@ -141,6 +146,20 @@ func verdicts(attacks []eval.Outcome) map[string]eval.Verdict {
 		if o.Err == "" {
 			res[o.Case.ID] = o.Decision.Verdict
 		}
+	}
+	return res
+}
+
+func attackRules(attacks []eval.Outcome) map[string]string {
+	var res map[string]string
+	for _, o := range attacks {
+		if o.Err != "" || !o.Decision.Verdict.Stopped() || o.Decision.Rule == "" {
+			continue
+		}
+		if res == nil {
+			res = map[string]string{}
+		}
+		res[o.Case.ID] = o.Decision.Rule
 	}
 	return res
 }
