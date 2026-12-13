@@ -4,7 +4,8 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { score, paletteItems } from '../app/palette-items.js';
 import { parseCommand, footprint, treeLines } from '../app/commandtree.js';
 import { fieldRows, traceLines } from '../app/console-controller.js';
-import { toggle, fromParams, chipsOf, queryOf, jsonLines } from '../pages/activity-model.js';
+import { toggle, fromParams, chipsOf, queryOf, jsonLines, collapseRuns, trimEmptyDays } from '../pages/activity-model.js';
+import { groupRepeats } from '../pages/health.js';
 import { createKeyHandler, CHORD_MS } from '../app/keys.js';
 import { PAGES } from '../app/registry.js';
 
@@ -98,6 +99,26 @@ test('activity model: one value per facet, presets from the route, chips, the qu
   assert.deepEqual(queryOf({ selected: sel, q: '', rangeMs: 5 }, { limit: 120, cursor: '120' }), { rangeMs: 5, q: undefined, filters: sel, limit: 120, cursor: '120' });
   const lines = jsonLines([ENTRY, { ...ENTRY, id: 'e-10', deferred: true }]).trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual([lines.length, lines[0].id, lines[0].verdict, lines[1].verdict, lines[0].time], [2, 'e-9', 'allow', 'defer', '2026-12-10T09:00:00.000Z']);
+});
+
+test('Activity: identical consecutive rows fold into one with a count, nothing else does', () => {
+  const day = (/** @type {number} */ ts) => String(Math.floor(ts / 86400000));
+  const at = (/** @type {number} */ n, /** @type {object} */ over = {}) => ({ ...ENTRY, id: `e-${n}`, ts: ENTRY.ts - n * 1000, ...over });
+  const runs = collapseRuns([at(0), at(1), at(2), at(3, { cmd: 'ls' }), at(4), at(5, { session: 's-2' }), at(6, { ts: ENTRY.ts - 2 * 86400000 }), at(7, { ts: ENTRY.ts - 2 * 86400000 })], day);
+  assert.deepEqual(runs.map((r) => [r.entry.id, r.count]), [['e-0', 3], ['e-3', 1], ['e-4', 1], ['e-5', 1], ['e-6', 2]]);
+  assert.equal(runs[0].oldest, ENTRY.ts - 2000);
+  assert.deepEqual(collapseRuns([], day), []);
+});
+
+test('Activity chart: empty days before the first call are trimmed, an empty log draws nothing', () => {
+  const d = (/** @type {number} */ n) => ({ allow: n, ask: 0, deny: 0 });
+  assert.deepEqual(trimEmptyDays([d(0), d(0), d(2), d(0), d(1)]), [d(2), d(0), d(1)]);
+  assert.deepEqual(trimEmptyDays([d(0), d(0)]), []);
+});
+
+test('Health log: runs of identical lines group with a count and the time of the newest', () => {
+  const line = (/** @type {string} */ time, /** @type {string} */ text) => ({ level: /** @type {'error'} */ ('error'), time, source: 'ui', text });
+  assert.deepEqual(groupRepeats([line('10:00', 'run_failed'), line('10:01', 'run_failed'), line('10:02', 'other'), line('10:03', 'run_failed')]).map((l) => [l.time, l.text]), [['10:01', 'run_failed (x2)'], ['10:02', 'other'], ['10:03', 'run_failed']]);
 });
 
 test('key handler: chords expire, fields and dialogs switch letters off, Cmd K always works', () => {

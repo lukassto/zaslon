@@ -34,6 +34,12 @@ test('Facets: groups open on a selection, extra options fold into Other, toggles
   assert.equal(f.el.querySelector('[data-id="verdict"][data-value="ask"]')?.getAttribute('aria-pressed'), 'true');
   assert.equal(f.el.querySelector('[data-id="rule"][data-value="e"]')?.getAttribute('aria-pressed'), 'true', 'a selection inside Other opens it');
   assert.equal(f.el.querySelector('.z-chip')?.textContent, 'allow', 'verdict options show the chip');
+  const filters = /** @type {HTMLElement} */ (f.el.querySelector('.z-facets__filters'));
+  assert.match(filters.textContent ?? '', /Filters2/, 'the narrow-screen button counts the active filters');
+  assert.equal(filters.getAttribute('aria-expanded'), 'false');
+  filters.click();
+  assert.equal(f.el.querySelector('.z-facets__filters')?.getAttribute('aria-expanded'), 'true');
+  assert.ok(f.el.getAttribute('data-state')?.includes('open'));
 });
 
 test('Facets: keyboard focus stays on the same option after a repaint', () => {

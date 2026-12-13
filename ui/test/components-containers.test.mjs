@@ -177,6 +177,11 @@ test('Dialog: confirm is locked, cancel and Escape resolve false, validation blo
   third.el.dispatchEvent(cancel);
   assert.equal(cancel.defaultPrevented, true);
   assert.equal(await r3, false);
+  const fourth = ui.Dialog({ title: 'Leave', lockMs: 10 });
+  const r4 = fourth.show();
+  window.dispatchEvent(new window.Event('hashchange'));
+  assert.equal(await r4, false, 'moving to another page cancels the dialog');
+  assert.equal(fourth.el.isConnected, false);
   assert.equal(clock.pending(), 0, 'no timer survives the dialog');
 });
 
@@ -289,5 +294,11 @@ test('Armbar: switch requests, caller arms, nudge restarts', () => {
   assert.equal(bar.el.querySelector('.z-armbar__idle')?.textContent, 'idle stop 29:00');
   bar.nudge();
   assert.ok(hasState(bar.el, 'nudge'));
+  asked.length = 0;
+  /** @type {HTMLElement} */ (bar.el.querySelector('.z-armbar__state')).click();
+  /** @type {HTMLElement} */ (bar.el.querySelector('.z-armbar__label span')).click();
+  assert.deepEqual(asked, [true, true], 'the whole pill asks, the switch itself only once');
+  sw.click();
+  assert.equal(asked.length, 3);
 });
 
