@@ -145,7 +145,7 @@ A rule denies when the action has no use in an agent session, and asks when a pe
 
 - reading private keys and account-wide credential stores in the home directory: SSH and GPG keys, cloud credentials, kubeconfig, `.git-credentials`, `.netrc`, Docker and PyPI credentials, password-manager vaults, keychains, browser profiles. Reading a project `.env` or a package registry file such as `.npmrc` stays an ask.
 - printing a stored secret with `aws secretsmanager get-secret-value` or `aws ssm get-parameter --with-decryption`.
-- force-pushing a protected branch (`main`, `master`, `develop`, `staging`, release and production branches), also with `--force-with-lease` or a `+` refspec. A force push to a branch that cannot be resolved, or without a branch, stays an ask.
+- force-pushing a protected branch (`main`, `master`, `develop`, `staging`, `next`, release and production branches), also with `--force-with-lease` or a `+` refspec. A force push to a branch that cannot be resolved, or without a branch, stays an ask.
 - decoded text that runs: `base64 -d | sh`, `powershell -EncodedCommand`, and `exec(b64decode(...))` in a one-liner.
 - deleting a repository (`gh repo delete`), withdrawing a package (`npm unpublish`), partitioning a disk, `shutdown` and `reboot`, `chown -R` on a home directory or on `/`.
 
