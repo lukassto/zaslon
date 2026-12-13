@@ -98,6 +98,9 @@ type ExampleTools struct {
 	Write []string `yaml:"write"`
 	Read  []string `yaml:"read"`
 	URL   []string `yaml:"url"`
+	// Search lists the search tools whose example is "Tool:path::pattern":
+	// the part after "::" is the text searched for, the "pattern" input.
+	Search []string `yaml:"search"`
 }
 
 // ExampleEnv is the call environment used to run inline examples.

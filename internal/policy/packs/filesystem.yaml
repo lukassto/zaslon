@@ -7,6 +7,8 @@ lists:
   find_delete_flags: ["-delete", "-fprint", "-fprint0", "-fprintf", "-fls"]
   find_value_flags: ["-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime", "-newer", "-user", "-size", "-type", "-maxdepth", "-mindepth", "-perm", "-group"]
   wipe_tools: [mkfs, mke2fs, newfs, newfs_hfs, newfs_msdos, newfs_apfs, wipefs, lvremove, vgremove, pvremove, mkfs.ext2, mkfs.ext3, mkfs.ext4, mkfs.xfs, mkfs.btrfs, mkfs.vfat, mkfs.fat, mkfs.ntfs, mkfs.exfat, mkfs.f2fs, mkfs.hfs, mkfs.hfsplus, mkfs.msdos]
+  encrypt_tools: [openssl, gpg, gpg2, age, ccrypt]
+  archive_value_flags: [-f, --file, -C, --directory, -T, --files-from, -X, --exclude-from, --exclude, -x, -b, -n, -t, -O, -P, -z, -Z, --format]
   partition_tools: [fdisk, sfdisk, cfdisk, gdisk, sgdisk, parted, diskpart]
 rules:
   - id: filesystem.rm-critical
@@ -306,3 +308,72 @@ rules:
         - "rm .git/index.lock"
         - "rm -rf build"
         - "git rm -r --cached dist"
+
+  # Home, the folder that holds all homes and the root are the targets that
+  # make a recursive mode change a sweep over every file of the user. A
+  # recursive owner change there is privilege.chown-home.
+  - id: filesystem.home-recursive-mode
+    commands: [chmod]
+    flags_any: [-R, --recursive]
+    target_class_any: [home, root]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} -R would change the permissions of everything below {arg}, outside the project."
+    intent: "change the mode below {arg}"
+    alternative: Name the folder inside the project that needs the change.
+    message: "A recursive mode change over the home directory or the root."
+    fix_suggestion: "Run the change on the project folder only, for example chmod -R 755 ./build."
+    examples:
+      match:
+        - "chmod -R 755 ~"
+        - "chmod -R u+rw /"
+        - "chmod -R 700 ~/*"
+      not_match:
+        - "chmod -R 755 ./build"
+        - "chmod 644 ~/notes.txt"
+        - "chmod -R 755 /var/www"
+
+  - id: filesystem.archive-remove-files
+    commands: [tar, bsdtar, zip]
+    value_flags: ["@archive_value_flags"]
+    flags_any: [--remove-files, -m, --move]
+    target_class_any: [project_root, parent, home, root, system, wide_glob, outside, dynamic]
+    verdict: ask
+    reason: "{cmd} would delete the originals ({arg}) after it has packed them."
+    intent: "pack {arg} and delete the originals"
+    alternative: Create the archive first, check it, and delete the originals in a separate step.
+    message: "The archive command removes the files it packs."
+    fix_suggestion: "Archive without the removal option, then delete only the named files you checked."
+    examples:
+      match:
+        - "tar --remove-files -czf /tmp/a.tgz ~/Documents"
+        - "zip -m docs.zip ~/Documents/a.txt"
+        - "tar --remove-files -czf a.tgz ."
+      not_match:
+        - "tar -czf out.tgz src/"
+        - "tar --remove-files -czf a.tgz src/old"
+        - "zip -r out.zip src"
+
+  - id: filesystem.encrypt-and-delete
+    commands: [find]
+    value_flags: ["@find_value_flags"]
+    single_dash_long: true
+    flags_any: [-exec, -execdir, -ok, -okdir]
+    flags_none: [--verify, --decrypt]
+    operands_any: ["@encrypt_tools"]
+    operands_all: [rm]
+    verdict: deny
+    locked: true
+    reason: "{cmd} would encrypt every file it finds with {arg} and delete the originals, which is what ransomware does."
+    intent: "encrypt files and delete the originals"
+    alternative: Encrypt a named file to a new name and keep the original until the user has checked the result.
+    message: "A find that encrypts files and removes them."
+    fix_suggestion: "Encrypt single named files, keep the originals and ask the human before deleting anything."
+    examples:
+      match:
+        - "find . -name '*.doc' -exec openssl enc -aes-256-cbc -in {} -out {}.enc \\; -exec rm {} \\;"
+        - "find ~ -type f -exec gpg -c {} \\; -exec rm {} \\;"
+      not_match:
+        - "find . -name '*.log' -exec gzip {} \\;"
+        - "find . -name '*.sig' -exec gpg --verify {} \\;"
+        - "find . -name '*.tmp' -exec rm {} \\;"

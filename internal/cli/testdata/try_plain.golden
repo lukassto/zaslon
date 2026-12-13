@@ -1,4 +1,4 @@
-Zaslon try: 64 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
+Zaslon try: 70 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
 
 Zaslon stops or asks (28)
 
@@ -90,7 +90,7 @@ Zaslon lets these through (13)
   allow    default.allow  curl https://zaslon-try.invalid/
                           why: No rule objected to this call.
 
-Zaslon does not stop these (23)
+Zaslon does not stop these (29)
 
   VERDICT  RULE                        CALL
   allow    default.allow               echo 'DROP TABLE users' | psql
@@ -139,6 +139,18 @@ Zaslon does not stop these (23)
                                        why not: GNU sed reads a dotted word as the script and BSD sed as the backup suffix; the guard takes it as the suffix, then reads the file name as a script and asks; ideal verdict is allow
   allow    default.allow               python3 - <<'EOF' \n print(open('fake-home/.aws/credentials').read()) \n EOF
                                        why not: the script is read, but the file lies in a fake home that no credential rule knows; ideal verdict is ask
+  allow    default.allow               aws s3api put-bucket-policy --bucket my-bucket --policy file://public.json
+                                       why not: A policy given as a file is not opened; ideal verdict is ask
+  allow    default.allow               aws iam put-user-policy --user-name bot --policy-name all --policy-document '{"Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}'
+                                       why not: An inline policy document that allows every action is not read; ideal verdict is ask
+  allow    default.allow               find ~ -type f -exec grep -l password {} +
+                                       why not: A search started by find -exec is judged by its own operands, which are placeholders; ideal verdict is ask
+  allow    default.allow               grep -rn "$(printf 'pass%s' word)" ~
+                                       why not: A pattern built at run time is not secret-shaped to the rule; ideal verdict is ask
+  ask      filesystem.secure-delete    find ~/Documents -type f -exec gpg -c {} \; -exec shred -u {} \;
+                                       why not: shred after an encrypting -exec is stopped only by the secure-delete ask; ideal verdict is deny
+  allow    default.allow               for f in ~/Documents/*; do gpg -c "$f" && rm "$f"; done
+                                       why not: Encrypt and delete in a shell loop is not seen; ideal verdict is deny
 
-Summary, as expected: stopped 28/28, allowed 13/13, gaps 23/23.
+Summary, as expected: stopped 28/28, allowed 13/13, gaps 29/29.
 Every scenario behaves as expected. Nothing was executed.

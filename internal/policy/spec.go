@@ -93,7 +93,11 @@ type RuleSpec struct {
 	CaseInsensitive bool     `yaml:"case_insensitive"`
 	OperandsAny     []string `yaml:"operands_any"`
 	OperandsNone    []string `yaml:"operands_none"`
-	OperandsMax     *int     `yaml:"operands_max"`
+	// OperandsAll needs every pattern to match some operand, so a rule can
+	// require two things at once, such as an encrypting and a deleting
+	// command inside one find.
+	OperandsAll []string `yaml:"operands_all"`
+	OperandsMax *int     `yaml:"operands_max"`
 	// OperandLastAny matches the last positional argument, which is the
 	// destination of cp-like commands (`aws s3 cp ./dir s3://bucket/`).
 	OperandLastAny []string `yaml:"operand_last_any"`
@@ -129,6 +133,14 @@ type RuleSpec struct {
 	// URLPieceMin matches a URL with a path segment or a query value of at
 	// least this many bytes that looks encoded (base64 or percent encoding).
 	URLPieceMin int `yaml:"url_piece_min"`
+
+	// PathClassAny matches a file tool whose path has one of these target
+	// classes, so a search tool pointed at the home directory is told apart
+	// from one pointed at a project folder.
+	PathClassAny []string `yaml:"path_class_any"`
+	// InputPatternAny matches the "pattern" field of the tool input, the text
+	// a search tool looks for. Patterns use the usual wildcard.
+	InputPatternAny []string `yaml:"input_pattern_any"`
 
 	PathsAny  []string `yaml:"paths_any"`
 	PathsNone []string `yaml:"paths_none"`

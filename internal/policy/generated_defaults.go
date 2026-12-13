@@ -17,9 +17,10 @@ func generatedDefaults() Config {
 		URLTools:     []string{"WebFetch", "fetch", "web_fetch"},
 		PatternTools: []string{"Glob"},
 		ExampleTools: ExampleTools{
-			Write: []string{"Write", "Edit", "MultiEdit", "NotebookEdit"},
-			Read:  []string{"Read", "Grep", "Glob"},
-			URL:   []string{"WebFetch"},
+			Write:  []string{"Write", "Edit", "MultiEdit", "NotebookEdit"},
+			Read:   []string{"Read", "Grep", "Glob"},
+			URL:    []string{"WebFetch"},
+			Search: []string{"Grep"},
 		},
 		PolicyKinds: []string{"argv", "allow_exact"},
 		Limits: Limits{

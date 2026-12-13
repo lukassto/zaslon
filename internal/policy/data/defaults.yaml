@@ -102,6 +102,7 @@ example_tools:
   write: [Write, Edit, MultiEdit, NotebookEdit]
   read: [Read, Grep, Glob]
   url: [WebFetch]
+  search: [Grep]
 
 messages:
   default_allow: No rule objected to this call.

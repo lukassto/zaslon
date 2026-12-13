@@ -206,6 +206,15 @@
       ],
       "type": "string"
     },
+    "provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "research_fetch": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "redirect": {
       "additionalProperties": false,
       "properties": {

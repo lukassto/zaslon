@@ -224,6 +224,12 @@
           },
           "type": "array"
         },
+        "search": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "url": {
           "items": {
             "type": "string"

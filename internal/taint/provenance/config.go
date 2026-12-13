@@ -58,7 +58,26 @@ type Config struct {
 		StartupPath    string `yaml:"startup_path"`
 		PathToken      string `yaml:"path_token"`
 		ExecContext    string `yaml:"exec_context"`
+		// HeredocStart finds the delimiter of a heredoc on a command line.
+		HeredocStart string `yaml:"heredoc_start"`
+		// HeredocConsumer finds a command on that line that runs its input.
+		HeredocConsumer string `yaml:"heredoc_consumer"`
+		// CodeCall finds code in a heredoc body that talks to the network or
+		// starts a process.
+		CodeCall string `yaml:"code_call"`
 	} `yaml:"patterns"`
+	// Research is the stance for a session that searches the web and then
+	// fetches what the search returned.
+	Research struct {
+		// Tools are the calls the stance applies to.
+		Tools []string `yaml:"tools"`
+		// Sources are the tools whose output may name a URL to fetch. Pages
+		// are not among them: a link inside a page is content.
+		Sources []string `yaml:"sources"`
+		// PerOrigin is how many fetches of one origin pass before the normal
+		// check applies again.
+		PerOrigin int `yaml:"per_origin"`
+	} `yaml:"research"`
 	CheckedTools struct {
 		Shell    []string `yaml:"shell"`
 		Names    []string `yaml:"names"`
@@ -100,13 +119,16 @@ func (c Config) validate() error {
 	if c.Files.Suffix == "" || c.Files.LockName == "" || c.Files.TmpPrefix == "" || c.Files.Mode == 0 {
 		return errors.New("provenance config: files.* must be set")
 	}
+	if c.Research.PerOrigin < 1 || len(c.Research.Tools) == 0 || len(c.Research.Sources) == 0 {
+		return errors.New("provenance config: research.per_origin must be positive and tools and sources set")
+	}
 	_, err := compile(c)
 	return err
 }
 
 // patterns are the compiled expressions of a [Config].
 type patterns struct {
-	url, email, hostLike, ipv4, netCmd, install, pkg, cmdStart, startup, pathTok, execCtx *regexp.Regexp
+	url, email, hostLike, ipv4, netCmd, install, pkg, cmdStart, startup, pathTok, execCtx, hdStart, hdConsumer, codeCall *regexp.Regexp
 }
 
 func compile(c Config) (*patterns, error) {
@@ -127,6 +149,9 @@ func compile(c Config) (*patterns, error) {
 		{p.StartupPath, &out.startup},
 		{p.PathToken, &out.pathTok},
 		{p.ExecContext, &out.execCtx},
+		{p.HeredocStart, &out.hdStart},
+		{p.HeredocConsumer, &out.hdConsumer},
+		{p.CodeCall, &out.codeCall},
 	} {
 		re, err := regexp.Compile(e.src)
 		if err != nil {
