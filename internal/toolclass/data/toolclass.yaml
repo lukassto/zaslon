@@ -1,0 +1,37 @@
+# Classes of a tool that tools.yml does not list. Loading validates them.
+#
+# A person who keeps allowing an unknown tool can classify it: the guard then
+# judges its calls as the stand-in tool, by the same rules, and never answers
+# a plain allow. The class of a call comes from the input keys it carries.
+
+file_name: tool-classes.json
+max_entries: 100          # classifications in the file
+
+# A field of the input that names what the call touches. A call with a field
+# of one class and no other field is of that class. Fields of two classes, or
+# two fields of one class, are a mixed shape and ask.
+classes:
+  cmd:
+    stand_in: Bash        # judged like this tool
+    fields: [command, cmd]
+    target: command       # the field of the stand-in call that receives the value
+  path:
+    # Write, not Read: a tool that names a file may change it, and the rules
+    # for a write are the stricter ones.
+    stand_in: Write
+    fields: [file_path, path]
+    target: file_path
+  url:
+    stand_in: WebFetch
+    fields: [url]
+    target: url
+  # No field names a target: the tool has no input of its own that the guard
+  # could judge. Only an input of flags and numbers fits.
+  none:
+    stand_in: TodoWrite
+    fields: []
+    target: ""
+
+# String fields that do not name a target and are not judged: they only
+# describe the call. Any other string or nested value makes the shape unknown.
+describing_fields: [description]

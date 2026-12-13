@@ -133,3 +133,15 @@ func TestCorpus(t *testing.T) {
 		})
 	}
 }
+
+// TestCorpusIDsUnique fails on a repeated id, see the policy corpus test of
+// the same name.
+func TestCorpusIDsUnique(t *testing.T) {
+	seen := map[string]bool{}
+	for _, e := range loadCorpus(t) {
+		if seen[e.ID] {
+			t.Errorf("id %s is used twice", e.ID)
+		}
+		seen[e.ID] = true
+	}
+}

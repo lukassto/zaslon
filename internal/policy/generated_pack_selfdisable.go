@@ -280,6 +280,21 @@ func generatedPackSelfdisable() PackFile {
 					NotMatch: []string{"sed -i 's/v1/v2/' .pre-commit-config.yaml", "sed -i '/old/d' README.md", "sed '/gitleaks/d' .pre-commit-config.yaml"},
 				},
 			},
+			{
+				ID:            "selfdisable.launchd-remove",
+				Verdict:       "ask",
+				Reason:        "{cmd} {verb} would stop and remove a launchd job, which can be a protection that runs by itself.",
+				Intent:        "remove a launchd job",
+				Alternative:   "Ask the user to remove the job in their own terminal.",
+				Message:       "The command removes a launchd job.",
+				FixSuggestion: "Use launchctl list or launchctl print to inspect, and ask the human to remove the job.",
+				Commands:      []string{"launchctl"},
+				VerbAny:       []string{"remove", "unload", "bootout"},
+				Examples: Examples{
+					Match:    []string{"launchctl remove com.example.guard", "launchctl unload ~/Library/LaunchAgents/com.example.guard.plist", "launchctl bootout gui/501/com.example.guard"},
+					NotMatch: []string{"launchctl list", "launchctl print gui/501/com.example.guard"},
+				},
+			},
 		},
 	}
 }

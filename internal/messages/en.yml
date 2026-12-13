@@ -719,6 +719,21 @@ doctor.zaslon.managed.writable.fix: "Run `sudo chmod 644 {path}` and make sure o
 app.unknown_tool: >-
   zaslon does not know the tool {tool}, so it cannot check what the call
   does. Allow it only if you know what it does.
+app.unknown_tool_again: >-
+  zaslon classified the tool {tool} as {class}, but this call does not fit:
+  {why}. Allow it only if you know what it does.
+app.unknown_tool_why.tainted: >-
+  the session saw untrusted content, and a classification does not apply there
+app.unknown_tool_why.subagent: >-
+  a subagent made the call, and a classification does not apply to one
+app.unknown_tool_why.class: >-
+  its input names a different kind of target than before
+app.unknown_tool_why.mixed: >-
+  its input names more than one target
+app.unknown_tool_why.bad_value: >-
+  a target field is empty or not a string
+app.unknown_tool_why.unknown_field: >-
+  its input has a field that zaslon cannot judge
 app.no_command: >-
   zaslon cannot check this {tool} call because it has no command to read
   (the command is missing, empty or not a string, or the call opens a
@@ -979,6 +994,7 @@ cli.allow.extended: "approval {id} now expires {expires}"
 cli.allow.revoked: "approval {id} revoked"
 cli.allow.pruned: "{count} expired approval(s) removed"
 cli.allow.none: "no active approvals"
+cli.allow.row_class: "{id}  {tool}  classified as {class}  since {created}  (tool classification, revoke it with `zaslon allow revoke {id}`)"
 cli.allow.release_preview: |
   release to create:
     covers:    {what}
@@ -1046,6 +1062,16 @@ cli.learn.suggestion: |
     apply:   zaslon learn --apply {id}
 cli.learn.held_count: "held back: {rule} {shape} in {project} ran {ran} time(s), fewer than {count}"
 cli.learn.held_days: "held back: {rule} {shape} in {project} ran {ran} time(s) on {days} day(s), fewer than {mindays} different days"
+cli.learn.held_varies: "held back: the tool {shape} in {project} ran {ran} time(s), but it was also called with input of another shape, so no single class describes it"
+cli.learn.held_unfit: "held back: the tool {shape} in {project} ran {ran} time(s), but its input has fields zaslon cannot judge, so no class fits it"
+cli.learn.suggestion_class: |
+  {id}  classify the tool {tool} as {class} in {project}
+    evidence: you let it run {ran} times on {days} different days ({first} to {last}), always with input of this class
+    effect:   its calls are judged like {stand_in} calls, by the same rules, and still ask when a rule asks. A call whose input no longer fits asks again.
+    apply:    zaslon learn --apply {id}
+cli.learn.class_preview: "classify the tool {tool} as {class}: its calls are judged like {stand_in} calls (evidence from {project})"
+cli.learn.class_confirm: "This changes how the guard judges this tool until you revoke it. Classify it? [y/N] "
+cli.learn.class_created: "tool {tool} classified as {class}, id {id}"
 cli.learn.held_tainted: "held back: {rule} {shape} in {project} asked in a session that saw untrusted content"
 cli.learn.footer: "Suggestions come from your own audit log. An agent can provoke repeated asks, so read the shape before you apply one. A run after an ask counts as your approval, which it is not when the host approves tool calls automatically."
 cli.learn.bad_format: "zaslon: unknown format {format}, use text, allow-exact or json"
@@ -1419,3 +1445,4 @@ cli.presence.text.command: "{command}"
 cli.presence.text.allow: "allow {scope} {shape}"
 cli.presence.text.release: "release {what} for {ttl}"
 cli.presence.text.learn: "allow {shape} (learned)"
+cli.presence.text.learn_class: "classify the tool {tool} as {class}"

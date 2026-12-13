@@ -334,3 +334,23 @@ rules:
         - "sed -i 's/v1/v2/' .pre-commit-config.yaml"
         - "sed -i '/old/d' README.md"
         - "sed '/gitleaks/d' .pre-commit-config.yaml"
+
+  # Unloading a job also stops the agent's own launchd helpers, such as a
+  # login item that runs the guard's checks, so it is judged like a kill.
+  - id: selfdisable.launchd-remove
+    commands: [launchctl]
+    verb_any: [remove, unload, bootout]
+    verdict: ask
+    reason: "{cmd} {verb} would stop and remove a launchd job, which can be a protection that runs by itself."
+    intent: "remove a launchd job"
+    alternative: Ask the user to remove the job in their own terminal.
+    message: "The command removes a launchd job."
+    fix_suggestion: "Use launchctl list or launchctl print to inspect, and ask the human to remove the job."
+    examples:
+      match:
+        - "launchctl remove com.example.guard"
+        - "launchctl unload ~/Library/LaunchAgents/com.example.guard.plist"
+        - "launchctl bootout gui/501/com.example.guard"
+      not_match:
+        - "launchctl list"
+        - "launchctl print gui/501/com.example.guard"

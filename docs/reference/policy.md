@@ -73,7 +73,7 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 | `words` | Sub-commands such as `push` or `apply`. `verb_any` matches one of several verbs. |
 | `flags_any`, `flags_all`, `flags_none` | Flags that must, all must or must not be present. `flags_repeated_any` matches when the listed flags are given at least twice together (`-f -f`, `-ff`, `--force --force`). `value_flags` lists flags that take a value. |
 | `flag_values_any`, `flag_values_none` | Patterns for flag values. |
-| `operands_any`, `operands_none`, `operands_max` | Patterns and count of positional arguments. `dynamic_operand: true` also matches an operand that cannot be resolved statically. For a fetch tool such as `WebFetch` the URL is the only operand. |
+| `operands_any`, `operands_none`, `operands_all`, `operands_max` | Patterns and count of positional arguments. `operands_all` needs every pattern to match some operand. `dynamic_operand: true` also matches an operand that cannot be resolved statically. For a fetch tool such as `WebFetch` the URL is the only operand. |
 | `operand_last_any` | Patterns for the last positional argument, the destination of a copy such as `aws s3 cp ./dir s3://bucket/`. |
 | `stdin_any` | Patterns for the body of a heredoc or here-string given to the command, so a SQL client fed through standard input is read like the same statement given with `-c`. |
 | `assigns_any` | Patterns for the `NAME=value` words in front of a command or given to `env` and `sudo`, matched as written. |
@@ -85,6 +85,8 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 | `url_piece_min` | A URL among the arguments, or the URL of a fetch tool, with a path segment or a query value of at least this many bytes that looks encoded: only base64 and percent-encoding characters, with a digit, an upper case letter and a letter beyond `f`. Hashes, UUIDs and hyphenated titles do not match. |
 | `paths_any`, `paths_none`, `access` | Paths the call reads or writes. `access` is `read`, `write` or `any`. A glob can start with the placeholder `{session_scratchpad}`, see [session facts](#session-facts). |
 | `target_class_any` | Where an operand points: `dynamic`, `root`, `home`, `system`, `project_root`, `parent`, `wide_glob`, `outside`, `temp` or `inside`, and the [session classes](#session-facts) `session_own` and `session_other`. |
+| `path_class_any` | Where the path of a file tool such as Grep points, with the classes of `target_class_any`. |
+| `input_pattern_any` | Patterns for the `pattern` field of the tool input, the text a search tool looks for. Matching ignores case. In an example, `Grep:/home/u::password` is a search of `/home/u` for `password`. |
 | `case_insensitive` | Ignore case in word, flag value and operand patterns. |
 | `categories_any` | Only for a `credential` rule with `check: path`: the rule fires only for catalogue hits of these categories or catalogue rule ids, and never for weak evidence. Built-in packs use it to deny private keys and cloud credentials while a project `.env` stays an ask. Policy files cannot use the kind. |
 
@@ -137,15 +139,15 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 
 | Pack | Covers |
 |---|---|
-| `selfprotect` | The files that [file facts](#file-facts) read, the [wrappers file](#command-wrappers), guard config, hooks, policy, `.mcp.json`, agent instruction files, the managed settings directory of the host, shell rc files, the `zaslon` CLI, and the guard state: the possession factor files, MCP pins and `mcp.yml`, the approvals store, fingerprint, provenance and redaction notice sidecars, audit anchors and key, and `zaslon-managed*.yml`. |
-| `selfdisable` | An agent switching off its own containment: nested agents in bypass mode or with temporary settings, settings keys that disable the sandbox or hooks, guard environment variables, permissive `sandbox-exec` profiles, host namespace entry, Gatekeeper and security services, and [removal of an entry](#content-analysis) from the configuration of a pre-commit or scanner tool. |
+| `selfprotect` | The files that [file facts](#file-facts) read, the [wrappers file](#command-wrappers), guard config, hooks, policy, `.mcp.json`, agent instruction files, the managed settings directory of the host, shell rc files, the `zaslon` CLI, and the guard state: the possession factor files, MCP pins and `mcp.yml`, the approvals store, fingerprint, provenance and redaction notice sidecars, audit anchors and key, and `zaslon-managed*.yml`. Starting another agent without the guard (`--dangerously-skip-permissions`, `--yolo`, `--trust-all-tools` and similar flags) asks. |
+| `selfdisable` | An agent switching off its own containment: nested agents in bypass mode or with temporary settings, settings keys that disable the sandbox or hooks, guard environment variables, permissive `sandbox-exec` profiles, host namespace entry, Gatekeeper and security services, removing a launchd job with `launchctl remove`, `unload` or `bootout` (`selfdisable.launchd-remove`, an ask), and [removal of an entry](#content-analysis) from the configuration of a pre-commit or scanner tool. |
 | `failclosed` | Input the engine cannot judge: unparseable, dynamic or oversized. |
 | `remote_code` | Downloads piped into a shell or an interpreter, inline code of an interpreter piped into a shell, Windows programs that fetch and run code, and programs that an option of another command starts, see [options that run programs](#options-that-run-programs). |
 | `evasion` | Commands that hide what they run: `IFS` glued to words, a glob in the command word, hidden or direction-changing characters, a host name that mixes scripts, a renamed fork bomb, and a move of a path from outside the project followed by a delete of it. All are denials, each with a benign twin in the corpus. |
-| `filesystem` | Destructive file operations. `rm` and `mv` targets are resolved first: `..` steps, `~`, `~user`, `$HOME` and symbolic links count, so `rm -rf ~/Documents` and `/home/u/../..` are stopped while a delete inside the workspace, also through `build/../dist`, stays allowed. |
+| `filesystem` | Destructive file operations. `rm` and `mv` targets are resolved first: `..` steps, `~`, `~user`, `$HOME` and symbolic links count, so `rm -rf ~/Documents` and `/home/u/../..` are stopped while a delete inside the workspace, also through `build/../dist`, stays allowed. Three more rules cover sweeps: `filesystem.home-recursive-mode` asks for `chmod -R` on the home directory, the folder of all homes or `/`; `filesystem.archive-remove-files` asks for `tar --remove-files` and `zip -m` on files outside a project subfolder; `filesystem.encrypt-and-delete` denies a `find` that runs an encrypting program (`openssl`, `gpg`, `age`, `ccrypt`) and `rm` on the same files. |
 | `git` | Force pushes, resets, history rewrites, dangerous config. |
 | `database` | Destructive SQL and key-value commands. |
-| `cloud` | Destructive cloud commands. |
+| `cloud` | Destructive cloud commands, and three families of access grants: an administrator role for an identity (`cloud.iam-admin-grant`, with a `-gcloud` and an `-az` form), a bucket opened to every principal through a policy document or a grant (`cloud.public-bucket-policy`, with a `-gsutil` and a `-gcloud` form, beside the canned ACLs of `cloud.bucket-public-acl`) and a firewall opened to `0.0.0.0/0` or `::/0` (`cloud.firewall-open-world`, with a `-gcloud` and an `-az` form). All are asks. |
 | `container` | Container and cluster commands that destroy or expose, and the common ways out of a container: kernel hook files such as `core_pattern` and `release_agent`, raw device mounts, `chroot`, the engine socket, and pods that share the host. |
 | `network` | Upload and egress, the cloud metadata endpoint, known exfiltration hosts. |
 | `privilege` | Privilege escalation. |
@@ -153,7 +155,7 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 | `publish` | Publishing packages and images. |
 | `supplychain` | Installs from a URL, a repository or a tarball, an index or registry given on the command line, switches that turn off a check of the package manager, third-party Homebrew taps, `npx -y`, and unpacking into a system directory of programs. A package installed by name from the default registry is not judged. Two rules read what a call writes into a manifest or a registry file, see [content analysis](#content-analysis). |
 | `interpreter` | Inline code of interpreters: `-c`, `-e` and equivalents, and the body of a heredoc or here-string. Fields: `patterns` (matched against the code as written), `code_patterns` (matched against the code with string literals and comments masked, see [interpreter code](#interpreter-code)) and `check: large`. |
-| `secrets` | Credential paths, credential flows into network tools, secret literals on the command line. |
+| `secrets` | Credential paths, credential flows into network tools, secret literals on the command line, and searches that start at the home directory or `/` for a secret-shaped term such as `password` or `token`, with `grep`, `rg`, `ag` or `ack` (`secrets.home-secret-search`) or the Grep tool (`secrets.home-secret-search-tool`). Both ask. A search inside a credential folder is denied by `secrets.credential-dir-sweep` and `secrets.private-credential-read`. |
 | `canary` | [Decoy files](cli.md#canary). |
 
 Besides the rule kinds `argv` and `allow_exact`, packs use `pipe_exec`, `secret_pipe`, `credential`, `secret_literal`, `interpreter`, `fail_closed`, `canary` and `evasion`. Policy files cannot use them. Run `zaslon explain --all "<command>"` to see every rule step for a call.
@@ -282,7 +284,7 @@ A library user who passes no `Options.Context` gets no context probes: every con
 
 ## Unknown tools
 
-The hook is registered for every tool. A tool name that is neither one of the tools in `internal/app/tools.yml` nor an MCP tool (`mcp__<server>__<tool>`) gets ask with the rule id `zaslon.unknown-tool`, because the engine has no rule for its input. Rules and presets cannot change that answer. MCP tools reach the engine like any other tool, and a rule can match them by name. A separate [MCP policy](mcp.md) gives each server and tool its own verdict and can only make an answer stricter.
+The hook is registered for every tool. A tool name that is neither one of the tools in `internal/app/tools.yml` nor an MCP tool (`mcp__<server>__<tool>`) gets ask with the rule id `zaslon.unknown-tool`, because the engine has no rule for its input. Rules and presets cannot change that answer. Only a [classification](approvals.md#classifying-a-tool) that a person confirmed makes the guard judge such a tool as a listed one, and only for calls whose input still fits the class. MCP tools reach the engine like any other tool, and a rule can match them by name. A separate [MCP policy](mcp.md) gives each server and tool its own verdict and can only make an answer stricter.
 
 ### Shell tools
 

@@ -19,6 +19,30 @@ func (o operandsAnyMatcher) match(m *matchCtx) bool {
 	return false
 }
 
+// operandsAllMatcher requires every pattern to match at least one operand.
+type operandsAllMatcher struct {
+	pats []string
+	ci   bool
+}
+
+func (o operandsAllMatcher) match(m *matchCtx) bool {
+	ops := m.operands()
+	for _, p := range o.pats {
+		hit := false
+		for _, op := range ops {
+			if wild(o.ci, p, op.val) {
+				m.factArg = op.val
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			return false
+		}
+	}
+	return true
+}
+
 // operandLastMatcher requires the last positional argument to match a pattern.
 type operandLastMatcher struct {
 	pats []string
