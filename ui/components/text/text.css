@@ -11,7 +11,7 @@
     font-size: var(--fs-12);
   }
   .z-text[data-as="h3"] {
-    font-size: var(--fs-14);
+    font-size: var(--fs-15);
   }
   .z-text[data-tone="ok"] {
     color: var(--c-allow);

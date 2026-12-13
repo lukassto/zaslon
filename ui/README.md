@@ -13,7 +13,7 @@ The front end of the dashboard: plain ES modules and plain CSS, no build step in
 | `lib/` | DOM construction (`h`, `s`), the clock, motion mode, key helpers and formatting. |
 | `manifest.js` | The closed catalogue: every component with its variants, states, parts and a sample. |
 | `index.js` | The entry for pages: `ui.Button({ label: 'Save' })`. |
-| `api/` | The one client for the server: the `Api` interface and HTTP client (`api.js`), the JSON shapes (`types.js`) and a deterministic fake server (`fake*.js`). |
+| `api/` | The one client for the server: the `Api` interface and HTTP client over the dashboard API contract (`api.js`, `compose.js`), the wire shapes and view models (`types.js`, `contract.js`) and a deterministic fake server that answers the contract's routes (`fake-server.js`). |
 | `app/` | The frame around the pages: router, page registry, navigation, console, explain drawer, command palette, keyboard, the write guard and the Needs-you store. |
 | `pages/` | One module per page (`render(ctx)`), composed from catalogue components only. No CSS of their own. |
 | `index.html`, `main.js` | The entry: loads the stylesheets, picks the server or, with `?fake`, the fake API, and starts the app. |

@@ -125,10 +125,5 @@ export function makeReleases(now) {
   ];
 }
 
-export const SYNONYMS = Object.freeze({
-  kubernetes: ['kubectl', 'k8s', 'kubeconfig'], k8s: ['kubectl', 'kubernetes'], secrets: ['secret', 'credentials', 'env', 'ssh'],
-  credentials: ['secrets', 'aws', 'ssh'], force: ['force', 'push', 'reset'], delete: ['rm', 'delete', 'drop'],
-  install: ['pnpm', 'npm', 'pkg'], deploy: ['deploy', 'prod'],
-});
 
-export { HOUR, DAY, MIN, RULES };
+export { HOUR, DAY, MIN };
