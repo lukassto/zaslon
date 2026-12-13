@@ -37,11 +37,38 @@ A user-owned private repository cannot create attestations (GitHub answers "Feat
 
 ## What is signed and by whom
 
-- The release workflow (`.github/workflows/release-please.yml`) runs in a GitHub deployment environment called `release`. The maintainer configures that environment with a required reviewer, so a push to `main` alone does not produce a signed release.
+- The release workflow (`.github/workflows/release-please.yml`) runs in a GitHub deployment environment. A minor or major release runs in `release`, which the maintainer configures with a required reviewer, so a push to `main` alone does not produce a signed release. A patch release runs in `release-patch`, which has no reviewer, see [the weekly release train](#the-weekly-release-train).
 - GoReleaser builds the archives and cosign signs `checksums.txt` with a keyless certificate. The certificate names the workflow and the `main` branch, and the issuer is GitHub Actions. There is no long-lived signing key to steal.
 - GitHub attests each archive: which repository, workflow and commit built it.
 - After the build, a separate job downloads the published assets and runs the same checks you run below. A daily job repeats them for the latest release.
 - A second workflow rebuilds the tag on a fresh runner and compares the SHA-256 of every archive with the release. Builds use `CGO_ENABLED=0`, `-trimpath`, and file times taken from the commit.
+
+## The weekly release train
+
+`.github/workflows/release-train.yml` runs every Monday and can be started by hand. It merges the open release-please pull request only when all of this holds:
+
+- The pull request targets `main`, comes from a `release-please--` branch of this repository, carries the `autorelease: pending` label and changes only `CHANGELOG.md` and `.release-please-manifest.json`.
+- The `gate` and `version-rule` checks of the full tier are green on its head. `release-please.yml` starts them there with `gh workflow run ci.yml`.
+- `scripts/release-version-rule.sh release` passes on the head.
+- A minor or major release also needs `eval/release-proof.json`, see [evaluation](../reference/evaluation.md#release-proof). The train never runs a held-out corpus.
+
+The train merges with a merge commit of exactly the head it checked. A merge made with the default token starts no workflow, so the train then starts `release-please.yml` on `main` by hand, and that workflow builds, signs, attests, verifies, rebuilds and publishes as for any release. The signing identity is unchanged: the certificate names `release-please.yml` on `main`. Then `scripts/release-train.sh fast-forward` moves `next` to `main` when `next` is an ancestor of `main`. When it is not, or the push is refused, the train opens an issue and stops. It never forces. Every automatic release opens an issue labelled `release-train`.
+
+Which environment a release runs in comes from the tag: `scripts/release-train.sh tag-bump` compares the new tag with the tag before it. Only a patch bump selects `release-patch`. Any other result, an unexpected tag name or a failed step selects `release`, so a mistake keeps the reviewer.
+
+A scheduled run merges only when the repository variable `RELEASE_TRAIN_ENABLED` is `true`. Otherwise it is a dry run that writes its decision to the job summary. A manual run is a dry run unless `dry_run` is switched off.
+
+What this changes in the threat model: a patch release no longer waits for a person. A malicious change that reaches `main` through a reviewed pull request and passes the full tier is released at the next train without a second look. Reviews of pull requests, the branch rules on `main` and `next` and the reproducible rebuild remain, and a minor release still has the reviewer.
+
+### Settings the maintainer configures
+
+The workflows cannot set these. Without them the train either does nothing or stops with an issue.
+
+1. Create the environment `release-patch` (Settings, Environments): no required reviewers, deployment branches limited to `main`. Copy any environment variable or secret that `release` holds and the release jobs read. `ALLOW_MISSING_ATTESTATION` is a repository variable and needs no copy. Keep `release` with its required reviewer.
+2. Let the merge through: the ruleset of `main` must allow a merge commit and must not require an approving review that `github-actions` cannot give. Either add GitHub Actions to the ruleset's bypass list for pull requests, or require only status checks (`gate`).
+3. Let the train push `next`: add GitHub Actions to the bypass list of the ruleset that protects `next`, for pushes. Without it the push is refused and the train opens an issue.
+4. Keep "Immutable releases" on. Settings, Actions, General: workflow permissions can stay read-only by default, each job asks for what it needs.
+5. When the first dry run looks right, set the repository variable `RELEASE_TRAIN_ENABLED` to `true`. Run it first as a dry run here, then in the throwaway repository with the same settings, before the first real automatic release.
 
 ## Why updates are explicit
 
@@ -79,7 +106,7 @@ Maintainers can also run `gh release verify <tag>` and `gh release verify-asset 
 
 ## What it does not protect against
 
-- **A compromised maintainer account or a malicious change that reaches `main`.** The release would be built by the real workflow and signed validly. Mitigations: a required reviewer on the `release` environment, two-factor authentication with a hardware key, signed commits, branch and tag rules, and reviewed releases on a weekly train. The residual risk is a maintainer approving something bad, or a reviewer account that is also compromised.
+- **A compromised maintainer account or a malicious change that reaches `main`.** The release would be built by the real workflow and signed validly. Mitigations: a required reviewer on the `release` environment (patch releases skip it, see below), two-factor authentication with a hardware key, signed commits, branch and tag rules, and reviewed releases on a weekly train. The residual risk is a maintainer approving something bad, or a reviewer account that is also compromised.
 - **A malicious dependency or build tool.** Provenance says where the build ran, not that the inputs were good. Dependencies are pinned and scanned, the reproducible rebuild catches tampering of the build machine but not of the source.
 - **Reproducibility is checked, not proven.** The rebuild uses the same Go toolchain version and the same GoReleaser configuration. It runs on GitHub's infrastructure too, so it does not give an independent second builder.
 - **SLSA level 3.** The attestation is made by a step inside the same workflow that runs the build, not by an isolated reusable workflow. GitHub documents this as SLSA build level 2. We do not claim level 3.

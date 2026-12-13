@@ -152,7 +152,7 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 | `persistence` | Cron, launch agents and other ways to run code later, and risky [workflow](#content-analysis) edits. |
 | `publish` | Publishing packages and images. |
 | `supplychain` | Installs from a URL, a repository or a tarball, an index or registry given on the command line, switches that turn off a check of the package manager, third-party Homebrew taps, `npx -y`, and unpacking into a system directory of programs. A package installed by name from the default registry is not judged. Two rules read what a call writes into a manifest or a registry file, see [content analysis](#content-analysis). |
-| `interpreter` | Inline code of interpreters. |
+| `interpreter` | Inline code of interpreters: `-c`, `-e` and equivalents, and the body of a heredoc or here-string. Fields: `patterns` (matched against the code as written), `code_patterns` (matched against the code with string literals and comments masked, see [interpreter code](#interpreter-code)) and `check: large`. |
 | `secrets` | Credential paths, credential flows into network tools, secret literals on the command line. |
 | `canary` | [Decoy files](cli.md#canary). |
 
@@ -190,6 +190,17 @@ Some asks are a stance and stay:
 - Package names that look like a popular package (`lodahs`, `requets`) are not judged, because the guard has no registry to compare with. The same holds for a change to `package.json` that adds an install script: the file is a gated configuration file, see `persistence.gated-config-write`.
 
 A script that reaches an interpreter or shell on standard input is read like the same code given on the command line: the body of a heredoc or here-string for `python3` or `bash`, and the literal text of `echo` or `cat <<EOF` piped into a shell.
+
+### Interpreter code
+
+Inline code of `python`, `node`, `perl`, `ruby`, `php`, `lua`, `osascript` and `awk` is not parsed, so the `interpreter` rules look for signs in its text. Two things keep them from firing on text that is not a call:
+
+- **Masking.** For Python, Node, Ruby, Perl and PHP the shell analysis also records the code with the text of string literals and comments replaced by spaces (`Command.CodeMasked`). A rule with `code_patterns` reads that text: `os.system(x)` and `urlopen(u)` stay visible, `s.replace("subprocess", "x")`, `print("os.system(x)")` and `# eval(x)` do not match. A rule with `patterns` reads the code as written. The module names of a `require` or `import`, destructive SQL and the shell text that opens a socket stay in `patterns`, because that text is the code.
+- **Length.** `interpreter.large-code` asks for code of more than `limits.max_code_bytes` that was given on the command line (`-c`, `-e`, a here-string). The body of a heredoc (`python3 - <<'EOF'`) is not counted: the transcript shows it as a block, which is how a person reads a script, and its length says nothing about what it does. Its calls go through the same rules as one-liner code.
+
+The tokenizer is conservative and falls back to the code as written, which is the stricter reading, when it cannot be sure: the language has no tokenizer (`lua`, `osascript`, `awk` and the shells `fish`, `csh`, `tcsh`), a string or comment is not closed, the code holds a regular expression literal, a heredoc, a quote-like operator (`q()`, `s///`, `%w[]`), pod or a template literal with a substitution, or the code has a part that is not known at analysis time. A string that may hold code is kept as written: an f-string with braces, `"#{...}"` in Ruby, `"@{...}"` in Perl, `"{$...}"` in PHP, and backtick commands and templates. The lexical rules per language are data in `internal/shell/data/interpreters.yml`.
+
+Where masking stops a match that the text gave before, the call is still judged by its other signs: `importlib` counts as dynamic code, so `importlib.import_module("subprocess")` asks. A program started with `os.execv`, `os.spawn*` or `pty.spawn` is not seen, see [what we do not stop](../explanation/what-we-do-not-stop.md). The paths that interpreter code names are judged by the credential and guard rules, which read the text of the strings on purpose.
 
 ### Options that run programs
 
