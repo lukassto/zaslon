@@ -2,6 +2,10 @@
 
 The front end of the dashboard: plain ES modules and plain CSS, no build step in the shipped files. A Go server embeds the committed files with `go:embed`. Node and pnpm are only used to generate tokens and to check the code, and nothing under `node_modules` ships.
 
+## Served by Go
+
+`embed.go` in this folder embeds the files that ship (`contract`, `app`, `css`, `components`, `lib`, the entry modules and the token manifest) and `zaslon-ui` serves them. A page folder joins the list in `embed.go` and in `internal/uiserver/data/uiserver.yaml` (`static.folders`). The API contract is in `contract/`, see [the dashboard API](../docs/reference/dashboard-api.md).
+
 ## Layout
 
 | Path | What it is |
