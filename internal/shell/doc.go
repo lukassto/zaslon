@@ -46,7 +46,10 @@
 //     wrapper chain that led to them.
 //   - Interpreter one-liners (python -c, node -e, perl -e, ruby -e, php -r,
 //     lua -e, osascript -e, awk programs) are recorded in Command.Interpreter
-//     and Command.Code. The foreign code is not parsed.
+//     and Command.Code. The foreign code is not parsed. Command.CodeBlock
+//     tells a heredoc body from a word of the command line, and
+//     Command.CodeMasked holds the code without the text of string literals
+//     and comments where a tokenizer for the language is sure of it.
 //   - Pipelines keep their order, so a policy can see "curl, then sh" from
 //     Name and Position even through wrappers such as "| sudo bash".
 //

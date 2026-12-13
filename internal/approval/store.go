@@ -22,10 +22,18 @@ import (
 // release, and as version 1 otherwise, so a file without a release stays
 // byte-compatible with 0.1.x. A 0.1.x binary refuses a version 2 file, which
 // is the strict side: it can never read a release as a broader approval.
-const FormatVersion = 2
+//
+// Version 3 adds [Suspension] and is written only while an approval is
+// suspended. A binary that does not know the field would honour the approval
+// again, so it must refuse the file too: every approval counts as absent for
+// it, which is the strict side.
+const FormatVersion = 3
 
 // versionFor is the lowest version that can hold the approvals.
 func versionFor(list []Approval) int {
+	if slices.ContainsFunc(list, func(a Approval) bool { return a.Suspended != nil }) {
+		return 3
+	}
 	for _, a := range list {
 		if a.Kind == KindRelease || a.Release != nil {
 			return 2
@@ -220,6 +228,24 @@ func (s *Store) Revoke(id string) error {
 	if len(list) == n {
 		return ErrNotFound
 	}
+	return s.save(list)
+}
+
+// Suspend marks an approval as suspended. An approval already suspended keeps
+// its first reason.
+func (s *Store) Suspend(id string, sus Suspension) error {
+	list, err := s.List()
+	if err != nil {
+		return err
+	}
+	i := slices.IndexFunc(list, func(a Approval) bool { return a.ID == id })
+	if i < 0 {
+		return ErrNotFound
+	}
+	if list[i].Suspended != nil {
+		return nil
+	}
+	list[i].Suspended = &sus
 	return s.save(list)
 }
 

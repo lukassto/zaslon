@@ -4,16 +4,22 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+
+	"github.com/lukassto/zaslon/internal/shell"
 )
 
 // interpRule inspects the code string of an interpreter one-liner. Foreign
 // code is never parsed, so the rule only looks for conservative signs:
 // patterns from the data (network calls, deletion, dynamic execution) or a
-// size over the configured limit. Paths named in the code are handled by the
+// size over the configured limit. Code patterns see the code without the text
+// of strings and comments, plain patterns see it as written. The size check
+// applies to code given on the command line only: a heredoc body is shown to
+// the person as a block, which is how code is meant to be reviewed. Paths named in the code are handled by the
 // access rules, see [codeAccesses].
 type interpRule struct {
 	ruleMeta
 	pats    []*regexp.Regexp
+	calls   []*regexp.Regexp
 	maxCode int
 	large   bool
 }
@@ -29,22 +35,37 @@ func buildInterpRule(spec *RuleSpec, d *deps) (Rule, error) {
 	if err != nil {
 		return nil, err
 	}
+	cl, err := d.expand(spec.CodePatterns)
+	if err != nil {
+		return nil, err
+	}
 	large := spec.Check == "large"
 	if spec.Check != "" && !large {
 		return nil, fmt.Errorf("unknown interpreter check %q", spec.Check)
 	}
-	if len(l) == 0 && !large {
+	if len(l)+len(cl) == 0 && !large {
 		return nil, errors.New("patterns or check: large is required")
 	}
 	r := &interpRule{ruleMeta: meta, maxCode: d.cfg.Limits.MaxCodeBytes, large: large}
-	for _, p := range l {
+	if r.pats, err = compilePatterns(l); err != nil {
+		return nil, err
+	}
+	if r.calls, err = compilePatterns(cl); err != nil {
+		return nil, err
+	}
+	return r, nil
+}
+
+func compilePatterns(src []string) ([]*regexp.Regexp, error) {
+	var out []*regexp.Regexp
+	for _, p := range src {
 		re, err := regexp.Compile(p)
 		if err != nil {
 			return nil, fmt.Errorf("pattern %q: %w", p, err)
 		}
-		r.pats = append(r.pats, re)
+		out = append(out, re)
 	}
-	return r, nil
+	return out, nil
 }
 
 // Evaluate implements [Rule].
@@ -52,7 +73,7 @@ func (r *interpRule) Evaluate(u *unit) Outcome {
 	if u.kind != unitCommand || u.cmd.Interpreter == "" || u.cmd.Code == "" {
 		return Outcome{}
 	}
-	if !r.fires(u.cmd.Code) {
+	if !r.fires(u.cmd) {
 		return Outcome{}
 	}
 	return r.outcome(func(name string) string {
@@ -63,12 +84,23 @@ func (r *interpRule) Evaluate(u *unit) Outcome {
 	})
 }
 
-func (r *interpRule) fires(code string) bool {
-	if r.large && len(code) > r.maxCode {
+func (r *interpRule) fires(c *shell.Command) bool {
+	if r.large && !c.CodeBlock && len(c.Code) > r.maxCode {
 		return true
 	}
-	for _, re := range r.pats {
-		if re.MatchString(code) {
+	if matchAny(r.pats, c.Code) {
+		return true
+	}
+	calls := c.CodeMasked
+	if calls == "" {
+		calls = c.Code
+	}
+	return matchAny(r.calls, calls)
+}
+
+func matchAny(res []*regexp.Regexp, text string) bool {
+	for _, re := range res {
+		if re.MatchString(text) {
 			return true
 		}
 	}

@@ -162,7 +162,12 @@ type RuleSpec struct {
 	Sinks          []string `yaml:"sinks"`
 	SinkNoOperands bool     `yaml:"sink_no_operands"`
 	Patterns       []string `yaml:"patterns"`
-	Check          string   `yaml:"check"`
+	// CodePatterns serve the interpreter kind like Patterns, but are matched
+	// against the code with string literals and comments masked, so they see
+	// calls and not words in text. Code that cannot be masked is matched as
+	// written.
+	CodePatterns []string `yaml:"code_patterns"`
+	Check        string   `yaml:"check"`
 	// CategoriesAny limits a credential path rule to hits of these catalogue
 	// categories or catalogue rule ids, so a deny can cover private keys and cloud credentials
 	// while a project .env stays an ask.
