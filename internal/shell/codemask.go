@@ -223,11 +223,17 @@ func (m *masker) regexHere() bool {
 	if strings.IndexByte("(,=:[!&|?{};+-*%<>~^", m.src[j-1]) >= 0 {
 		return true
 	}
-	k := j
-	for k > 0 && isWordByte(m.src[k-1]) {
+	return regexKeyword(m.src[:j])
+}
+
+// regexKeyword reports whether the text ends in a word after which an
+// expression, and so a regular expression literal, may start.
+func regexKeyword(before string) bool {
+	k := len(before)
+	for k > 0 && isWordByte(before[k-1]) {
 		k--
 	}
-	switch m.src[k:j] {
+	switch before[k:] {
 	case "return", "typeof", "case", "in", "of", "delete", "void", "throw", "new", "else", "do", "yield", "await":
 		return true
 	}

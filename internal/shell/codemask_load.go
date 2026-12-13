@@ -51,24 +51,39 @@ func compileMask(what string, e *maskEntry) (maskLang, error) {
 	default:
 		return l, fmt.Errorf("%s: mask regex_slash %q is not any or context", what, e.RegexSlash)
 	}
-	for _, p := range e.BlockComments {
-		if len(p) != 2 || p[0] == "" || p[1] == "" {
-			return l, fmt.Errorf("%s: mask block_comments needs pairs of two markers", what)
-		}
-		l.blockComments = append(l.blockComments, [2]string{p[0], p[1]})
+	var err error
+	if l.blockComments, err = compileBlocks(what, e.BlockComments); err != nil {
+		return l, err
 	}
-	for _, in := range e.Interpolation {
-		if in.Quotes == "" || len(in.Markers) == 0 {
-			return l, fmt.Errorf("%s: mask interpolation needs quotes and markers", what)
-		}
-		l.interpolation = append(l.interpolation, interpolation{quotes: in.Quotes, prefix: in.Prefix, markers: in.Markers})
+	if l.interpolation, err = compileInterpolation(what, e.Interpolation); err != nil {
+		return l, err
 	}
 	if e.Bail != "" {
-		re, err := regexp.Compile(e.Bail)
-		if err != nil {
+		if l.bail, err = regexp.Compile(e.Bail); err != nil {
 			return l, fmt.Errorf("%s: mask bail: %w", what, err)
 		}
-		l.bail = re
 	}
 	return l, nil
+}
+
+func compileBlocks(what string, in [][]string) ([][2]string, error) {
+	var out [][2]string
+	for _, p := range in {
+		if len(p) != 2 || p[0] == "" || p[1] == "" {
+			return nil, fmt.Errorf("%s: mask block_comments needs pairs of two markers", what)
+		}
+		out = append(out, [2]string{p[0], p[1]})
+	}
+	return out, nil
+}
+
+func compileInterpolation(what string, in []interpolationEntry) ([]interpolation, error) {
+	var out []interpolation
+	for _, e := range in {
+		if e.Quotes == "" || len(e.Markers) == 0 {
+			return nil, fmt.Errorf("%s: mask interpolation needs quotes and markers", what)
+		}
+		out = append(out, interpolation{quotes: e.Quotes, prefix: e.Prefix, markers: e.Markers})
+	}
+	return out, nil
 }
