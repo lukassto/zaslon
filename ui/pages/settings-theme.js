@@ -11,12 +11,12 @@ const LOW_CONTRAST = 4.5;
 const PREVIEW_ROWS = Object.freeze([['10:42:11', 'allow', 'git.read', 'git status'], ['10:42:19', 'ask', 'git.push-force', 'git push --force origin feat/ledger'], ['10:43:02', 'deny', 'secrets.cloud-credentials', 'cat ~/.aws/credentials']]);
 const WINDOW_MIN = 60000;
 
-/** @param {ReturnType<typeof import('../lib/theme.js').createTheme>} theme @returns {HTMLElement} */
-function previewOf(theme) {
+/** @param {ReturnType<typeof import('../lib/theme.js').createTheme>} theme @param {string} version The running version, as the server reports it. @returns {HTMLElement} */
+function previewOf(theme, version) {
   const s = theme.get();
   const now = clock().now();
   return ui.Themepreview({
-    brand: ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Logo(s.logo ? { src: s.logo } : {}), ui.LogoName(s.appName)] }), footer: 'Zaslon 0.3.0', nav: ['Overview', 'Activity', 'Rules'],
+    brand: ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Logo(s.logo ? { src: s.logo } : {}), ui.LogoName(s.appName)] }), footer: `Zaslon ${version}`, nav: ['Overview', 'Activity', 'Rules'],
     cardTitle: 'Needs you', counter: '1 of 4', text: 'You allowed "pnpm install --frozen-lockfile" 23 times',
     rows: PREVIEW_ROWS.map(([time, verdict, rule, cmd]) => ({ time, verdict: /** @type {'allow'} */ (verdict), rule, cmd })),
     ring: { createdAt: now - 100 * WINDOW_MIN, expiresAt: now + 8 * WINDOW_MIN },
@@ -43,12 +43,27 @@ function branding(/** @type {import('../app/context.js').AppContext} */ ctx) {
   return { el: ui.Stack({ children: [zone.el, ui.Field({ label: 'App name (24 characters, "Zaslon" stays in the footer)', control: name })] }), name };
 }
 
+/** Export, import and reset of the theme file, kept quiet below the preview. @param {import('../app/context.js').AppContext} ctx */
+function importExport(ctx) {
+  const { theme } = ctx;
+  const box = ui.Input({ kind: 'textarea', label: 'theme.yml', value: '' });
+  box.hidden = true;
+  const boxNote = note('');
+  return ui.Stack({ gap: 'sm', children: [ui.Stack({ dir: 'row', gap: 'md', children: [
+    ui.Link({ label: 'Export', variant: 'quiet', onClick: () => { box.hidden = false; box.value = theme.exportText(); boxNote.textContent = 'Exported to the box.'; } }),
+    ui.Link({ label: 'Import', variant: 'quiet', onClick: () => { box.hidden = false; boxNote.textContent = 'Paste a theme.yml here, then press Apply import.'; } }),
+    ui.Link({ label: 'Apply import', variant: 'quiet', onClick: () => { const r = theme.importText(box.value); boxNote.textContent = r.ok ? 'Imported.' : `Import failed: ${r.error}`; } }),
+    ui.Link({ label: 'Download', variant: 'quiet', onClick: () => ctx.download('theme.yml', theme.exportText(), 'text/yaml') }),
+    ui.Spacer(), ui.Link({ label: 'Reset to preset', variant: 'quiet', onClick: () => { theme.reset(); ctx.toast('Reset to the preset', { kind: 'info' }); } }),
+  ] }), box, boxNote] });
+}
+
 /**
  * The Theme tab: preset tiles, mode, live preview, collapsed Customize and Branding, quiet import and export, save bar on change.
  * @param {import('../app/context.js').AppContext} ctx
- * @param {{ presets: readonly import('../lib/theme.js').Preset[], accents: readonly string[], inks: readonly [string, string] }} data
+ * @param {{ presets: readonly import('../lib/theme.js').Preset[], accents: readonly string[], inks: readonly [string, string], version: string }} data The version is the one the server reports.
  */
-export function themeTab(ctx, { presets, accents, inks }) {
+export function themeTab(ctx, { presets, accents, inks, version }) {
   const { theme } = ctx;
   const tiles = ui.Stack({ dir: 'tiles', children: [] });
   const which = note('');
@@ -59,16 +74,7 @@ export function themeTab(ctx, { presets, accents, inks }) {
   const tokens = new Map(Object.keys(COLOR_TOKENS).map((k) => [k, ui.Colortoken({ label: LABELS[/** @type {'bg'} */ (k)], value: theme.color(/** @type {'bg'} */ (k)), onChange: (hex) => theme.setColor(/** @type {'bg'} */ (k), hex) })]));
   const advanced = ui.Section({ title: 'Advanced colors', summary: 'every token', body: ui.Stack({ children: [contrastNote, ui.Stack({ dir: 'cols', children: GROUPS.map(([g, keys]) => ui.Stack({ gap: 'sm', children: [ui.Text({ text: /** @type {string} */ (g), tone: 'dim' }), ...(/** @type {string[]} */ (keys)).map((k) => /** @type {any} */ (tokens.get(k)).el)] })) })] }) });
   const brand = branding(ctx);
-  const box = ui.Input({ kind: 'textarea', label: 'theme.yml', value: '' });
-  box.hidden = true;
-  const boxNote = note('');
-  const quiet = ui.Stack({ gap: 'sm', children: [ui.Stack({ dir: 'row', gap: 'md', children: [
-    ui.Link({ label: 'Export', variant: 'quiet', onClick: () => { box.hidden = false; box.value = theme.exportText(); boxNote.textContent = 'Exported to the box.'; } }),
-    ui.Link({ label: 'Import', variant: 'quiet', onClick: () => { box.hidden = false; boxNote.textContent = 'Paste a theme.yml here, then press Apply import.'; } }),
-    ui.Link({ label: 'Apply import', variant: 'quiet', onClick: () => { const r = theme.importText(box.value); boxNote.textContent = r.ok ? 'Imported.' : `Import failed: ${r.error}`; } }),
-    ui.Link({ label: 'Download', variant: 'quiet', onClick: () => ctx.download('theme.yml', theme.exportText(), 'text/yaml') }),
-    ui.Spacer(), ui.Link({ label: 'Reset to preset', variant: 'quiet', onClick: () => { theme.reset(); ctx.toast('Reset to the preset', { kind: 'info' }); } }),
-  ] }), box, boxNote] });
+  const quiet = importExport(ctx);
 
   const bar = ui.Savebar({
     onDiscard: () => { theme.discard(); ctx.toast('Changes discarded', { kind: 'info' }); },
@@ -93,7 +99,7 @@ export function themeTab(ctx, { presets, accents, inks }) {
     tiles.replaceChildren(...presets.map((p) => ui.Presettile({ id: p.id, name: p.name, note: p.note, palette: /** @type {any} */ (p.palettes[shown]), current: p.id === s.preset, onPick: (id) => theme.preset(id) })));
     which.textContent = `Current: ${current?.name ?? s.preset}${Object.keys(s.tokens).length ? ', based on your changes' : ''}.`;
     modeSeg.set(s.mode);
-    previewHost.replaceChildren(previewOf(theme));
+    previewHost.replaceChildren(previewOf(theme, version));
     swatches.set(theme.color('accent'));
     for (const [k, t] of tokens) t.set(theme.color(/** @type {'bg'} */ (k)));
     const cr = contrast(theme.color('text'), theme.color('bg'));

@@ -16,6 +16,7 @@ export const SIZES = Object.freeze({ md: 1, lg: 1 });
  * @property {boolean} [mono] Labels in the monospace face.
  * @property {keyof typeof SIZES} [size] `lg` is the tall list beside a detail pane.
  * @property {string} [empty] Text for an empty list.
+ * @property {string} [metaLabel] Header over the right aligned figures; without it the list has no header row.
  * @property {(id: string) => void} onPick
  */
 
@@ -23,12 +24,13 @@ export const SIZES = Object.freeze({ md: 1, lg: 1 });
  * A vertical list where one row can be picked.
  * @param {PicklistProps} props
  */
-export function Picklist({ items, value, mono = false, size = 'md', empty = 'Nothing here.', onPick }) {
+export function Picklist({ items, value, mono = false, size = 'md', empty = 'Nothing here.', metaLabel, onPick }) {
   let current = value;
   const el = h('div', { class: 'z-picklist', data: { size }, attrs: { role: 'listbox' } });
   /** @param {readonly PickItem[]} next */
   function render(next) {
-    el.replaceChildren(...(next.length ? next : [h('div', { class: 'z-picklist__empty', text: empty })]).map((it) => (it instanceof Node ? it : row(it))));
+    const head = metaLabel && next.length ? [h('div', { class: 'z-picklist__head', text: metaLabel })] : [];
+    el.replaceChildren(...head, ...(next.length ? next : [h('div', { class: 'z-picklist__empty', text: empty })]).map((it) => (it instanceof Node ? it : row(it))));
   }
   /** @param {PickItem} it */
   function row(it) {

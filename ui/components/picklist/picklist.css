@@ -44,6 +44,13 @@
     color: var(--c-text-3);
     font-size: var(--fs-11);
   }
+  .z-picklist__head {
+    color: var(--c-text-3);
+    display: flex;
+    font-size: var(--fs-11);
+    justify-content: flex-end;
+    padding: 0 var(--sp-8) var(--sp-4);
+  }
   .z-picklist__empty {
     color: var(--c-text-3);
     padding: var(--sp-8);

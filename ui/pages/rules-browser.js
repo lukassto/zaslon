@@ -74,7 +74,7 @@ export function rulesBrowser(ctx, { select, onStart }) {
     rules = doc.rules;
     const packs = ['All packs', ...doc.packs.map((/** @type {any} */ p) => p.name)];
     if (!sel) sel = rules[0]?.id ?? '';
-    list = ui.Picklist({ items: [], value: sel, mono: true, size: 'lg', empty: 'No rule matches.', onPick: (id) => { sel = id; void paintDetail(); } });
+    list = ui.Picklist({ items: [], value: sel, mono: true, size: 'lg', empty: 'No rule matches.', metaLabel: `hits, ${HIT_DAYS} d`, onPick: (id) => { sel = id; void paintDetail(); } });
     paintList();
     void paintDetail();
     return ui.Stack({ dir: 'duo', children: [

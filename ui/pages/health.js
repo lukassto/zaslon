@@ -26,6 +26,25 @@ function latencyOf(h) {
   ] });
 }
 
+/**
+ * Runs of identical lines fold into one that carries the count and the time of the newest, so a repeating failure
+ * reads as one problem.
+ * @param {readonly import('../components/logview/logview.js').LogLine[]} lines Oldest first.
+ * @returns {import('../components/logview/logview.js').LogLine[]}
+ */
+export function groupRepeats(lines) {
+  /** @type {{ line: import('../components/logview/logview.js').LogLine, count: number }[]} */
+  const runs = [];
+  for (const l of lines) {
+    const last = runs.at(-1);
+    if (last && last.line.level === l.level && last.line.source === l.source && last.line.text === l.text) {
+      last.count += 1;
+      last.line = l;
+    } else runs.push({ line: l, count: 1 });
+  }
+  return runs.map(({ line, count }) => (count > 1 ? { ...line, text: `${line.text} (x${count})` } : line));
+}
+
 /** The log tail with its level toggles and text filter. */
 function logPane(/** @type {import('../app/context.js').AppContext} */ ctx) {
   const levels = new Set(LEVELS);
@@ -33,7 +52,7 @@ function logPane(/** @type {import('../app/context.js').AppContext} */ ctx) {
   /** @type {any[]} */
   let lines = [];
   const view = ui.Logview({ lines: [] });
-  const paint = () => view.set(lines.filter((l) => levels.has(l.level) && `${l.component} ${l.event} ${JSON.stringify(l.fields)}`.includes(query)).map((l) => ({ level: l.level, time: formatHm(Date.parse(l.time)), source: l.component, text: `${l.event} ${Object.entries(l.fields).map(([k, v]) => `${k}=${v}`).join(' ')}` })));
+  const paint = () => view.set(groupRepeats(lines.filter((l) => levels.has(l.level) && `${l.component} ${l.event} ${JSON.stringify(l.fields)}`.includes(query)).map((l) => ({ level: l.level, time: formatHm(Date.parse(l.time)), source: l.component, text: `${l.event} ${Object.entries(l.fields).map(([k, v]) => `${k}=${v}`).join(' ')}` }))));
   async function refresh() {
     try {
       lines = (await ctx.admin.logTail('info', LOG_LINES)).lines;

@@ -65,7 +65,7 @@ export function render(ctx) {
   const body = Loaded(async () => ({ s: await ctx.admin.settings(), data: await ctx.loadJson(PRESETS_URL) }), ({ s, data }) => {
     const panes = /** @type {Record<string, () => Node>} */ (tabsOf(s, ctx));
     panes.theme = () => {
-      const t = themeTab(ctx, { presets: data.presets, accents: data.accents, inks: data.inks });
+      const t = themeTab(ctx, { presets: data.presets, accents: data.accents, inks: data.inks, version: s.about.version });
       stops.push(t.destroy);
       return t.el;
     };
