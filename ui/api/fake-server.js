@@ -15,7 +15,7 @@ const DAY = 86400000;
 const TOP = 4;
 const DEFAULT_LIMIT = 50;
 const MAX_EVENTS = 200;
-const FACET_FILTERS = Object.freeze(['verdict', 'tool', 'rule', 'project', 'session']);
+const FACET_FILTERS = Object.freeze(['verdict', 'tool', 'rule', 'project', 'session', 'decided_by']);
 
 /** @param {unknown} body @param {number} [status] */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -31,6 +31,19 @@ function counts(rows, key) {
   const m = new Map();
   for (const e of rows) m.set(key(e), (m.get(key(e)) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1]).map(([value, count]) => ({ value, count }));
+}
+
+/** @param {readonly WireEvent[]} rows @returns {{ time: string, allow: number, ask: number, deny: number }[]} Decisions per hour, oldest first. */
+function hourly(rows) {
+  /** @type {Map<string, { time: string, allow: number, ask: number, deny: number }>} */
+  const byHour = new Map();
+  for (const e of rows) {
+    const time = `${e.time.slice(0, 13)}:00:00Z`;
+    const h = byHour.get(time) ?? { time, allow: 0, ask: 0, deny: 0 };
+    if (e.verdict === 'allow' || e.verdict === 'ask' || e.verdict === 'deny') h[e.verdict] += 1;
+    byHour.set(time, h);
+  }
+  return [...byHour.values()].sort((a, b) => a.time.localeCompare(b.time));
 }
 
 /** @param {readonly WireEvent[]} r */
@@ -133,7 +146,7 @@ class FakeServer {
     const limit = Number(q.get('limit') ?? DEFAULT_LIMIT);
     const at = Number(q.get('cursor') || 0);
     const facet = (/** @type {string} */ f, /** @type {(e: WireEvent) => string} */ key) => counts(this.#filtered(q, f), key);
-    return { items: rows.slice(at, at + limit), next_cursor: at + limit < rows.length ? String(at + limit) : '', total: rows.length, facets: { verdict: facet('verdict', (e) => e.verdict), tool: facet('tool', (e) => e.tool), rule: facet('rule', (e) => e.rule), project: facet('project', (e) => e.project), event: counts(this.#filtered(q, 'event'), (e) => e.event) }, index: this.#index() };
+    return { items: rows.slice(at, at + limit), next_cursor: at + limit < rows.length ? String(at + limit) : '', total: rows.length, facets: { verdict: facet('verdict', (e) => e.verdict), tool: facet('tool', (e) => e.tool), rule: facet('rule', (e) => e.rule), project: facet('project', (e) => e.project), event: counts(this.#filtered(q, 'event'), (e) => e.event), decided_by: facet('decided_by', (e) => e.decided_by), agent: facet('agent', (e) => e.host), subagent: [] }, index: this.#index(), series: hourly(rows) };
   }
 
   /** @param {number} days */

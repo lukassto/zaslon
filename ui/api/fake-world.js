@@ -14,8 +14,16 @@ function hashOf(text) {
   return (Math.abs(h).toString(16).padStart(8, '0') + SAMPLE_HASH).repeat(4).slice(0, 64);
 }
 
+/** The wire's `decided_by` for the generated `by` values; a monitored or plain rule decision is the rule's. */
+const DECIDED_BY = Object.freeze({ typed: 'approval', learned: 'approval', release: 'release', human_yes: 'human_yes', human_no: 'human_no' });
+
+/** @param {{ by?: string }} e @returns {WireEvent['decided_by']} */
+function decidedBy(e) {
+  return /** @type {WireEvent['decided_by']} */ (DECIDED_BY[/** @type {keyof typeof DECIDED_BY} */ (e.by ?? '')] ?? 'rule');
+}
+
 /**
- * @param {{ id: string, ts: number, session: string, agent: string, tool: string, cmd: string, rule: string, verdict: string, monitored: boolean, tainted: boolean, project: string, approval: string, confirmedBy: string }} e A generated audit entry.
+ * @param {{ id: string, ts: number, session: string, agent: string, tool: string, cmd: string, rule: string, verdict: string, monitored: boolean, tainted: boolean, project: string, approval: string, confirmedBy: string, by?: string, outcome?: string | null }} e A generated audit entry.
  * @returns {import('./types.js').WireEvent}
  */
 export function wireEvent(e) {
@@ -23,7 +31,7 @@ export function wireEvent(e) {
   return {
     id: e.id, time: new Date(e.ts).toISOString(), session: e.session, event: 'pre', tool: e.tool, verdict: /** @type {WireEvent['verdict']} */ (e.verdict), rule: e.rule, monitored: e.monitored,
     reason: e.approval ? 'approval' : e.monitored ? 'monitor' : e.verdict === 'ask' ? 'ask' : 'rule', input_sha256: hashOf(e.cmd), preview: e.cmd, shape: e.cmd,
-    host: HOSTS[/** @type {keyof typeof HOSTS} */ (agent)] ?? 'claude-code', project: e.project, tainted: e.tainted, approval: e.approval, confirmed_by: e.confirmedBy ?? '', tool_use: `tu-${e.id}`,
+    host: HOSTS[/** @type {keyof typeof HOSTS} */ (agent)] ?? 'claude-code', project: e.project, tainted: e.tainted, approval: e.approval, confirmed_by: e.confirmedBy ?? '', tool_use: `tu-${e.id}`, decided_by: decidedBy(e), outcome: /** @type {WireEvent['outcome']} */ (e.outcome ?? ''),
   };
 }
 
@@ -39,7 +47,7 @@ export function buildWorld(now) {
   const sessions = audit.sessions.map((s) => {
     const mine = events.filter((e) => e.session === s.id);
     const times = mine.map((e) => Date.parse(e.time));
-    return { id: s.id, first: new Date(Math.min(...times, s.started)).toISOString(), last: new Date(Math.max(...times, s.live ? now : 0, s.started)).toISOString(), calls: mine.length, allow: mine.filter((e) => e.verdict === 'allow').length, ask: mine.filter((e) => e.verdict === 'ask').length, deny: mine.filter((e) => e.verdict === 'deny').length, tainted: Boolean(s.taint), projects: [s.cwd], hosts: [HOSTS[/** @type {keyof typeof HOSTS} */ (s.agent)] ?? 'claude-code'] };
+    return { id: s.id, first: new Date(Math.min(...times, s.started)).toISOString(), last: new Date(Math.max(...times, s.live ? now : 0, s.started)).toISOString(), calls: mine.length, allow: mine.filter((e) => e.verdict === 'allow').length, ask: mine.filter((e) => e.verdict === 'ask').length, deny: mine.filter((e) => e.verdict === 'deny').length, tainted: Boolean(s.taint), projects: [s.cwd], hosts: [HOSTS[/** @type {keyof typeof HOSTS} */ (s.agent)] ?? 'claude-code'], taint_source: s.taint ?? '', subagent_types: [...new Set(audit.entries.filter((e) => e.session === s.id && e.sub !== 'main').map((e) => e.sub))], ran: mine.filter((e) => e.outcome === 'ran').length, stopped: mine.filter((e) => e.outcome === 'stopped').length };
   });
   return { events, sessions, approvals: approvals(now, sessions), rules: rules(), next: () => wireEvent(toEntry(audit.next())), suggestions: suggestions(now) };
 }

@@ -26,6 +26,8 @@
  * @property {string} approval
  * @property {string} confirmed_by
  * @property {string} tool_use
+ * @property {'' | 'rule' | 'human_yes' | 'human_no' | 'approval' | 'release' | 'ui' | 'cli'} decided_by
+ * @property {'' | 'ran' | 'stopped'} outcome
  */
 
 /** @typedef {{ value: string, count: number }} WireCount */
@@ -59,6 +61,7 @@
  * @property {{ type: string, id: string }} ref
  * @property {readonly ('approve' | 'dismiss' | 'later' | 'open' | 'revoke' | 'review')[]} actions
  * @property {string | null} snoozed_until
+ * @property {readonly { label: string, value: string }[]} evidence
  */
 
 /**
@@ -86,6 +89,10 @@
  * @property {boolean} tainted
  * @property {readonly string[]} projects
  * @property {readonly string[]} hosts
+ * @property {string} taint_source
+ * @property {readonly string[]} subagent_types
+ * @property {number} ran
+ * @property {number} stopped
  */
 
 /**

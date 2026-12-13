@@ -7,8 +7,7 @@ import "embed"
 
 // Files holds the static files that zaslon-ui serves, and the API contract
 // that its handlers and tests read. It is the only list of what is served: a
-// folder or entry file that the pages add (api, app, pages, main.js,
-// index.html) joins this line, and the server serves it without another change.
+// folder or entry file that a later page adds joins this line, and the server serves it without another change.
 //
-//go:embed contract css components lib index.js manifest.js tokens.manifest.json
+//go:embed contract css components lib api app pages index.html index.js main.js manifest.js tokens.manifest.json
 var Files embed.FS
