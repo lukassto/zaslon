@@ -167,8 +167,13 @@ func (s *Store) NoteUser(session string, vals []Value) error {
 	})
 }
 
-// NoteFetched counts one fetch of an origin.
+// NoteFetched counts one fetch of an origin. A session that has no state yet
+// has no search result to match, so it gets no file from this: a fetch alone
+// must not create state.
 func (s *Store) NoteFetched(session, origin string) error {
+	if _, err := s.deps.FS.ReadLimited(s.path(session), 1); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	return s.update(session, func(f *file, key []byte) {
 		f.Fetched = append(f.Fetched, s.fingerprint(key, KindURL, origin))
 		if over := len(f.Fetched) - s.cfg.Limits.MaxUser; over > 0 {

@@ -86,3 +86,13 @@ func TestUserPromptReachesSameSession(t *testing.T) {
 		t.Errorf("%v", kinds(hits))
 	}
 }
+
+// TestFetchAloneCreatesNoState: counting a fetch must not be the reason a
+// session gets a state file.
+func TestFetchAloneCreatesNoState(t *testing.T) {
+	tr, dir := newTracker(t)
+	record(t, tr, "WebFetch", fetch("https://docs.vendor.example/a"), "no values here")
+	if _, err := os.Stat(filepath.Join(dir, sessionFile(session)+tr.cfg.Files.Suffix)); !os.IsNotExist(err) {
+		t.Errorf("a provenance file exists: %v", err)
+	}
+}
