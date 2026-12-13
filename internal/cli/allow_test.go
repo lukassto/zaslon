@@ -162,12 +162,18 @@ func writeAudit(t *testing.T, path string, entries []audit.Entry, times []time.T
 // askAndRun appends an ask and its run for each time.
 func askAndRun(t *testing.T, path, shape string, tainted bool, at ...time.Time) {
 	t.Helper()
+	askAndRunRule(t, path, testRule, shape, tainted, at...)
+}
+
+// askAndRunRule is askAndRun for the ask of another rule.
+func askAndRunRule(t *testing.T, path, rule, shape string, tainted bool, at ...time.Time) {
+	t.Helper()
 	es := make([]audit.Entry, 0, 2*len(at))
 	ts := make([]time.Time, 0, 2*len(at))
 	for i, when := range at {
 		id := fmt.Sprintf("tu-%d-%d", when.Unix(), i)
 		es = append(es,
-			audit.Entry{Event: "pre", Session: "s", Verdict: "ask", Rule: testRule, ToolUse: id, Project: "/work/proj", Shape: shape, Tainted: tainted},
+			audit.Entry{Event: "pre", Session: "s", Verdict: "ask", Rule: rule, ToolUse: id, Project: "/work/proj", Shape: shape, Tainted: tainted},
 			audit.Entry{Event: "post", Session: "s", ToolUse: id, Reason: "ran"})
 		ts = append(ts, when, when.Add(time.Second))
 	}

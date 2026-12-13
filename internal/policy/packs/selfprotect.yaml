@@ -57,6 +57,7 @@ lists:
     - "approvals.json"
     - "learn-index.json"
     - "learn-state.json"
+    - "tool-classes.json"
     - "zaslon-managed*.yml"
     - "*.prov.json"
     - "*.fp"

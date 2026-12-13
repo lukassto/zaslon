@@ -252,7 +252,7 @@ A library user who passes no `Options.Context` gets no context probes: every con
 
 ## Unknown tools
 
-The hook is registered for every tool. A tool name that is neither one of the tools in `internal/app/tools.yml` nor an MCP tool (`mcp__<server>__<tool>`) gets ask with the rule id `zaslon.unknown-tool`, because the engine has no rule for its input. Rules and presets cannot change that answer. MCP tools reach the engine like any other tool, and a rule can match them by name. A separate [MCP policy](mcp.md) gives each server and tool its own verdict and can only make an answer stricter.
+The hook is registered for every tool. A tool name that is neither one of the tools in `internal/app/tools.yml` nor an MCP tool (`mcp__<server>__<tool>`) gets ask with the rule id `zaslon.unknown-tool`, because the engine has no rule for its input. Rules and presets cannot change that answer. Only a [classification](approvals.md#classifying-a-tool) that a person confirmed makes the guard judge such a tool as a listed one, and only for calls whose input still fits the class. MCP tools reach the engine like any other tool, and a rule can match them by name. A separate [MCP policy](mcp.md) gives each server and tool its own verdict and can only make an answer stricter.
 
 ### Shell tools
 

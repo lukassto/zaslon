@@ -155,7 +155,10 @@ func dynamicKeys(t *testing.T) []string {
 		"blast.dirty.clean", "blast.dirty.discard",
 		"blast.age.minute.one", "blast.age.minute.other", "blast.age.hour.one", "blast.age.hour.other",
 		"blast.age.day.one", "blast.age.day.other",
-		"cli.learn.held_count", "cli.learn.held_days", "cli.learn.held_tainted",
+		"cli.learn.held_count", "cli.learn.held_days", "cli.learn.held_tainted", "cli.learn.held_varies", "cli.learn.held_unfit", "cli.learn.class_confirm",
+		// Why a classified tool asks again: the key is built from the reason code.
+		"app.unknown_tool_why.tainted", "app.unknown_tool_why.subagent", "app.unknown_tool_why.class", "app.unknown_tool_why.mixed",
+		"app.unknown_tool_why.bad_value", "app.unknown_tool_why.unknown_field",
 		// The approval client channel: row kinds of `allow list` and the error texts that failMsg takes as a variable.
 		"cli.allow.row_learned", "cli.allow.row_learned_stale", "cli.allow.row_release", "cli.allow.row_release_expired", "cli.allow.release_confirm",
 		"cli.allow.err.factor_required", "cli.allow.err.rate_limited",

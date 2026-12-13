@@ -132,17 +132,18 @@ func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 		return nil, err
 	}
 	deps := app.Deps{
-		Wrappers:  wrappers,
-		Redirect:  redirect,
-		Monitor:   mon,
-		Canary:    registry,
-		Judge:     judge,
-		Taint:     store,
-		Msg:       s.Msg,
-		OnError:   func(err error) { s.printf(s.Err, "cli.hook.warning", "error", s.errText(err)) },
-		Call:      app.CallContext{Home: s.Platform.Home, ProjectDir: s.Getenv(envProjectDir)},
-		Version:   version.Version,
-		Approvals: s.hookApprovals(c),
+		Wrappers:    wrappers,
+		Redirect:    redirect,
+		Monitor:     mon,
+		Canary:      registry,
+		Judge:       judge,
+		Taint:       store,
+		Msg:         s.Msg,
+		OnError:     func(err error) { s.printf(s.Err, "cli.hook.warning", "error", s.errText(err)) },
+		Call:        app.CallContext{Home: s.Platform.Home, ProjectDir: s.Getenv(envProjectDir)},
+		Version:     version.Version,
+		Approvals:   s.hookApprovals(c),
+		ToolClasses: s.hookToolClasses(c),
 	}
 	deps.Blast = s.newBlast(c)
 	deps.Provenance = &lazyProvenance{open: func() app.Provenance { return s.openProvenance(c) }}

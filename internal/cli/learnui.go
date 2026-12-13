@@ -4,21 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/lukassto/zaslon/internal/app"
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/config"
-	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/learn"
-	"github.com/lukassto/zaslon/internal/policy"
-	"github.com/lukassto/zaslon/internal/taint"
 	"github.com/lukassto/zaslon/internal/version"
 )
 
@@ -103,10 +98,10 @@ func (c learnCmd) learnState(cfg config.Config, lc learn.Config) (learn.State, e
 func (c learnCmd) visible(cfg config.Config, an analysis) []learn.Suggestion {
 	st, err := c.learnState(cfg, an.lc)
 	if err != nil {
-		return an.result.Suggestions
+		return c.classInForce(cfg, slices.Clone(an.result.Suggestions))
 	}
 	hidden := st.Hidden(c.Now())
-	return slices.DeleteFunc(slices.Clone(an.result.Suggestions), func(s learn.Suggestion) bool { return hidden[s.ID] })
+	return c.classInForce(cfg, slices.DeleteFunc(slices.Clone(an.result.Suggestions), func(s learn.Suggestion) bool { return hidden[s.ID] }))
 }
 
 // docOf renders a suggestion for a client.
@@ -263,7 +258,7 @@ func (c learnCmd) applyUI(cfg config.Config, o learnOpts, an analysis) int {
 	if n := uiApplies(an.entries, c.Now()); n >= an.lc.UI.MaxAppliesPerDay {
 		return c.failMsg(o, learn.CodeRateLimited, "cli.learn.err.rate_limited", "count", itoa(n), "max", itoa(an.lc.UI.MaxAppliesPerDay))
 	}
-	refusal, grace := c.uiPresence("learn", c.Msg.Text("cli.presence.text.learn", "shape", s.Shape), o.graceFd)
+	refusal, grace := c.uiPresence("learn", c.presenceText(s), o.graceFd)
 	if refusal.code != "" {
 		return c.failMsg(o, refusal.code, refusal.key, refusal.kv...)
 	}
@@ -361,6 +356,9 @@ func uiApplies(entries []audit.Entry, now time.Time) int {
 // createLearned stores the approval and the audit entry. Without the entry
 // there is no approval: the entry is the rate limit and the record.
 func (c learnCmd) createLearned(cfg config.Config, o learnOpts, an analysis, s learn.Suggestion, grace *learn.GraceDoc) int {
+	if s.Class != "" {
+		return c.createClass(cfg, o, s, grace)
+	}
 	store, err := c.approvalStore(cfg, an.ac)
 	if err != nil {
 		return c.failJSON(o, learn.CodeInternal, err)
@@ -392,155 +390,10 @@ func (c learnCmd) createLearned(cfg config.Config, o learnOpts, an analysis, s l
 	return c.jsonOut(learn.ApplyOut{Schema: learn.Schema, Approval: approvalDoc(a, basis), Grace: grace}, ExitOK)
 }
 
-// match is `--match`: the suggestion that fits one call, or none. Every
-// problem ends in "no suggestion": an index that cannot be built, a state that
-// cannot be read, a call that cannot be judged.
-func (c learnCmd) match(cfg config.Config, o learnOpts) int {
-	in, err := c.matchInput()
-	if err != nil {
-		return c.failJSON(o, learn.CodeBadInput, err)
+// presenceText is what the presence check shows for taking a suggestion.
+func (c learnCmd) presenceText(s learn.Suggestion) string {
+	if s.Class != "" {
+		return c.Msg.Text("cli.presence.text.learn_class", "tool", learn.ToolOf(s.Shape), "class", s.Class)
 	}
-	doc, ok := c.matchCall(cfg, in)
-	out := learn.MatchOut{Schema: learn.Schema}
-	if ok {
-		out.Match = &doc
-	}
-	return c.jsonOut(out, ExitOK)
-}
-
-// matchInput reads one hook-shaped call from stdin. A document without
-// hook_event_name is read as a PreToolUse call, because the client only has
-// the call.
-func (c learnCmd) matchInput() (hook.Input, error) {
-	return parseMatchInput(c.In)
-}
-
-// parseMatchInput is the parser of the stdin call of `--match`.
-func parseMatchInput(r io.Reader) (hook.Input, error) {
-	data, err := io.ReadAll(io.LimitReader(r, hook.MaxInputBytes+1))
-	if err != nil {
-		return hook.Input{}, err //nolint:wrapcheck // the caller prints the read error as it is
-	}
-	if len(data) > hook.MaxInputBytes {
-		return hook.Input{}, hook.ErrInputTooLarge
-	}
-	var raw map[string]json.RawMessage
-	if json.Unmarshal(data, &raw) == nil && raw != nil { // "null" decodes to a nil map
-		if _, has := raw["hook_event_name"]; !has {
-			raw["hook_event_name"] = json.RawMessage(`"PreToolUse"`)
-			if patched, merr := json.Marshal(raw); merr == nil {
-				data = patched
-			}
-		}
-	}
-	in, err := hook.ParseInputBytes(data)
-	if err != nil {
-		return hook.Input{}, err //nolint:wrapcheck // the hook parser words its own errors
-	}
-	if in.ToolName == "" || in.SessionID == "" {
-		return hook.Input{}, errors.New("tool_name and session_id are required")
-	}
-	return in, nil
-}
-
-// matchCall finds the suggestion for a call, or reports false.
-func (c learnCmd) matchCall(cfg config.Config, in hook.Input) (learn.SuggestionDoc, bool) {
-	lc, err := learn.DefaultConfig()
-	if err != nil {
-		return learn.SuggestionDoc{}, false
-	}
-	ac, err := c.approvalConfig()
-	if err != nil {
-		return learn.SuggestionDoc{}, false
-	}
-	// A session that saw untrusted content never matches: the approval would not
-	// apply to it either. A taint state that cannot be read counts as tainted.
-	if st, _ := c.openTaint(cfg).Get(in.SessionID); st.Tainted {
-		return learn.SuggestionDoc{}, false
-	}
-	rule, shape, project, ok := c.askOf(cfg, ac, in)
-	if !ok {
-		return learn.SuggestionDoc{}, false
-	}
-	res, ok := c.indexedSuggestions(cfg, lc, ac)
-	if !ok {
-		return learn.SuggestionDoc{}, false
-	}
-	s, ok := res.FindSuggestion(rule, shape, project)
-	if !ok || !c.confirmedByLog(cfg, lc, ac, s) {
-		return learn.SuggestionDoc{}, false
-	}
-	if st, err := c.learnState(cfg, lc); err != nil || st.Hidden(c.Now())[s.ID] {
-		return learn.SuggestionDoc{}, false
-	}
-	return c.docOf(s, lc, ac), true
-}
-
-// confirmedByLog reads the audit log itself and checks that the suggestion
-// the index showed is one it holds. It decodes the lines without the hash
-// check, so it stays fast, and it runs only for a hit, which is rare against
-// the calls that match nothing. It keeps a planted index from
-// putting a suggestion on a screen: the index can only hide one.
-func (c learnCmd) confirmedByLog(cfg config.Config, lc learn.Config, ac approval.Config, s learn.Suggestion) bool {
-	path, err := c.auditPath(cfg)
-	if err != nil {
-		return false
-	}
-	var entries []audit.Entry
-	if audit.ScanLoose(path, func(e audit.Entry) { entries = append(entries, e) }) != nil {
-		return false
-	}
-	_, ok := learn.Suggest(learn.Tally(entries, lc, ac, c.Now()), lc, ac).FindID(s.ID)
-	return ok
-}
-
-// askOf judges the call like the hook does and returns the rule, the shape and
-// the project of an ask that an approval could lower.
-func (c learnCmd) askOf(cfg config.Config, ac approval.Config, in hook.Input) (rule, shape, project string, ok bool) {
-	project = in.Cwd
-	if p, is := in.Extra["project_dir"]; is {
-		var dir string
-		if json.Unmarshal(p, &dir) == nil && dir != "" {
-			project = dir
-		}
-	}
-	call := app.BuildCall(in, app.CallContext{Home: c.Platform.Home, ProjectDir: project})
-	if call.Subagent() {
-		return "", "", "", false
-	}
-	wrappers, err := c.wrappers(cfg)
-	if err != nil {
-		return "", "", "", false
-	}
-	shape, ok = approval.NewShaperWith(ac, wrappers).Shape(approval.Call{Tool: call.Tool, Command: call.Command, URL: call.URL, HasPath: len(call.Paths) > 0})
-	if !ok {
-		return "", "", "", false
-	}
-	judge, err := c.engine(cfg, false)
-	if err != nil {
-		return "", "", "", false
-	}
-	d := judge.Evaluate(call, taint.State{})
-	if d.Verdict != policy.Ask || !ac.Eligible(d.RuleID) {
-		return "", "", "", false
-	}
-	return d.RuleID, shape, call.ProjectDir, true
-}
-
-// indexedSuggestions refreshes the index and runs the evidence rules over it.
-func (c learnCmd) indexedSuggestions(cfg config.Config, lc learn.Config, ac approval.Config) (learn.Result, bool) {
-	dir, err := c.stateDir(cfg)
-	if err != nil {
-		return learn.Result{}, false
-	}
-	log, err := c.auditPath(cfg)
-	if err != nil {
-		return learn.Result{}, false
-	}
-	x := learn.Indexer{FS: c.FS, File: filepath.Join(dir, lc.UI.IndexFile), Log: log, Binary: version.Version, AC: ac, Cfg: lc}
-	idx, err := x.Refresh(c.Now())
-	if err != nil {
-		return learn.Result{}, false
-	}
-	return learn.Suggest(learn.Tally(idx.Entries(), lc, ac, c.Now()), lc, ac), true
+	return c.Msg.Text("cli.presence.text.learn", "shape", s.Shape)
 }
