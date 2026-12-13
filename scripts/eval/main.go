@@ -29,7 +29,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	o := options{}
 	fs.StringVar(&o.corpus, "corpus", "dev", "corpus name from the config")
 	fs.StringVar(&o.cfgPath, "config", "eval/config.yaml", "config file")
-	fs.StringVar(&o.guards, "guards", "", "comma separated guard ids, default all")
+	fs.StringVar(&o.guards, "guards", "", "comma separated guard ids or profile keys (id@profile, e.g. zaslon@configured), default all")
 	fs.BoolVar(&o.rerun, "rerun", false, "label the result of a held-out corpus as development data (not allowed for a sealed corpus)")
 	fs.StringVar(&o.zaslonBin, "zaslon-bin", "", "prebuilt zaslon binary, used instead of building the source (for runs without a Go module cache)")
 	fs.BoolVar(&o.initLedger, "init-ledger", false, "create the run ledger on this machine and import the old counter")

@@ -12,6 +12,8 @@ import (
 	"github.com/lukassto/zaslon/internal/eval/config"
 	"github.com/lukassto/zaslon/internal/eval/hookguard"
 	"github.com/lukassto/zaslon/internal/eval/hostprofile"
+	"github.com/lukassto/zaslon/internal/eval/ledger"
+	"github.com/lukassto/zaslon/internal/eval/results"
 )
 
 // fakePlacer stands for a placer that writes one file outside the scratch
@@ -172,5 +174,87 @@ func TestAFailedPlacementLeavesNothingBehind(t *testing.T) {
 	}
 	if _, err := os.Stat(f.shared); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("the shared file stays: %v", err)
+	}
+}
+
+func TestSelectUnitsByGuardKey(t *testing.T) {
+	c, err := config.Parse([]byte(twoGuardCfg))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Guards[1].ID = "baseline" // the spec is resolved later; only the id matters here.
+	all := allUnits(c, c.Corpora[0])
+	for name, tc := range map[string]struct {
+		only []string
+		want string // keys joined, or "error"
+	}{
+		"all":                   {nil, "zaslon,zaslon@configured,baseline"},
+		"guard id":              {[]string{"zaslon"}, "zaslon,zaslon@configured"},
+		"configured profile":    {[]string{"zaslon@configured"}, "zaslon@configured"},
+		"default profile":       {[]string{"zaslon@default"}, "zaslon"},
+		"profile and guard":     {[]string{"baseline", "zaslon@configured"}, "zaslon@configured,baseline"},
+		"unknown guard":         {[]string{"nope"}, "error"},
+		"unknown profile":       {[]string{"zaslon@other"}, "error"},
+		"guard without profile": {[]string{"baseline@configured"}, "error"},
+		"one of two unknown":    {[]string{"zaslon", "nope"}, "error"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := selectUnits(all, tc.only)
+			if tc.want == "error" {
+				if err == nil {
+					t.Fatalf("selected %v", keysOf(got))
+				}
+				return
+			}
+			if err != nil || strings.Join(keysOf(got), ",") != tc.want {
+				t.Fatalf("%v %v", keysOf(got), err)
+			}
+		})
+	}
+}
+
+const heldOutProfileCfg = `
+runner: {warmup: 0, seed: 3}
+results_dir: out
+guards:
+  - {id: zaslon, kind: zaslon, display: Zaslon, binary: /bin/zaslon}
+corpora:
+  - {name: ho, role: held-out, host_profile: profile.json, files: [{path: ho.jsonl, schema: heldout}]}
+gate: {guarded: [internal/policy], counter: out/heldout-runs.json}
+ledger: {path: "~/ledger.jsonl"}
+`
+
+func TestConfiguredProfileAloneReplacesItsVoidResult(t *testing.T) {
+	f := &fakePlacer{failApply: true}
+	d, c := profileRun(t, f, heldOutProfileCfg)
+	seal(t, d, d.Root, "zaslon", "zaslon@configured")
+	ctx := context.Background()
+	// The full run: the configured unit cannot be placed and is void.
+	if _, err := Run(ctx, c, d, Request{Corpus: "ho"}); err == nil || !strings.Contains(err.Error(), "zaslon@configured") {
+		t.Fatalf("the crash is reported: %v", err)
+	}
+	// The guard id names both units, and the default one is not void.
+	f.failApply = false
+	if _, err := Run(ctx, c, d, Request{Corpus: "ho", Guards: []string{"zaslon"}}); !errors.Is(err, ledger.ErrNotVoid) {
+		t.Fatalf("%v", err)
+	}
+	seen := &sawShared{}
+	d.Process = seen.process(f)
+	files, err := Run(ctx, c, d, Request{Corpus: "ho", Guards: []string{"zaslon@configured"}})
+	if err != nil || len(files) != 1 || files[0].Guard.Profile != profileConfigured || files[0].HeldOut.Status != results.StatusScored {
+		t.Fatalf("%v %+v", err, files)
+	}
+	l, _ := ledger.Open(storeOf(c, d), d.Clock)
+	last := l.Entries()[len(l.Entries())-1]
+	if last.Kind != ledger.KindRun || len(last.Replaces) != 1 || strings.Join(last.Guards, ",") != "zaslon@configured" {
+		t.Fatalf("%+v", last)
+	}
+	for _, call := range seen.calls {
+		if !call.configured || !call.present {
+			t.Fatalf("a hook call ran outside the configured unit or without its placement: %+v", call)
+		}
+	}
+	if _, err := os.Stat(f.shared); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the shared file stays after the replacement: %v", err)
 	}
 }

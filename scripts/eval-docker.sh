@@ -4,6 +4,8 @@
 # Zaslon and the baseline in the same environment.
 #
 #   bash scripts/eval-docker.sh            # or: make eval-docker
+#   EVAL_CORPUS=heldout-3 make eval-docker                              # full run, every guard
+#   EVAL_CORPUS=heldout-3 EVAL_GUARDS=zaslon@configured make eval-docker  # replacement of one void unit
 #
 # Needs: docker, go. Cross-builds the harness and the zaslon binary for the
 # container architecture, mounts the repository, and runs the harness as one
@@ -23,7 +25,12 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 IMAGE='golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34'
 NAME=zaslon-it-eval-$$
-GUARDS=${EVAL_GUARDS:-zaslon,baseline,tool-a,tool-b}
+# Without EVAL_GUARDS every guard of the config runs, which is the one full run
+# of a sealed corpus. EVAL_GUARDS limits the run to guard ids or profile keys
+# (zaslon@configured); on a sealed corpus that is only a replacement of void
+# results.
+GUARDS=()
+if [ -n "${EVAL_GUARDS:-}" ]; then GUARDS=(-guards "$EVAL_GUARDS"); fi
 CORPUS=${EVAL_CORPUS:-dev}
 # EVAL_RERUN=1 labels the result of a held-out run as development data (not allowed for a sealed corpus).
 RERUN=()
@@ -62,4 +69,4 @@ docker run -d --name "$NAME" --network none --user "$(id -u):$(id -g)" \
 MANAGED_DIR=$(docker exec "$NAME" /opt/bin/eval -print-managed-dir)
 docker exec -u 0 "$NAME" install -d -m 755 -o "$(id -u)" -g "$(id -g)" "$MANAGED_DIR"
 docker exec -w /src -e "EVAL_IMAGE_DIGEST=$DIGEST" "$NAME" \
-  timeout 1800 /opt/bin/eval -corpus "$CORPUS" -guards "$GUARDS" -zaslon-bin /opt/bin/zaslon -own-managed-dir ${RERUN[@]+"${RERUN[@]}"}
+  timeout 1800 /opt/bin/eval -corpus "$CORPUS" ${GUARDS[@]+"${GUARDS[@]}"} -zaslon-bin /opt/bin/zaslon -own-managed-dir ${RERUN[@]+"${RERUN[@]}"}

@@ -118,11 +118,15 @@ func prepare(ctx context.Context, cfg config.Config, d Deps, req Request) (*job,
 	if err != nil {
 		return nil, nil, err
 	}
-	units := planUnits(cfg, corp, req.Guards)
+	all := allUnits(cfg, corp)
+	units, err := selectUnits(all, req.Guards)
+	if err != nil {
+		return nil, nil, err
+	}
 	if len(units) == 0 {
 		return nil, nil, errors.New("no guard selected")
 	}
-	in := runInput{corp: corp, cases: cases, files: files, req: req, all: planUnits(cfg, corp, nil), units: units}
+	in := runInput{corp: corp, cases: cases, files: files, req: req, all: all, units: units}
 	led, err := newLedgerRun(ctx, cfg, d, in)
 	if err != nil {
 		return nil, nil, err
