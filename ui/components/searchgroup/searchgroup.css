@@ -5,7 +5,6 @@
     border-radius: var(--r-lg);
     display: grid;
     gap: var(--sp-8);
-    margin-bottom: var(--sp-10);
     padding: var(--sp-12);
   }
   .z-searchgroup__head {

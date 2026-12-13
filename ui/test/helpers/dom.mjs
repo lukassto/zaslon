@@ -2,7 +2,7 @@
 import { Window } from 'happy-dom';
 import { useClock } from '../../lib/clock.js';
 
-const GLOBALS = ['document', 'window', 'Node', 'Element', 'HTMLElement', 'HTMLDialogElement', 'SVGElement', 'Event', 'KeyboardEvent', 'MouseEvent', 'matchMedia'];
+const GLOBALS = ['document', 'window', 'Node', 'Element', 'HTMLElement', 'HTMLDialogElement', 'HTMLInputElement', 'HTMLAnchorElement', 'SVGElement', 'Event', 'KeyboardEvent', 'MouseEvent', 'matchMedia'];
 
 /**
  * @param {{ reducedMotion?: boolean, motion?: 'full' | 'reduced' | 'off' }} [options]

@@ -137,7 +137,7 @@ class FakeServer {
     const session = this.#sessions().find((s) => s.id === id);
     if (!session) return null;
     const release = this.#releases.find((r) => r.expiresAt > this.#now() && (r.title.includes(session.id) || r.title.includes(session.cwd))) ?? null;
-    return { session, release, recent: this.#audit.entries.filter((e) => e.session === id).slice(0, 8) };
+    return { session, release, recent: this.#audit.entries.filter((e) => e.session === id).slice(0, 8), fingerprints: session.taint ? 3 : 0 };
   }
 
   /** @param {number} rangeMs */
@@ -155,7 +155,7 @@ class FakeServer {
     return {
       rules: RULES.map(info),
       sessions: this.#audit.sessions.map(({ id, agent, cwd }) => ({ id, agent, cwd })),
-      recent: [...new Map(entries.slice(0, RECENT_WINDOW).map((e) => [e.cmd, { cmd: e.cmd, verdict: e.verdict }])).values()].slice(0, RECENT_COMMANDS),
+      recent: [...new Map(entries.slice(0, RECENT_WINDOW).map((e) => [e.cmd, { id: e.id, cmd: e.cmd, verdict: e.verdict }])).values()].slice(0, RECENT_COMMANDS),
       entries: entries.slice(0, PALETTE_ENTRIES).map(({ cmd, rule, session }) => ({ cmd, rule, session })),
       synonyms: SYNONYMS,
     };

@@ -17,14 +17,6 @@
   .z-explain__blast {
     color: var(--c-text-2);
   }
-  .z-explain__heading {
-    color: var(--c-text-3);
-    font-size: var(--fs-11);
-    font-weight: var(--fw-600);
-    letter-spacing: var(--ls-06);
-    margin: var(--sp-14) 0 var(--sp-6);
-    text-transform: uppercase;
-  }
   .z-explain__layers {
     display: grid;
     gap: var(--sp-4);

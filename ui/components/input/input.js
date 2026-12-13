@@ -1,10 +1,12 @@
 import { h } from '../../lib/dom.js';
 
 export const KINDS = Object.freeze({ text: 1, textarea: 1, select: 1, code: 1 });
+export const SIZES = Object.freeze({ md: 1, lg: 1 });
 
 /**
  * @typedef {object} InputProps
  * @property {keyof typeof KINDS} [kind]
+ * @property {keyof typeof SIZES} [size] `lg` for the one big field of a page, such as Search.
  * @property {string} label Accessible name.
  * @property {string} [value]
  * @property {string} [placeholder]
@@ -17,8 +19,8 @@ export const KINDS = Object.freeze({ text: 1, textarea: 1, select: 1, code: 1 })
  * @param {InputProps} props
  * @returns {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement}
  */
-export function Input({ kind = 'text', label, value = '', placeholder, options = [], maxLength, onInput }) {
-  const common = { class: 'z-input', data: { kind }, attrs: { 'aria-label': label, placeholder, autocomplete: 'off', spellcheck: 'false' } };
+export function Input({ kind = 'text', size = 'md', label, value = '', placeholder, options = [], maxLength, onInput }) {
+  const common = { class: 'z-input', data: { kind, size }, attrs: { 'aria-label': label, placeholder, autocomplete: 'off', spellcheck: 'false' } };
   /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} */
   let el;
   if (kind === 'select') {

@@ -17,6 +17,11 @@
   .z-stack[data-gap="xl"] {
     gap: var(--sp-22);
   }
+  .z-stack[data-measure="reading"] {
+    margin-inline: auto;
+    max-width: var(--sz-680);
+    width: 100%;
+  }
   .z-stack[data-dir="row"] {
     align-items: center;
     flex-direction: row;

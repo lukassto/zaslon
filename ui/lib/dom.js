@@ -80,6 +80,17 @@ export function s(tag, props = {}, children = []) {
 }
 
 /**
+ * Several nodes as one, for a slot that takes a single node.
+ * @param {Child} children
+ * @returns {DocumentFragment}
+ */
+export function frag(children) {
+  const f = document.createDocumentFragment();
+  append(f, children);
+  return f;
+}
+
+/**
  * @param {Element} el
  * @returns {Element}
  */

@@ -133,6 +133,7 @@
  * @property {Session} session
  * @property {Release | null} release
  * @property {readonly Entry[]} recent
+ * @property {number} fingerprints Secret fingerprints tracked for the session; the values are never stored.
  */
 
 /**
@@ -157,7 +158,7 @@
  * @typedef {object} PaletteData
  * @property {readonly RuleInfo[]} rules
  * @property {readonly Pick<Session, 'id' | 'agent' | 'cwd'>[]} sessions
- * @property {readonly { cmd: string, verdict: Verdict }[]} recent
+ * @property {readonly { id: string, cmd: string, verdict: Verdict }[]} recent
  * @property {readonly Pick<Entry, 'cmd' | 'rule' | 'session'>[]} entries Compact recent entries for grouped audit hits.
  * @property {Readonly<Record<string, readonly string[]>>} synonyms
  */

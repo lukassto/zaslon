@@ -5,6 +5,7 @@ import { Chip } from '../chip/index.js';
 import { Cli } from '../cli/index.js';
 import { Codeblock } from '../codeblock/index.js';
 import { Facts } from '../facts/index.js';
+import { Heading } from '../heading/index.js';
 import { Link } from '../link/index.js';
 import { Text } from '../text/index.js';
 
@@ -78,7 +79,7 @@ export function Explain(props) {
     h('p', { class: 'z-explain__desc', text: evaluation.rule.desc }),
     Codeblock({ text: e.cmd, variant: 'detail', span: evaluation.span ?? undefined }),
     blast ? h('p', { class: 'z-explain__blast' }, [h('b', { text: 'Blast radius: ' }), blast]) : null,
-    h('div', { class: 'z-explain__heading', text: 'Layers, most specific wins' }),
+    Heading({ text: 'Layers, most specific wins' }),
     layerList(props),
     Facts({ rows: factRows(props) }),
     change(props),

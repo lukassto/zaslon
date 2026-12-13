@@ -14,7 +14,7 @@ export const LOCK_MS = 1500;
  * @property {string} [grace] Remembered-confirmation notice.
  * @property {string} [cap] Daily cap line.
  * @property {Node} [extra] Extra field, for example the possession factor code.
- * @property {() => string | null} [validate] Returns an error message that blocks confirming.
+ * @property {() => string | null | Promise<string | null>} [validate] Returns an error message that blocks confirming; may ask the server first.
  * @property {string} [cta] Confirm label.
  * @property {number} [lockMs]
  */
@@ -61,10 +61,18 @@ export function Dialog({ title, lines, loosens, never, grace, cap, extra, valida
         e.preventDefault();
         finish(false);
       });
-      confirm.addEventListener('click', () => {
-        const message = validate?.() ?? null;
+      /** @param {string | null} message */
+      const settle = (message) => {
+        confirm.disabled = false;
         error.textContent = message ?? '';
         if (!message) finish(true);
+      };
+      confirm.addEventListener('click', () => {
+        const verdict = validate?.() ?? null;
+        if (verdict instanceof Promise) {
+          confirm.disabled = true;
+          void verdict.then(settle);
+        } else settle(verdict);
       });
       document.body.appendChild(el);
       el.showModal();

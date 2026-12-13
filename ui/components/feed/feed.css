@@ -5,6 +5,10 @@
     gap: var(--sp-10);
     padding: var(--sp-6) 0;
   }
+  .z-feed[data-variant="audit"] > .z-feed__bar,
+  .z-feed[data-variant="mini"] > .z-feed__bar {
+    display: none;
+  }
   .z-feed__status {
     font-size: var(--fs-12);
     font-weight: var(--fw-600);
@@ -52,6 +56,10 @@
   }
   .z-card .z-feed__list {
     max-height: var(--sz-560);
+    overflow: auto;
+  }
+  .z-section .z-feed__list {
+    max-height: var(--sz-300);
     overflow: auto;
   }
   .z-shell__view .z-feed__audit {
