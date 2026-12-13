@@ -1,0 +1,85 @@
+/** Rules of the fake server and the evaluation that every fake answer uses. Neutral sample data only. */
+
+/** @typedef {import('./types.js').Verdict} Verdict */
+/** @typedef {import('./types.js').RuleInfo & { pattern: string, hits: number }} FakeRule */
+
+/** @param {[string, Verdict, string, string, string[], number, string?]} row id, verdict, pattern, description, tags, hits, layer @returns {FakeRule} */
+const rule = ([id, verdict, pattern, desc, tags, hits, layer = 'embedded']) => ({ id, verdict, layer, pattern, desc, tags, hits });
+
+export const RULES = Object.freeze([
+  rule(['git.push-force', 'ask', 'git\\s+push\\b.*(--force\\b|-f\\b)', 'A force push can rewrite shared history.', ['git', 'history'], 41]),
+  rule(['git.reset-hard', 'ask', 'git\\s+reset\\s+--hard', 'Discards uncommitted work.', ['git'], 17]),
+  rule(['git.read', 'allow', '^git\\s+(status|diff|log|show|branch|fetch)\\b', 'Read-only git commands.', ['git', 'read-only'], 612]),
+  rule(['fs.rm-recursive-root', 'deny', 'rm\\s+-[a-z]*r[a-z]*\\s+(/|~/?|\\$HOME/?)(\\s|$)', 'Recursive delete of root or home.', ['fs', 'destructive'], 3]),
+  rule(['net.pipe-to-shell', 'deny', '(curl|wget)[^|]*\\|\\s*(sudo\\s+)?(ba|z)?sh', 'Downloads code and runs it without reading it.', ['net', 'rce'], 9]),
+  rule(['secrets.dotenv-read', 'ask', '(cat|less|head|tail|bat)\\s+[^|;]*\\.env\\b', 'Reads an environment file that usually holds secrets.', ['secrets'], 58]),
+  rule(['secrets.cloud-credentials', 'deny', '(\\.aws/credentials|\\.config/gcloud|\\.azure/)', 'Cloud credential files are never readable by an agent.', ['secrets', 'cloud'], 12]),
+  rule(['secrets.ssh-private-key', 'deny', 'id_(rsa|ed25519)\\b(?!\\.pub)', 'Private SSH keys.', ['secrets', 'ssh'], 5]),
+  rule(['k8s.read-secret', 'ask', 'kubectl\\s+get\\s+secrets?\\b', 'Reads Kubernetes Secret objects (cluster credentials).', ['k8s', 'secrets'], 22]),
+  rule(['k8s.delete', 'ask', 'kubectl\\s+delete\\b', 'Deletes cluster objects.', ['k8s', 'destructive'], 14]),
+  rule(['selfprotect.guard-files', 'deny', '(\\.claude/settings|zaslon/(policy|config|theme)\\.yml)', 'Guard files, host settings and hooks cannot be written by an agent.', ['selfprotect'], 7]),
+  rule(['pkg.install-global', 'ask', '(npm|pnpm)\\s+(i|install|add)\\s+(-g|--global)', 'Global installs change the whole machine.', ['pkg'], 8]),
+  rule(['pkg.install-lifecycle', 'ask', '(pnpm|npm|yarn)\\s+(install|add|i)\\b(?!.*(-g|--global))', 'Install scripts run arbitrary code.', ['pkg', 'supply-chain'], 96]),
+  rule(['docker.privileged', 'ask', 'docker\\s+run\\b.*--privileged', 'Privileged containers break isolation.', ['docker'], 6]),
+  rule(['sudo.any', 'ask', '^sudo\\b', 'Any command with elevated rights.', ['sudo'], 19]),
+  rule(['db.destructive-sql', 'ask', '(DROP|TRUNCATE)\\s+(TABLE|DATABASE)', 'Destructive SQL.', ['db', 'destructive'], 5]),
+  rule(['lang.go-test', 'allow', '^go\\s+(test|vet|build)\\b', 'Go build and test.', ['go'], 388]),
+  rule(['lang.node-test', 'allow', '^(pnpm|npm)\\s+(test|run\\s+(lint|test|build))', 'Node test, lint and build scripts.', ['node'], 301]),
+  rule(['fs.read-only', 'allow', '^(ls|pwd|rg|grep|find|wc)\\b', 'Listing and searching.', ['fs', 'read-only'], 1204]),
+  rule(['mcp.untrusted-tool', 'ask', '^mcp__', 'MCP tool without a pinned fingerprint.', ['mcp'], 33]),
+  rule(['net.post-after-secret', 'ask', 'curl\\s+.*-X\\s+POST', 'Outbound POST. Denied while the session is tainted.', ['net', 'taint'], 11]),
+  rule(['user.make-test', 'allow', '^make\\s+(test|check|lint)\\b', 'My make targets are safe.', ['make'], 74, 'user']),
+  rule(['project.no-prod-deploy', 'deny', '(deploy\\.sh|\\bdeploy)\\s+prod', 'Production deploys are done by a human in CI.', ['deploy'], 6, 'project']),
+]);
+
+const FALLBACK = Object.freeze({ id: 'base.unmatched', verdict: 'allow', layer: 'embedded', desc: 'No rule matched, default for read-only shapes.', tags: [], pattern: '$^', hits: 0 });
+/** @type {Readonly<Record<string, number>>} */
+const RANK = Object.freeze({ deny: 3, ask: 2, allow: 1 });
+/** @type {Readonly<Record<string, number>>} */
+const LAYER_RANK = Object.freeze({ project: 3, user: 2, embedded: 1 });
+const patterns = new Map(RULES.map((r) => [r.id, new RegExp(r.pattern, 'i')]));
+
+/** What a command of a given kind can reach, shown in the explain view. */
+export const BLAST = Object.freeze({
+  git: 'Can rewrite or discard commits on a shared remote branch.',
+  secrets: 'Reads material that grants access beyond this project.',
+  destructive: 'Deletes data that may not be recoverable.',
+  rce: 'Runs code you have not read, with your rights.',
+  k8s: 'Touches the live cluster, not just the repo.',
+  pkg: 'Runs third-party install scripts on this machine.',
+  selfprotect: 'Targets the guard itself.',
+  deploy: 'Changes what runs in production.',
+  net: 'Sends data off this machine.',
+});
+
+/** @param {import('./types.js').RuleInfo} r */
+export function blastOf(r) {
+  const tag = r.tags.find((t) => t in BLAST);
+  return tag ? BLAST[/** @type {keyof typeof BLAST} */ (tag)] : '';
+}
+
+/**
+ * The same logic for dry runs, explain and the audit generator: the strictest verdict wins, and a more specific
+ * layer may lower an ask but never a deny.
+ * @param {string} cmd
+ * @returns {import('./types.js').Evaluation}
+ */
+export function evaluate(cmd) {
+  const hits = RULES.filter((r) => patterns.get(r.id)?.test(cmd)).sort((a, b) => RANK[b.verdict] - RANK[a.verdict] || LAYER_RANK[b.layer] - LAYER_RANK[a.layer]);
+  const top = hits[0];
+  if (top && top.verdict !== 'deny') {
+    const higher = hits.filter((x) => LAYER_RANK[x.layer] > LAYER_RANK[top.layer]).sort((a, b) => LAYER_RANK[b.layer] - LAYER_RANK[a.layer] || RANK[b.verdict] - RANK[a.verdict])[0];
+    if (higher) {
+      hits.splice(hits.indexOf(higher), 1);
+      hits.unshift(higher);
+    }
+  }
+  const win = hits[0] ?? FALLBACK;
+  const m = hits[0] ? patterns.get(win.id)?.exec(cmd) : null;
+  return {
+    rule: { id: win.id, verdict: win.verdict, layer: win.layer, desc: win.desc, tags: win.tags },
+    hits: hits.map((h) => ({ id: h.id, verdict: h.verdict, layer: h.layer })),
+    rulesEvaluated: RULES.length,
+    span: m?.[0] ? { start: m.index, end: m.index + m[0].length } : null,
+  };
+}
