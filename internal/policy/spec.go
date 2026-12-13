@@ -140,7 +140,13 @@ type RuleSpec struct {
 
 	// Sources and Sinks serve the pipeline kinds, Patterns the interpreter
 	// kind, Check the fail-closed kind.
-	Sources        []string `yaml:"sources"`
+	Sources []string `yaml:"sources"`
+	// InlineSources are foreign languages (python, node, perl, ruby, php, lua,
+	// awk) as the shell analysis names them. A command of one of them is a
+	// source when it was given code on the command line. SourceCodeAny narrows
+	// those sources to code that contains one of the tokens, see [codeHasToken].
+	InlineSources  []string `yaml:"inline_sources"`
+	SourceCodeAny  []string `yaml:"source_code_any"`
 	Sinks          []string `yaml:"sinks"`
 	SinkNoOperands bool     `yaml:"sink_no_operands"`
 	Patterns       []string `yaml:"patterns"`
