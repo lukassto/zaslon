@@ -25,7 +25,7 @@ func (s shared) vault(ctx context.Context) (anchor.Vault, error) {
 		return nil, errors.New(s.Msg.Text("cli.audit.no_exec"))
 	}
 	cfg := s.anchorConfig()
-	file := anchor.FileVault{FS: s.FS, Path: filepath.Join(s.Platform.ConfigDir, configFolder, cfg.Files.Key), Mode: cfg.Files.KeyMode}
+	file := anchor.FileVault{FS: s.FS, Path: filepath.Join(s.configRoot(), cfg.Files.Key), Mode: cfg.Files.KeyMode}
 	return anchor.ChooseVault(ctx, s.Platform.GOOS, cfg, s.Exec, file), nil
 }
 
@@ -50,13 +50,13 @@ func (c auditCmd) keygenArgs(ctx context.Context, args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	pubPath := filepath.Join(c.Platform.ConfigDir, configFolder, cfg.Files.Public)
+	pubPath := filepath.Join(c.configRoot(), cfg.Files.Public)
 	if err := c.FS.WriteFile(pubPath, []byte(hex.EncodeToString(pub)+"\n"), cfg.Files.PublicMode); err != nil {
 		return c.fail(err)
 	}
 	c.printf(c.Out, "cli.audit.key_created", "store", v.Name(), "public", hex.EncodeToString(pub), "path", pubPath)
 	if !v.Protected() {
-		c.printf(c.Err, "cli.audit.key_weak", "path", filepath.Join(c.Platform.ConfigDir, configFolder, cfg.Files.Key))
+		c.printf(c.Err, "cli.audit.key_weak", "path", filepath.Join(c.configRoot(), cfg.Files.Key))
 	}
 	return ExitOK
 }

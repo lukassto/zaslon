@@ -8,6 +8,7 @@ import (
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/blast"
 	"github.com/lukassto/zaslon/internal/config"
+	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/taint"
 	"github.com/lukassto/zaslon/internal/taint/provenance"
 	"github.com/lukassto/zaslon/internal/trust"
@@ -41,8 +42,17 @@ func (s shared) engineInputFor(c config.Config, checkExamples bool) (EngineInput
 	if err != nil {
 		return EngineInput{}, err
 	}
+	wrappers, err := s.wrappers(c)
+	if err != nil {
+		return EngineInput{}, err
+	}
+	protected, err := s.protectedPaths(c, trustPath)
+	if err != nil {
+		return EngineInput{}, err
+	}
 	bundle, notes := s.installedRules(c)
 	return EngineInput{
+		Wrappers:       wrappers,
 		Bundle:         bundle,
 		Notes:          notes,
 		BundleFallback: s.Msg.Text("cli.rules.note_fallback"),
@@ -50,10 +60,51 @@ func (s shared) engineInputFor(c config.Config, checkExamples bool) (EngineInput
 		Home:           s.Platform.Home,
 		UserPolicy:     s.userPolicy(c),
 		ProjectPolicy:  filepath.Join(s.projectDir(), c.Policy.ProjectFile),
+		Lookup:         s.policyLookup(c, true),
 		Trust:          trust.Open(s.FS, trustPath),
-		ProtectedPaths: []string{s.configPath(), trustPath},
+		ProtectedPaths: protected,
 		CheckExamples:  checkExamples,
 	}, nil
+}
+
+// protectedPaths lists the files and directories the engine keeps out of the
+// agent's reach besides the policy files it finds itself: the config, the trust
+// store, the wrapper table, and the state directory with everything in it (audit
+// anchors, approvals, the sidecars of the notices). The engine guards each of
+// them together with the directories above it.
+func (s shared) protectedPaths(c config.Config, trustPath string) ([]string, error) {
+	state, err := s.stateDir(c)
+	if err != nil {
+		return nil, err
+	}
+	wrappersPath, _ := s.wrappersFile(c)
+	paths := []string{s.configPath(), trustPath, wrappersPath, state + "/**"}
+	if s.Platform.ZaslonHome != "" {
+		// The whole directory, with the guards on the directories above it.
+		paths = append(paths, s.Platform.ZaslonHome+"/**")
+	}
+	return paths, nil
+}
+
+// policyLookup says where the engine finds policy files besides the user's
+// own: the configured directories (left out when withDirs is false, for a
+// comparison that stands in for the whole user layer) and the project policy of
+// the project directory and, below the ceiling, of the directories above it.
+func (s shared) policyLookup(c config.Config, withDirs bool) policy.Lookup {
+	lk := policy.Lookup{
+		ProjectDir: s.projectDir(), ProjectRel: c.Policy.ProjectFile,
+		TrustedTrees: c.Policy.TrustedTrees,
+	}
+	if withDirs {
+		lk.Dirs = c.Policy.Dirs
+	}
+	if c.Policy.Ancestors {
+		lk.Ceiling = c.Policy.AncestorCeiling
+		if lk.Ceiling == "" {
+			lk.Ceiling = s.Platform.Home
+		}
+	}
+	return lk
 }
 
 // newEvaluator wires the app layer for one hook process. A trust state that
@@ -76,7 +127,12 @@ func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 		return nil, err
 	}
 	store := s.openTaint(c)
+	wrappers, err := s.wrappers(c)
+	if err != nil {
+		return nil, err
+	}
 	deps := app.Deps{
+		Wrappers:  wrappers,
 		Redirect:  redirect,
 		Monitor:   mon,
 		Canary:    registry,

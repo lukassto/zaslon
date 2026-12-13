@@ -128,10 +128,19 @@ func (c replayCmd) replayJudge(cfg config.Config, userPolicy string) (app.Judge,
 	if err != nil {
 		return nil, err
 	}
+	wrappers, err := c.wrappers(cfg)
+	if err != nil {
+		return nil, err
+	}
+	protected, err := c.protectedPaths(cfg, trustPath)
+	if err != nil {
+		return nil, err
+	}
 	return c.engineOrError(EngineInput{
-		Config: cfg, Home: c.Platform.Home, UserPolicy: userPolicy,
+		Wrappers: wrappers, Config: cfg, Home: c.Platform.Home, UserPolicy: userPolicy,
 		ProjectPolicy: filepath.Join(c.projectDir(), cfg.Policy.ProjectFile),
-		Trust:         trust.Open(c.FS, trustPath), ProtectedPaths: []string{c.configPath(), trustPath},
+		Lookup:        c.policyLookup(cfg, false),
+		Trust:         trust.Open(c.FS, trustPath), ProtectedPaths: protected,
 	})
 }
 

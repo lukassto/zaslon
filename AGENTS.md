@@ -23,7 +23,7 @@ Dependencies point down only. The matrix is data in `internal/archtest/data/laye
 
 | Layer | Packages | May import |
 |---|---|---|
-| base | migrate, decode, semver, slashpath | nothing of ours |
+| base | migrate, decode, semver, slashpath, fakesecret | nothing of ours |
 | leaf | shell, secrets, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version | base |
 | host | hook, settings | leaf |
 | domain | audit, messages | leaf, host |

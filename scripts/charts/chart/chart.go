@@ -70,6 +70,8 @@ func corpusLine(f results.File) string {
 	switch c.Role {
 	case results.RoleDevelopment:
 		s += " The rules were written together with this set, so the numbers are optimistic."
+	case results.RoleUnscored:
+		s += " Calls where either answer is defensible, shown for information only."
 	case results.RoleHeldOut:
 		s += " Written independently of the rules and evaluated once."
 	}

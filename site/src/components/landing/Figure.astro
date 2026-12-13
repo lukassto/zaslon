@@ -1,0 +1,22 @@
+---
+import { href } from '../../config/site.ts';
+
+interface Props {
+  /** File name below site/public/assets (copied from the repository's assets/). */
+  file: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+const { file, alt, width, height } = Astro.props;
+---
+
+<figure class="fig">
+  <img src={href(`/assets/${file}`)} alt={alt} width={width} height={height} />
+</figure>
+
+<style>
+  .fig { margin: 0; }
+  img { display: block; width: 100%; height: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+</style>

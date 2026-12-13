@@ -32,7 +32,7 @@ const (
 func (e *Evaluator) redact(in hook.Input, res *PostResult, spans *[]string) (any, map[string]int, outcome) {
 	plain := func(s string, counts map[string]int) string { return redactCollecting(s, counts, spans) }
 	if e.d.Canary == nil {
-		return redactResponseWith(in.ToolName, in.ToolResponse, plain)
+		return redactResponseWith(e.tools, in.ToolName, in.ToolResponse, plain)
 	}
 	var refs []string
 	red := func(s string, counts map[string]int) string {
@@ -43,7 +43,7 @@ func (e *Evaluator) redact(in hook.Input, res *PostResult, spans *[]string) (any
 		}
 		return redactCollecting(out, counts, spans)
 	}
-	replacement, counts, out := redactResponseWith(in.ToolName, in.ToolResponse, red)
+	replacement, counts, out := redactResponseWith(e.tools, in.ToolName, in.ToolResponse, red)
 	if len(refs) > 0 {
 		slices.Sort(refs)
 		e.canaryFound(in, slices.Compact(refs), res)

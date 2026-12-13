@@ -32,9 +32,14 @@ func (s shared) hookApprovals(c config.Config) *app.Approvals {
 	if err != nil {
 		return nil
 	}
+	wrappers, err := s.wrappers(c)
+	if err != nil {
+		return nil
+	}
 	return &app.Approvals{
-		Config: ac, Source: store, Shaper: approval.NewShaper(ac), Now: s.Now,
+		Config: ac, Source: store, Shaper: approval.NewShaperWith(ac, wrappers), Now: s.Now,
 		Remote: func(dir string) string { return approval.RemoteOf(s.FS, dir) },
+		Basis:  func() string { return s.rulesBasis(c) },
 	}
 }
 

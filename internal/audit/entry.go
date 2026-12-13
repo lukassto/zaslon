@@ -53,7 +53,11 @@ type Entry struct {
 	// Tainted marks a call of a session that had seen untrusted content.
 	Tainted bool `json:"tainted,omitempty"`
 	// Approval is the id of the approval that lowered an ask to allow.
-	Approval      string `json:"approval,omitempty"`
+	Approval string `json:"approval,omitempty"`
+	// ConfirmedBy says who confirmed a learned approval: "ui" for a client
+	// that asked a person outside the agent, see `zaslon learn --apply`. The
+	// log cannot prove the click happened, it records what the caller claimed.
+	ConfirmedBy   string `json:"confirmed_by,omitempty"`
 	ZaslonVersion string `json:"zaslon_version,omitempty"`
 	// Prev is the hash of the previous entry, or [Genesis].
 	Prev string `json:"prev"`

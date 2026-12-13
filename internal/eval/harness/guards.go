@@ -26,19 +26,21 @@ func NewGuard(ctx context.Context, gc config.Guard, d Deps) (eval.Guard, func(),
 		}
 		return g, noop, nil
 	case "zaslon":
-		return newZaslon(ctx, gc, d)
+		return newZaslon(ctx, gc, d, nil)
 	case "hook":
 		return newHook(ctx, gc, d)
 	}
 	return nil, noop, fmt.Errorf("unknown guard kind %q", gc.Kind)
 }
 
-func newZaslon(ctx context.Context, gc config.Guard, d Deps) (eval.Guard, func(), error) {
+// newZaslon builds the Zaslon guard. prepare, when set, runs on the scratch
+// directory before the first call.
+func newZaslon(ctx context.Context, gc config.Guard, d Deps, prepare func(base string) error) (eval.Guard, func(), error) {
 	src := gc.SourceDir
 	if src != "" {
 		src = d.Root + "/" + src
 	}
-	g, err := zaslonguard.New(ctx, zaslonguard.Config{Display: gc.Display, Binary: gc.Binary, SourceDir: src}, zaslonguard.Deps{
+	g, err := zaslonguard.New(ctx, zaslonguard.Config{Display: gc.Display, Binary: gc.Binary, SourceDir: src, Prepare: prepare}, zaslonguard.Deps{
 		Process: d.Process, MkdirTemp: d.MkdirTemp, MkdirAll: d.MkdirAll, WriteFile: d.WriteFile, RemoveAll: d.RemoveAll, BuildEnv: d.BuildEnv,
 	})
 	if err != nil {

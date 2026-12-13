@@ -84,3 +84,37 @@ func TestIncompleteCommandTablesAreRejected(t *testing.T) {
 		}
 	}
 }
+
+// TestMalformedOptionExecIsRejected adds one broken entry at a time to a
+// minimal commands.yml.
+func TestMalformedOptionExecIsRejected(t *testing.T) {
+	base := "followers: {eval: [eval]}\nssh: {opts_with_arg: [-p]}\nsu: {command_flags: [-c]}\n" +
+		"container: {exec_subcommands: [exec], nested_subcommands: [compose], compose_subcommand: compose}\n" +
+		"docker: {global_opts: [-H], compose_global_opts: [-f], run_opts: [-e], entrypoint_opt: --entrypoint}\n" +
+		"kube: {global_opts: [-n], exec_opts: [-c]}\nfind: {exec_flags: [-exec], terminators: [\";\"]}\nwatch: {exec_flags: [-x]}\n"
+	cases := []struct{ name, entry, want string }{
+		{"unknown kind", "{commands: [x], options: [-o], value: nope}", "unknown value kind"},
+		{"no commands", "{options: [-o], value: shell}", "commands must be"},
+		{"no options and no env", "{commands: [x], value: shell}", "either options or env"},
+		{"options and env", "{commands: [x], options: [-o], env: [A], value: shell}", "either options or env"},
+		{"bad option", "{commands: [x], options: [o], value: shell}", "malformed entry"},
+		{"duplicate option", "{commands: [x], options: [-o, -o], value: shell}", "duplicate entry"},
+		{"keys without options", "{commands: [x], env: [A], keys: [K], value: shell}", "keys belong to options"},
+		{"strip without env", "{commands: [x], options: [-o], strip: \"|\", value: shell}", "strip to env"},
+		{"sed with options", "{commands: [sed], options: [-e], value: sed_script}", "takes no options"},
+		{"unknown key", "{commands: [x], options: [-o], extra: 1, value: shell}", "extra"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			content := base + "option_exec:\n  - " + tt.entry + "\n"
+			_, err := newFromFS(mutate(t, fileCommands, content), Options{})
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("err = %v, want it to contain %q", err, tt.want)
+			}
+		})
+	}
+	ok := base + "option_exec:\n  - {commands: [x], options: [-o, \"+\"], keys: [K], value: shell}\n"
+	if _, err := newFromFS(mutate(t, fileCommands, ok), Options{}); err != nil {
+		t.Errorf("a valid entry must load: %v", err)
+	}
+}

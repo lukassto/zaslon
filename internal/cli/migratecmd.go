@@ -80,12 +80,60 @@ func (c migrateCmd) targets(cfg config.Config) []migrateTarget {
 		{name: "config", path: c.configPath(), format: config.Format(), check: config.CheckFile},
 		{name: "user policy", path: c.userPolicy(cfg), format: policy.FileFormat()},
 	}
+	out = append(out, c.policyDirTargets(cfg)...)
 	if rel := cfg.Policy.ProjectFile; rel != "" && c.projectDir() != "" {
 		out = append(out, migrateTarget{
 			name: "project policy", path: filepath.Join(c.projectDir(), rel), format: policy.FileFormat(), pinned: true,
 		})
+		out = append(out, c.parentPolicyTargets(cfg)...)
 	}
 	return out
+}
+
+// policyDirTargets lists the files of the user policy directories. A directory
+// that does not exist is skipped: the engine reports it, this command only
+// upgrades files.
+func (c migrateCmd) policyDirTargets(cfg config.Config) []migrateTarget {
+	var out []migrateTarget
+	for _, dir := range cfg.Policy.Dirs {
+		entries, err := c.FS.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if n := e.Name(); !e.IsDir() && strings.HasSuffix(n, ".yml") && !strings.HasPrefix(n, ".") {
+				out = append(out, migrateTarget{name: "user policy", path: filepath.Join(dir, n), format: policy.FileFormat()})
+			}
+		}
+	}
+	return out
+}
+
+// parentPolicyTargets lists the project policy files of the parent directories
+// of the project, up to the ceiling, that exist. It walks by name: the engine
+// compares real names, which only matters for which files it loads.
+func (c migrateCmd) parentPolicyTargets(cfg config.Config) []migrateTarget {
+	lk := c.policyLookup(cfg, false)
+	var out []migrateTarget
+	if lk.Ceiling == "" {
+		return nil
+	}
+	for dir := filepath.Dir(lk.ProjectDir); dir != lk.ProjectDir && isUnder(dir, lk.Ceiling); dir = filepath.Dir(dir) {
+		file := filepath.Join(dir, lk.ProjectRel)
+		if _, err := c.FS.ReadFile(file); err == nil {
+			out = append(out, migrateTarget{name: "project policy", path: file, format: policy.FileFormat(), pinned: true})
+		}
+		if dir == lk.Ceiling {
+			break
+		}
+	}
+	return out
+}
+
+// isUnder reports whether dir is base or lies below it.
+func isUnder(dir, base string) bool {
+	rel, err := filepath.Rel(base, dir)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // inspect reads every target and returns the ones that need an upgrade. ok is

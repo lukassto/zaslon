@@ -23,6 +23,28 @@ policy:
   # The project policy file, relative to the project directory. It only takes
   # effect after a person pinned it with `zaslon trust`.
   project_file: .zaslon/policy.yml
+  # Directories with more user policy files. Every *.yml file in them loads in
+  # name order after the user's own policy, with the same rights. A directory
+  # that cannot be read makes the hook ask for every call.
+  dirs: []
+  # Also look for the project policy file in the parent directories of the
+  # project, nearest first. Each file needs its own `zaslon trust`. Off by
+  # default: the lookup probes every directory up to the ceiling on each call.
+  ancestors: false
+  # The highest directory of that lookup, itself included. Empty means the home
+  # directory. The lookup never goes above it.
+  ancestor_ceiling: ""
+  # Directories whose policy file counts as a user policy file, so it may allow
+  # and relax too. It still needs a pin, and a broken or unpinned one makes the
+  # hook ask for every call.
+  trusted_trees: []
+
+shell:
+  # The user's table of extra command wrappers, such as a launcher that runs
+  # the command after a "--". Empty means wrappers.yml next to config.yml; a
+  # missing default file means none. A file named here that is missing, or any
+  # file that does not load, makes every call ask.
+  wrappers_file: ""
 
 hook:
   # How long one hook call may take before the answer is "ask". Go duration.
@@ -53,10 +75,16 @@ audit:
   retention_days: 90
 
 notify:
+  # Events that notify: ask and deny (a call needs a decision) and redaction
+  # (a secret was removed from a tool output). The bell rings for ask and deny
+  # only. For redaction the command gets a JSON document on its standard input.
+  on: [ask, deny]
   # Ring the terminal bell when a call needs a human decision.
   bell: false
-  # Absolute path of a program that is run with the verdict and rule id as
-  # arguments. Empty means off. It is never run through a shell.
+  # Absolute path of a program. For ask and deny it is run with the verdict and
+  # the rule id as arguments. For redaction it is started in the background and
+  # reads one JSON document from its standard input, once per session and label.
+  # Empty means off. It is never run through a shell.
   command: ""
   # How long the bell or the command may take before it is given up.
   timeout: 1s

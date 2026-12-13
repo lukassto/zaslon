@@ -35,9 +35,11 @@
 // Built-in packs are the base. A user policy may add rules of any verdict
 // (an allow must name one exact argument vector) and tightens everything it
 // adds. A project policy is untrusted until its SHA-256 is pinned by a person
-// (see [TrustStore]): an unpinned, changed or invalid project policy is ignored
-// and the reason is part of every Trace. A project policy can only ask or deny.
-// No policy file can lower a deny, a locked rule or the self-protection rules.
+// for its path (see [TrustStore]): an unpinned, changed or invalid project
+// policy is ignored and the reason is part of every Trace. A project policy can
+// only ask or deny. A rule of a policy file may be limited to directory trees
+// (applies_in and not_applies_in), which narrows that rule only. No policy file
+// can lower a deny, a locked rule or the self-protection rules.
 //
 // # Injected dependencies
 //

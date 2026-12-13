@@ -16,11 +16,19 @@ import (
 // the audit log, select the off preset or point the hook at another state
 // directory or config file, so the hook does not read them at all. Commands a
 // person runs keep the overrides, see [shared.resolve].
+//
+// ZASLON_HOME is the one exception: it moves the whole directory of Zaslon
+// files, it is validated (see [zhome.Validate]) before it gets here, and the
+// hook takes it from the process environment only. A set value that is
+// invalid makes the hook answer ask for every call.
 func (s shared) resolveHook(flags map[string]string) (config.Resolved, error) {
+	if err := s.homeError(); err != nil {
+		return config.Resolved{}, err
+	}
 	if names := s.ignoredHookEnv(); len(names) > 0 {
 		s.printf(s.Err, "cli.hook.env_ignored", "names", strings.Join(names, ", "))
 	}
-	path := filepath.Join(s.Platform.ConfigDir, configFolder, configFileName)
+	path := filepath.Join(s.configRoot(), configFileName)
 	return config.Resolve(config.Sources{FS: s.FS, Path: path, ManagedPath: s.Platform.ManagedConfig, Flags: flags})
 }
 

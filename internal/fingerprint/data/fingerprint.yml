@@ -33,7 +33,7 @@ values:
 
 # Tools whose input can carry a value out of the session.
 tools:
-  outbound: [Bash, PowerShell, WebFetch, WebSearch, Task, Agent, Skill, SendMessage, PushNotification]
+  outbound: [Bash, PowerShell, Monitor, WebFetch, WebSearch, Task, Agent, Skill, SendMessage, PushNotification]
   outbound_prefixes: ["mcp__"]
   # File tools are outbound when the path is outside the project.
   file_writers: [Write, Edit, MultiEdit, NotebookEdit]

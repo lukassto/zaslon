@@ -15,33 +15,73 @@ import (
 
 // learnCmd is `zaslon learn`: read-only analysis of the audit log. It only
 // suggests. `--apply ID` is the one way to act on a suggestion, and it goes
-// through the same terminal confirmation as `zaslon allow`.
+// through the same terminal confirmation as `zaslon allow`, or through the
+// channel of an approval client, see learnui.go.
 type learnCmd struct{ shared }
 
 // learnOpts are the flags of `learn`.
 type learnOpts struct {
-	apply, file, format string
+	apply, file, format, dismiss, undismiss string
+	match, list, uiConfirmed                bool
+	hide                                    time.Duration
+	graceFd                                 int
 }
+
+// json says the output is a JSON document.
+func (o learnOpts) json() bool { return o.format == formatJSON }
 
 // parseOpts reads and checks the flags. When done is true the command ends
 // with code, for example after `-h`.
 func (c learnCmd) parseOpts(args []string) (o learnOpts, done bool, code int) {
 	fs := c.newFlags("learn")
 	suggest := fs.Bool("suggest", false, "")
+	fs.BoolVar(&o.match, "match", false, "")
+	fs.BoolVar(&o.list, "list", false, "")
+	fs.BoolVar(&o.uiConfirmed, "ui-confirmed", false, "")
+	fs.IntVar(&o.graceFd, "grace-fd", 0, "")
+	fs.StringVar(&o.dismiss, "dismiss", "", "")
+	fs.StringVar(&o.undismiss, "undismiss", "", "")
+	fs.DurationVar(&o.hide, "for", 0, "")
 	fs.StringVar(&o.apply, "apply", "", "")
 	fs.StringVar(&o.file, "file", "", "")
 	fs.StringVar(&o.format, "format", formatText, "")
 	if done, code := c.parse(fs, args, "cli.usage.learn"); done {
 		return o, true, code
 	}
-	if fs.NArg() > 0 || (*suggest && o.apply != "") || (o.apply != "" && o.format != formatText) {
+	if !o.validModes(*suggest, fs.NArg()) {
 		return o, true, c.usageError("cli.usage.learn", "")
 	}
-	if o.format != formatText && o.format != formatAllowExact {
+	if o.format != formatText && o.format != formatAllowExact && o.format != formatJSON {
 		c.printf(c.Err, "cli.learn.bad_format", "format", o.format)
 		return o, true, ExitFail
 	}
 	return o, false, ExitOK
+}
+
+// validModes checks that at most one action is named and that each flag has
+// the action and the format it belongs to.
+func (o learnOpts) validModes(suggest bool, args int) bool {
+	actions := 0
+	for _, on := range []bool{suggest, o.match, o.list, o.apply != "", o.dismiss != "", o.undismiss != ""} {
+		if on {
+			actions++
+		}
+	}
+	switch {
+	case args > 0 || actions > 1:
+		return false
+	case o.uiConfirmed && o.apply == "", o.hide != 0 && o.dismiss == "":
+		return false
+	case (o.match || o.list) && !o.json():
+		return false
+	case o.apply != "" && o.json() && !o.uiConfirmed:
+		return false // the terminal question cannot be part of a JSON document
+	case (o.apply != "" || o.dismiss != "" || o.undismiss != "") && o.format == formatAllowExact:
+		return false
+	case o.uiConfirmed && !o.json(), o.graceFd != 0 && !o.uiConfirmed, o.graceFd < 0:
+		return false
+	}
+	return true
 }
 
 func (c learnCmd) Run(_ context.Context, args []string) int {
@@ -51,18 +91,29 @@ func (c learnCmd) Run(_ context.Context, args []string) int {
 	}
 	res, err := c.resolve(nil)
 	if err != nil {
-		return c.fail(err)
+		return c.failJSON(o, learn.CodeInternal, err)
 	}
-	an, code := c.analyse(res.Config, o.file)
+	if o.match {
+		return c.match(res.Config, o)
+	}
+	an, code := c.analyse(res.Config, o)
 	if code != ExitOK {
 		return code
 	}
 	switch {
+	case o.uiConfirmed:
+		return c.applyUI(res.Config, o, an)
+	case o.dismiss != "" || o.undismiss != "":
+		return c.dismissCmd(res.Config, o, an)
+	case o.list:
+		return c.listJSON(res.Config, an)
 	case o.apply != "":
 		if c.refuseAgent("learn", res.Config) {
 			return ExitFail
 		}
 		return c.applySuggestion(res.Config, an.ac, an.result, o.apply)
+	case o.json():
+		return c.suggestJSON(res.Config, an)
 	case o.format == formatAllowExact:
 		return c.showSnippets(an.result)
 	}
@@ -74,24 +125,26 @@ type analysis struct {
 	lc     learn.Config
 	ac     approval.Config
 	result learn.Result
+	// entries is the log as read, for the facts that only the log can prove.
+	entries []audit.Entry
 }
 
 // analyse reads the audit log and builds the suggestions.
-func (c learnCmd) analyse(cfg config.Config, file string) (analysis, int) {
+func (c learnCmd) analyse(cfg config.Config, o learnOpts) (analysis, int) {
 	lc, err := learn.DefaultConfig()
 	if err != nil {
-		return analysis{}, c.fail(err)
+		return analysis{}, c.failJSON(o, learn.CodeInternal, err)
 	}
 	ac, err := c.approvalConfig()
 	if err != nil {
-		return analysis{}, c.fail(err)
+		return analysis{}, c.failJSON(o, learn.CodeInternal, err)
 	}
-	entries, code := c.readLog(cfg, file)
+	entries, code := c.readLogFor(cfg, o)
 	if code != ExitOK {
 		return analysis{}, code
 	}
 	groups := learn.Tally(entries, lc, ac, c.Now())
-	return analysis{lc, ac, learn.Suggest(groups, lc, ac)}, ExitOK
+	return analysis{lc, ac, learn.Suggest(groups, lc, ac), entries}, ExitOK
 }
 
 // readLog returns every entry of the audit log. A missing log is an error:
@@ -139,6 +192,7 @@ func (c learnCmd) showSuggestions(r learn.Result, lc learn.Config) int {
 const (
 	formatText       = "text"
 	formatAllowExact = "allow-exact"
+	formatJSON       = "json"
 )
 
 // showSnippets prints the suggestions as allow_exact rules of the user policy.
@@ -169,7 +223,7 @@ func (c learnCmd) applySuggestion(cfg config.Config, ac approval.Config, r learn
 		return c.fail(err)
 	}
 	c.printf(c.Out, "cli.allow.preview", "scope", s.Scope.Kind+" "+s.Scope.Value, "shape", s.Shape, "project", s.Project, "expires", s.TTL.String())
-	if !c.ttyWeaken("learn", "cli.allow.confirm") {
+	if !c.ttyWeakenFor("learn", c.Msg.Text("cli.presence.text.learn", "shape", s.Shape), "cli.allow.confirm") {
 		return ExitFail
 	}
 	a, err := store.Add(approval.NewApproval{Scope: s.Scope, Shape: s.Shape, Project: approval.Project{Path: s.Project}, TTL: s.TTL}, c.Now())

@@ -3,6 +3,8 @@ package policy
 import (
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/lukassto/zaslon/internal/shell"
 )
@@ -13,9 +15,13 @@ import (
 type pipeRule struct {
 	ruleMeta
 	sources, sinks map[string]struct{}
-	noOperands     bool
-	substOnly      bool
-	pipeOnly       bool
+	// inline are languages whose commands count as sources when they carry
+	// inline code, and codeAny the tokens that code must contain (any when empty).
+	inline     map[string]struct{}
+	codeAny    []string
+	noOperands bool
+	substOnly  bool
+	pipeOnly   bool
 }
 
 func pipePlaceholders() []string { return []string{"source", "sink"} }
@@ -25,21 +31,36 @@ func buildPipeRule(spec *RuleSpec, d *deps) (Rule, error) {
 	if err != nil {
 		return nil, err
 	}
-	src, err := d.expandSet(spec.Sources, true)
-	if err != nil {
-		return nil, err
-	}
-	snk, err := d.expandSet(spec.Sinks, true)
-	if err != nil {
-		return nil, err
-	}
-	if len(src) == 0 || len(snk) == 0 {
-		return nil, errors.New("sources and sinks are required")
-	}
 	if spec.Check != "" && spec.Check != "substitution" && spec.Check != "pipe" {
 		return nil, fmt.Errorf("unknown pipe check %q", spec.Check)
 	}
-	return &pipeRule{ruleMeta: meta, sources: src, sinks: snk, noOperands: spec.SinkNoOperands, substOnly: spec.Check == "substitution", pipeOnly: spec.Check == "pipe"}, nil
+	r := &pipeRule{ruleMeta: meta, noOperands: spec.SinkNoOperands, substOnly: spec.Check == "substitution", pipeOnly: spec.Check == "pipe"}
+	if err := r.loadSets(spec, d); err != nil {
+		return nil, err
+	}
+	if len(r.sources)+len(r.inline) == 0 || len(r.sinks) == 0 {
+		return nil, errors.New("sources and sinks are required")
+	}
+	if len(r.codeAny) > 0 && len(r.inline) == 0 {
+		return nil, errors.New("source_code_any needs inline_sources")
+	}
+	return r, nil
+}
+
+// loadSets expands the lists of the rule.
+func (r *pipeRule) loadSets(spec *RuleSpec, d *deps) error {
+	var err error
+	if r.sources, err = d.expandSet(spec.Sources, true); err != nil {
+		return err
+	}
+	if r.sinks, err = d.expandSet(spec.Sinks, true); err != nil {
+		return err
+	}
+	if r.inline, err = d.expandSet(spec.InlineSources, true); err != nil {
+		return err
+	}
+	r.codeAny, err = d.expand(spec.SourceCodeAny)
+	return err
 }
 
 // Evaluate implements [Rule].
@@ -80,13 +101,54 @@ func (r *pipeRule) findPipe(an *shell.Analysis) (string, string, bool) {
 				continue
 			}
 			for _, prev := range pl[:j] {
-				if _, ok := r.sources[name(&an.Commands[prev])]; ok {
+				if r.isSource(&an.Commands[prev]) {
 					return name(&an.Commands[prev]), name(snk), true
 				}
 			}
 		}
 	}
 	return "", "", false
+}
+
+// isSource reports whether a command produces the text the rule is about: a
+// listed command, or a foreign-language command with inline code (that holds
+// a token of the rule when it names any).
+func (r *pipeRule) isSource(c *shell.Command) bool {
+	if _, ok := r.sources[name(c)]; ok && len(r.codeAny) == 0 {
+		return true
+	}
+	if _, ok := r.inline[c.Interpreter]; !ok || c.Interpreter == "" {
+		return false
+	}
+	return len(r.codeAny) == 0 || slices.ContainsFunc(r.codeAny, func(tok string) bool { return codeHasToken(c.Code, tok) })
+}
+
+// codeHasToken reports whether code holds tok as a whole token: a token that
+// starts or ends with a word character must not sit inside a longer word, so
+// "pack" is not found in "package" but "unpack" is its own token.
+func codeHasToken(code, tok string) bool {
+	if tok == "" {
+		return false
+	}
+	for from := 0; from < len(code); {
+		i := strings.Index(code[from:], tok)
+		if i < 0 {
+			return false
+		}
+		i += from
+		end := i + len(tok)
+		glued := isWordByte(tok[0]) && i > 0 && isWordByte(code[i-1]) ||
+			isWordByte(tok[len(tok)-1]) && end < len(code) && isWordByte(code[end])
+		if !glued {
+			return true
+		}
+		from = i + 1
+	}
+	return false
+}
+
+func isWordByte(c byte) bool {
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
 }
 
 // readsStdin reports whether a sink takes its program from standard input,
@@ -115,7 +177,7 @@ func (r *pipeRule) findSubst(an *shell.Analysis) (string, string, bool) {
 	src := ""
 	for i := range an.Commands {
 		c := &an.Commands[i]
-		if _, ok := r.sources[name(c)]; ok && c.Sub != "" {
+		if r.isSource(c) && c.Sub != "" {
 			src = name(c)
 			break
 		}

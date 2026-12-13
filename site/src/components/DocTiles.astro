@@ -1,0 +1,40 @@
+---
+import { href } from '../config/site.ts';
+import type { IndexEntry } from '../lib/docs-index.ts';
+
+interface Props {
+  entries: readonly IndexEntry[];
+  /** `large`: the "Start here" row. Tiles keep one height per row and never stretch to a neighbour group. */
+  size?: 'normal' | 'large';
+}
+
+const { entries, size = 'normal' } = Astro.props;
+---
+
+<ul class="tiles" data-size={size}>
+  {
+    entries.map((entry) => (
+      <li class="tile-item">
+        <a class="tile" href={href(entry.path)}>
+          <span class="tile-title">{entry.label}</span>
+          {entry.summary && <span class="tile-summary">{entry.summary}</span>}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+  .tile-item { margin: 0; display: flex; }
+  .tile { flex: 1; display: grid; align-content: start; gap: 0.25rem; padding: var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); text-decoration: none; transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+  .tile:hover { border-color: var(--accent-solid); background: var(--bg-raised); }
+  .tile-title { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); }
+  .tile:hover .tile-title { color: var(--accent-text); }
+  .tile-summary { font-size: var(--text-sm); line-height: 1.5; color: var(--text-tertiary); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .tiles[data-size='large'] .tile { padding: var(--space-5); border-color: var(--accent-subtle-border); }
+  .tiles[data-size='large'] .tile-title { font-size: var(--text-lg); }
+  .tiles[data-size='large'] .tile-summary { font-size: var(--text-base); -webkit-line-clamp: 3; line-clamp: 3; }
+  @media (max-width: 60rem) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) { .tiles, .tiles[data-size='large'] { grid-template-columns: minmax(0, 1fr); } }
+</style>

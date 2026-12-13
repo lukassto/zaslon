@@ -29,7 +29,7 @@ func write(b *strings.Builder, v reflect.Value, depth int, elided bool) error {
 		b.WriteString(strconv.Quote(v.String()))
 	case reflect.Bool:
 		b.WriteString(strconv.FormatBool(v.Bool()))
-	case reflect.Int:
+	case reflect.Int, reflect.Int64:
 		b.WriteString(strconv.FormatInt(v.Int(), 10))
 	case reflect.Pointer:
 		return writePtr(b, v)
@@ -46,10 +46,14 @@ func write(b *strings.Builder, v reflect.Value, depth int, elided bool) error {
 }
 
 func writePtr(b *strings.Builder, v reflect.Value) error {
-	if v.Elem().Kind() != reflect.Int {
+	switch v.Elem().Kind() { //nolint:exhaustive // the default rejects every other pointer.
+	case reflect.Int:
+		fmt.Fprintf(b, "intPtr(%d)", v.Elem().Int())
+	case reflect.Bool:
+		fmt.Fprintf(b, "boolPtr(%t)", v.Elem().Bool())
+	default:
 		return fmt.Errorf("genbuiltin: unsupported pointer to %s", v.Elem().Kind())
 	}
-	fmt.Fprintf(b, "intPtr(%d)", v.Elem().Int())
 	return nil
 }
 

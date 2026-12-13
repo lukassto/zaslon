@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1010" width="1200" height="1010" role="img" aria-labelledby="t d"><title id="t">Sequence of one tool call</title><desc id="d">Sequence of one call between agent, host, Zaslon and you. The agent wants to run a tool, the host sends Zaslon a PreToolUse event, Zaslon parses the input and evaluates rules and session state. If the verdict is allow, Zaslon answers allow. If ask, it answers ask with a reason, the host shows a prompt and you answer yes or no. If deny, it answers deny with a reason. The host runs the tool if permitted, sends a PostToolUse event with the output, Zaslon returns the output with secrets masked, and the host gives the tool result to the agent.</desc><defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171D27"/><stop offset="1" stop-color="#121820"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#FFFFFF" fill-opacity="0.07"/></pattern></defs><rect width="1200" height="1010" rx="20" fill="#0D1117"/><rect width="1200" height="1010" rx="20" fill="url(#dots)"/><line x1="120" y1="100" x2="120" y2="990" stroke="#2A3242" stroke-width="2" stroke-linecap="butt" stroke-dasharray="4 8"/>
+<line x1="400" y1="100" x2="400" y2="990" stroke="#2A3242" stroke-width="2" stroke-linecap="butt" stroke-dasharray="4 8"/>
+<line x1="800" y1="100" x2="800" y2="990" stroke="#2A3242" stroke-width="2" stroke-linecap="butt" stroke-dasharray="4 8"/>
+<line x1="1080" y1="100" x2="1080" y2="990" stroke="#2A3242" stroke-width="2" stroke-linecap="butt" stroke-dasharray="4 8"/>
+<rect x="30" y="32" width="180" height="64" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="120" y="71.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#EDEFF5" text-anchor="middle">Agent</text>
+<rect x="310" y="32" width="180" height="64" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="400" y="71.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#EDEFF5" text-anchor="middle">Host</text>
+<rect x="710" y="32" width="180" height="64" rx="14" fill="url(#sf)" stroke="#2A3242" stroke-width="1.5"/>
+<text x="800" y="71.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#EDEFF5" text-anchor="middle">Zaslon</text>
+<rect x="990" y="32" width="180" height="64" rx="14" fill="#1C1430" stroke="#C65BFF" stroke-width="2"/>
+<text x="1080" y="71.2" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="24" font-weight="600" fill="#EDEFF5" text-anchor="middle">You</text>
+<path d="M120,160 L391,160" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="400,160 389.0,166.5 389.0,153.5" fill="#868DA6"/>
+<rect x="168.405" y="132" width="183.19" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="260" y="148" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">wants to run a tool</text>
+<path d="M400,216 L791,216" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="800,216 789.0,222.5 789.0,209.5" fill="#868DA6"/>
+<rect x="409.295" y="188" width="381.41" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="600" y="204" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">PreToolUse event with tool name and input</text>
+<path d="M800,262 L834,262 Q844,262 844,272 L844,290 Q844,300 834,300 L809,300" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="800,300 811.0,293.5 811.0,306.5" fill="#868DA6"/>
+<rect x="534.73" y="260" width="255.27" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="784" y="276" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="end">parse input, evaluate rules</text>
+<rect x="624.83" y="282" width="165.17" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="784" y="298" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="end">and session state</text>
+<rect x="56" y="332" width="1088" height="400" rx="16" fill="none" stroke="#868DA6" stroke-width="1.5"/>
+<rect x="72" y="316" width="56" height="32" rx="16" fill="none" stroke="#868DA6" stroke-width="1.5"/>
+<text x="100" y="337.95" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="600" fill="#9AA1B8" text-anchor="middle">alt</text>
+<line x1="56" y1="432" x2="1144" y2="432" stroke="#868DA6" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="6 6"/>
+<line x1="56" y1="632" x2="1144" y2="632" stroke="#868DA6" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="6 6"/>
+<rect x="80" y="358" width="232" height="32" rx="16" fill="#0F2A21" stroke="#3DDC97" stroke-width="1.5"/>
+<text x="196" y="379.95" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="600" fill="#3DDC97" text-anchor="middle">verdict is allow</text>
+<rect x="80" y="446" width="232" height="32" rx="16" fill="#CCFF00" stroke="none" stroke-width="1.5"/>
+<text x="196" y="467.95" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="600" fill="#14181F" text-anchor="middle">verdict is ask</text>
+<rect x="80" y="646" width="232" height="32" rx="16" fill="#DC3C42" stroke="none" stroke-width="1.5"/>
+<text x="196" y="667.95" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="600" fill="#FFFFFF" text-anchor="middle">verdict is deny</text>
+<path d="M800,404 L409,404" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="6 6"/>
+<polygon points="400,404 411.0,397.5 411.0,410.5" fill="#868DA6"/>
+<rect x="571.475" y="376" width="57.05" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="600" y="392" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">allow</text>
+<path d="M800,508 L409,508" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="6 6"/>
+<polygon points="400,508 411.0,501.5 411.0,514.5" fill="#868DA6"/>
+<rect x="526.425" y="480" width="147.15" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="600" y="496" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">ask with reason</text>
+<path d="M400,558 L1071,558" fill="none" stroke="#C65BFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1080,558 1069.0,564.5 1069.0,551.5" fill="#C65BFF"/>
+<rect x="684.445" y="530" width="111.11" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="740" y="546" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#C65BFF" text-anchor="middle">show prompt</text>
+<path d="M1080,608 L409,608" fill="none" stroke="#C65BFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="6 6"/>
+<polygon points="400,608 411.0,601.5 411.0,614.5" fill="#C65BFF"/>
+<rect x="693.455" y="580" width="93.09" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="740" y="596" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#C65BFF" text-anchor="middle">yes or no</text>
+<path d="M800,708 L409,708" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="6 6"/>
+<polygon points="400,708 411.0,701.5 411.0,714.5" fill="#868DA6"/>
+<rect x="521.92" y="680" width="156.16" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="600" y="696" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">deny with reason</text>
+<path d="M400,776 L434,776 Q444,776 444,786 L444,804 Q444,814 434,814 L409,814" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="400,814 411.0,807.5 411.0,820.5" fill="#868DA6"/>
+<text x="464" y="800" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">run the tool if permitted</text>
+<path d="M400,868 L791,868" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="800,868 789.0,874.5 789.0,861.5" fill="#868DA6"/>
+<rect x="463.355" y="840" width="273.29" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="600" y="856" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">PostToolUse event with output</text>
+<path d="M800,918 L409,918" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="6 6"/>
+<polygon points="400,918 411.0,911.5 411.0,924.5" fill="#868DA6"/>
+<rect x="476.87" y="890" width="246.26" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="600" y="906" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">output with secrets masked</text>
+<path d="M400,968 L129,968" fill="none" stroke="#868DA6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="120,968 131.0,961.5 131.0,974.5" fill="#868DA6"/>
+<rect x="204.445" y="940" width="111.11" height="25" rx="6" fill="#0D1117" stroke="none" stroke-width="1.5"/>
+<text x="260" y="956" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8" text-anchor="middle">tool result</text></svg>

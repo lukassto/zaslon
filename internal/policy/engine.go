@@ -31,6 +31,8 @@ type Engine struct {
 	gated   map[string]struct{}
 	// notes explain layers that were not applied, for every Trace.
 	notes []string
+	// files are the policy files that were looked at, in load order.
+	files []FileInfo
 	// monitor collects the "monitor" lists of the policy files that were applied.
 	monitor []string
 	// templates of the engine-level messages

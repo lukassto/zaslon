@@ -8,10 +8,10 @@ import (
 	"github.com/lukassto/zaslon/internal/mcp"
 )
 
-// mcpCmd is `zaslon mcp list|status|pin|unpin`. list and status only read.
-// pin and unpin change which tools of a server the hook accepts without a
+// mcpCmd is `zaslon mcp list|status|pin|unpin|trust|untrust`. list and status
+// only read. pin, unpin and trust change what the hook accepts without a
 // question, so a person runs them: they refuse in an agent session and ask on
-// the terminal.
+// the terminal. untrust only takes trust away.
 type mcpCmd struct{ shared }
 
 func (c mcpCmd) Run(_ context.Context, args []string) int {
@@ -26,6 +26,10 @@ func (c mcpCmd) Run(_ context.Context, args []string) int {
 		return c.list(args[1:])
 	case "status":
 		return c.status(args[1:])
+	case "trust":
+		return c.trust(args[1:])
+	case "untrust":
+		return c.untrust(args[1:])
 	case "pin":
 		return c.change(args[1:], "mcp pin", true)
 	case "unpin":
@@ -64,7 +68,7 @@ func (c mcpCmd) list(args []string) int {
 	if done, code := c.parse(fl, args, "cli.usage.mcp"); done {
 		return code
 	}
-	st, _, code := c.store()
+	st, cat, code := c.store()
 	if st == nil {
 		return code
 	}
@@ -72,13 +76,18 @@ func (c mcpCmd) list(args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	if len(f.Servers) == 0 {
+	view := c.trustView(cat)
+	names := view.servers(f)
+	if len(names) == 0 {
 		c.printf(c.Out, "cli.mcp.none")
 		return ExitOK
 	}
-	for _, n := range sortedServers(f) {
-		sp := f.Servers[n]
-		c.printf(c.Out, "cli.mcp.row", "server", n, "tools", itoa(len(sp.Tools)), "pending", itoa(len(sp.Pending)))
+	for _, n := range names {
+		var tools, pending int
+		if sp := f.Servers[n]; sp != nil {
+			tools, pending = len(sp.Tools), len(sp.Pending)
+		}
+		c.printf(c.Out, "cli.mcp.row", "server", n, "tools", itoa(tools), "pending", itoa(pending), "trust", view.column(n, c.Now()))
 	}
 	return ExitOK
 }
@@ -103,6 +112,8 @@ func (c mcpCmd) status(args []string) int {
 		return c.fail(err)
 	}
 	c.printf(c.Out, "cli.mcp.pin_file", "path", st.Path())
+	view := c.trustView(cat)
+	c.printTrust(view, f, fl.Arg(0))
 	for _, n := range sortedServers(f) {
 		if want := fl.Arg(0); want != "" && want != n {
 			continue
@@ -164,4 +175,26 @@ func (c mcpCmd) change(args []string, command string, accept bool) int {
 		c.printf(c.Out, "cli.mcp.unpinned", "server", server, "count", itoa(n))
 	}
 	return ExitOK
+}
+
+// printTrust shows, per server, the records with their identity and the
+// definition the host config gives the server now, so a person can see
+// whether they still match. The digest is shown as its first characters only.
+func (c mcpCmd) printTrust(v trustView, pins mcp.PinFile, want string) {
+	if v.err != nil {
+		c.printf(c.Out, "cli.mcp.trust_unreadable", "error", c.errText(v.err))
+	}
+	for _, n := range v.servers(pins) {
+		if want != "" && want != n {
+			continue
+		}
+		for _, r := range v.file.ForServer(n, v.project) {
+			c.printf(c.Out, "cli.mcp.trust_record", "server", n, "id", r.ID, "state", r.State, "classes", strings.Join(r.Classes, ","),
+				"until", r.Expires, "scope", r.Identity.Scope, "source", r.Identity.Source, "digest", r.Prefix(), "line", r.Identity.Summary)
+		}
+		if h, ok := v.host(n); ok {
+			id := h.Identity()
+			c.printf(c.Out, "cli.mcp.trust_host", "server", n, "scope", id.Scope, "source", id.Source, "digest", mcp.DigestPrefix(id.Digest), "line", id.Summary)
+		}
+	}
 }

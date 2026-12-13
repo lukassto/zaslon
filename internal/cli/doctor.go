@@ -30,10 +30,15 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 		return c.runTiming(flags)
 	}
 	var checks []doctor.Check
+	if home := c.homeCheck(); home != nil {
+		checks = append(checks, *home)
+	}
 	res, err := c.resolve(flags)
 	if err != nil {
 		res = config.Resolved{Config: c.defaults()}
-		checks = append(checks, c.configFailure(err))
+		if c.homeError() == nil { // the home check already says it
+			checks = append(checks, c.configFailure(err))
+		}
 	}
 	checks = append(checks, doctor.HostChecks(c.hostEnv(res.Config))...)
 	checks = append(checks, c.zaslonChecks(res)...)

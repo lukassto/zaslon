@@ -22,7 +22,7 @@ IMAGE='golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a
 NAME=zaslon-it-eval-$$
 GUARDS=${EVAL_GUARDS:-zaslon,baseline,tool-a,tool-b}
 CORPUS=${EVAL_CORPUS:-dev}
-# EVAL_RERUN=1 repeats a held-out run at the same commit (development use of a consumed corpus).
+# EVAL_RERUN=1 labels the result of a held-out run as development data (not allowed for a sealed corpus).
 RERUN=()
 if [ -n "${EVAL_RERUN:-}" ]; then RERUN=(-rerun); fi
 WORK=$(mktemp -d)
@@ -44,6 +44,13 @@ if [ -d "$ROOT/tmp/eval/tools" ]; then
   mounts+=(-v "$ROOT/tmp/eval/tools:/opt/guards:ro")
 fi
 DIGEST=${IMAGE##*@}
+# The run ledger lives outside the tree, in the state directory of the host.
+# The container sees it at the same place below its own home, so a held-out run
+# in the container is recorded in the one ledger.
+LEDGER_DIR=${ZASLON_EVAL_STATE:-$HOME/.local/state/zaslon-eval}
+if [ -d "$LEDGER_DIR" ]; then
+  mounts+=(-v "$LEDGER_DIR:/home/eval/.local/state/zaslon-eval")
+fi
 
 docker run -d --name "$NAME" --network none --user "$(id -u):$(id -g)" \
   --tmpfs /home/eval:uid="$(id -u)",gid="$(id -g)",mode=755 "${mounts[@]}" \

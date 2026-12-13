@@ -65,6 +65,9 @@ func (e *Engine) Rewrite(ruleID string, c Call, env RedirectEnv) (Rewrite, error
 	if err != nil {
 		return Rewrite{}, err
 	}
+	if len(spec.commands) > 0 && !slices.Contains(spec.commands, cmd.Name) {
+		return Rewrite{}, refuse(RefuseShape)
+	}
 	p, err := e.parseRedirect(spec, cmd, env)
 	if err != nil {
 		return Rewrite{}, err

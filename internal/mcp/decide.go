@@ -31,11 +31,11 @@ type Policy struct {
 // Load merges the embedded defaults and the layers, lowest first. A layer
 // that does not parse or validate is an error and names the layer.
 func Load(cat *Catalog, layers ...Layer) (*Policy, error) {
-	var base Settings
-	if err := decodeStrict(defaultsYAML, &base); err != nil {
-		return nil, fmt.Errorf("mcp defaults: %w", err)
+	base, err := builtinDefaults()
+	if err != nil {
+		return nil, err
 	}
-	if err := base.validate(cat.Limits); err != nil || !base.UnknownServer.valid() || !base.Pins.NewTool.valid() || !base.Pins.ChangedTool.valid() {
+	if err := base.validate(cat.Limits); err != nil || !base.UnknownServer.valid() || !base.Pins.NewTool.valid() || !base.Pins.ChangedTool.valid() || base.Trust.resolved() != nil {
 		return nil, errors.New("mcp defaults are incomplete")
 	}
 	for _, l := range layers {
@@ -50,9 +50,15 @@ func Load(cat *Catalog, layers ...Layer) (*Policy, error) {
 			return nil, fmt.Errorf("mcp policy %s: %w", l.Name, err)
 		}
 		base = merge(base, over, l.Tighten)
+		if err := base.Trust.resolved(); err != nil {
+			return nil, fmt.Errorf("mcp policy %s: %w", l.Name, err)
+		}
 	}
 	return &Policy{s: base, cat: cat}, nil
 }
+
+// Trust returns the merged trust settings.
+func (p *Policy) Trust() TrustSettings { return p.s.Trust }
 
 // Catalog returns the embedded data the policy was built with.
 func (p *Policy) Catalog() *Catalog { return p.cat }

@@ -2,6 +2,7 @@ package policy
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/secrets"
@@ -112,7 +113,7 @@ func (e *Engine) loadRules(reg Registry, d *deps, opts Options) error {
 	if err != nil {
 		return err
 	}
-	extra, err := protectedPathRule(reg, d, opts.tables, opts.ProtectedPaths)
+	extra, err := protectedPathRule(reg, d, opts.tables, guardedPolicyPaths(opts))
 	if err != nil {
 		return err
 	}
@@ -121,7 +122,10 @@ func (e *Engine) loadRules(reg Registry, d *deps, opts Options) error {
 	opts.mark("built-in rules")
 	err = e.addLayers(reg, d, opts)
 	opts.mark("policy files")
-	return err
+	if err != nil {
+		return err
+	}
+	return e.protectFactFiles(reg, d, opts.tables, opts.Home)
 }
 
 func newBase(cfg *Config, d *deps, msgs messages, opts Options) (*Engine, error) {
@@ -172,3 +176,41 @@ func protectedPathRule(reg Registry, d *deps, tb *Tables, paths []string) ([]Rul
 
 // templateRuleID is the self-protection rule that receives Options.ProtectedPaths.
 const templateRuleID = "selfprotect.configured-paths"
+
+// factFilesRuleID is the self-protection rule that receives the paths of the
+// file facts.
+const factFilesRuleID = "selfprotect.fact-files"
+
+// protectFactFiles denies an agent write to every file a file fact reads, with
+// the texts of the rule of the self-protection pack. The facts decide whether a
+// relaxation applies, so a file the agent can write would let it grant the
+// relaxation to itself. The user's declaration is enough: nothing else has to
+// list the path. A path below {project} is protected in every directory, because
+// the rule does not know the project of a later call.
+func (e *Engine) protectFactFiles(reg Registry, d *deps, tb *Tables, home string) error {
+	facts := e.cfg.Context.FileFacts
+	if len(facts) == 0 {
+		return nil
+	}
+	pf, err := tb.pack("selfprotect")
+	if err != nil {
+		return err
+	}
+	for i := range pf.Rules {
+		if pf.Rules[i].ID != factFilesRuleID {
+			continue
+		}
+		spec := pf.Rules[i]
+		spec.PathsAny = slices.Clone(spec.PathsAny)
+		for _, f := range facts {
+			spec.PathsAny = append(spec.PathsAny, guardGlobs(f.Path, home, false)...)
+		}
+		r, err := reg.build(&spec, d.scoped(pf.Lists))
+		if err != nil {
+			return err
+		}
+		e.rules = append(e.rules, r)
+		return nil
+	}
+	return fmt.Errorf("policy: pack selfprotect has no rule %s", factFilesRuleID)
+}

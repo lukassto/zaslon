@@ -1,0 +1,23 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import PageIntro from '../components/PageIntro.astro';
+import { href } from '../config/site.ts';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Page not found',
+    description: 'This page does not exist.',
+    template: 'splash',
+    tableOfContents: false,
+    pagefind: false,
+  }}
+>
+  <div class="not-content">
+    <PageIntro title="Page not found" lead="There is nothing at this address. The page may have moved." />
+    <div class="wrap button-row">
+      <a class="button" data-variant="primary" href={href('/')}>Go to the start page</a>
+      <a class="button" href={href('/docs/')}>Browse the docs</a>
+    </div>
+  </div>
+</StarlightPage>

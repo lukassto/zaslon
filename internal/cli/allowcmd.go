@@ -13,15 +13,17 @@ import (
 	"github.com/lukassto/zaslon/internal/taint"
 )
 
-// allowCmd is `zaslon allow`: typed, expiring approvals. Creating and
-// extending one weakens the guard, so both refuse in an agent session and ask
-// on the terminal. Listing, revoking and pruning only remove or show.
+// allowCmd is `zaslon allow`: typed, expiring approvals and scoped releases of
+// a directory or a session. Creating and extending one weakens the guard, so
+// both refuse in an agent session and ask on the terminal. Listing, revoking
+// and pruning only remove or show.
 type allowCmd struct{ shared }
 
 type allowFlags struct {
 	rule, pack, command, shape, project string
 	expires                             time.Duration
 	remote                              bool
+	release                             releaseFlags
 }
 
 func (c allowCmd) Run(_ context.Context, args []string) int {
@@ -73,10 +75,19 @@ func (c allowCmd) createFlags(args []string) (f allowFlags, done bool, code int)
 	fs.StringVar(&f.project, "project", "", "")
 	fs.DurationVar(&f.expires, "expires", 0, "")
 	fs.BoolVar(&f.remote, "remote", false, "")
+	fs.StringVar(&f.release.dir, "dir", "", "")
+	fs.StringVar(&f.release.session, "session", "", "")
+	fs.DurationVar(&f.release.lifetime, "for", 0, "")
+	fs.BoolVar(&f.release.subagents, "subagents", false, "")
+	fs.BoolVar(&f.release.uiConfirmed, "ui-confirmed", false, "")
+	fs.IntVar(&f.release.graceFd, "grace-fd", 0, "")
 	if done, code := c.parse(fs, args, "cli.usage.allow"); done {
 		return f, true, code
 	}
-	if fs.NArg() > 0 || (f.command == "") == (f.shape == "") || (f.rule != "" && f.pack != "") {
+	if fs.NArg() > 0 || !f.validRelease() {
+		return f, true, c.usageError("cli.usage.allow", "")
+	}
+	if !f.release.on() && ((f.command == "") == (f.shape == "") || (f.rule != "" && f.pack != "")) {
 		return f, true, c.usageError("cli.usage.allow", "")
 	}
 	return f, false, ExitOK
@@ -91,6 +102,9 @@ func (c allowCmd) create(args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
+	if f.release.on() {
+		return c.createRelease(su, f)
+	}
 	if c.refuseAgent("allow", su.cfg) {
 		return ExitFail
 	}
@@ -100,7 +114,7 @@ func (c allowCmd) create(args []string) int {
 	}
 	c.printf(c.Out, "cli.allow.preview", "scope", n.Scope.Kind+" "+n.Scope.Value, "shape", n.Shape,
 		"project", projectText(n.Project), "expires", ttlText(n.TTL, su.ac))
-	if !c.ttyWeaken("allow", "cli.allow.confirm") {
+	if !c.ttyWeakenFor("allow", c.Msg.Text("cli.presence.text.allow", "scope", n.Scope.Kind+" "+n.Scope.Value, "shape", n.Shape), "cli.allow.confirm") {
 		return ExitFail
 	}
 	a, err := su.store.Add(n, c.Now())
@@ -109,6 +123,20 @@ func (c allowCmd) create(args []string) int {
 	}
 	c.printf(c.Out, "cli.allow.created", "id", a.ID, "expires", a.Expires)
 	return ExitOK
+}
+
+// allowRowKey picks the message of a row of `allow list`. A learned approval
+// says so, and says when the rules changed under it and it no longer applies.
+func allowRowKey(a approval.Approval, active bool, basis string) string {
+	switch {
+	case !active:
+		return "cli.allow.row_expired"
+	case a.Kind == approval.KindLearned && a.Basis != basis:
+		return "cli.allow.row_learned_stale"
+	case a.Kind == approval.KindLearned:
+		return "cli.allow.row_learned"
+	}
+	return "cli.allow.row"
 }
 
 func ttlText(d time.Duration, ac approval.Config) string {
@@ -217,15 +245,18 @@ func (c allowCmd) list(args []string) int {
 		return c.fail(err)
 	}
 	shown := 0
+	basis := c.rulesBasis(su.cfg)
 	for _, a := range list {
 		active := a.Active(c.Now())
 		if !active && !*all {
 			continue
 		}
-		key := "cli.allow.row"
-		if !active {
-			key = "cli.allow.row_expired"
+		if a.Kind == approval.KindRelease && a.Release != nil {
+			c.releaseRow(a, active)
+			shown++
+			continue
 		}
+		key := allowRowKey(a, active, basis)
 		c.printf(c.Out, key, "id", a.ID, "expires", a.Expires, "scope", a.Scope.Kind+" "+a.Scope.Value, "shape", a.Shape, "project", projectText(a.Project))
 		shown++
 	}

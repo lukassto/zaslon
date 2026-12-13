@@ -1,6 +1,6 @@
 # Approvals
 
-A typed approval lowers one kind of ask to an allow for a limited time. You create it with [`zaslon allow`](cli.md#allow), or let [`zaslon learn`](cli.md#learn) suggest it.
+A typed approval lowers one kind of ask to an allow for a limited time. You create it with [`zaslon allow`](cli.md#allow), or let [`zaslon learn`](cli.md#learn) suggest it. A [scoped release](#releasing-a-directory-or-a-session) lowers every ask inside one directory or one session instead.
 
 ## What an approval holds
 
@@ -18,9 +18,80 @@ The file is `approvals.json` in the state directory. It holds no secret, because
 - It lowers an ask to an allow and nothing else. A deny stays a deny.
 - It never covers the rules of the guard itself (`selfprotect.*`, `selfdisable.*`, `canary.*`, `failclosed.*`), the answers for a broken setup (`zaslon.*`) or the internal answers of the engine.
 - It never applies in a session that saw untrusted content. The earlier yes of a person was not given for a call that injected text may have steered.
+- It never applies to a call of a subagent. A person gives an approval to the session they talk to, and a subagent works on instructions of its own.
 - It never applies to a command that is more than one plain command: wrappers, redirects, assignments, code strings, pipelines and unresolved parts have no shape.
 
 Every use is written to the audit log: the entry has the original rule, the verdict `allow` and the approval id.
+
+## Learned approvals
+
+An approval can also have the kind `learned`. It is created only from a [learn suggestion](cli.md#learn), with `zaslon learn --apply ID --ui-confirmed`, and it holds the id and the evidence of the suggestion.
+
+| Field | Meaning |
+|---|---|
+| Lifetime | Default 14 days, at most 30 days (`learned_expiry` in `internal/approval/data/approval.yaml`). A typed approval stops at 24 hours. The longer life is allowed because the audit log evidence backs it: the pattern ran again and again on different days. |
+| Basis | The release of the binary and the version of the installed rules bundle. A learned approval counts only while both are the ones it was made under. After an update of either, it stays in the file, shows as not in force in `zaslon allow list`, and never lowers an ask. A new suggestion replaces it. This is coarser than a fingerprint of the one rule, and it errs on the side of asking again. |
+
+A learned approval follows every rule of a typed one: it never covers a deny, a guard rule, a session that saw untrusted content or a subagent. `zaslon allow list` shows it, `zaslon allow revoke ID` removes it, and it cannot be extended. A new one for the same pattern needs a new suggestion.
+
+## Releasing a directory or a session
+
+A release answers "stop asking me in this place for a few hours". It lowers every ask inside one directory tree, or inside one session, to an allow, whatever the rule and whatever the command. You create it in your own terminal:
+
+```sh
+zaslon allow --dir ~/workspace/scratch --for 3h
+zaslon allow --session 6f1c0c3e-0000-4000-8000-000000000000 --for 2h --subagents
+```
+
+| Field | Meaning |
+|---|---|
+| Scope | One directory tree (`--dir`), or one session (`--session`). Never both. |
+| Expiry | Default one hour, at most 24 hours (`release.expiry` in `internal/approval/data/approval.yaml`). A release cannot be extended. Create a new one. |
+| Subagents | Off by default. `--subagents` lowers the asks of subagents too. |
+
+`zaslon allow list` shows every release with its id, `zaslon allow revoke ID` removes it, and `zaslon allow prune` removes the expired ones. The file is the same `approvals.json` as for typed approvals.
+
+### When a directory release holds
+
+A call is inside a directory release only when all of these are true:
+
+- The working directory of the call is inside the tree, and so is every directory the command changes into.
+- Every path the call reads or writes is inside the tree. Zaslon finds these paths with the same path facts the rules use, so a rule and a release never disagree about what a call touches.
+- Each of these places is inside in both of its forms: as written, and with symbolic links resolved. A link inside the tree that leads out, and a path outside the tree that leads in, both keep the ask. The release stores the tree in both forms too, so it holds when you name the tree through a link.
+- `..` is resolved before the check, so `../outside` is outside.
+
+The strict side wins on every doubt. A path that is only known at run time (`$VAR`, a command substitution, a computed command word or redirect), a command line that does not parse, interpreter code on the command line (`python3 -c`, which can open any file), a relative path without a known working directory and a call over a limit have no known footprint. They keep the ask. Calls without any path, such as a web fetch, are inside when their working directory is.
+
+A session release has no path check. It holds for every call of that session, whatever the paths, except the calls that may reach the guard. You pass the session id to `--session`, and the release stores a hash of it, never the id.
+
+### What a release never lowers
+
+- A deny stays a deny.
+- The rules of the guard itself (`selfprotect.*`, `selfdisable.*`, `canary.*`, `failclosed.*`), the answers for a broken setup and the internal answers of the engine, the same as for a typed approval.
+- Private keys, cloud credentials and secrets: every rule of the `secrets` pack, and the rules named in `release.never_rules` in `internal/approval/data/approval.yaml`. A test checks that the list covers every rule that carries the `credential_read` capability.
+- A call that may reach the guard, whichever scope and also for a typed approval: a command that is the `zaslon` binary in any form (plain, by path, behind `env`, `sudo` or a shell string), a command word that is only known at run time, any interpreter code given on the command line, shell text that spells `zaslon`, text with a computed argument that holds `allow`, `learn`, `trust`, `config`, `taint` or `uninstall`, and any call on which a rule of the `selfprotect` or `selfdisable` packs matched, at any severity. The lists are `guard` in `internal/approval/data/approval.yaml`. A judge that reports no footprint lowers nothing.
+- Any call of a session that saw untrusted content, whichever scope.
+- A subagent call, unless the release has `--subagents`.
+
+The checks of a typed approval run first. A release applies only to a call that no typed approval lowered.
+
+### Creating a release
+
+An agent cannot create a release. The [selfprotect pack](policy.md) denies `zaslon allow` in an agent session, through shell strings, wrappers, `env`, `sudo`, interpreter code and commands that build the flags at run time, and the command refuses when it sees an agent marker in its environment. The command shows what the release covers and asks on the terminal, and a possession factor, when one is on, comes after the yes.
+
+An approval client, such as a permission popup, passes `--ui-confirmed` after it asked a person. The command then skips the terminal question, prints one JSON document and follows the rules of `zaslon learn --apply --ui-confirmed`: it refuses in an agent session, with a pipe or file on standard input, from a hook, and while a possession factor is on. The flag alone is not trusted: the command shows the system prompt itself, with the action in its text, and the person confirms there once. Without a prompt that can be shown it refuses with `presence_required`. See [proof of human presence](../explanation/human-presence.md). A client creates at most `release.ui_max_per_day` (default 10) releases in any 24 hours, counted from the audit log. The [CLI reference](cli.md#allow) has the document.
+
+### Audit
+
+Each proof of presence is a `presence` entry before the `release_create` entry, see the [CLI reference](cli.md#proof-of-human-presence).
+
+Creating a release writes the entry `release_create`. Its `reason` says the scope and who confirmed it: `release.dir.cli`, `release.session.ui` and so on, with `ui` for an approval client and `cli` for a person at a terminal. Its `approval` is the release id, `preview` holds the expiry, and `project` or `session` names the directory or the hash of the session. A release without that entry does not exist: when the log cannot be written, the command removes the release again and fails. Each call a release lowers writes the usual `pre` entry with the original rule, the verdict `allow` and the release id as `approval`, and its `reason` is `release.dir` or `release.session`. No entry holds a command, a secret or a session id.
+
+The entries use only fields that 0.1.x knows, because the audit log is a hash chain and an older binary encodes every line again to verify it. A new field would make `audit verify` of an older binary call the log broken after a downgrade.
+
+The file stays readable by 0.1.x as long as it holds no release. With a release it has the format version 2, which 0.1.x refuses, see [compatibility](compatibility.md#formats-and-versions).
+
+`zaslon explain` says when an active release would lower the ask it explains, and names the release. A session release matches only when you pass `--session`.
 
 ## Command shapes
 
@@ -28,7 +99,7 @@ A shape keeps the command name and the first two plain words (usually subcommand
 
 ## Learn
 
-`zaslon learn` reads the audit log. A pre entry that asked and a post entry with the same tool use id mean you let the call run. The pattern is the rule, the shape and the project. It is suggested when both thresholds in `internal/learn/data/learn.yaml` hold: a minimum number of runs and a minimum number of different days within the window. It explains each suggestion and each pattern it held back. A run after an ask is treated as your approval, which it is not when the host approves tool calls automatically. It proposes the exact rule, never the pack, and it never applies anything. `--format allow-exact` prints the same suggestions as `allow_exact` rules for the user policy. The poisoning risk of this design is in the [threat model](../explanation/threat-model.md#approvals-and-learning-can-be-provoked).
+`zaslon learn` reads the audit log. A pre entry that asked and a post entry with the same tool use id mean you let the call run. The pattern is the rule, the shape and the project. It is suggested when both thresholds in `internal/learn/data/learn.yaml` hold: a minimum number of runs and a minimum number of different days within the window. It explains each suggestion and each pattern it held back. A run after an ask is treated as your approval, which it is not when the host approves tool calls automatically. It proposes the exact rule, never the pack, and it never applies anything by itself. `--format allow-exact` prints the same suggestions as `allow_exact` rules for the user policy. The poisoning risk of this design is in the [threat model](../explanation/threat-model.md#approvals-and-learning-can-be-provoked).
 
 ## Improve
 

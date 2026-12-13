@@ -31,4 +31,4 @@ jobs:
           fi
           gh label create release-train --color B923FF --description "Departs on the weekly release train" --force
           gh pr edit "$pr" --add-label release-train
-          gh pr comment "$pr" --body "Release train departs today. Review the changelog and merge to release, or leave it open to ride the next train. Security fixes are released off-train: see docs/adr/0004-release-train.md."
+          gh pr comment "$pr" --body "Release train departs today. Review the changelog and merge to release, or leave it open to ride the next train. Security fixes are released off-train."

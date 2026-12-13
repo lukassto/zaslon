@@ -30,7 +30,16 @@ type Cond struct {
 // ParseCond reads the YAML value of a condition: "true" or "false" for a bool
 // fact, a number with an optional operator (">0", "<=3", "2") for a number fact.
 func ParseCond(fact, raw string) (Cond, error) {
+	return Settings{}.ParseCond(fact, raw)
+}
+
+// ParseCond is [ParseCond] for the built-in facts and the file facts that the
+// settings declare, which are bool facts.
+func (s Settings) ParseCond(fact, raw string) (Cond, error) {
 	kind, ok := KindOf(fact)
+	if _, declared := s.FindFileFact(fact); !ok && declared {
+		kind, ok = KindBool, true
+	}
 	if !ok {
 		return Cond{}, fmt.Errorf("ctxfacts: unknown context fact %q", fact)
 	}

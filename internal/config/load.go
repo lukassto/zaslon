@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"sort"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 
@@ -252,6 +253,8 @@ func checkEntry(name string, val *yaml.Node, present map[string]bool, managed bo
 		return checkLock(val) // only the managed file can lock, any other file gets unknown_key
 	case name == authKey && managed:
 		return checkAuth(val) // only the managed file can require the factor
+	case name == presenceKey && managed:
+		return checkPresence(val) // only the managed file can change the proof of presence
 	}
 	if k, ok := Lookup(name); ok {
 		if err := checkLeaf(k, val); err != nil {
@@ -289,6 +292,56 @@ func checkAuth(n *yaml.Node) error {
 		}
 	}
 	return nil
+}
+
+// checkPresence checks the presence section: required is a boolean, the two
+// strengths are the words weak or strong.
+func checkPresence(n *yaml.Node) error {
+	if n.Kind != yaml.MappingNode {
+		return &KeyError{Key: presenceKey, Code: CodeWrongType, Want: "section"}
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key, val := n.Content[i].Value, n.Content[i+1]
+		if err := checkPresenceField(key, val); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkPresenceField checks one field of the presence section.
+func checkPresenceField(key string, val *yaml.Node) error {
+	full := presenceKey + "." + key
+	wrong := func(want string) error { return &KeyError{Key: full, Code: CodeWrongType, Want: want} }
+	switch key {
+	case "required":
+		if val.Kind != yaml.ScalarNode || val.ShortTag() != "!!bool" {
+			return wrong(string(KindBool))
+		}
+	case "grace":
+		if !graceDuration(val) {
+			return wrong("a duration of 0 or more, such as 5m")
+		}
+	case "terminal_strength", "ui_strength":
+		if val.Kind != yaml.ScalarNode || !strengthWord(val.Value, key == "terminal_strength") {
+			return wrong("weak or strong, and auto for terminal_strength")
+		}
+	default:
+		return &KeyError{Key: full, Code: CodeUnknownKey, Value: full}
+	}
+	return nil
+}
+
+// graceDuration says whether the node is a duration of 0 or more.
+func graceDuration(val *yaml.Node) bool {
+	d, err := time.ParseDuration(val.Value)
+	return val.Kind == yaml.ScalarNode && err == nil && d >= 0
+}
+
+// strengthWord says whether v is a strength: weak or strong, and auto where
+// the field allows it.
+func strengthWord(v string, allowAuto bool) bool {
+	return v == "weak" || v == "strong" || allowAuto && v == "auto"
 }
 
 func isSection(name string) bool {

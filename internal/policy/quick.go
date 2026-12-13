@@ -77,17 +77,43 @@ func (q *quickReject) skip(cmd string) bool {
 			return false
 		}
 	}
-	for rest := cmd; rest != ""; {
-		end := strings.IndexAny(rest, q.separators)
-		if end < 0 {
-			end = len(rest)
-		}
-		if !q.segmentOK(rest[:end]) {
+	return q.segmentsOK(cmd)
+}
+
+// segmentsOK walks the simple commands of a line made of alphabet bytes and
+// the operators between them.
+func (q *quickReject) segmentsOK(cmd string) bool {
+	for rest := cmd; ; {
+		seg, op, tail := q.cut(rest)
+		if strings.TrimSpace(seg) == "" || !q.segmentOK(seg) {
 			return false
 		}
-		rest = rest[min(end+1, len(rest)):]
+		if op == "" {
+			return true
+		}
+		if !validOperator(op) {
+			return false
+		}
+		if strings.TrimSpace(tail) == "" {
+			// Only a terminator may end a line, bash rejects a dangling && || or |.
+			return op == ";" || op == "&"
+		}
+		rest = tail
 	}
-	return true
+}
+
+// cut splits s at the first run of separator bytes into the segment before it,
+// the run itself (empty when there is none) and the rest.
+func (q *quickReject) cut(s string) (seg, op, rest string) {
+	start := strings.IndexAny(s, q.separators)
+	if start < 0 {
+		return s, "", ""
+	}
+	end := start
+	for end < len(s) && strings.IndexByte(q.separators, s[end]) >= 0 {
+		end++
+	}
+	return s[:start], s[start:end], s[end:]
 }
 
 // segmentOK checks the words of one simple command: the first is the command word.
@@ -119,6 +145,18 @@ func (q *quickReject) wordOK(w string, command bool) bool {
 		return ok
 	}
 	return true
+}
+
+// validOperator reports whether op is one control operator that bash accepts
+// between two commands. Anything else, such as a doubled terminator, is a
+// syntax error, and a line holding it is not for the quick reject to wave
+// through: the full analysis marks it unparseable and the rules ask.
+func validOperator(op string) bool {
+	switch op {
+	case ";", "&", "&&", "||", "|", "|&":
+		return true
+	}
+	return false
 }
 
 // judgesAnyLine reports an argv rule that names no command, wrapper, tool,

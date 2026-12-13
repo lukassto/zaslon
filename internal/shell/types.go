@@ -23,6 +23,29 @@ type Redirect struct {
 	BodyDynamic bool
 }
 
+// WrapperOption is one option of a wrapper, normalised: "--as admin",
+// "--as=admin" and, for an option the wrapper table lists with a value, "-uroot"
+// all give the same Flag and Value. A value that was not resolved is kept as
+// written.
+type WrapperOption struct {
+	// Wrapper is the name of the wrapper the option belongs to.
+	Wrapper string
+	// Flag is the option as written, without its value.
+	Flag string
+	// Value is the value of the option, and HasValue tells an empty value from
+	// none.
+	Value    string
+	HasValue bool
+}
+
+// Normal returns the option as "--flag=value", or "--flag" without a value.
+func (o WrapperOption) Normal() string {
+	if !o.HasValue {
+		return o.Flag
+	}
+	return o.Flag + "=" + o.Value
+}
+
 // Command is one simple command with everything resolved that can be resolved.
 type Command struct {
 	// Name is the basename of the resolved command word ("rm" for /bin/rm,
@@ -47,6 +70,9 @@ type Command struct {
 	// Wrappers is the chain this command was unwrapped from, outermost first,
 	// for example ["sudo", "env"] or ["bash -c"].
 	Wrappers []string
+	// WrapperOpts are the options that each wrapper in Wrappers was given
+	// before its command, in the order written, for every layer of the chain.
+	WrapperOpts []WrapperOption
 	// Interpreter names the foreign language when Name is an interpreter that
 	// was given code on the command line (python, node, perl, ruby, php, lua,
 	// osascript, awk, ...). The code is not parsed.
@@ -57,6 +83,11 @@ type Command struct {
 	// assignments given to env. Values that cannot be resolved are kept as
 	// written.
 	Assigns []string
+	// Dirs are the directories that wrappers moved this command to, as
+	// written (env -C DIR, sudo -D DIR), so that a caller can tell where the
+	// command runs. DirDynamic is true when one of them could not be resolved.
+	Dirs       []string
+	DirDynamic bool
 	// StdinArgs is true when the command was run by xargs, which appends
 	// arguments read from standard input.
 	StdinArgs bool

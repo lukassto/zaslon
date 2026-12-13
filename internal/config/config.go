@@ -48,6 +48,28 @@ type authConfig struct {
 	Required bool `yaml:"required"`
 }
 
+// presenceKey is the top-level section of the managed file that sets the proof
+// of human presence. Like lock and auth it is read from the managed file only:
+// a user file can be written by a script the agent runs, so it must not be able
+// to switch the proof off.
+const presenceKey = "presence"
+
+// presenceConfig is the managed-only presence section. A field that is not set
+// keeps the default of internal/presence.
+type presenceConfig struct {
+	// Required is false only where an administrator turned the proof off.
+	Required *bool `yaml:"required"`
+	// TerminalStrength and UIStrength raise the weakest provider that counts
+	// for a command typed on a terminal and for an approval client. Only
+	// "weak" and "strong" are valid.
+	// Grace is the longest time a proof stays good, a duration such as 2m, and
+	// 0 turns the grace window off. Empty leaves the default. The embedded
+	// maximum caps it.
+	Grace            string `yaml:"grace"`
+	TerminalStrength string `yaml:"terminal_strength"`
+	UIStrength       string `yaml:"ui_strength"`
+}
+
 // Config is the complete set of settings. The yaml tags are the key names
 // that users see, with the nesting joined by dots (hook.timeout).
 type Config struct {
@@ -60,14 +82,17 @@ type Config struct {
 	Lock bool `yaml:"lock" key:"-"`
 	// Auth is read from the managed file only, like Lock: it has no key,
 	// no environment variable and no flag.
-	Auth   authConfig `yaml:"auth" key:"-"`
-	Preset string     `yaml:"preset"`
+	Auth authConfig `yaml:"auth" key:"-"`
+	// Presence is read from the managed file only, like Auth.
+	Presence presenceConfig `yaml:"presence" key:"-"`
+	Preset   string         `yaml:"preset"`
 	// Mode is "enforce" or "monitor". In monitor mode the guard evaluates and
 	// audits every call but the hook answers allow, see internal/app.
 	Mode string `yaml:"mode"`
 	// MonitorRules lists rule ids or packs ("git.*") that are observed only.
 	MonitorRules []string       `yaml:"monitor_rules"`
 	Policy       policyConfig   `yaml:"policy"`
+	Shell        shellConfig    `yaml:"shell"`
 	Hook         hookConfig     `yaml:"hook"`
 	Host         hostConfig     `yaml:"host"`
 	State        stateConfig    `yaml:"state"`
@@ -98,6 +123,24 @@ type redirectConfig struct {
 type policyConfig struct {
 	UserFile    string `yaml:"user_file"`
 	ProjectFile string `yaml:"project_file"`
+	// Dirs lists directories whose *.yml files are user policy files.
+	Dirs []string `yaml:"dirs"`
+	// Ancestors turns on the lookup of the project policy file in the parent
+	// directories of the project, up to AncestorCeiling.
+	Ancestors bool `yaml:"ancestors"`
+	// AncestorCeiling is the highest directory of that lookup. Empty means the
+	// home directory.
+	AncestorCeiling string `yaml:"ancestor_ceiling"`
+	// TrustedTrees lists directories whose policy file counts as a user file,
+	// once it is pinned.
+	TrustedTrees []string `yaml:"trusted_trees"`
+}
+
+// shellConfig locates the user's table of extra command wrappers.
+type shellConfig struct {
+	// WrappersFile is an absolute path. Empty means wrappers.yml next to
+	// config.yml, and a missing default file means no extra wrappers.
+	WrappersFile string `yaml:"wrappers_file"`
 }
 
 // hookConfig tunes the hook command.
@@ -126,11 +169,13 @@ type auditConfig struct {
 	RetentionDays int    `yaml:"retention_days"`
 }
 
-// notifyConfig tunes how a human is told about an ask or deny.
+// notifyConfig tunes how a human is told about an ask, a deny or a redaction.
 type notifyConfig struct {
-	Bell    bool   `yaml:"bell"`
-	Command string `yaml:"command"`
-	Timeout string `yaml:"timeout"`
+	// On lists the events that notify: ask, deny and redaction.
+	On      []string `yaml:"on"`
+	Bell    bool     `yaml:"bell"`
+	Command string   `yaml:"command"`
+	Timeout string   `yaml:"timeout"`
 }
 
 // updateConfig tunes the optional version check of doctor.

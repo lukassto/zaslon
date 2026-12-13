@@ -2,6 +2,7 @@ package policy
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -41,7 +42,7 @@ func releaseProbes(units []*unit) {
 
 // get returns the value of a fact. A fact that cannot be found is unknown.
 func (c *probeCtx) get(fact string, req ctxfacts.Request) ctxfacts.Value {
-	key := fact + "\x00" + req.Dir + "\x00" + strings.Join(req.Paths, "\x00") + "\x00" + strings.Join(req.Args, "\x00") + "\x00" + strings.Join(req.Assigns, "\x00")
+	key := fact + "\x00" + strconv.FormatBool(req.Subagent) + "\x00" + req.AgentType + "\x00" + req.Dir + "\x00" + strings.Join(req.Paths, "\x00") + "\x00" + strings.Join(req.Args, "\x00") + "\x00" + strings.Join(req.Assigns, "\x00")
 	if v, ok := c.memo[key]; ok {
 		return v
 	}

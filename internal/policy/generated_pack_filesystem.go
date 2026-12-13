@@ -56,6 +56,23 @@ func generatedPackFilesystem() PackFile {
 				},
 			},
 			{
+				ID:            "filesystem.rm-computed-list",
+				Verdict:       "ask",
+				Reason:        "{cmd} would delete a list of files that is computed when the command runs ({arg}), so what goes is not visible in advance.",
+				Intent:        "delete a computed list of files",
+				Alternative:   "List the files first, check the list, then name them in the rm command.",
+				Message:       "rm with a list from a command substitution or from xargs.",
+				FixSuggestion: "Run the listing command alone, check the output, then name the files.",
+				Blast:         "path_tree",
+				Commands:      []string{"@rm_commands", "shred"},
+				FlagsNone:     []string{"-r", "-R", "--recursive", "-f", "--force"},
+				OperandsAny:   []string{"*$(*", "*`*", "<stdin>"},
+				Examples: Examples{
+					Match:    []string{"rm $(git ls-files -o)", "rm -- $(find . -name '*.tmp')", "git ls-files -o | xargs rm", "xargs rm"},
+					NotMatch: []string{"rm file.txt", "rm \"$TMPFILE\"", "rm -f build/out.o", "rm -rf $(pwd)", "ls $(git ls-files -o)"},
+				},
+			},
+			{
 				ID:             "filesystem.rm-recursive-risky",
 				Verdict:        "ask",
 				Reason:         "{cmd} with a recursive or forced delete would remove {arg}, which is outside the project subfolders or not known in advance.",

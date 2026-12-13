@@ -1,0 +1,95 @@
+---
+/**
+ * One icon button that cycles system, light, dark. It keeps Starlight's storage key and its
+ * no-flash script, so the theme is applied before the first paint.
+ */
+---
+
+<theme-toggle>
+  <button type="button" class="icon-button" data-theme-toggle aria-label="Theme: dark. Switch theme">
+    <svg data-icon="light" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
+      <path
+        d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"></path>
+    </svg>
+    <svg data-icon="dark" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linejoin="round"></path>
+    </svg>
+  </button>
+</theme-toggle>
+
+<style>
+  svg {
+    display: none;
+  }
+  :global(html:not([data-theme-choice])) svg[data-icon='dark'],
+  :global(html[data-theme-choice='light']) svg[data-icon='light'],
+  :global(html[data-theme-choice='dark']) svg[data-icon='dark'] {
+    display: block;
+  }
+</style>
+
+<script>
+  import { notify } from '../lib/toast.ts';
+
+  type Choice = 'light' | 'dark';
+  const STORAGE_KEY = 'starlight-theme';
+  const NAMES: Readonly<Record<Choice, string>> = { light: 'light', dark: 'dark' };
+
+  const parse = (value: unknown): Choice => (value === 'light' ? 'light' : 'dark');
+  const other = (choice: Choice): Choice => (choice === 'dark' ? 'light' : 'dark');
+
+  function stored(): Choice {
+    try {
+      return parse(localStorage.getItem(STORAGE_KEY));
+    } catch {
+      return 'dark';
+    }
+  }
+
+  function apply(choice: Choice): void {
+    const root = document.documentElement;
+    root.toggleAttribute('data-theme-switching', true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.removeAttribute('data-theme-switching');
+      });
+    });
+    root.dataset.themeChoice = choice;
+    root.dataset.theme = choice;
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')) {
+      button.setAttribute('aria-label', `Theme: ${NAMES[choice]}. Switch to ${NAMES[other(choice)]}`);
+      button.title = `Theme: ${NAMES[choice]}`;
+    }
+  }
+
+  function store(choice: Choice): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, choice);
+    } catch {
+      /* the choice then lasts for this page only */
+    }
+  }
+
+  class ThemeToggle extends HTMLElement {
+    connectedCallback(): void {
+      apply(stored());
+      this.querySelector('button')?.addEventListener('click', () => {
+        const next = other(parse(document.documentElement.dataset.themeChoice));
+        store(next);
+        apply(next);
+        notify(`Theme: ${NAMES[next]}`);
+      });
+    }
+  }
+  customElements.define('theme-toggle', ThemeToggle);
+</script>

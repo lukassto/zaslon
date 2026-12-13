@@ -39,7 +39,7 @@ func (s shared) mcpLayers(c config.Config) ([]mcp.Layer, error) {
 		layers = append(layers, mcp.Layer{Name: path, Data: data, Tighten: tighten})
 		return nil
 	}
-	if err := add(filepath.Join(s.Platform.ConfigDir, configFolder, mcpFileName), false, false); err != nil {
+	if err := add(filepath.Join(s.configRoot(), mcpFileName), false, false); err != nil {
 		return nil, err
 	}
 	project := filepath.Join(s.projectDir(), filepath.Dir(c.Policy.ProjectFile), mcpFileName)
@@ -88,6 +88,7 @@ func (s shared) openMCP(c config.Config) (*app.MCP, error) {
 	dir, err := s.stateDir(c)
 	if err == nil {
 		m.Pins = mcp.OpenPins(s.FS, filepath.Join(dir, mcpPinsFileName), cat.Limits).WithLocker(lazyLocker{})
+		m.OpenTrust = func() (*app.Trust, error) { return s.trustStack(c, cat, m.Policy, false) }
 	}
 	return m, nil
 }

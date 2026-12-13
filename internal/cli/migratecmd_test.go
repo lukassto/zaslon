@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"io"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -350,5 +351,30 @@ func TestUpdateFailureNeverReportsSuccess(t *testing.T) {
 	c := updateCmd{shared: shared{Env: h.env}}
 	if code := c.updateFailure(errors.New("x")); code != ExitFail {
 		t.Errorf("code = %d", code)
+	}
+}
+
+func TestMigrateLooksAtPolicyDirectoriesAndParentPolicies(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
+	h := newHarness(t)
+	home := h.env.Platform.Home
+	dir := filepath.Join(h.root, "rules.d")
+	project := filepath.Join(h.root, "project", "repo")
+	h.setConfig("version: 1\npolicy:\n  dirs: [" + dir + "]\n  ancestors: true\n  ancestor_ceiling: " + filepath.Join(h.root, "project") + "\n")
+	h.env.Platform.Cwd = project
+	cur := []byte("version: 1\nrules: []\n")
+	h.fs.files[filepath.Join(dir, "a.yml")] = cur
+	h.fs.files[filepath.Join(dir, "b.txt")] = cur
+	h.fs.files[filepath.Join(h.root, "project", ".zaslon", "policy.yml")] = cur
+	h.fs.files[filepath.Join(home, ".zaslon", "policy.yml")] = cur // above the ceiling
+	if code := h.run("migrate", "--check"); code != ExitOK {
+		t.Fatalf("code = %d: %s", code, h.errb)
+	}
+	out := h.out.String()
+	h.mustContain("out", out, filepath.Join(dir, "a.yml"), filepath.Join(h.root, "project", ".zaslon", "policy.yml"))
+	if strings.Contains(out, "b.txt") || strings.Contains(out, filepath.Join(home, ".zaslon")) {
+		t.Errorf("a file outside the lookup was listed: %s", out)
 	}
 }

@@ -101,7 +101,7 @@ segment_separators: ["\n", "`", "&&", "||", ";"]
 
 # Which calls are checked. Anything else (Read, Grep, Glob) is not.
 checked_tools:
-  shell: [Bash, PowerShell]
+  shell: [Bash, PowerShell, Monitor]
   names: [WebFetch, WebSearch, Write, Edit, MultiEdit, NotebookEdit]
   prefixes: ["mcp__"]
 # Input fields that hold file content. They are not scanned: copying a link

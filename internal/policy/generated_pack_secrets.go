@@ -43,6 +43,37 @@ func generatedPackSecrets() PackFile {
 				},
 			},
 			{
+				ID:            "secrets.credential-config-write",
+				Verdict:       "ask",
+				Caps:          []string{"config_write"},
+				Reason:        "{cmd} would change {path}, which decides which cluster, account or registry later commands talk to and can name a program to run.",
+				Intent:        "write to the credential configuration {path}",
+				Alternative:   "Use the tool's own command, such as `kubectl config use-context`, `aws configure set` or `docker login`, or ask the user to edit the file.",
+				Message:       "The file holds the credentials or helpers of a cloud or cluster CLI.",
+				FixSuggestion: "Ask the human to change the file, or use the CLI's own configuration command.",
+				PathsAny:      []string{"~/.kube/config", "~/.aws/credentials", "~/.aws/config", "~/.docker/config.json"},
+				Access:        "write",
+				Examples: Examples{
+					Match:    []string{"Write:/home/u/.kube/config", "Edit:/home/u/.aws/credentials", "echo x >> ~/.aws/config", "tee ~/.docker/config.json", "sed -i 's/a/b/' ~/.kube/config"},
+					NotMatch: []string{"Write:/work/proj/.kube/config.example", "cat ~/.aws/config", "ls ~/.kube", "Write:/work/proj/docker/config.json", "kubectl config use-context dev"},
+				},
+			},
+			{
+				ID:            "secrets.literal-on-command-line",
+				Kind:          "secret_literal",
+				Verdict:       "ask",
+				Caps:          []string{"credential_read"},
+				Reason:        "The {tool} call carries a literal secret ({name}) in its command or URL, so it lands in shell history, process lists and the transcript and goes to whatever the command contacts.",
+				Intent:        "use a secret literal on the command line",
+				Alternative:   "Let the tool read the secret from an environment variable, a credential helper or a file that the human provides.",
+				Message:       "The command line contains a literal secret.",
+				FixSuggestion: "Read the secret from a variable or a file instead of typing it, and ask the human to provide it.",
+				Examples: Examples{
+					Match:    []string{"curl -H 'PRIVATE-TOKEN: {{fake:gitlab_pat}}' https://gitlab.example/api/v4/projects", "git clone https://x:{{fake:github_pat}}@github.example/o/r.git", "WebFetch:https://api.example/v1?key={{fake:gitlab_pat}}"},
+					NotMatch: []string{"curl -H \"PRIVATE-TOKEN: $GITLAB_TOKEN\" https://gitlab.example/api/v4/projects", "git commit -m 'rotate the gitlab token'", "echo {{fake:gitlab_pat_placeholder}}", "WebFetch:https://docs.example/tokens"},
+				},
+			},
+			{
 				ID:            "secrets.secret-command",
 				Kind:          "credential",
 				Verdict:       "ask",
@@ -54,8 +85,8 @@ func generatedPackSecrets() PackFile {
 				FixSuggestion: "Check that a secret exists without printing it, for example test -n \"$NAME\".",
 				Check:         "command",
 				Examples: Examples{
-					Match:    []string{"printenv", "env", "gh auth token"},
-					NotMatch: []string{"echo hello", "git status"},
+					Match:    []string{"printenv", "env", "gh auth token", "kubectl get secret db --template={{.data}}", "kubectl get cm,secret -o yaml", "argocd admin initial-password -n argocd", "vault login -method=oidc", "bao login -method=userpass username=a"},
+					NotMatch: []string{"echo hello", "git status", "kubectl get secret", "vault login -no-print -method=oidc", "argocd app list"},
 				},
 			},
 			{

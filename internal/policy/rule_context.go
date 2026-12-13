@@ -50,7 +50,7 @@ func buildGate(spec *RuleSpec, d *deps) (*ctxGate, error) {
 	if err := g.checkVerdicts(spec, d); err != nil {
 		return nil, err
 	}
-	conds, err := parseConds(spec.Context)
+	conds, err := parseConds(spec.Context, d.cfg.Context)
 	if err != nil {
 		return nil, err
 	}
@@ -58,8 +58,9 @@ func buildGate(spec *RuleSpec, d *deps) (*ctxGate, error) {
 	return g, nil
 }
 
-// parseConds reads the conditions in the order of their fact names.
-func parseConds(m map[string]CondValue) ([]ctxfacts.Cond, error) {
+// parseConds reads the conditions in the order of their fact names. The facts
+// are the built-in ones and the file facts declared so far.
+func parseConds(m map[string]CondValue, s ctxfacts.Settings) ([]ctxfacts.Cond, error) {
 	names := make([]string, 0, len(m))
 	for n := range m {
 		names = append(names, n)
@@ -67,7 +68,7 @@ func parseConds(m map[string]CondValue) ([]ctxfacts.Cond, error) {
 	sort.Strings(names)
 	conds := make([]ctxfacts.Cond, 0, len(names))
 	for _, n := range names {
-		c, err := ctxfacts.ParseCond(n, string(m[n]))
+		c, err := s.ParseCond(n, string(m[n]))
 		if err != nil {
 			return nil, err
 		}
@@ -108,7 +109,7 @@ func checkRelaxable(spec *RuleSpec, forbidden []string) error {
 // paths scope the absolute paths the command writes.
 func (g *ctxGate) request(mc *matchCtx) ctxfacts.Request {
 	u := mc.u
-	req := ctxfacts.Request{Dir: u.env.cwd, Home: u.env.home}
+	req := ctxfacts.Request{Dir: u.env.cwd, Home: u.env.home, Project: u.env.project, Subagent: u.call.Subagent(), AgentType: u.call.AgentType}
 	if u.cmd != nil {
 		req.Args, req.Assigns = u.cmd.Args, u.cmd.Assigns
 		if u.probes != nil && u.cmd.Name == u.probes.s.Git.Bin {

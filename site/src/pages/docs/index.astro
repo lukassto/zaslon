@@ -1,0 +1,61 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DocTiles from '../../components/DocTiles.astro';
+import { href } from '../../config/site.ts';
+import { LANDING_LEADS, QUICK_REFERENCE } from '../../data/group-content.ts';
+import { GROUP_INFO, entryFor, groupEntries, type IndexEntry } from '../../lib/docs-index.ts';
+
+const start = groupEntries('Tutorials').slice(0, 3);
+const quick = QUICK_REFERENCE.flatMap((slug) => entryFor(slug) ?? []);
+const sections = (['Concepts', 'Reference', 'Agents', 'Project'] as const).map((group) => {
+  const info = GROUP_INFO.find((g) => g.group === group);
+  return { group, lead: LANDING_LEADS[group], overview: info ? `/docs/${info.slug}/` : undefined, entries: groupEntries(group) satisfies IndexEntry[] };
+});
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Documentation',
+    description: 'Tutorials, concepts, reference and agent guidance for Zaslon.',
+    tableOfContents: false,
+    prev: false,
+    next: false,
+  }}
+>
+  <p class="intro">
+    Zaslon asks before your agent does anything irreversible. New here? Start with{' '}
+    <a href={href('/docs/tutorials/getting-started/')}>getting started</a> or read{' '}
+    <a href={href('/docs/concepts/how-it-works/')}>how it works</a>.
+  </p>
+  <div class="not-content docs">
+    <section aria-labelledby="start-title">
+      <header class="head"><h2 id="start-title">Start here</h2><a class="more" href={href('/docs/tutorials/')}>All tutorials</a></header>
+      <DocTiles entries={start} size="large" />
+    </section>
+    <section aria-labelledby="quick-title">
+      <header class="head"><h2 id="quick-title">Quick reference</h2><a class="more" href={href('/docs/reference/')}>All reference pages</a></header>
+      <DocTiles entries={quick} size="large" />
+    </section>
+    {
+      sections.map((section) => (
+        <section aria-labelledby={`g-${section.group}`}>
+          <header class="head">
+            <h2 id={`g-${section.group}`}>{section.group}</h2>
+            {section.overview && <a class="more" href={href(section.overview)}>Overview</a>}
+          </header>
+          <p class="lead">{section.lead}</p>
+          <DocTiles entries={section.entries} />
+        </section>
+      ))
+    }
+  </div>
+</StarlightPage>
+
+<style>
+  .docs { display: grid; gap: var(--space-7); margin-top: var(--space-6); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+  h2 { margin: 0; font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); }
+  .more { font-size: var(--text-sm); color: var(--text-tertiary); text-decoration: none; }
+  .more:hover { color: var(--accent-text); }
+  .lead { margin: 0 0 var(--space-3); font-size: var(--text-base); color: var(--text-tertiary); }
+</style>

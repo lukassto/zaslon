@@ -1,0 +1,12 @@
+---
+import GroupPage from '../../../components/GroupPage.astro';
+import { GROUP_INFO, groupEntries } from '../../../lib/docs-index.ts';
+
+export function getStaticPaths() {
+  return GROUP_INFO.filter((info) => groupEntries(info.group).length > 0).map((info) => ({ params: { group: info.slug }, props: { slug: info.slug } }));
+}
+
+const { slug } = Astro.props;
+---
+
+<GroupPage slug={slug} />

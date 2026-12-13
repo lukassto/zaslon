@@ -18,6 +18,9 @@ type Credentials interface {
 	Path(path, home string) (CredentialMatch, bool)
 	// Command reports whether a command prints secrets.
 	Command(name string, args []string) (CredentialMatch, bool)
+	// Literal reports whether a text holds a secret literal of a format with
+	// a fixed provider prefix. Rule is the format, never the text.
+	Literal(text string) (CredentialMatch, bool)
 }
 
 // SecretsCatalogue is the [Credentials] backed by an internal/secrets
@@ -41,6 +44,18 @@ func (s SecretsCatalogue) Command(name string, args []string) (CredentialMatch, 
 	m, ok := s.r.SecretCommand(name, args)
 	return CredentialMatch{Rule: m.Rule, Category: m.Category, Why: m.Why, Low: m.Low}, ok
 }
+
+// Literal implements [Credentials].
+func (s SecretsCatalogue) Literal(text string) (CredentialMatch, bool) {
+	fs := s.r.Literals(text)
+	if len(fs) == 0 {
+		return CredentialMatch{}, false
+	}
+	return CredentialMatch{Rule: fs[0].Rule, Category: literalCategory, Why: "the text holds a literal secret"}, true
+}
+
+// literalCategory is the category of a secret literal finding.
+const literalCategory = "literal"
 
 // Dirs lists the directories below home that hold credential files, as the
 // catalogue knows them. The command line uses it to refuse planting a decoy

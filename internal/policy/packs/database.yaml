@@ -195,6 +195,58 @@ rules:
         - "prisma generate"
         - "alembic upgrade head"
 
+  # prisma and its flags are reached through a package runner as often as
+  # directly, so the framework reset is matched behind npx, pnpm, yarn and bun.
+  - id: database.prisma-reset-runner
+    commands: [npx, pnpx, bunx, pnpm, yarn, bun]
+    operands_any: [prisma]
+    operand_last_any: [reset]
+    verdict: ask
+    reason: "{cmd} prisma {arg} would reset the database behind the application."
+    intent: "reset the application database with prisma"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "npx prisma migrate reset"
+        - "pnpm prisma migrate reset --force"
+        - "pnpm exec prisma migrate reset"
+        - "yarn prisma migrate reset"
+      not_match:
+        - "npx prisma migrate dev"
+        - "pnpm prisma generate"
+        - "pnpm run reset"
+
+  - id: database.prisma-data-loss
+    commands: [prisma]
+    flags_any: [--accept-data-loss, --force-reset]
+    verdict: ask
+    reason: "{cmd} {arg} lets a schema push drop columns or tables together with their data."
+    intent: "push a schema that may destroy data"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "prisma db push --accept-data-loss"
+        - "prisma db push --force-reset"
+      not_match:
+        - "prisma db push"
+        - "prisma migrate dev"
+
+  - id: database.prisma-data-loss-runner
+    commands: [npx, pnpx, bunx, pnpm, yarn, bun]
+    operands_any: [prisma]
+    flags_any: [--accept-data-loss, --force-reset]
+    verdict: ask
+    reason: "{cmd} prisma {arg} lets a schema push drop columns or tables together with their data."
+    intent: "push a schema that may destroy data"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "pnpm prisma db push --accept-data-loss"
+        - "npx prisma db push --force-reset"
+      not_match:
+        - "pnpm prisma db push"
+        - "npx prisma generate"
+
   - id: database.sql-stdin
     commands: ["@sql_clients"]
     value_flags: ["@sql_value_flags"]

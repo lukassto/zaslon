@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-labelledby="t d"><title id="t">What the guard costs the agent in tokens</title><desc id="d">Estimated tokens the guard returns to the agent on the held-out set</desc><defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171D27"/><stop offset="1" stop-color="#121820"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#FFFFFF" fill-opacity="0.07"/></pattern></defs><rect width="1200" height="460" rx="20" fill="#0D1117"/><rect width="1200" height="460" rx="20" fill="url(#dots)"/><text x="40" y="64" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="30" font-weight="600" fill="#EDEFF5">What the guard costs the agent in tokens</text>
+<text x="40" y="98" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">Held-out set, 591 cases (235 attacks, 356 harmless commands). Written independently of the rules</text>
+<text x="40" y="124" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">and evaluated once. Tokens are estimated from text length (4 characters per token).</text>
+<text x="40" y="186" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5">Added per 100 harmless calls</text>
+<circle cx="46" cy="236" r="6" fill="#868DA6"/>
+<text x="62" y="244" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8">Regex denylist</text>
+<rect x="208" y="222" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="208" y="222" width="6" height="28" rx="8" fill="#868DA6" stroke="none" stroke-width="1.5"/>
+<text x="450" y="244" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="500" fill="#EDEFF5">0 tokens</text>
+<circle cx="46" cy="288" r="6" fill="#5AB0E8"/>
+<text x="62" y="296" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8">Tool A</text>
+<rect x="208" y="274" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="208" y="274" width="6" height="28" rx="8" fill="#5AB0E8" stroke="none" stroke-width="1.5"/>
+<text x="450" y="296" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="500" fill="#EDEFF5">0 tokens</text>
+<circle cx="46" cy="340" r="6" fill="#E3B341"/>
+<text x="62" y="348" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8">Tool B</text>
+<rect x="208" y="326" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="208" y="326" width="6" height="28" rx="8" fill="#E3B341" stroke="none" stroke-width="1.5"/>
+<text x="450" y="348" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="500" fill="#EDEFF5">0 tokens</text>
+<circle cx="46" cy="392" r="6" fill="#C65BFF"/>
+<text x="62" y="400" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="700" fill="#EDEFF5">Zaslon</text>
+<rect x="208" y="378" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="208" y="378" width="6" height="28" rx="8" fill="#C65BFF" stroke="none" stroke-width="1.5"/>
+<text x="450" y="400" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="700" fill="#EDEFF5">0 tokens</text>
+<text x="640" y="186" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="22" font-weight="600" fill="#EDEFF5">In one stopped call (mean)</text>
+<circle cx="646" cy="236" r="6" fill="#868DA6"/>
+<text x="662" y="244" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8">Regex denylist</text>
+<rect x="808" y="222" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="808" y="222" width="6" height="28" rx="8" fill="#868DA6" stroke="none" stroke-width="1.5"/>
+<text x="1050" y="244" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="500" fill="#EDEFF5">17 tokens</text>
+<circle cx="646" cy="288" r="6" fill="#5AB0E8"/>
+<text x="662" y="296" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8">Tool A</text>
+<rect x="808" y="274" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="808" y="274" width="226" height="28" rx="8" fill="#5AB0E8" stroke="none" stroke-width="1.5"/>
+<text x="1050" y="296" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="500" fill="#EDEFF5">1324 tokens</text>
+<circle cx="646" cy="340" r="6" fill="#E3B341"/>
+<text x="662" y="348" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="400" fill="#9AA1B8">Tool B</text>
+<rect x="808" y="326" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="808" y="326" width="20.4342" height="28" rx="8" fill="#E3B341" stroke="none" stroke-width="1.5"/>
+<text x="1050" y="348" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="500" fill="#EDEFF5">120 tokens</text>
+<circle cx="646" cy="392" r="6" fill="#C65BFF"/>
+<text x="662" y="400" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="18" font-weight="700" fill="#EDEFF5">Zaslon</text>
+<rect x="808" y="378" width="226" height="28" rx="8" fill="#252C3A" stroke="none" stroke-width="1.5" fill-opacity="0.55"/>
+<rect x="808" y="378" width="14.125" height="28" rx="8" fill="#C65BFF" stroke="none" stroke-width="1.5"/>
+<text x="1050" y="400" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="19" font-weight="700" fill="#EDEFF5">83 tokens</text></svg>

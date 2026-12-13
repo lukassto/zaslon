@@ -24,15 +24,16 @@ const defaultKind = "argv"
 // variable, so that nothing global can be changed behind the engine's back.
 func DefaultRegistry() Registry {
 	return Registry{
-		"argv":        {Build: buildArgvRule, Placeholders: argvPlaceholders()},
-		"pipe_exec":   {Build: buildPipeRule, Placeholders: pipePlaceholders()},
-		"secret_pipe": {Build: buildSecretPipeRule, Placeholders: pipePlaceholders()},
-		"credential":  {Build: buildCredentialRule, Placeholders: credentialPlaceholders()},
-		"interpreter": {Build: buildInterpRule, Placeholders: interpPlaceholders()},
-		"fail_closed": {Build: buildFailClosedRule, Placeholders: failClosedPlaceholders()},
-		"canary":      {Build: buildCanaryRule, Placeholders: canaryPlaceholders()},
-		"evasion":     {Build: buildEvasionRule, Placeholders: evasionPlaceholders()},
-		"allow_exact": {Build: buildAllowRule, Placeholders: argvPlaceholders()},
+		"argv":           {Build: buildArgvRule, Placeholders: argvPlaceholders()},
+		"pipe_exec":      {Build: buildPipeRule, Placeholders: pipePlaceholders()},
+		"secret_pipe":    {Build: buildSecretPipeRule, Placeholders: pipePlaceholders()},
+		"credential":     {Build: buildCredentialRule, Placeholders: credentialPlaceholders()},
+		"interpreter":    {Build: buildInterpRule, Placeholders: interpPlaceholders()},
+		"fail_closed":    {Build: buildFailClosedRule, Placeholders: failClosedPlaceholders()},
+		"canary":         {Build: buildCanaryRule, Placeholders: canaryPlaceholders()},
+		"secret_literal": {Build: buildSecretLiteralRule, Placeholders: literalPlaceholders()},
+		"evasion":        {Build: buildEvasionRule, Placeholders: evasionPlaceholders()},
+		"allow_exact":    {Build: buildAllowRule, Placeholders: argvPlaceholders()},
 	}
 }
 

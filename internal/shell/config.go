@@ -18,7 +18,7 @@ type config struct {
 
 // loadConfig reads all data files from fsys, applies the limit overrides and
 // validates everything. Nothing is returned for a half-valid data set.
-func loadConfig(fsys fs.FS, over Limits) (*config, error) {
+func loadConfig(fsys fs.FS, over Limits, overlay []byte) (*config, error) {
 	defaults, err := decodeStrict[Limits](fsys, fileLimits)
 	if err != nil {
 		return nil, err
@@ -32,6 +32,9 @@ func loadConfig(fsys fs.FS, over Limits) (*config, error) {
 		return nil, err
 	}
 	if cfg.wrappers, err = loadWrappers(fsys, cfg.notes); err != nil {
+		return nil, err
+	}
+	if err = addOverlay(cfg.wrappers, overlay, cfg.notes, lim.MaxInput); err != nil {
 		return nil, err
 	}
 	if cfg.interps, err = loadInterpreters(fsys); err != nil {

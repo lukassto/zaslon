@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/audit"
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/messages"
@@ -48,6 +49,9 @@ type Deps struct {
 	Blast *Blast
 	// MCP is the MCP and agent tool hygiene. Nil means off.
 	MCP *MCP
+	// Wrappers is the user's table of extra command wrappers, see
+	// [shell.Options]. Nil means none.
+	Wrappers []byte
 }
 
 // Evaluator implements [hook.Evaluator] on top of a [Judge].
@@ -66,7 +70,8 @@ func New(d Deps) (*Evaluator, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Evaluator{d: d, sh: &analyzer{}, tools: tools}, nil
+	d.Call.tools = &tools
+	return &Evaluator{d: d, sh: &analyzer{wrappers: d.Wrappers}, tools: tools}, nil
 }
 
 var _ hook.Evaluator = (*Evaluator)(nil)
@@ -80,7 +85,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	st, err := e.d.Taint.Get(in.SessionID)
 	e.report(err)
 	d := e.judge(in, call, st)
-	d = e.mcpGuard(in, call, d)
+	d = e.mcpGuard(in, call, st, d)
 	d, appr := e.applyApproval(call, d, st)
 	d, hits := e.ApplyProvenance(in, call, st, d)
 	// The session-secret check runs last: it denies whatever the policy, approvals and provenance said.
@@ -94,11 +99,15 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		Message:     d.Message, FixSuggestion: d.FixSuggestion,
 	}
 	blastKind := d.Blast
+	reason := provenanceReason(hits)
+	if reason == "" && appr.Release != "" {
+		reason = approval.ReleaseReason(appr.Release)
+	}
 	observed := e.d.Monitor.Observes(d)
 	entry := audit.Entry{
 		Event: "pre", Session: in.SessionID, Tool: in.ToolName,
 		Verdict: out.Verdict, Rule: out.RuleID, InputSHA256: inputHash(in), Monitored: observed,
-		Reason: provenanceReason(hits), Preview: provenanceNote(hits),
+		Reason: reason, Preview: provenanceNote(hits),
 		ToolUse: in.ToolUseID, Project: call.ProjectDir, Shape: appr.Shape, Tainted: st.Tainted, Approval: appr.ID,
 	}
 	if rd, ok := e.redirect(in, call, d, gate{st: st, approved: appr.ID != "", hits: len(hits), observed: observed}); ok {
@@ -142,9 +151,21 @@ func (e *Evaluator) blastLine(ctx context.Context, kind string, call policy.Call
 // tools.yml.
 const ruleUnknownTool = "zaslon.unknown-tool"
 
+// ruleNoCommand is the rule id of the answer for a shell tool call whose input
+// has no usable command, such as a Monitor call that watches a WebSocket.
+const ruleNoCommand = "zaslon.no-command"
+
 // judge asks the policy engine, except for a tool the guard does not know:
 // the engine has no rule for its input, so the only safe answer is ask.
 func (e *Evaluator) judge(in hook.Input, call policy.Call, st taint.State) policy.Decision {
+	if e.tools.shell(in.ToolName) {
+		if _, ok := commandOf(in.ToolInput); !ok {
+			return policy.Decision{
+				Verdict: policy.Ask, RuleID: ruleNoCommand,
+				Reason: e.d.Msg.Text("app.no_command", "tool", in.ToolName),
+			}
+		}
+	}
 	if e.tools.known(in.ToolName) {
 		return e.d.Judge.Evaluate(call, st)
 	}

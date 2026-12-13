@@ -43,6 +43,8 @@ type ctx struct {
 	// chain is the wrapper chain handed down by time, eval, bash -c and the
 	// like.
 	chain []string
+	// wopts are the options of the wrappers in chain, handed down with it.
+	wopts []WrapperOption
 	// sub is "cmdsubst" or "procsubst" inside such a substitution.
 	sub string
 	// cond is non-zero when the code runs only on some paths.

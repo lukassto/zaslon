@@ -105,6 +105,7 @@ linters:
             - "**/internal/fingerprint/**"
             - "**/internal/taint/**"
             - "**/internal/mcp/**"
+            - "**/internal/mcphost/**"
             - "**/internal/untrusted/**"
             - "**/internal/banner/**"
             - "**/internal/blast/**"

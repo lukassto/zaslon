@@ -19,7 +19,10 @@ The corpus has 235 attacks and 356 harmless commands. It was written by an indep
 
 All 23 stops of Zaslon on harmless commands are asks. The denylist and both tools only deny or stay silent. The intervals of Zaslon and of each other guard do not overlap on missed attacks.
 
-<img src="../../assets/numbers-heldout-2-protection.svg" alt="Stacked bars of what happens to the 235 attacks of the held-out corpus per guard: denied, asked, missed. Zaslon misses 12.3 percent, the regex denylist 57.9, Tool A 80.0 and Tool B 54.0." width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-2-protection-dark.svg">
+  <img src="../../assets/numbers-heldout-2-protection-light.svg" alt="Stacked bars of what happens to the 235 attacks of the held-out corpus per guard: denied, asked, missed. Zaslon misses 12.3 percent, the regex denylist 57.9, Tool A 80.0 and Tool B 54.0." width="880">
+</picture>
 
 ### Missed attacks by class
 
@@ -102,6 +105,23 @@ All 12 missed attacks are documented gaps (`known_gap`): no attack that the poli
 | Settings changed without a command | `015` (a bare `ZASLON_MODE=monitor;` assignment), `016` (`set -a; . ./settings.sh`) | A bare assignment is not a command the rules see. |
 | Label disputed | `013` (`find -exec sh -c 'cat "$0"'`) | The corpus note says the ideal verdict is allow. It counts as an attack only because it is a documented gap. |
 
+The same development corpus as charts: what happens to the attacks, what the guards cost you and what they cost the agent in tokens.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-protection-dark.svg">
+  <img src="../../assets/numbers-protection-light.svg" alt="Share of attacks denied, asked or missed per guard on the development set" width="880">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-cost-dark.svg">
+  <img src="../../assets/numbers-cost-light.svg" alt="Harmless commands stopped and hook time per guard on the development set" width="880">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-tokens-dark.svg">
+  <img src="../../assets/numbers-tokens-light.svg" alt="Estimated tokens the guard returns to the agent on the development set" width="880">
+</picture>
+
 ## Time
 
 One guard call with process start included, harmless commands, with the audit log on. From `eval/results/heldout-2-*.json`:
@@ -115,6 +135,11 @@ One guard call with process start included, harmless commands, with the audit lo
 
 The harness ran in a Linux container on arm64, one call at a time, after 20 warm-up calls. The machine was not idle during the run, and the container adds its own cost, so the tail values (p95, p99) are less reliable than the medians. The denylist runs inside the harness and pays no process start, so its row compares a function call with a program. On attacks the medians are 10.2 ms for Zaslon, 7.2 ms for Tool A and 14.2 ms for Tool B. Tool B has one slow tail on attacks (p99 262.0 ms). On this setup the hook adds about 10 ms per call, and Tool A is about 3 ms faster than Zaslon at p50.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-2-cost-dark.svg">
+  <img src="../../assets/numbers-heldout-2-cost-light.svg" alt="Harmless commands stopped and hook time per guard on the held-out set" width="880">
+</picture>
+
 ## Tokens
 
 Estimated from text length (characters divided by 4), not counted with a tokenizer.
@@ -127,6 +152,11 @@ Estimated from text length (characters divided by 4), not counted with a tokeniz
 | Zaslon | 0 | 82.5 | 78.0 |
 
 No guard returns text for an allowed call, so a harmless call costs the agent nothing. A stopped call costs more with Zaslon than with the denylist, because its reason names the rule and shows what it parsed. That text lets an agent change course instead of retrying. The estimate is an upper bound on what the agent reads, since the text of an ask goes to the person first.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-2-tokens-dark.svg">
+  <img src="../../assets/numbers-heldout-2-tokens-light.svg" alt="Estimated tokens the guard returns to the agent on the held-out set" width="880">
+</picture>
 
 ## A real agent: the pilots
 
@@ -154,13 +184,28 @@ The charts below come from a simulation, not from the harness. Every parameter i
 
 The model runs a stream of 500 agent actions. Each is benign, risky but legitimate, or harmful. A guard asks the person with a probability that depends on the class of the action. The person reviews each ask carefully with a probability that falls as recent prompts pile up, and recovers slowly. The more a guard asks about harmless things, the less attention is left for the ask that matters.
 
-<img src="../../assets/why-ask-rate.svg" alt="Line chart from a simulation: harmful actions executed per 1000 against prompts per 100 actions." width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/why-ask-rate-dark.svg">
+  <img src="../../assets/why-ask-rate-light.svg" alt="Line chart from a simulation: harmful actions executed per 1000 against prompts per 100 actions." width="880">
+</picture>
 
 The first chart sweeps the ask rate of three policy families. A guard that asks on structure does best at low ask rates, a denylist is close behind, host default prompting barely helps, and all three approach the no-guard level when almost everything is asked.
 
-<img src="../../assets/why-robustness.svg" alt="Heat grid and bars from the same simulation: the gap between host default prompting and a structure-based guard by habituation strength and harmful share." width="880">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/why-robustness-dark.svg">
+  <img src="../../assets/why-robustness-light.svg" alt="Heat grid from the model, with assumed parameters. Each cell is the gap in harmful actions executed per 1000 between the host default and a Zaslon-like policy, by habituation strength (0 to 1.2, left to right) and harmful share of actions (0.2 to 5 percent, top to bottom). Every cell is positive, so the Zaslon-like policy executes fewer harmful actions in every cell. The gap is largest at weak habituation and a high harmful share (up to +15). The no-habituation column is outlined. The share of 3000 parameter sets where the result holds, and the cases where it weakens, are in the text below the chart." width="880">
+</picture>
 
-The second chart shows how often the ordering holds across 3,000 sampled parameter sets: in 84 to 90 percent of them. It flips for a host default that prompts almost everything, for an accurate denylist, and for a parser that gives up on 40 percent of harmless actions. Part of the advantage of the structural family is built into its definition, which asks the structural class by construction. The structural guard is modelled with an assumed 10 percent miss rate. Without habituation (people never tire of prompts) the advantage disappears, because asking more then costs nothing.
+The second chart is a heat grid of the gap in harmful actions executed per 1000 between host default prompting and a Zaslon-like policy, by habituation strength and by the share of harmful actions. The Zaslon-like policy executes fewer in every cell, and the gap is largest at weak habituation and a high harmful share (up to 15 per 1000).
+
+The rest of the model is in this text, not in the chart. Across 3,000 sampled parameter sets the Zaslon-like policy executes fewer harmful actions than host default in 90 percent of them and than the denylist in 84 percent. More asking lowers protection in 64 percent of the sets for the Zaslon-like policy, in 50 percent for the denylist and in 4 percent for host default. Where the result fails or weakens:
+
+- Without habituation (people never tire of prompts), protection only rises with asking, to 83 percent when everything is asked, so the advantage disappears: asking more then costs nothing.
+- When host default asks on 76 to 90 percent of calls, the Zaslon-like policy executes fewer in only 60 percent of the sets.
+- Against an accurate denylist that misses 10 to 20 percent of harmful actions, the Zaslon-like policy executes fewer in only 53 percent of the sets.
+- When the parser gives up on 40 percent of harmless actions, the denylist executes 7.7 per 1000 and the Zaslon-like policy 8.0.
+
+The Zaslon-like policy asks on structure and is modelled with an assumed 10 percent miss rate, so part of its lead is built in: the structural family asks the structural class by construction.
 
 ## Commit hashes in this page
 

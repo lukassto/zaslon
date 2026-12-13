@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -19,8 +20,8 @@ import (
 type explainCmd struct{ shared }
 
 type explainFlags struct {
-	tool, path, url, pattern, taint, session string
-	all                                      bool
+	tool, path, url, pattern, taint, session, cwd string
+	all                                           bool
 }
 
 func (c explainCmd) Run(ctx context.Context, args []string) int {
@@ -32,6 +33,7 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	fs.StringVar(&f.pattern, "pattern", "", "")
 	fs.StringVar(&f.taint, "taint", "none", "")
 	fs.StringVar(&f.session, "session", "", "")
+	fs.StringVar(&f.cwd, "cwd", "", "")
 	fs.BoolVar(&f.all, "all", false, "")
 	if done, code := c.parse(fs, args, "cli.usage.explain"); done {
 		return code
@@ -52,11 +54,21 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	call := app.BuildCall(hook.Input{HookEventName: hook.EventPreToolUse, ToolName: tool, ToolInput: input, Cwd: c.Platform.Cwd, SessionID: explainSession(f.session)},
-		app.CallContext{Home: c.Platform.Home, ProjectDir: c.projectDir()})
+	cwd, project := c.Platform.Cwd, c.projectDir()
+	if f.cwd != "" {
+		// The call is placed in the directory: it is the working directory and
+		// the project directory, the two places a rule scope looks at.
+		if cwd = f.cwd; !filepath.IsAbs(cwd) {
+			cwd = filepath.Join(c.Platform.Cwd, cwd)
+		}
+		project = filepath.Clean(cwd)
+	}
+	call := app.BuildCall(hook.Input{HookEventName: hook.EventPreToolUse, ToolName: tool, ToolInput: input, Cwd: cwd, SessionID: explainSession(f.session)},
+		app.CallContext{Home: c.Platform.Home, ProjectDir: project})
 	an := c.analyse(call)
 	d := judge.Explain(call, st)
 	c.printDecision(d, f.all)
+	c.explainRelease(res.Config, judge, call, d, st)
 	c.explainRedirect(judge, res.Config, call, d, st)
 	c.printBlast(ctx, res.Config, d, call, an)
 	if f.session != "" {
