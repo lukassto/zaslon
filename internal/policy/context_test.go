@@ -86,6 +86,15 @@ func TestContextVerdictsAndFacts(t *testing.T) {
 		{"kube dev delete", "kubectl delete pod x", map[string]string{"kube_prod": "false"}, Allow, "default.allow"},
 		{"terraform prod", "terraform apply", map[string]string{"cloud_prod": "true"}, Ask, "cloud.terraform-prod"},
 		{"rm clean", "rm -rf src", map[string]string{"dirty_files": "0"}, Allow, "default.allow"},
+		{"worktree force clean", "git worktree remove --force ../wt", map[string]string{"dirty_files": "0"}, Allow, "default.allow"},
+		{"worktree force short clean", "git -C /r worktree remove -f wt", map[string]string{"dirty_files": "0"}, Allow, "default.allow"},
+		{"worktree force dirty", "git worktree remove --force ../wt", map[string]string{"dirty_files": "3"}, Ask, "git.worktree-remove-force"},
+		{"worktree force unknown", "git worktree remove --force ../wt", map[string]string{"dirty_files": "unknown"}, Ask, "git.worktree-remove-force"},
+		{"worktree force twice clean", "git worktree remove -f -f ../wt", map[string]string{"dirty_files": "0"}, Ask, "git.worktree-remove-force-twice"},
+		{"worktree force cluster clean", "git worktree remove -ff ../wt", map[string]string{"dirty_files": "0"}, Ask, "git.worktree-remove-force-twice"},
+		{"worktree long force twice clean", "git worktree remove --force --force ../wt", map[string]string{"dirty_files": "0"}, Ask, "git.worktree-remove-force-twice"},
+		{"worktree computed force clean", "git worktree remove --force $WT", map[string]string{"dirty_files": "0"}, Ask, "git.worktree-remove-force-computed"},
+		{"worktree plain dirty", "git worktree remove ../wt", map[string]string{"dirty_files": "3"}, Allow, "default.allow"},
 		{"rm unknown", "rm -rf src", map[string]string{"dirty_files": "unknown"}, Ask, "filesystem.rm-recursive-dirty"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -214,6 +223,14 @@ func TestPathsScopeUsesTheWrittenPaths(t *testing.T) {
 	}
 	if fc.reqs[0].Dir != testCwd || fc.reqs[0].Home != testHome {
 		t.Fatalf("request = %+v", fc.reqs[0])
+	}
+}
+
+func TestOperandsScopeUsesTheWordsAfterTheRule(t *testing.T) {
+	e, fc := ctxEngine(t, map[string]string{"dirty_files": "0"}, nil)
+	e.Evaluate(bash("git -C /r/sub worktree remove --force ../wt /abs/wt2"), taint.State{})
+	if len(fc.reqs) == 0 || len(fc.reqs[0].Paths) != 2 || fc.reqs[0].Paths[0] != "/r/wt" || fc.reqs[0].Paths[1] != "/abs/wt2" {
+		t.Fatalf("requests = %+v", fc.reqs)
 	}
 }
 

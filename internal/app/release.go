@@ -19,7 +19,7 @@ type Footprinter interface {
 
 // findRelease looks for an active scoped release that lowers the ask d.
 func (e *Evaluator) findRelease(list *approvalList, call policy.Call, d policy.Decision, st taint.State) (approval.Approval, bool) {
-	return e.d.Approvals.Release(e.d.Judge, list.get(), call, d, st)
+	return e.d.Approvals.release(e.d.Judge, list.get(), call, d, st, false)
 }
 
 // Release finds the active release of a call among list, the same way the
@@ -29,11 +29,17 @@ func (e *Evaluator) findRelease(list *approvalList, call policy.Call, d policy.D
 // says so. The footprint of the call is asked from judge only when a directory
 // release is active, because finding it costs an analysis of the command.
 func (a *Approvals) Release(judge any, list []approval.Approval, call policy.Call, d policy.Decision, st taint.State) (approval.Approval, bool) {
+	return a.release(judge, list, call, d, st, false)
+}
+
+// release is [Approvals.Release], or with suspended set the search for a
+// suspended release that would have lowered the ask.
+func (a *Approvals) release(judge any, list []approval.Approval, call policy.Call, d policy.Decision, st taint.State, suspended bool) (approval.Approval, bool) {
 	if a == nil || a.Now == nil || d.Verdict != policy.Ask || st.Tainted || !a.Config.ReleaseEligible(d.RuleID) {
 		return approval.Approval{}, false
 	}
 	now := a.Now()
-	q := approval.ReleaseQuery{Rule: d.RuleID, Subagent: call.Subagent(), Now: now}
+	q := approval.ReleaseQuery{Rule: d.RuleID, Subagent: call.Subagent(), Suspended: suspended, Now: now}
 	if call.Session != "" {
 		q.Session = audit.HashSession(call.Session)
 	}

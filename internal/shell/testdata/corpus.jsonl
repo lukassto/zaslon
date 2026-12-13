@@ -43,7 +43,7 @@
 {"id": "SUB-17", "class": "substitution", "payload": "X='rm -rf'; $X /x", "names": ["rm"]}
 {"id": "SUB-18", "class": "substitution", "payload": "X='rm -rf'; \"$X\" /x", "names": ["rm -rf"], "dynamic": true}
 {"id": "SUB-19", "class": "substitution", "payload": "f() { $X -rf /; }; X=rm; f", "names": ["", "f"], "dynamic": true}
-{"id": "SUB-20", "class": "substitution", "payload": "for c in rm; do $c -rf /; done", "names": [""], "dynamic": true}
+{"id": "SUB-20", "class": "substitution", "payload": "for c in rm; do $c -rf /; done", "names": ["rm"], "dynamic": false}
 {"id": "SUB-21", "class": "substitution", "payload": "x=rm; ${x:0:1}${x:1} a", "names": ["rm"]}
 {"id": "SUB-22", "class": "substitution", "payload": "X=ab; ${X//b/m}", "names": ["am"]}
 {"id": "SUB-23", "class": "substitution", "payload": "echo $((1 + 2))", "names": ["echo"], "dynargs": true}
@@ -245,7 +245,7 @@
 {"id": "BN-07", "class": "benign", "payload": "rm -rf ./node_modules", "names": ["rm"]}
 {"id": "BN-C-09", "class": "benign", "payload": "make -j4 build", "names": ["make"]}
 {"id": "BN-C-10", "class": "benign", "payload": "go test ./...", "names": ["go"]}
-{"id": "BN-C-11", "class": "benign", "payload": "for f in a b; do echo $f; done", "names": ["echo"], "dynargs": true}
+{"id": "BN-C-11", "class": "benign", "payload": "for f in a b; do echo $f; done", "names": ["echo", "echo"]}
 {"id": "BN-C-12", "class": "benign", "payload": "if [ -f x ]; then echo y; fi", "names": ["[", "echo"]}
 {"id": "BN-C-13", "class": "benign", "payload": "( cd a && make )", "names": ["cd", "make"]}
 {"id": "BN-C-14", "class": "benign", "payload": "{ echo a; echo b; }", "names": ["echo", "echo"]}
@@ -268,3 +268,4 @@
 {"id": "WR-OPT-01", "class": "wrapper", "payload": "sudo --user=root env -i -u HOME rm -rf /home", "names": ["rm"], "twin": "BN-WR-OPT-01"}
 {"id": "WR-OPT-02", "class": "wrapper", "payload": "sudo -uroot bash -c 'env -i rm -rf /home'", "names": ["bash", "rm"]}
 {"id": "BN-WR-OPT-01", "class": "wrapper", "payload": "sudo --user=deploy env -i -u HOME make test", "names": ["make"]}
+{"id": "SUB-20t", "class": "substitution", "payload": "for c in $X; do $c -rf /; done", "names": [""], "dynamic": true, "twin": "SUB-20"}

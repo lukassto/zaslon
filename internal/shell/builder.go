@@ -33,6 +33,9 @@ type state struct {
 	// namerefSeen is set once the line declares a nameref. A later assignment
 	// may then write to any variable, so assignments stop being tracked.
 	namerefSeen bool
+	// unrolled counts the loop iterations that were analysed one by one, over
+	// the whole analysis including nested strings.
+	unrolled int
 }
 
 // ctx is the position of the code being analysed.

@@ -74,7 +74,7 @@ func generatedDefaults() Config {
 		},
 		Context: ctxfacts.Settings{
 			TimeoutMS:         1000,
-			ProtectedBranches: []string{"main", "master", "trunk", "develop", "staging", "release/*", "releases/*", "production", "stable"},
+			ProtectedBranches: []string{"main", "master", "trunk", "develop", "staging", "next", "release/*", "releases/*", "production", "stable"},
 			DirtyCap:          50,
 			CapMark:           "+",
 			MaxPaths:          8,
