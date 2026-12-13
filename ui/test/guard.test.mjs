@@ -111,3 +111,14 @@ test('turning the switch off, and ending the confirmation, switch changes off on
   assert.match(t.toasts.at(-1) ?? '', /Confirmation ended and changes are off/);
   t.guard.stop();
 });
+
+test('quick is the Enable-changes check alone: true when armed, a nudge and a notice when not', async () => {
+  const t = make();
+  await t.guard.start();
+  assert.equal(t.guard.quick(), false);
+  assert.equal(t.view.nudges, 1);
+  assert.match(t.toasts.at(-1) ?? '', /Read-only/);
+  await enable(t);
+  assert.equal(t.guard.quick(), true);
+  assert.equal(t.view.nudges, 1, 'no nudge when armed');
+});

@@ -1,7 +1,27 @@
 // Shared by the page and app tests: a recorded fake API, a page context and answers for the confirmation dialog.
+import { readFileSync } from 'node:fs';
+import { createFakeAdminApi } from '../../api/fake-admin.js';
 import { createFakeApi } from '../../api/fake-server.js';
+import { createTheme } from '../../lib/theme.js';
 import { createServices } from '../../app/services.js';
 import { LOCK_MS } from '../../components/dialog/index.js';
+
+export const presetsDoc = JSON.parse(readFileSync(new URL('../../pages/presets.json', import.meta.url), 'utf8'));
+
+/** @returns {ReturnType<typeof createTheme>} The live theme on the default look, as a fresh app starts it. */
+export const testTheme = () => createTheme({ root: document.documentElement, presets: presetsDoc.presets, initial: { preset: 'gate', mode: 'dark', density: 'default', motion: 'full', appName: 'Zaslon', tokens: {}, logo: null }, systemLight: () => false });
+
+/** What only the browser provides, as plain recorders. */
+export function testEnv() {
+  /** @type {{ name: string, text: string }[]} */
+  const downloads = [];
+  /** @type {string[]} */
+  const copies = [];
+  return { downloads, copies, loadJson: async () => presetsDoc, copy: (/** @type {string} */ t) => void copies.push(t), download: (/** @type {string} */ name, /** @type {string} */ text) => void downloads.push({ name, text }) };
+}
+
+/** The parts `createApp` needs besides the API: the admin fake, the browser stand-ins and the system look. */
+export const appDeps = () => ({ admin: createFakeAdminApi(), env: testEnv(), systemLight: () => false });
 
 /** Lets pending promises settle without moving the fake clock. */
 export async function flush() {
@@ -42,13 +62,15 @@ export function memoryStorage() {
  * @returns {import('../../app/context.js').AppContext & { opened: import('../../api/types.js').Entry[], consoled: import('../../api/types.js').Entry[], went: [string, Record<string, string> | undefined][], toasts: [string, any][], services: ReturnType<typeof createServices> }}
  */
 export function makeContext({ api = spyApi().api, params = {} } = {}) {
-  const services = createServices({ api, storage: memoryStorage() });
+  const env = testEnv();
+  const services = createServices({ api, admin: createFakeAdminApi(), theme: testTheme(), env, storage: memoryStorage() });
   /** @type {any[]} */ const opened = [];
   /** @type {any[]} */ const consoled = [];
   /** @type {any[]} */ const went = [];
   /** @type {any[]} */ const toasts = [];
   return {
-    api, params, storage: services.storage, needs: services.needs, guard: services.guard,
+    api, admin: services.admin, theme: services.theme, params, storage: services.storage, needs: services.needs, guard: services.guard,
+    loadJson: env.loadJson, copy: env.copy, download: env.download, onWrite: () => {},
     go: (page, p) => void went.push([page, p]),
     openEntry: (e) => void opened.push(e),
     showInConsole: (e) => void consoled.push(e),

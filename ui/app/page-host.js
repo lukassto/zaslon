@@ -37,7 +37,7 @@ export function createPageHost({ pages, shell, nav, services, panels }) {
       try {
         if (!page.load) return notice('This page is not part of this build yet.');
         const mod = await page.load();
-        return await mod.render({ ...services, params, openEntry, showInConsole: panels.showInConsole });
+        return await mod.render({ ...services, ...services.env, params, openEntry, showInConsole: panels.showInConsole, onWrite: () => void services.needs.refresh() });
       } catch (e) {
         return notice(e instanceof Error && e.message ? e.message : 'The page could not be loaded.');
       } finally {

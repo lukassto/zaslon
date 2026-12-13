@@ -12,10 +12,14 @@ import { createPageHost } from './page-host.js';
 import { createPalette } from './palette-controller.js';
 import { PAGES } from './registry.js';
 import { createServices } from './services.js';
+import { bootTheme } from './theme-boot.js';
 
 /**
  * @typedef {object} AppOptions
  * @property {import('../api/api.js').Api} api
+ * @property {import('../api/admin.js').AdminApi} admin
+ * @property {import('./services.js').Env} env
+ * @property {() => boolean} systemLight Whether the system asks for a light look.
  * @property {Element} root Where the frame goes.
  * @property {import('./services.js').Services['storage']} storage
  * @property {readonly import('./context.js').PageDef[]} [pages]
@@ -40,8 +44,9 @@ function consoleStore(storage) {
  * @param {AppOptions} options
  * @returns {Promise<{ go: import('./context.js').AppContext['go'], destroy: () => void }>}
  */
-export async function createApp({ api, root, storage, pages = PAGES }) {
-  const services = createServices({ api, storage });
+export async function createApp({ api, admin, env, systemLight, root, storage, pages = PAGES }) {
+  const theme = await bootTheme({ admin, loadJson: env.loadJson, root: document.documentElement, systemLight });
+  const services = createServices({ api, admin, theme, env, storage });
   const [info, health] = await Promise.all([api.session(), api.health()]);
   const status = { product: `Zaslon ${info.version} · local ui`, hookOk: (health.checks.find((c) => c.id === 'hook')?.status ?? 'ok') !== 'fail' };
   /** @type {ReturnType<typeof ui.Shell> | null} */ let shell = null;
