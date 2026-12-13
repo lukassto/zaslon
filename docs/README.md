@@ -28,6 +28,7 @@ Index of the Zaslon documentation.
 - [Session secret fingerprints](explanation/session-secret-fingerprints.md): how values you typed or the guard saw are recognised later without being stored.
 - [Blast radius](explanation/blast-radius.md): the line of numbers in an ask or deny, how it is measured and what bounds it.
 - [Proof of human presence](explanation/human-presence.md): how approvals tell a person from a script, the providers, the grace window and what remains.
+- [Security of the dashboard](explanation/dashboard-security.md): what the local server accepts, how a session starts, what a write needs and what remains.
 - [What Zaslon does not stop](explanation/what-we-do-not-stop.md): the honest list of gaps.
 - [Supply chain](explanation/supply-chain.md): what is signed in a release, how to verify it, and what that does not protect against.
 - [Licensing](explanation/licensing.md): the project licence, third-party notices, and how they are generated and checked.
@@ -45,6 +46,7 @@ Index of the Zaslon documentation.
 ## Reference
 
 - [CLI](reference/cli.md): every command with its flags and exit codes: `init`, `uninstall`, `doctor`, `explain`, `try`, `replay`, `test`, `redact`, `config`, `audit`, `monitor`, `allow`, `learn`, `improve`, `trust`, `auth`, `mcp`, `migrate`, `update`, `rules`, `licenses`, `canary`, `taint`, `hook`, `scan-text`, `banner` and `version`.
+- [Dashboard API](reference/dashboard-api.md): the JSON contract between the dashboard pages and `zaslon-ui`.
 - [Verdicts](reference/verdicts.md): the verdict model and what each agent host can honour.
 - [Policy format](reference/policy.md): the rule format of the embedded packs, the user policy and the project policy.
 - [MCP and agent tool checks](reference/mcp.md): the MCP policy file, tool pins, secret checks of agent tool inputs, install checks and what the hook cannot see.

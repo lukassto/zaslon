@@ -1,0 +1,277 @@
+{
+  "version": 1,
+  "schema": "api.v1.schema.json",
+  "errors": "Every failure is the Error definition with the HTTP status of its code.",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/session",
+      "request": null,
+      "response": "SessionInfo",
+      "write": false,
+      "presence": false,
+      "summary": "Server state: read-only or armed, grace window, index status."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/session/changes",
+      "request": "Arm",
+      "response": "SessionInfo",
+      "write": false,
+      "presence": false,
+      "summary": "Enable or disable changes for this session. Not a write itself; each write still proves presence."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/overview?days=N",
+      "request": null,
+      "response": "Overview",
+      "write": false,
+      "presence": false,
+      "summary": "Totals, daily series and breakdowns (top N plus Other)."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/needs-you",
+      "request": null,
+      "response": "NeedsYou",
+      "write": false,
+      "presence": false,
+      "summary": "What waits for the owner."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/needs-you/{id}/later",
+      "request": "Snooze",
+      "response": "NeedsYou",
+      "write": false,
+      "presence": false,
+      "summary": "Hide an item for some hours. Stored by the dashboard only."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/activity?verdict=&tool=&rule=&project=&session=&event=&q=&since=&until=&cursor=&limit=",
+      "request": null,
+      "response": "ActivityList",
+      "write": false,
+      "presence": false,
+      "summary": "Events with facets. q is full text over previews and shapes."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/activity/{id}",
+      "request": null,
+      "response": "EventDetail",
+      "write": false,
+      "presence": false,
+      "summary": "One event with its explanation."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sessions?cursor=&limit=",
+      "request": null,
+      "response": "SessionList",
+      "write": false,
+      "presence": false,
+      "summary": "Sessions, newest first."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sessions/{id}",
+      "request": null,
+      "response": "SessionDetail",
+      "write": false,
+      "presence": false,
+      "summary": "One session with lanes and events."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/approvals?all=",
+      "request": null,
+      "response": "ApprovalList",
+      "write": false,
+      "presence": false,
+      "summary": "Typed and learned approvals and releases."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/releases",
+      "request": "CreateRelease",
+      "response": "ApprovalResult",
+      "write": true,
+      "presence": true,
+      "summary": "Create a scoped release."
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/approvals/{id}",
+      "request": null,
+      "response": "Revoked",
+      "write": true,
+      "presence": false,
+      "summary": "Revoke an approval or release."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/learn",
+      "request": null,
+      "response": "LearnState",
+      "write": false,
+      "presence": false,
+      "summary": "Suggestions, dismissed ones, learned approvals."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/learn/{id}/evidence",
+      "request": null,
+      "response": "LearnEvidence",
+      "write": false,
+      "presence": false,
+      "summary": "The runs behind one suggestion."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/learn/{id}/apply",
+      "request": null,
+      "response": "ApprovalResult",
+      "write": true,
+      "presence": true,
+      "summary": "Accept a suggestion."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/learn/{id}/dismiss",
+      "request": "DismissRequest",
+      "response": "LearnState",
+      "write": true,
+      "presence": false,
+      "summary": "Hide a suggestion for N days, 0 for good."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/learn/{id}/undismiss",
+      "request": null,
+      "response": "LearnState",
+      "write": true,
+      "presence": false,
+      "summary": "Suggest a dismissed pattern again."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/rules",
+      "request": null,
+      "response": "RuleList",
+      "write": false,
+      "presence": false,
+      "summary": "Rules in force and the user policy file."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/rules/policy",
+      "request": null,
+      "response": "PolicyFile",
+      "write": false,
+      "presence": false,
+      "summary": "The user policy file text."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/rules/validate",
+      "request": "RuleDraft",
+      "response": "RuleValidation",
+      "write": false,
+      "presence": false,
+      "summary": "Check a draft without saving."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/rules/try",
+      "request": "RuleTryRequest",
+      "response": "RuleTry",
+      "write": false,
+      "presence": false,
+      "summary": "Judge one command under the draft."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/rules/replay-diff",
+      "request": "ReplayDiffRequest",
+      "response": "ReplayDiff",
+      "write": false,
+      "presence": false,
+      "summary": "Judge recent sessions under current and draft rules."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/rules/policy",
+      "request": "PolicySave",
+      "response": "PolicySaved",
+      "write": true,
+      "presence": true,
+      "summary": "Save the user policy file with backup, re-pin and an audit entry."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/query/views",
+      "request": null,
+      "response": "QueryViews",
+      "write": false,
+      "presence": false,
+      "summary": "The read-only views and limits."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/query",
+      "request": "QueryRequest",
+      "response": "QueryResult",
+      "write": false,
+      "presence": false,
+      "summary": "Read-only SQL over the views."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "request": null,
+      "response": "Health",
+      "write": false,
+      "presence": false,
+      "summary": "Doctor, latency and index state."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health/log?lines=&level=",
+      "request": null,
+      "response": "LogTail",
+      "write": false,
+      "presence": false,
+      "summary": "Tail of the diagnostic log."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings",
+      "request": null,
+      "response": "Settings",
+      "write": false,
+      "presence": false,
+      "summary": "Settings and theme."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings",
+      "request": "SettingsSave",
+      "response": "Settings",
+      "write": true,
+      "presence": true,
+      "summary": "Save settings and theme."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/events",
+      "request": null,
+      "response": "LiveEvent",
+      "write": false,
+      "presence": false,
+      "summary": "Server-sent events. Event names: audit (data is LiveEvent), status (LiveStatus), ping."
+    }
+  ]
+}
