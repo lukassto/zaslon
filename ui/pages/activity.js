@@ -1,14 +1,16 @@
 /** Activity: the audit with facets, a search box, a range, a chart and the explain drawer on every row. */
 import { clock } from '../lib/clock.js';
-import { formatCount, formatDay } from '../lib/format.js';
+import { formatCount, formatDay, formatHm } from '../lib/format.js';
 import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
 import { BY_LABELS } from '../lib/audit.js';
-import { DEFAULT_RANGE_MS, FACETS, MIN_BAR_DAYS, PAGE_SIZE, RANGES, chipsOf, fromParams, jsonLines, queryOf, toggle } from './activity-model.js';
+import { DEFAULT_RANGE_MS, FACETS, MIN_BAR_DAYS, PAGE_SIZE, RANGES, chipsOf, collapseRuns, fromParams, jsonLines, queryOf, toggle, trimEmptyDays } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
 const FACET_TOP = 4;
 const DAY_MS = 86400000;
+/** @param {number} ts @returns {string} The day heading a row sits under. */
+const dayOf = (ts) => formatDay(ts, clock().now());
 
 /**
  * The contract has no export route, so the file holds the rows that are loaded.
@@ -20,6 +22,19 @@ function exportButton(ctx, loaded) {
     /** @type {HTMLAnchorElement} */ (e.currentTarget).href = URL.createObjectURL(new Blob([jsonLines(loaded())], { type: 'application/x-ndjson' }));
     ctx.toast(`Exported ${formatCount(loaded().length)} loaded rows (read-only, nothing written to state)`, { kind: 'info' });
   } });
+}
+
+/**
+ * The chart covers the days the log has: empty days before the first call are cut and the left label says how far back it reaches.
+ * One day is no chart, so it hides.
+ * @param {ReturnType<typeof ui.Hourbars>} bars
+ * @param {readonly { allow: number, ask: number, deny: number }[]} series
+ */
+function paintBars(bars, series) {
+  const days = trimEmptyDays(series);
+  bars.update(days);
+  bars.labels([days.length > 1 ? `${days.length - 1} days ago` : '', 'allow, ask and deny per day', 'today']);
+  bars.el.hidden = days.length < 2;
 }
 
 /**
@@ -58,7 +73,7 @@ export function render(ctx) {
     rows = more ? [...rows, ...result.rows] : [...result.rows];
     total = result.total;
     next = result.next;
-    if (overview) bars.update(overview.series);
+    if (overview) paintBars(bars, overview.series);
     if (!more) paintFacets(result.facets);
     count.textContent = `${formatCount(total)} entries`;
     chips.update(chipsOf(state.selected));
@@ -77,10 +92,10 @@ export function render(ctx) {
       return;
     }
     let day = '';
-    for (const e of rows) {
-      const label = formatDay(e.ts, clock().now());
+    for (const { entry: e, count, oldest } of collapseRuns(rows, dayOf)) {
+      const label = dayOf(e.ts);
       if (label !== day) { day = label; feed.dayhead(label); }
-      feed.append(entryRow(e, { onOpen: ctx.openEntry, day: true }));
+      feed.append(entryRow(e, { onOpen: ctx.openEntry, day: true, repeat: count > 1 ? { count, since: formatHm(oldest) } : undefined }));
     }
     if (next) feed.more(`Show more (${formatCount(total - rows.length)})`, () => void load(true));
   }

@@ -68,3 +68,35 @@ export function queryOf({ selected, q, rangeMs }, page = {}) {
 export function jsonLines(rows) {
   return `${rows.map((e) => JSON.stringify({ id: e.id, time: new Date(e.ts).toISOString(), session: e.session, tool: e.tool, rule: e.rule, verdict: e.deferred ? 'defer' : e.verdict, project: e.project, approval: e.approval })).join('\n')}\n`;
 }
+
+/**
+ * Consecutive rows that say the same thing (same verdict, rule, command, session, decider and day) fold into one
+ * with a count, so a repeated call reads as one event. The row stands for the newest of them.
+ * @param {readonly import('../api/types.js').Entry[]} rows Newest first.
+ * @param {(ts: number) => string} dayOf Names the day of a row; a run never crosses a day heading.
+ * @returns {{ entry: import('../api/types.js').Entry, count: number, oldest: number }[]}
+ */
+export function collapseRuns(rows, dayOf) {
+  /** @type {{ entry: import('../api/types.js').Entry, count: number, oldest: number }[]} */
+  const out = [];
+  /** @param {import('../api/types.js').Entry} e */
+  const key = (e) => [e.verdict, e.rule, e.cmd, e.session, e.decidedBy ?? '', e.approval, e.tainted, e.deferred, dayOf(e.ts)].join('\u0000');
+  for (const e of rows) {
+    const last = out.at(-1);
+    if (last && key(last.entry) === key(e)) {
+      last.count += 1;
+      last.oldest = e.ts;
+    } else out.push({ entry: e, count: 1, oldest: e.ts });
+  }
+  return out;
+}
+
+/**
+ * The days of the chart without the empty ones before the first call, so a young log does not draw a row of nothing.
+ * @param {readonly { allow: number, ask: number, deny: number }[]} series Oldest first.
+ * @returns {{ allow: number, ask: number, deny: number }[]}
+ */
+export function trimEmptyDays(series) {
+  const first = series.findIndex((d) => d.allow + d.ask + d.deny > 0);
+  return first < 0 ? [] : series.slice(first);
+}

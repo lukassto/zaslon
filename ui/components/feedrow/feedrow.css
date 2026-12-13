@@ -36,6 +36,24 @@
   .z-feedrow__cmd {
     font-size: var(--fs-12-5);
   }
+  .z-feedrow__cmd:has(.z-feedrow__count) {
+    align-items: center;
+    display: flex;
+    gap: var(--sp-8);
+  }
+  .z-feedrow__cmdtext {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .z-feedrow__count {
+    background: var(--c-hover);
+    border-radius: var(--r-pill);
+    color: var(--c-text-2);
+    flex: none;
+    font-size: var(--fs-11);
+    padding: 0 var(--sp-6);
+  }
   .z-feedrow__by {
     color: var(--c-text-2);
     font-size: var(--fs-12);

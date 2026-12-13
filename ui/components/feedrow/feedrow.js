@@ -11,6 +11,7 @@ import { Chip } from '../chip/index.js';
  * @property {string} by
  * @property {string} session
  * @property {boolean} [tainted]
+ * @property {{ count: number, since: string }} [repeat] The row stands for `count` identical decisions, the oldest at `since`.
  * @property {boolean} [selected]
  * @property {(e: MouseEvent) => void} [onClick]
  */
@@ -20,13 +21,15 @@ import { Chip } from '../chip/index.js';
  * @param {FeedrowProps} props
  * @returns {HTMLButtonElement}
  */
-export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = false, selected = false, onClick }) {
+export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = false, selected = false, repeat, onClick }) {
   const states = [tainted ? 'tainted' : '', selected ? 'sel' : ''].filter(Boolean).join(' ');
   return h('button', { class: 'z-feedrow', data: { id, state: states || undefined }, attrs: { type: 'button' }, on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {} }, [
     h('span', { class: 'z-feedrow__time', data: { num: true }, text: time }),
     Chip(chip),
     h('span', { class: 'z-feedrow__rule', text: rule }),
-    h('span', { class: 'z-feedrow__cmd', data: { mono: true }, text: cmd }),
+    repeat
+      ? h('span', { class: 'z-feedrow__cmd', data: { mono: true } }, [h('span', { class: 'z-feedrow__cmdtext', text: cmd }), h('span', { class: 'z-feedrow__count', attrs: { title: `${repeat.count} identical decisions, the oldest at ${repeat.since}` }, text: `x${repeat.count}` })])
+      : h('span', { class: 'z-feedrow__cmd', data: { mono: true }, text: cmd }),
     h('span', { class: 'z-feedrow__by', text: by }),
     h('span', { class: 'z-feedrow__session', data: { mono: true }, text: session }),
   ]);

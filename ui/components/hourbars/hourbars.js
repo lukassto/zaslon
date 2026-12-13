@@ -8,9 +8,14 @@ import { clear, h, setLocal } from '../../lib/dom.js';
  */
 export function Hourbars({ labels, unit = 'h' }) {
   const bars = h('div', { class: 'z-hourbars__bars' });
-  const el = h('div', { class: 'z-hourbars' }, [bars, h('div', { class: 'z-hourbars__axis' }, labels.map((t) => h('span', { text: t })))]);
+  const axis = h('div', { class: 'z-hourbars__axis' }, labels.map((t) => h('span', { text: t })));
+  const el = h('div', { class: 'z-hourbars' }, [bars, axis]);
   return {
     el,
+    /** @param {readonly [string, string, string]} next New axis text, for a chart whose span follows its data. */
+    labels(next) {
+      [...axis.children].forEach((span, i) => { span.textContent = next[i]; });
+    },
     /** @param {readonly Hour[]} hours Oldest first. */
     update(hours) {
       clear(bars);
