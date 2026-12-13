@@ -1,5 +1,6 @@
 import { h, setLocal, toggleState } from '../../lib/dom.js';
 import { digitIndex, roveIndex } from '../../lib/keys.js';
+import { scrollHint } from '../../lib/scrollhint.js';
 
 /**
  * @typedef {object} TabsProps
@@ -18,6 +19,7 @@ export function Tabs({ items, value, onChange }) {
   const indicator = h('span', { class: 'z-tabs__indicator' });
   const tabs = items.map((item) => h('button', { class: 'z-tabs__tab', data: { id: item.id }, attrs: { type: 'button', role: 'tab' }, text: item.label }));
   const el = h('div', { class: 'z-tabs', attrs: { role: 'tablist' } }, [indicator, tabs]);
+  scrollHint(el);
 
   function layout() {
     const on = tabs.find((t) => t.dataset.id === current);

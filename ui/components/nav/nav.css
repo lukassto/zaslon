@@ -94,8 +94,14 @@
   @media (max-width: 560px) {
     .z-nav {
       display: flex;
-      flex: none;
+      flex: 1 1 0;
       gap: var(--sp-2);
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .z-nav[data-state~="more"] {
+      mask-image: linear-gradient(to right, var(--c-text) calc(100% - var(--sz-28)), transparent);
     }
     .z-nav__link {
       flex: none;

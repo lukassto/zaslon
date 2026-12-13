@@ -6,6 +6,8 @@ import { Chip } from '../chip/index.js';
 export const DEFAULT_SHOWN = 9;
 /** `data-value` of the "Other" row, so keyboard focus can return to it after a repaint. */
 const OTHER_KEY = '*other';
+/** Key of the narrow-screen filter panel in the set of open parts. */
+const PANEL = '*panel';
 
 /**
  * @typedef {object} FacetOption
@@ -87,6 +89,7 @@ export function Facets({ title = 'Facets', topN, open = [], onToggle }) {
     const back = active instanceof HTMLElement && el.contains(active) ? { ...active.dataset } : null;
     clear(el);
     el.appendChild(h('div', { class: 'z-facets__title', text: title }));
+    el.appendChild(filtersButton(Object.values(selected).reduce((n, v) => n + v.length, 0), opened.has(PANEL), () => { toggleSet(opened, PANEL); toggleState(el, 'open', opened.has(PANEL)); paint(); }));
     for (const g of groups) el.appendChild(group(g));
     const again = back ? [...el.querySelectorAll('button')].find((b) => b.dataset.id === back.id && b.dataset.value === back.value) : null;
     again?.focus({ preventScroll: true });
@@ -104,6 +107,20 @@ export function Facets({ title = 'Facets', topN, open = [], onToggle }) {
       paint();
     },
   };
+}
+
+/**
+ * The narrow-screen entry: the groups fold behind one button that shows how many filters are on.
+ * @param {number} picks
+ * @param {boolean} expanded
+ * @param {() => void} onClick
+ */
+function filtersButton(picks, expanded, onClick) {
+  return h('button', { class: 'z-facets__filters', data: { id: '*filters', value: '' }, attrs: { type: 'button', 'aria-expanded': String(expanded) }, on: { click: onClick } }, [
+    h('span', { text: 'Filters' }),
+    h('span', { class: 'z-facets__picks', data: { num: true }, text: picks ? String(picks) : '' }),
+    h('span', { class: 'z-facets__chevron' }),
+  ]);
 }
 
 /** @param {Set<string>} set @param {string} key */

@@ -89,6 +89,11 @@
     .z-shell__title p {
       display: none;
     }
+    .z-shell__title h1 {
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+    }
     .z-shell__view {
       padding: var(--sp-14) var(--sp-16) var(--sp-40);
     }

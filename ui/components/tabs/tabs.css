@@ -11,6 +11,9 @@
     padding: var(--sp-3);
     position: relative;
   }
+  .z-tabs[data-state~="more"] {
+    mask-image: linear-gradient(to right, var(--c-text) calc(100% - var(--sz-28)), transparent);
+  }
   .z-tabs__indicator {
     background: var(--c-accent-soft);
     border-radius: var(--r-md);

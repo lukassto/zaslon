@@ -1,4 +1,5 @@
 import { h, hasState, setLocal, toggleState } from '../../lib/dom.js';
+import { scrollHint } from '../../lib/scrollhint.js';
 import { Badge } from '../badge/index.js';
 import { Icon } from '../icon/index.js';
 import { Kbd } from '../kbd/index.js';
@@ -27,9 +28,12 @@ export function Nav({ items, current }) {
   const badge = Badge(0);
   const links = items.map((item) => h('a', { class: 'z-nav__link', data: { id: item.id }, attrs: { href: item.href } }, [Icon({ name: item.icon }), item.label, item.key ? Kbd(item.key) : null, item.id === 'overview' ? badge : null]));
   const el = h('nav', { class: 'z-nav' }, [indicator, links]);
+  scrollHint(el);
   function layout() {
     const on = links.find((l) => hasState(l, 'on'));
     if (!on) return;
+    // On a narrow screen the nav is a strip: bring the current page into view without scrolling anything else.
+    if (on.offsetLeft < el.scrollLeft || on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = on.offsetLeft - el.clientWidth / 2 + on.offsetWidth / 2;
     setLocal(indicator, 'y', `${on.offsetTop}px`);
     setLocal(indicator, 'h', `${on.offsetHeight}px`);
     toggleState(indicator, 'ready', true);

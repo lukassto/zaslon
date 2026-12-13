@@ -51,7 +51,7 @@
       border-inline-end: 0;
       flex-direction: row;
       gap: var(--sp-8);
-      overflow-x: auto;
+      overflow: hidden;
       padding: var(--sp-8);
     }
     .z-sidebar__brand {
@@ -59,8 +59,18 @@
       padding: 0 var(--sp-4);
     }
     .z-sidebar__brand .z-logo__name,
-    .z-sidebar__search,
     .z-sidebar__foot {
+      display: none;
+    }
+    .z-sidebar__search {
+      flex: none;
+      gap: 0;
+      justify-content: center;
+      padding: 0;
+      width: var(--sz-30);
+    }
+    .z-sidebar__search span,
+    .z-sidebar__search .z-kbd {
       display: none;
     }
   }
