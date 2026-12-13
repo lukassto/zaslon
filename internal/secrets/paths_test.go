@@ -215,10 +215,8 @@ func pathCases() []pathCase {
 
 		// Globs: a pattern that could expand to a credential name matches.
 		{"glob directory", "~/.a*/credentials", linuxHome, false, "aws-credentials-glob"},
-		{"glob env", ".env*", linuxHome, false, "dotenv-glob"},
-		{"glob env question", "/work/app/.env?", linuxHome, false, "dotenv-glob"},
-		{"glob broader than the name is a file filter", ".en*", linuxHome, false, ""},
-		{"glob json filter is no client secret", "*.json", linuxHome, false, ""},
+		{"glob env", ".en*", linuxHome, false, "dotenv-glob"},
+		{"glob env question", "/work/app/.en?", linuxHome, false, "dotenv-glob"},
 		{"glob client secret", "/work/app/client_secret_*.json", linuxHome, false, "gcp-service-account-key-glob"},
 		{"glob pem", "/work/app/*.pem", linuxHome, false, "key-material-glob"},
 		{"glob ssh star", "~/.ssh/*", linuxHome, false, "ssh-private-key-glob"},
@@ -228,7 +226,7 @@ func pathCases() []pathCase {
 		{"glob star txt is benign", "/work/app/*.txt", linuxHome, false, ""},
 		{"glob unrelated is benign", "/work/app/src/*.go", linuxHome, false, ""},
 		{"glob dot star dirs", "~/.*", linuxHome, false, "claude-credentials-glob"},
-		{"glob bracket is broader than the name", "/work/app/.en[uv]", linuxHome, false, ""},
+		{"glob bracket", "/work/app/.en[uv]", linuxHome, false, "dotenv-glob"},
 	}
 }
 

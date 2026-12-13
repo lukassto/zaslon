@@ -45,13 +45,7 @@ func namesMatch(table [][]bool, pat, p []string, i, j int, rooted bool) bool {
 	if i >= len(pat) || j >= len(p) {
 		return false
 	}
-	if !cellAt(table, i+1, j+1) || !segComparable(p[j], j, rooted) {
-		return false
-	}
-	if rooted {
-		return segMatch(pat[i], p[j])
-	}
-	return segMatchWithin(pat[i], p[j])
+	return cellAt(table, i+1, j+1) && segComparable(p[j], j, rooted) && segMatch(pat[i], p[j])
 }
 
 // isStar reports whether segment k exists and is the "**" wildcard.
@@ -97,23 +91,4 @@ func segMatch(pat, p string) bool {
 func globMatch(pattern, name string) bool {
 	ok, err := path.Match(pattern, name)
 	return err == nil && ok
-}
-
-// segMatchWithin is segMatch for a catalogue name that may sit in any directory
-// (**/name). Such a name says nothing about where it is, so a glob counts only
-// when every name it can expand to is a credential name: the glob as written
-// fits the catalogue name (*.pem against *.pem, client_secret_*.json against
-// client_secret*.json) or it is the catalogue name with wildcards around it
-// (.env*). *.json can expand to a credential but mostly names ordinary files,
-// so a file filter such as --include=*.json is no read of client_secret*.json.
-// Below a credential directory (~/.ssh/*) segMatch applies instead, because
-// whatever the glob names there is part of the store.
-func segMatchWithin(pat, p string) bool {
-	if pat == p {
-		return true
-	}
-	if !strings.ContainsAny(p, "*?[") {
-		return globMatch(pat, p)
-	}
-	return globMatch(pat, p) || (!strings.ContainsAny(pat, "*?[") && strings.Trim(p, "*?") == pat)
 }
