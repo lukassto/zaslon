@@ -65,6 +65,10 @@ func (p ProbationCfg) validate() string {
 	case p.TightShapePercent < 1 || p.TightShapePercent > 100:
 		return "probation.tight_shape_percent must be 1 to 100"
 	}
+	return p.validateSignals()
+}
+
+func (p ProbationCfg) validateSignals() string {
 	for _, name := range KnownSignals() {
 		if _, ok := p.Signals[name]; !ok {
 			return "probation.signals needs an entry for " + name
