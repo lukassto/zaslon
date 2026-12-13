@@ -50,12 +50,12 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/activity?verdict=&tool=&rule=&project=&session=&event=&q=&since=&until=&cursor=&limit=",
+      "path": "/api/v1/activity?verdict=&tool=&rule=&project=&session=&event=&decided_by=&q=&since=&until=&cursor=&limit=",
       "request": null,
       "response": "ActivityList",
       "write": false,
       "presence": false,
-      "summary": "Events with facets. q is full text over previews and shapes."
+      "summary": "Events with facets and an hourly series. q is full text over previews and shapes. verdict, tool, rule, project, event and decided_by take several values separated by commas."
     },
     {
       "method": "GET",
@@ -353,6 +353,34 @@
       "write": false,
       "presence": false,
       "summary": "Always available:false. Drafts come from the analyst agent through the MCP draft_rule tool; the server holds no model."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/activity/export?verdict=&tool=&rule=&project=&session=&event=&decided_by=&q=&since=&until=",
+      "request": null,
+      "response": "",
+      "write": false,
+      "presence": false,
+      "summary": "The filtered range as JSON lines, one Event per line, at most 10000. It holds what the index holds: shapes and redacted previews, never raw command text.",
+      "content_type": "application/x-ndjson"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/search?q=",
+      "request": null,
+      "response": "SearchResults",
+      "write": false,
+      "presence": false,
+      "summary": "Search over rules, command shapes, reasons and sessions, with the matching events grouped by rule and by session."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/session/grace/end",
+      "request": null,
+      "response": "SessionInfo",
+      "write": false,
+      "presence": false,
+      "summary": "End the presence grace window of this session. Changes stay enabled."
     }
   ]
 }

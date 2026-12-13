@@ -296,6 +296,25 @@
         },
         "tool_use": {
           "type": "string"
+        },
+        "decided_by": {
+          "enum": [
+            "",
+            "rule",
+            "human_yes",
+            "human_no",
+            "approval",
+            "release",
+            "ui",
+            "cli"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "",
+            "ran",
+            "stopped"
+          ]
         }
       },
       "required": [
@@ -316,7 +335,9 @@
         "tainted",
         "approval",
         "confirmed_by",
-        "tool_use"
+        "tool_use",
+        "decided_by",
+        "outcome"
       ]
     },
     "Totals": {
@@ -562,6 +583,25 @@
               "type": "null"
             }
           ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
         }
       },
       "required": [
@@ -574,7 +614,8 @@
         "created",
         "ref",
         "actions",
-        "snoozed_until"
+        "snoozed_until",
+        "evidence"
       ]
     },
     "NeedsYou": {
@@ -647,6 +688,24 @@
               "items": {
                 "$ref": "#/$defs/Count"
               }
+            },
+            "decided_by": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Count"
+              }
+            },
+            "agent": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Count"
+              }
+            },
+            "subagent": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Count"
+              }
             }
           },
           "required": [
@@ -654,11 +713,20 @@
             "tool",
             "rule",
             "project",
-            "event"
+            "event",
+            "decided_by",
+            "agent",
+            "subagent"
           ]
         },
         "index": {
           "$ref": "#/$defs/IndexStatus"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hour"
+          }
         }
       },
       "required": [
@@ -666,7 +734,8 @@
         "next_cursor",
         "total",
         "facets",
-        "index"
+        "index",
+        "series"
       ]
     },
     "EventDetail": {
@@ -780,6 +849,23 @@
           "items": {
             "type": "string"
           }
+        },
+        "taint_source": {
+          "type": "string"
+        },
+        "subagent_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ran": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stopped": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -792,7 +878,11 @@
         "deny",
         "tainted",
         "projects",
-        "hosts"
+        "hosts",
+        "taint_source",
+        "subagent_types",
+        "ran",
+        "stopped"
       ]
     },
     "SessionList": {
@@ -2686,6 +2776,180 @@
       "required": [
         "available",
         "message"
+      ]
+    },
+    "Hour": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "time": {
+          "$ref": "#/$defs/Time"
+        },
+        "allow": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ask": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deny": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "time",
+        "allow",
+        "ask",
+        "deny"
+      ]
+    },
+    "SearchResults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "verdict": {
+                "$ref": "#/$defs/Verdict"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "hits": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "verdict",
+              "summary",
+              "hits"
+            ]
+          }
+        },
+        "shapes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "shape": {
+                "type": "string"
+              },
+              "project": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "shape",
+              "project",
+              "count"
+            ]
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "reason",
+              "count"
+            ]
+          }
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "last": {
+                "$ref": "#/$defs/Time"
+              },
+              "calls": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "last",
+              "calls"
+            ]
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "rule",
+                  "session"
+                ]
+              },
+              "key": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Event"
+                }
+              }
+            },
+            "required": [
+              "kind",
+              "key",
+              "count",
+              "items"
+            ]
+          }
+        }
+      },
+      "required": [
+        "query",
+        "rules",
+        "shapes",
+        "reasons",
+        "sessions",
+        "groups"
       ]
     }
   }

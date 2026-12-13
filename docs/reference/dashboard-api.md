@@ -16,14 +16,14 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 |---|---|---|---|
 | `GET /api/v1/session` |  | SessionInfo | no |
 | `POST /api/v1/session/changes` | Arm | SessionInfo | no |
-| `GET /api/v1/overview?days=N` |  | Overview | no |
+| `GET /api/v1/overview` |  | Overview | no |
 | `GET /api/v1/needs-you` |  | NeedsYou | no |
 | `POST /api/v1/needs-you/{id}/later` | Snooze | NeedsYou | no |
-| `GET /api/v1/activity?verdict=&tool=&rule=&project=&session=&event=&q=&since=&until=&cursor=&limit=` |  | ActivityList | no |
+| `GET /api/v1/activity` |  | ActivityList | no |
 | `GET /api/v1/activity/{id}` |  | EventDetail | no |
-| `GET /api/v1/sessions?cursor=&limit=` |  | SessionList | no |
+| `GET /api/v1/sessions` |  | SessionList | no |
 | `GET /api/v1/sessions/{id}` |  | SessionDetail | no |
-| `GET /api/v1/approvals?all=` |  | ApprovalList | no |
+| `GET /api/v1/approvals` |  | ApprovalList | no |
 | `POST /api/v1/releases` | CreateRelease | ApprovalResult | presence |
 | `DELETE /api/v1/approvals/{id}` |  | Revoked | armed |
 | `GET /api/v1/learn` |  | LearnState | no |
@@ -40,7 +40,7 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `GET /api/v1/query/views` |  | QueryViews | no |
 | `POST /api/v1/query` | QueryRequest | QueryResult | no |
 | `GET /api/v1/health` |  | Health | no |
-| `GET /api/v1/health/log?lines=&level=` |  | LogTail | no |
+| `GET /api/v1/health/log` |  | LogTail | no |
 | `GET /api/v1/settings` |  | Settings | no |
 | `PUT /api/v1/settings` | SettingsSave | Settings | presence |
 | `GET /api/v1/events` |  | LiveEvent | no |
@@ -53,6 +53,9 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `GET /api/v1/rules/{id}` |  | RuleDetail | no |
 | `GET /api/v1/learn/{id}/replay` |  | LearnReplay | no |
 | `POST /api/v1/rules/draft` | RuleDraft | DraftReply | no |
+| `GET /api/v1/activity/export` |  | application/x-ndjson | no |
+| `GET /api/v1/search` |  | SearchResults | no |
+| `POST /api/v1/session/grace/end` |  | SessionInfo | no |
 
 What each route does is in the `summary` member of its entry in `routes.json`.
 
@@ -62,8 +65,30 @@ What each route does is in the `summary` member of its entry in `routes.json`.
 
 ## Query
 
-`POST /api/v1/query` runs one `SELECT` over the views that `GET /api/v1/query/views` lists. The connection is read-only and holds no table of the index itself. The server refuses a second statement, a write and an attach, caps the rows (`limit`, at most `max_rows`) and stops the statement after `timeout_ms`. The views are `calls`, `decisions`, `rules`, `approvals`, `releases`, `sessions`, `probation` and `learn`.
+`POST /api/v1/query` runs one `SELECT` over the views that `GET /api/v1/query/views` lists. The connection is read-only, so a statement cannot change the index. The server refuses a second statement, a write and an attach, caps the rows (`limit`, at most `max_rows`) and stops the statement after `timeout_ms`. The views are `calls`, `decisions`, `rules`, `approvals`, `releases`, `sessions`, `probation` and `learn`.
 
 ## Compatibility
 
 The API belongs to the dashboard and is not a public interface of the guard. It is served only on `127.0.0.1` and needs the session cookie, so a script cannot use it without a launch ticket from the terminal of the owner. See [the security of the dashboard](../explanation/dashboard-security.md).
+
+## Rule drafts
+
+The server holds no model. `POST /api/v1/rules/draft` answers `available: false` with a message that drafts come from the analyst agent through the MCP `draft_rule` tool. A draft the agent writes is judged like any text: `validate`, `try` and `replay-diff` run the real guard on it under a temporary home, and `PUT /api/v1/rules/policy` saves it after the proof of presence, with the old file kept as a version.
+
+## Logo upload
+
+`POST /api/v1/settings/logo` takes the raw bytes as the body, with the content type `image/svg+xml` or `image/png`, at most 256 KiB. An SVG is rebuilt from an allowlist of elements and attributes and refused when it holds a script, a link, an image, a style or an event handler. The logo is returned as a `data:` URL and is only ever shown as an image.
+
+## What the audit log does not hold
+
+The sealed audit entry has no field for who decided, for the agent or for the type of a subagent, and it gets none. The dashboard derives what is safe to derive and leaves the rest empty:
+
+- `decided_by` is `ui` or `cli` when the entry says so (`confirmed_by`), `release` or `approval` when an approval lowered the ask (a typed and a learned approval look the same in the log), `human_yes` for an ask that a later `post` entry with the same tool use shows as run, `human_no` for an ask without one, and `rule` otherwise.
+- `outcome` is `stopped` for a deny and for an ask that never ran, and `ran` for an allow and for an ask that ran. It is empty for entries that are not calls.
+- The `agent` and `subagent` facets, the `taint_source` of a session and its `subagent_types` are empty lists or empty strings until the log records them.
+
+A filter with several values writes them separated by commas, for example `verdict=ask,deny`. Every value of one facet is an alternative, different facets must all match.
+
+## CSRF token in the page
+
+The server writes the token of the session into `<meta name="zaslon-csrf" content="...">` of the index page. A page reads it from there and sends it as `X-Zaslon-CSRF` on every change.
