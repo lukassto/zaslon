@@ -47,6 +47,8 @@ type RuleSummary struct {
 	Verdict string
 	// FromBundle is true when the rule comes from a bundle pack.
 	FromBundle bool
+	// Locked is true for a rule that no policy can relax.
+	Locked bool
 }
 
 // ListRules returns every rule of the packs in effect, in evaluation order
@@ -65,7 +67,7 @@ func ListRules(b *Bundle) ([]RuleSummary, error) {
 	for _, n := range tb.Defaults.Packs {
 		bundled := inBundle(b, n)
 		for _, r := range tb.Packs[n].Rules {
-			out = append(out, RuleSummary{ID: r.ID, Pack: n, Kind: r.Kind, Intent: r.Intent, Verdict: string(r.Verdict), FromBundle: bundled})
+			out = append(out, RuleSummary{ID: r.ID, Pack: n, Kind: r.Kind, Intent: r.Intent, Verdict: string(r.Verdict), FromBundle: bundled, Locked: r.Locked})
 		}
 	}
 	return out, nil
