@@ -99,6 +99,7 @@ cli.usage.doctor: |
 cli.usage.explain: |
   usage: zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] "<command>"
          zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
+         zaslon explain --tool TOOL --input-json JSON [--taint T] [--session ID] [--cwd DIR] [--all]
 
   Builds the call, prints the shell analysis, the rule steps that matched, the
   verdict, the reason, the message, the fix suggestion and the allowed
@@ -107,7 +108,9 @@ cli.usage.explain: |
   is then its working directory and its project directory, so the scope of a
   rule can be checked. When an active scoped release (`zaslon allow --dir` or
   `--session`) would lower the ask, the output says which one. A session
-  release matches only with --session.
+  release matches only with --session. --input-json gives the whole tool
+  input as one JSON object, for example the content of a Write call, and
+  replaces --path, --url and --pattern.
 
 cli.usage.try: |
   usage: zaslon try [--json] [--group stopped|allowed|gaps] [--taint none|untrusted]
@@ -345,6 +348,7 @@ cli.hook.warning: "zaslon: warning: {error}"
 
 # ---- explain -------------------------------------------------------------
 
+cli.explain.bad_input_json: 'the value of --input-json is no JSON object: {detail}'
 cli.explain.bad_taint: 'unknown taint "{value}", use none, semi or untrusted'
 cli.explain.analysis: "shell analysis: {commands} command(s), dynamic: {dynamic}"
 cli.explain.command: "  command {name} (wrappers: {wrappers}, arguments: {args})"

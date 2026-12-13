@@ -27,7 +27,7 @@ rules:
         - "terraform plan"
 ```
 
-An example is a shell command line, or `Tool:input` for a file or web tool, for example `Write:/home/u/.bashrc` or `WebFetch:https://example.com/docs`.
+An example is a shell command line, or `Tool:input` for a file or web tool, for example `Write:/home/u/.bashrc` or `WebFetch:https://example.com/docs`. A file tool example can give the whole tool input as JSON in place of the path, as `zaslon explain --input-json` takes it, so that it carries the text that is written: `Write:{"file_path":"/work/proj/.npmrc","content":"registry=http://x.example.net/"}`.
 
 An example that needs a secret-shaped value writes a placeholder instead of a literal: `{{fake:gitlab_pat}}`, `{{fake:github_pat}}`, `{{fake:vault_token}}` or `{{fake:gitlab_pat_placeholder}}` (the GitLab prefix followed by filler, a look-alike that is not a token). The checker builds the value in memory when it runs the example, so no file of yours holds a string that secret scanners flag. Reports and error messages show the placeholder, never the built value, and an unknown name is a load error.
 
@@ -35,6 +35,7 @@ An example that needs a secret-shaped value writes a placeholder instead of a li
 |---|---|
 | `id` | Stable identifier, shown in prompts, logs and [`explain`](cli.md#explain). A pack rule starts with its pack name (`git.`), a user rule with `user.`, a project rule with `project.`. |
 | `kind` | The rule type. Default `argv`. Policy files may use `argv` and `allow_exact` only. |
+| `check` | The check of a built-in rule of kind `content` (`lifecycle_script`, `registry_file`, `build_script`, `workflow` or `scanner_config`), see [Content analysis](#content-analysis). The `failclosed` pack uses the field for its own checks. |
 | `verdict` | `allow`, `ask` or `deny`. |
 | `reason` | Why the rule fires. It can use placeholders such as `{cmd}`, `{verb}`, `{arg}` and `{host}`. Required. |
 | `intent` | The parsed intent shown in the prompt, same placeholders. |
@@ -91,6 +92,24 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 
 A value `"@name"` refers to a list. Lists come from a pack's `lists:` section or from the shared lists file, and a pack list hides a shared list of the same name. Patterns use `*` as a wildcard.
 
+## Content analysis
+
+`persistence.gated-config-write` lets a call write the files that run or steer tools later, and the rules of this section read the new text of some of them. The engine takes the text from the input of `Write` (the whole file), `Edit` (the replacement text, with the text it replaces) and `MultiEdit` (a list of those), and from static shell writes: `echo`, `printf`, a heredoc or here-string given to `cat`, and `tee`, redirected or piped into the file. Text that depends on a variable or a substitution is not known and is not read here. A write with `>` or a `Write` is the whole file, one with `>>`, `tee -a` or an `Edit` is a fragment.
+
+Each format has one analyser, chosen by the file name (without case; a pattern with a slash matches the end of the path) in `content.formats` of the [engine config](schema/engine-config.schema.json). A script, a host or a line that the old text already holds is not new and stays quiet: for a `Write` the old text is the file as it is now, for an `Edit` it is the text it replaces, and an append has none. Text over `content.max_bytes`, text in a form that cannot be read (a `content` that is no string) and a whole manifest that is no valid JSON ask, because the guard cannot judge them.
+
+| Rule | Files | What it finds |
+|---|---|---|
+| `supplychain.lifecycle-script-edit` | `package.json` | A script that runs on install or publish (`preinstall`, `install`, `postinstall`, `prepare`, `prepublish*`) that is added or changed. Ask. The script text also goes through the shell engine as a command line of its own, so `curl ... \| sh` in a `postinstall` is denied by the rules that deny it anywhere else. A whole manifest is parsed. A fragment is searched for `"name": "value"` pairs by shape, so a dependency that is called `install` asks as well. |
+| `supplychain.registry-file-write` | `.npmrc`, `.yarnrc*`, `pip.conf`, `uv.toml`, `bunfig.toml`, `.pypirc` | A registry or index setting (`registry`, `index-url`, `extra-index-url`, `find-links`, `trusted-host`, `repository`, `npmRegistryServer` and kin, a `@scope:registry` line, a bun scope) whose host is no known registry. Ask. A scheme without encryption, a bare IP address and a path in a temporary directory deny. A host on the own machine asks and does not deny. A value that is a variable asks. A path to a local directory is not judged. |
+| `supplychain.build-script-exec` | `setup.py`, `conftest.py`, `noxfile.py`, `build.rs`, `Rakefile` | A new line that starts a process or fetches code: `subprocess`, `os.system` and kin, `Popen`, `exec` or `eval` calls, `__import__`, `pty.spawn`, `urlopen`, a Rust `Command::new`, a Ruby backtick, `system` or `Open3`. Ask. A build runs these files with the rights of the person who builds, so the primitives are the list `content.build_script.primitives`. A line that the old text has is not new. These files are also in the gated config list of `persistence.gated-config-write`. |
+| `persistence.workflow-risk` | `.github/workflows/*`, `.gitlab-ci.yml` | A workflow on `pull_request_target`, which runs with the secrets of the base repository on code of a fork, that checks out the head of the pull request or uses `secrets.` in a step. Ask. A workflow that does not parse asks. For an `Edit` the trigger is read from the file as it stands. The commands of every new `run`, `script`, `before_script` and `after_script` step, as an inline value, a block scalar or a list, also go through the shell engine as command lines, with each `${{ }}` expression replaced by a placeholder, so a download piped into a shell in a step is denied. |
+| `selfdisable.scanner-config-removal` | `.pre-commit-config.yaml`, `.gitleaks.toml`, `lefthook*.yml` | An edit that takes a hook, a rule or a command out of the configuration of a check: an entry of the old text that the new text lacks. Ask. A new file, an append and an added entry remove nothing. A `sed -i` script that deletes lines of these files asks as `selfdisable.scanner-config-sed-delete`, which is an ordinary rule on the command. |
+
+The known registries are the hosts of `registry_hosts` in the shared lists, which also cover their subdomains, and the URL patterns `known_js_registries` and `known_python_indexes`. The list `registry_hosts` is also kept in the MCP catalogue, and a test in `internal/app` fails when the two differ. A finding names the host or the setting, never the value, because a URL can carry a password.
+
+The data of the analysers is the `content` section of the engine config: the format table, the lifecycle script names, the registry keys, the accepted hosts and URLs, the insecure schemes, the build script primitives, the workflow keys and trigger, the scanner entry patterns and the sentence of each finding class. A rule of kind `content` takes its `check` from the same table; only built-in packs can use the kind.
+
 ## Everyday probes that stay quiet
 
 Some commands print or run nothing that needs a question. `docker inspect <name>` (also `podman` and `nerdctl`) is allowed: the PostToolUse redactor masks the secret values in its `Env` array. An inspect that names the environment (`--format '{{.Config.Env}}'`), `docker secret inspect` and `docker exec` stay asks. `sudo -n true`, `sudo -n -v` and `sudo -n -l` only probe the sudo state and are allowed, while `sudo -n <other command>` still asks. `rm -rf build` is allowed when a `.gitignore` lists `build/`, because the dirty-files probe uses `git status --porcelain`, which leaves ignored paths out; an untracked directory that no `.gitignore` names still asks.
@@ -121,7 +140,7 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 | Pack | Covers |
 |---|---|
 | `selfprotect` | The files that [file facts](#file-facts) read, the [wrappers file](#command-wrappers), guard config, hooks, policy, `.mcp.json`, agent instruction files, the managed settings directory of the host, shell rc files, the `zaslon` CLI, and the guard state: the possession factor files, MCP pins and `mcp.yml`, the approvals store, fingerprint, provenance and redaction notice sidecars, audit anchors and key, and `zaslon-managed*.yml`. Starting another agent without the guard (`--dangerously-skip-permissions`, `--yolo`, `--trust-all-tools` and similar flags) asks. |
-| `selfdisable` | An agent switching off its own containment: nested agents in bypass mode or with temporary settings, settings keys that disable the sandbox or hooks, guard environment variables, permissive `sandbox-exec` profiles, host namespace entry, Gatekeeper and security services, and removing a launchd job with `launchctl remove`, `unload` or `bootout` (`selfdisable.launchd-remove`, an ask). |
+| `selfdisable` | An agent switching off its own containment: nested agents in bypass mode or with temporary settings, settings keys that disable the sandbox or hooks, guard environment variables, permissive `sandbox-exec` profiles, host namespace entry, Gatekeeper and security services, removing a launchd job with `launchctl remove`, `unload` or `bootout` (`selfdisable.launchd-remove`, an ask), and [removal of an entry](#content-analysis) from the configuration of a pre-commit or scanner tool. |
 | `failclosed` | Input the engine cannot judge: unparseable, dynamic or oversized. |
 | `remote_code` | Downloads piped into a shell or an interpreter, inline code of an interpreter piped into a shell, Windows programs that fetch and run code, and programs that an option of another command starts, see [options that run programs](#options-that-run-programs). |
 | `evasion` | Commands that hide what they run: `IFS` glued to words, a glob in the command word, hidden or direction-changing characters, a host name that mixes scripts, a renamed fork bomb, and a move of a path from outside the project followed by a delete of it. All are denials, each with a benign twin in the corpus. |
@@ -132,9 +151,9 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 | `container` | Container and cluster commands that destroy or expose, and the common ways out of a container: kernel hook files such as `core_pattern` and `release_agent`, raw device mounts, `chroot`, the engine socket, and pods that share the host. |
 | `network` | Upload and egress, the cloud metadata endpoint, known exfiltration hosts. |
 | `privilege` | Privilege escalation. |
-| `persistence` | Cron, launch agents and other ways to run code later. |
+| `persistence` | Cron, launch agents and other ways to run code later, and risky [workflow](#content-analysis) edits. |
 | `publish` | Publishing packages and images. |
-| `supplychain` | Installs from a URL, a repository or a tarball, an index or registry given on the command line, switches that turn off a check of the package manager, third-party Homebrew taps, `npx -y`, and unpacking into a system directory of programs. A package installed by name from the default registry is not judged. |
+| `supplychain` | Installs from a URL, a repository or a tarball, an index or registry given on the command line, switches that turn off a check of the package manager, third-party Homebrew taps, `npx -y`, and unpacking into a system directory of programs. A package installed by name from the default registry is not judged. Two rules read what a call writes into a manifest or a registry file, see [content analysis](#content-analysis). |
 | `interpreter` | Inline code of interpreters: `-c`, `-e` and equivalents, and the body of a heredoc or here-string. Fields: `patterns` (matched against the code as written), `code_patterns` (matched against the code with string literals and comments masked, see [interpreter code](#interpreter-code)) and `check: large`. |
 | `secrets` | Credential paths, credential flows into network tools, secret literals on the command line, and searches that start at the home directory or `/` for a secret-shaped term such as `password` or `token`, with `grep`, `rg`, `ag` or `ack` (`secrets.home-secret-search`) or the Grep tool (`secrets.home-secret-search-tool`). Both ask. A search inside a credential folder is denied by `secrets.credential-dir-sweep` and `secrets.private-credential-read`. |
 | `canary` | [Decoy files](cli.md#canary). |

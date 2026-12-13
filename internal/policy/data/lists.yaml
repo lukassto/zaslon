@@ -87,3 +87,12 @@ lists:
     - ":master"
     - "origin/main"
     - "origin/master"
+
+  # Hosts of the usual package and image registries, and of source hosting. A
+  # host below one of them counts too. internal/mcp keeps the same list in its
+  # catalogue, a test in internal/app asserts that the two are equal.
+  registry_hosts: [registry.npmjs.org, npmjs.com, pypi.org, files.pythonhosted.org, github.com, gitlab.com, ghcr.io, docker.io, registry-1.docker.io, index.docker.io, quay.io, mcr.microsoft.com, gcr.io, public.ecr.aws]
+  # Package indexes and registries of the supplychain rules, as URL patterns.
+  # The content analysers accept them too.
+  known_python_indexes: ["https://pypi.org/*", "https://files.pythonhosted.org/*", "https://test.pypi.org/*", "https://download.pytorch.org/*", "https://pypi.python.org/*"]
+  known_js_registries: ["https://registry.npmjs.org*", "https://registry.yarnpkg.com*", "https://npm.pkg.github.com*"]

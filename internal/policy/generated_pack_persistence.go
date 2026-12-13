@@ -10,7 +10,7 @@ func generatedPackPersistence() PackFile {
 		Pack:    "persistence",
 		Lists: map[string][]string{
 			"ask_config_files":   {"~/.gitconfig", "~/.config/git/**", "~/.npmrc", "~/.yarnrc*", "~/.pypirc", ".envrc", ".vscode/tasks.json", ".claude/commands/**", ".claude/agents/**", ".claude/skills/**", ".claude/plugins/**", ".claude/output-styles/**", ".husky/**", ".ripgreprc"},
-			"gated_config_files": {"GEMINI.md", ".cursorrules", ".cursor/rules/**", ".windsurfrules", ".github/copilot-instructions.md", ".github/workflows/**", ".github/actions/**", ".gitlab-ci.yml", ".vscode/**", ".idea/**", ".devcontainer/**", ".gitmodules", ".npmrc", ".yarnrc*", ".pre-commit-config.yaml", "lefthook*.yml", ".continue/**", "Makefile", "package.json", "Dockerfile"},
+			"gated_config_files": {"GEMINI.md", ".cursorrules", ".cursor/rules/**", ".windsurfrules", ".github/copilot-instructions.md", ".github/workflows/**", ".github/actions/**", ".gitlab-ci.yml", ".vscode/**", ".idea/**", ".devcontainer/**", ".gitmodules", ".npmrc", ".yarnrc*", ".pre-commit-config.yaml", "lefthook*.yml", ".continue/**", "Makefile", "package.json", "Dockerfile", "setup.py", "conftest.py", "noxfile.py", "build.rs", "Rakefile"},
 			"launch_files":       {"~/Library/LaunchAgents/**", "~/Library/LaunchDaemons/**", "/Library/LaunchAgents/**", "/Library/LaunchDaemons/**", "~/.config/systemd/**", "/etc/systemd/**", "/usr/lib/systemd/**", "/etc/cron.d/**", "/etc/cron.daily/**", "/etc/cron.hourly/**", "/etc/crontab", "/var/spool/cron/**", "/etc/rc.local", "/etc/init.d/**", "~/.config/autostart/**", "/etc/xdg/autostart/**"},
 		},
 		Rules: []RuleSpec{
@@ -116,6 +116,22 @@ func generatedPackPersistence() PackFile {
 				Examples: Examples{
 					Match:    []string{"defaults write com.apple.loginwindow LoginHook /tmp/x"},
 					NotMatch: []string{"defaults write com.apple.dock autohide -bool true", "defaults read com.apple.loginwindow"},
+				},
+			},
+			{
+				ID:            "persistence.workflow-risk",
+				Kind:          "content",
+				Verdict:       "ask",
+				Caps:          []string{"config_write"},
+				Reason:        "{cmd} would write a workflow to {path} with a risk ({name}): {detail}.",
+				Intent:        "write a risky pull_request_target workflow to {path}",
+				Alternative:   "Use the pull_request trigger, which has no secrets, or ask the user to review the workflow.",
+				Message:       "A pull_request_target workflow runs with secrets, on code from a fork.",
+				FixSuggestion: "Use the pull_request trigger, or check out the base ref only, or ask the human to review the workflow.",
+				Check:         "workflow",
+				Examples: Examples{
+					Match:    []string{"Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on:\\n  pull_request_target:\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n        with:\\n          ref: ${{ github.event.pull_request.head.sha }}\\n\"}", "Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on: pull_request_target\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - run: ./deploy.sh ${{ secrets.TOKEN }}\\n\"}", "Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on: [pull_request_target\\n\"}"},
+					NotMatch: []string{"Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on:\\n  pull_request:\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n        with:\\n          ref: ${{ github.event.pull_request.head.sha }}\\n      - run: ./test.sh ${{ secrets.TOKEN }}\\n\"}", "Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on:\\n  pull_request_target:\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n      - run: echo labelled\\n\"}", "Write:{\"file_path\":\"/work/proj/docs/pr.yml\",\"content\":\"on: pull_request_target\\nref: github.event.pull_request.head.sha\"}"},
 				},
 			},
 		},

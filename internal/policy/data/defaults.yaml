@@ -98,6 +98,81 @@ dir_change:
     docker: [--project-directory]
     ansible-playbook: [--playbook-dir]
 
+# What a call writes into manifests and registry files is read by one analyser
+# per format, see content.go. A format names its analyser and the files, by base
+# name, whose new text the analyser reads.
+content:
+  # Text over this size is not analysed and asks, because a guard that parses
+  # without a bound can be made slow.
+  max_bytes: 262144
+  max_findings: 16
+  # The input fields of the file tools: Write sends the whole file, Edit a
+  # fragment with the text it replaces, MultiEdit a list of fragments.
+  fields: {whole: content, new: new_string, old: old_string, edits: edits}
+  formats:
+    - analyzer: lifecycle_script
+      files: [package.json]
+    - analyzer: registry_file
+      files: [.npmrc, ".yarnrc*", pip.conf, uv.toml, bunfig.toml, .pypirc]
+    - analyzer: build_script
+      files: [setup.py, conftest.py, noxfile.py, build.rs, Rakefile]
+    - analyzer: workflow
+      files: [".github/workflows/*", .gitlab-ci.yml]
+    - analyzer: scanner_config
+      files: [.pre-commit-config.yaml, .gitleaks.toml, "lefthook*.yml", "lefthook*.yaml"]
+  # Scripts that run on install or publish, as patterns.
+  lifecycle:
+    scripts: [preinstall, install, postinstall, prepare, "prepublish*"]
+  registry:
+    # Keys whose value names a registry or an index, compared without case, with
+    # "_" read as "-" and without a leading "@scope:". A quoted "@scope" key
+    # (bun) counts as well.
+    keys: [registry, index-url, extra-index-url, find-links, trusted-host, repository, npmRegistryServer, npmPublishRegistry, url, index, default-index]
+    accepted_hosts: ["@registry_hosts"]
+    accepted_urls: ["@known_js_registries", "@known_python_indexes"]
+    loopback_hosts: ["@loopback_hosts"]
+    insecure_schemes: [http, ftp, ws]
+  # Ways to start a process or fetch code, in new lines of a build script. The
+  # files are Python, Rust and Ruby.
+  build_script:
+    primitives:
+      - {name: subprocess, pattern: '\bsubprocess\b'}
+      - {name: os process call, pattern: '\bos\.(system|popen|exec[lv]p?e?|spawn[lv]p?e?)\b'}
+      - {name: Popen, pattern: '\bPopen\b'}
+      - {name: dynamic code, pattern: '\b(exec|eval)\s*\('}
+      - {name: dynamic import, pattern: '__import__\s*\('}
+      - {name: pty spawn, pattern: '\bpty\.spawn\b'}
+      - {name: download, pattern: '\burl(open|retrieve)\b'}
+      - {name: Rust process, pattern: '\bCommand::new\b|\bstd::process\b'}
+      - {name: Ruby shell, pattern: '`[^`]+`|%x[({\[]|\bsystem\s*\(|^\s*system\s+["'']|\bIO\.popen\b|\bOpen3\b|\bKernel\.(system|exec|spawn)\b'}
+  # Steps are found by these keys. pull_request_target runs with the secrets of
+  # the base repository, so a checkout of the head of the pull request or a
+  # secret in a step there is a risk.
+  workflow:
+    script_keys: [run, script, before_script, after_script]
+    trigger: pull_request_target
+    head_refs: [github.event.pull_request.head, github.head_ref, refs/pull/]
+    secrets: secrets.
+    expression_placeholder: expr
+  # The entries of each tool: a hook id, a rule id, a command. One group.
+  scanner:
+    entries:
+      - {files: [.pre-commit-config.yaml], pattern: '(?m)^\s*-\s*id:\s*(\S+)'}
+      - {files: [.gitleaks.toml], pattern: '(?m)^\s*id\s*=\s*["'']?([^"''\s]+)'}
+      - {files: ["lefthook*.yml", "lefthook*.yaml"], pattern: '(?m)^\s*run:\s*(.+?)\s*$'}
+  # What a finding says, by class, for the {detail} of a rule text.
+  details:
+    unparseable: the new text cannot be read, so it cannot be judged
+    oversize: the new text is too large to check
+    lifecycle: a script that runs when the package is installed or published
+    insecure: the address uses a scheme without encryption
+    raw_ip: the address is a bare IP address
+    temp: the address points into a temporary directory
+    unknown_host: the host is no known registry
+    exec: the new lines start a process or fetch code, and a build runs this file
+    pr_target: the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request
+    removed: the edit takes this entry out of the configuration of a check
+
 example_tools:
   write: [Write, Edit, MultiEdit, NotebookEdit]
   read: [Read, Grep, Glob]

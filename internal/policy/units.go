@@ -8,6 +8,7 @@ func (e *Engine) units(c *Call) []*unit {
 		out = append(out, e.shellUnits(base, c.Command)...)
 	}
 	out = append(out, e.fileUnits(base, c)...)
+	out = append(out, e.contentUnits(base, out)...)
 	if c.URL != "" {
 		u := *base
 		u.kind, u.url = unitURL, c.URL

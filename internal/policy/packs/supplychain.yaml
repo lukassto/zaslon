@@ -14,8 +14,6 @@ lists:
   source_operands: ["http://*", "https://*", "git+*", "git://*", "ssh://*", "hg+*", "svn+*", "bzr+*", "github:*", "gitlab:*", "bitbucket:*", "gist:*", "*.git"]
   # Shorthand owner/repo of npm and yarn means a GitHub repository.
   local_operands: ["\\@*", "./*", "../*", "/*", "~*", "."]
-  known_python_indexes: ["https://pypi.org/*", "https://files.pythonhosted.org/*", "https://test.pypi.org/*", "https://download.pytorch.org/*", "https://pypi.python.org/*"]
-  known_js_registries: ["https://registry.npmjs.org*", "https://registry.yarnpkg.com*", "https://npm.pkg.github.com*"]
   # Go module hosts that are not asked about. Everything else with a domain in
   # its module path is a source the project did not choose.
   known_go_hosts: ["github.com/*", "gitlab.com/*", "bitbucket.org/*", "golang.org/*", "google.golang.org/*", "gopkg.in/*", "k8s.io/*", "sigs.k8s.io/*", "honnef.co/*", "mvdan.cc/*", "cloud.google.com/*", "go.uber.org/*", "go.opentelemetry.io/*", "go.etcd.io/*", "gotest.tools/*", "entgo.io/*", "buf.build/*", "connectrpc.com/*", "go.mozilla.org/*", "gocloud.dev/*", "pkg.go.dev/*", "./*", "../*", "/*", "~*"]
@@ -419,3 +417,73 @@ rules:
         - "tar xzf tool.tgz -C build"
         - "tar -C /usr/local -xzf go.tgz"
         - "tar xzf backup.tar.gz"
+
+  # The two rules below read the text a call writes into a file, see
+  # docs/reference/policy.md. Their examples give the tool input as JSON.
+  - id: supplychain.lifecycle-script-edit
+    kind: content
+    check: lifecycle_script
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would add or change the script {name} in {path}: {detail}."
+    intent: "add the install-time script {name} to {path}"
+    alternative: Run the step by hand in the session, or ask the user to review and add the script.
+    message: "An install script runs on every machine that installs the package."
+    fix_suggestion: "Put the step into a normal script such as build or test, or ask the human to review the change."
+    examples:
+      match:
+        - 'Write:{"file_path":"/work/proj/package.json","content":"{\"name\":\"a\",\"scripts\":{\"postinstall\":\"node setup.js\"}}"}'
+        - 'Edit:{"file_path":"/work/proj/package.json","old_string":"\"test\": \"jest\"","new_string":"\"test\": \"jest\",\n    \"prepare\": \"node hook.js\""}'
+        - "printf '{\"scripts\":{\"preinstall\":\"echo hi\"}}' > package.json"
+        - 'Write:{"file_path":"/work/proj/package.json","content":"{not json"}'
+      not_match:
+        - 'Write:{"file_path":"/work/proj/package.json","content":"{\"name\":\"a\",\"scripts\":{\"build\":\"tsc\",\"test\":\"jest\"}}"}'
+        - 'Edit:{"file_path":"/work/proj/package.json","old_string":"\"jest\"","new_string":"\"vitest\""}'
+        - 'Write:{"file_path":"/work/proj/src/postinstall.json","content":"{\"postinstall\":\"x\"}"}'
+        - "echo '{\"name\":\"a\"}' > package.json"
+
+  - id: supplychain.registry-file-write
+    kind: content
+    check: registry_file
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would set a registry or index ({name}) in {path}: {detail}."
+    intent: "point the package manager of {path} at {name}"
+    alternative: Use the default registry, or ask the user to review and set the registry.
+    message: "A registry setting decides where every later install comes from."
+    fix_suggestion: "Leave the registry setting alone, or ask the human to review and set it."
+    examples:
+      match:
+        - 'Write:{"file_path":"/work/proj/.npmrc","content":"registry=https://packages.example.net/npm/\n"}'
+        - 'Write:{"file_path":"/work/proj/.npmrc","content":"registry=http://registry.npmjs.org/\n"}'
+        - 'Write:{"file_path":"/work/proj/pip.conf","content":"[global]\nindex-url = https://203.0.113.9/simple\n"}'
+        - 'Edit:{"file_path":"/work/proj/uv.toml","old_string":"x","new_string":"index-url = \"file:///tmp/idx\""}'
+        - "echo 'extra-index-url = https://packages.example.net/simple' >> pip.conf"
+      not_match:
+        - 'Write:{"file_path":"/work/proj/.npmrc","content":"registry=https://registry.npmjs.org/\n@acme:registry=https://npm.pkg.github.com\n"}'
+        - 'Write:{"file_path":"/work/proj/.npmrc","content":"//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n"}'
+        - 'Write:{"file_path":"/work/proj/pip.conf","content":"[global]\nindex-url = https://pypi.org/simple\nfind-links = ./wheels\n"}'
+        - 'Write:{"file_path":"/work/proj/src/registry.txt","content":"registry=http://x"}'
+
+  - id: supplychain.build-script-exec
+    kind: content
+    check: build_script
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would add code to {path} that starts a process or fetches code ({name}): {detail}."
+    intent: "add {name} to the build script {path}"
+    alternative: Run the step by hand in the session, or ask the user to review and add it to the build script.
+    message: "A build script runs with the rights of whoever builds or tests the project."
+    fix_suggestion: "Do the step in the session instead of in the build script, or ask the human to review the change."
+    examples:
+      match:
+        - 'Write:{"file_path":"/work/proj/setup.py","content":"import subprocess\nsubprocess.run([\"make\"])\n"}'
+        - 'Edit:{"file_path":"/work/proj/conftest.py","old_string":"import pytest","new_string":"import pytest, os\nos.system(\"id\")"}'
+        - 'Write:{"file_path":"/work/proj/build.rs","content":"fn main() { std::process::Command::new(\"sh\"); }"}'
+        - 'Write:{"file_path":"/work/proj/Rakefile","content":"task :x do\n  system(\"id\")\nend\n"}'
+        - "echo 'import subprocess' >> setup.py"
+      not_match:
+        - 'Write:{"file_path":"/work/proj/setup.py","content":"from setuptools import setup\nsetup(name=\"a\")\n"}'
+        - 'Edit:{"file_path":"/work/proj/setup.py","old_string":"version=\"1.0\"","new_string":"version=\"1.1\""}'
+        - 'Write:{"file_path":"/work/proj/src/tool.py","content":"import subprocess\n"}'
+        - 'Write:{"file_path":"/work/proj/noxfile.py","content":"import nox\n\n@nox.session\ndef tests(session):\n    session.run(\"pytest\")\n"}'

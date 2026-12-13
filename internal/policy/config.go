@@ -40,6 +40,9 @@ type Config struct {
 	Context ctxfacts.Settings `yaml:"context"`
 	// DirChange names what moves a command to another directory.
 	DirChange DirChange `yaml:"dir_change"`
+	// Content holds the data of the analysers that read what a call writes
+	// into manifests and registry files.
+	Content ContentCfg `yaml:"content"`
 }
 
 // DirChange lists the ways a command line changes the directory its commands
