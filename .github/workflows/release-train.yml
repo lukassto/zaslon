@@ -1,34 +1,176 @@
 name: release-train
 
-# The weekly departure. release-please keeps one release PR up to date all week.
-# Every Monday this workflow labels that PR and pings the maintainer. A human
-# reviews the changelog and merges it; merging cuts the tag, the GitHub release
-# and the signed binaries. Nothing is released automatically.
+# The weekly departure. release-please keeps one release PR up to date all week. Every Monday
+# this workflow decides whether that PR may go, and merges it when it may:
+#
+#   - the PR is a plain release-please PR (scripts/release-train.sh assess),
+#   - the gate and the version rule of the full tier are green on its head,
+#   - the version rule passes on the head,
+#   - a minor or major release also has a committed proof of a passed held-out run
+#     (scripts/release-proof-verify.sh). The train never runs a held-out corpus.
+#
+# Merging with the default token starts no other workflow, so the job starts release-please.yml
+# by hand. That workflow builds, signs, attests, verifies and publishes as before. A patch
+# release runs in the `release-patch` environment without a reviewer, a minor or major release
+# in `release` with one. Afterwards `next` is fast-forwarded to `main` when that is possible,
+# otherwise an issue says so. Every automatic release opens an issue.
+#
+# A scheduled run merges only when the repository variable RELEASE_TRAIN_ENABLED is "true";
+# otherwise it is a dry run. A manual run is a dry run unless dry_run is switched off.
 
 on:
   schedule:
     - cron: "0 7 * * 1"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Decide and report, but do not merge, start a release or move next.
+        type: boolean
+        default: true
 
 permissions: {}
 
+concurrency:
+  group: release-train
+  cancel-in-progress: false
+
 jobs:
-  departure:
+  assess:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      pull-requests: write
-      issues: write
+      contents: read
+      pull-requests: read
+      checks: read # the check runs of the release head
+    outputs:
+      go: ${{ steps.assess.outputs.go }}
+      dry: ${{ steps.mode.outputs.dry }}
+      pr: ${{ steps.assess.outputs.pr }}
+      sha: ${{ steps.assess.outputs.sha }}
+      version: ${{ steps.assess.outputs.version }}
+      bump: ${{ steps.assess.outputs.bump }}
     env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - name: Label and ping the release PR
+      - id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          DRY_INPUT: ${{ inputs.dry_run }}
+          ENABLED: ${{ vars.RELEASE_TRAIN_ENABLED }}
         run: |
-          pr=$(gh pr list --label "autorelease: pending" --state open --json number --jq '.[0].number // empty')
-          if [ -z "$pr" ]; then
-            echo "No release PR open: the train stays in the station."
+          set -euo pipefail
+          dry=true
+          if [ "$EVENT" = schedule ] && [ "$ENABLED" = true ]; then dry=false; fi
+          if [ "$EVENT" = workflow_dispatch ] && [ "$DRY_INPUT" = false ]; then dry=false; fi
+          echo "dry=$dry" >>"$GITHUB_OUTPUT"
+      # All history and the tags: the version rule counts commits since the last tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: assess
+        env:
+          DRY: ${{ steps.mode.outputs.dry }}
+        run: |
+          set -uo pipefail
+          # assess checks out the release head, and bash reads a script while it runs, so it
+          # runs from a copy of the scripts of the default branch.
+          cp -r scripts "$RUNNER_TEMP/train-scripts"
+          prs=$(gh pr list --label "autorelease: pending" --state open --base main --json number --jq '.[].number')
+          count=$(printf '%s' "$prs" | grep -c . || true)
+          {
+            echo "### Release train (dry run: $DRY)"
+            echo
+          } >>"$GITHUB_STEP_SUMMARY"
+          if [ "$count" -ne 1 ]; then
+            echo "Release pull requests open: $count. Nothing to merge." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "go=false" >>"$GITHUB_OUTPUT"
             exit 0
           fi
-          gh label create release-train --color B923FF --description "Departs on the weekly release train" --force
-          gh pr edit "$pr" --add-label release-train
-          gh pr comment "$pr" --body "Release train departs today. Review the changelog and merge to release, or leave it open to ride the next train. Security fixes are released off-train."
+          out=$(bash "$RUNNER_TEMP/train-scripts/release-train.sh" assess "$prs" 2>"$RUNNER_TEMP/why.txt")
+          code=$?
+          if [ "$code" -eq 0 ]; then
+            printf '%s\n' "$out" >>"$GITHUB_OUTPUT"
+            echo "go=true" >>"$GITHUB_OUTPUT"
+            printf 'Release pull request %s may go:\n\n```\n%s\n```\n' "$prs" "$out" >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "go=false" >>"$GITHUB_OUTPUT"
+          printf 'Release pull request %s stays open: %s\n' "$prs" "$(cat "$RUNNER_TEMP/why.txt")" | tee -a "$GITHUB_STEP_SUMMARY"
+          # 10 is a normal wait. Anything else is a pull request that is not what
+          # release-please makes, and the run turns red so the maintainer looks.
+          if [ "$code" -ne 10 ]; then exit 1; fi
+
+  merge:
+    needs: assess
+    if: needs.assess.outputs.go == 'true' && needs.assess.outputs.dry == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # merging a pull request needs it
+      pull-requests: write
+      actions: write # starts release-please.yml, which a merge by this token does not
+      issues: write # the notification
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ needs.assess.outputs.pr }}
+      SHA: ${{ needs.assess.outputs.sha }}
+      VERSION: ${{ needs.assess.outputs.version }}
+      BUMP: ${{ needs.assess.outputs.bump }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      # A merge commit, as the release flow requires, and only of the head that was assessed.
+      - name: Merge the release pull request
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR" --merge --match-head-commit "$SHA"
+      - name: Start the release workflow
+        run: |
+          set -euo pipefail
+          gh workflow run release-please.yml --ref main
+      - name: Tell the maintainer
+        run: |
+          set -euo pipefail
+          gh label create release-train --color B923FF --description "Opened by the release train" --force
+          if [ "$BUMP" = patch ]; then
+            approval="No approval is needed: a patch release runs in the release-patch environment."
+          else
+            approval="The release job waits in the release environment for the required reviewer."
+          fi
+          body=$(printf 'The release train merged #%s (head `%s`) and started the release workflow. %s\n\nRun: %s\n\nCheck the release page, the verify and reproducibility jobs, and `zaslon update` on a real machine.' "$PR" "$SHA" "$approval" "$RUN_URL")
+          gh issue create --label release-train --title "Release train: v$VERSION ($BUMP) is on its way" --body "$body"
+
+  fast-forward:
+    needs: [assess, merge]
+    if: needs.merge.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes next
+      issues: write # says so when it cannot
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # The push below needs the token. It is the only step of the workflow that pushes,
+          # the job has no other step, and the token expires with the run.
+          persist-credentials: true # zizmor: ignore[artipacked]
+      - name: Fast-forward next to main
+        run: |
+          set -uo pipefail
+          bash scripts/release-train.sh fast-forward
+          code=$?
+          if [ "$code" -eq 0 ]; then exit 0; fi
+          case "$code" in
+            3) why="next has commits that main does not have, so it is not a pure fast-forward." ;;
+            *) why="the push to next was rejected, probably because the branch rules do not let this workflow push." ;;
+          esac
+          gh label create release-train --color B923FF --description "Opened by the release train" --force
+          gh issue create --label release-train --title "Release train: next was not moved to main" --body "After the release, $why Merge main into next by hand, with a pull request that keeps the history (no force push). Run: $RUN_URL"
+          exit "$code"
