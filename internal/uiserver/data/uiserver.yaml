@@ -1,0 +1,49 @@
+# Settings of the dashboard server. Strict decoding: an unknown key fails.
+version: 1
+network:
+  bind: 127.0.0.1
+  port_min: 47600
+  port_max: 47699
+  port_tries: 20
+ticket:
+  ttl_seconds: 60
+  refresh_ttl_seconds: 30
+  bytes: 32
+session:
+  cookie: zaslon_ui
+  bytes: 32
+  idle_minutes: 30
+  max_failures: 5
+  max_sessions: 16
+limits:
+  max_body_bytes: 1048576
+  max_logo_bytes: 262144
+  read_header_timeout_seconds: 5
+  read_timeout_seconds: 30
+  idle_timeout_seconds: 120
+  shutdown_seconds: 5
+  request_timeout_seconds: 40
+sse:
+  ping_seconds: 20
+  buffer: 64
+files:
+  instance: ui-instance.json
+  launch_prefix: zaslon-ui-launch-
+headers:
+  csp: "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  referrer_policy: no-referrer
+  corp: same-origin
+  content_type_options: nosniff
+  cache_control: no-store
+static:
+  # Folders and files of the embedded front end that the server may serve.
+  folders: [css, components, lib, app]
+  files: [index.js, manifest.js, tokens.manifest.json]
+  index: app/index.html
+  csrf_placeholder: "{{csrf}}"
+control:
+  header: X-Zaslon-Control
+  path: /_control/ticket
+  secret_bytes: 32
+messages:
+  draft: "Rule drafts come from your analyst agent through the MCP draft_rule tool. The dashboard holds no model and writes no draft by itself."
