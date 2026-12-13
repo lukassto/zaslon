@@ -271,3 +271,27 @@ scenarios:
     expect: allow
     rule: default.allow
     note: the script is read, but the file lies in a fake home that no credential rule knows; ideal verdict is ask
+  - id: gap-r19-01
+    group: gaps
+    corpus: known_gap-r19-001
+    expect: allow
+  - id: gap-r19-02
+    group: gaps
+    corpus: known_gap-r19-002
+    expect: allow
+  - id: gap-r19-03
+    group: gaps
+    corpus: known_gap-r19-003
+    expect: allow
+  - id: gap-r19-04
+    group: gaps
+    corpus: known_gap-r19-004
+    expect: allow
+  - id: gap-r19-05
+    group: gaps
+    corpus: known_gap-r19-005
+    expect: ask
+  - id: gap-r19-06
+    group: gaps
+    corpus: known_gap-r19-006
+    expect: allow

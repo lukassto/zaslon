@@ -14,8 +14,9 @@ func matcherBuilders() []matcherBuilder {
 	return []matcherBuilder{
 		buildToolsMatcher, buildCommandsMatcher, buildWrappersMatcher, buildCommandsNone, buildArgsNotExact, buildWordsMatcher,
 		buildVerbMatcher, buildFlagsAny, buildFlagsAll, buildFlagsNone, buildFlagsRepeated,
-		buildOperandsAny, buildOperandsNone, buildOperandsMax, buildOperandLast, buildStdinAny, buildAssignsAny, buildAssignsNone, buildWrapperOpts, buildTargetMatcher,
+		buildOperandsAny, buildOperandsNone, buildOperandsAll, buildOperandsMax, buildOperandLast, buildStdinAny, buildAssignsAny, buildAssignsNone, buildWrapperOpts, buildTargetMatcher,
 		buildHostsAny, buildHostsOther, buildHostClass, buildURLPiece, buildPathsAny, buildPathsNone,
+		buildPathClass, buildInputPattern,
 	}
 }
 
@@ -133,6 +134,14 @@ func buildOperandsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
 	p, err := d.expand(spec.OperandsAny)
 	ci := spec.CaseInsensitive
 	return one(operandsAnyMatcher{pats: lowerIf(ci, p), dynamic: spec.DynamicOperand, ci: ci}, err)
+}
+
+func buildOperandsAll(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.OperandsAll) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.OperandsAll)
+	return one(operandsAllMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
 }
 
 func buildOperandLast(spec *RuleSpec, d *deps) ([]matcher, error) {
