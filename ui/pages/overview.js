@@ -12,6 +12,7 @@ const NEVER = 'deny verdicts, guard files, settings and hooks, private keys and 
 const NOON = 12;
 const EVENING = 18;
 const LIVE_LIMIT = 10;
+const DAY_MS = 86400000;
 
 /** @param {number} count @param {number} now */
 export function greetingText(count, now) {
@@ -26,7 +27,7 @@ export function greetingText(count, now) {
  */
 export async function render(ctx) {
   const { api, needs, guard, storage } = ctx;
-  const [overview, approvals, health] = await Promise.all([api.overview(1), api.approvals(), api.health()]);
+  const [overview, approvals, health, denied] = await Promise.all([api.overview(1), api.approvals(), api.health(), api.audit({ rangeMs: DAY_MS, filters: { verdict: ['deny'] }, limit: 1 })]);
   const greeting = ui.Greeting({ text: greetingText(needs.count(), clock().now()), note: 'Live asks open in the popup, not here.', link: { label: 'Popup settings', href: '#/settings?tab=approvals' } });
   const subjectOf = (/** @type {{ id: string }} */ item) => needs.subjectOf(item.id);
   const stack = ui.NeedStack({
@@ -40,7 +41,7 @@ export async function render(ctx) {
     onConsole: (item) => { const s = subjectOf(item); if (s) ctx.showInConsole(s); },
   });
   const live = createLiveFeed({ api, onOpen: ctx.openEntry, limit: LIVE_LIMIT });
-  const sections = secondarySections({ ctx, data: { overview, approvals, health }, live, storage });
+  const sections = secondarySections({ ctx, data: { overview, approvals, health, stops: denied.facets.rule ?? {} }, live, storage });
   const stop = needs.subscribe(() => {
     greeting.setText(greetingText(needs.count(), clock().now()));
     stack.sync();

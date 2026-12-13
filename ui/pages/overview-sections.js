@@ -8,8 +8,9 @@ import { ui } from '../index.js';
 const STORAGE_KEY = 'zaslon-ui-sections';
 const DECIDED_TOP = 3;
 const P50_DIGITS = 1;
+const TOP_STOPS = 3;
 
-/** @typedef {{ overview: import('../api/types.js').Overview, approvals: readonly import('../api/types.js').WireApproval[], health: import('../api/types.js').Health }} OverviewData */
+/** @typedef {{ overview: import('../api/types.js').Overview, approvals: readonly import('../api/types.js').WireApproval[], health: import('../api/types.js').Health, stops: Record<string, number> }} OverviewData */
 
 /** @param {string | null} raw @returns {Record<string, boolean>} */
 function readOpen(raw) {
@@ -36,10 +37,28 @@ function todayBody({ ctx, data }, own) {
   const verdicts = /** @type {const} */ (['allow', 'ask', 'deny']).map((v) => frag([ui.Chip({ verdict: v }), ` ${formatCount(totals[v])}`]));
   const p50 = data.health.latency.p50_ms;
   const rows = breakdowns.decided_by.buckets.map((b) => ({ key: b.key, label: b.other ? 'Other' : (BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (b.key)] ?? b.key), count: b.count, other: b.other }));
-  return ui.Stats({
+  const stats = ui.Stats({
     items: [...verdicts, frag([`releases ${running(data).length}`, ring ? [' next ends ', ring.el] : null]), frag([`tainted ${tainted}`]), ...(p50 === null ? [] : [frag([`hook p50 ${p50.toFixed(P50_DIGITS)} ms`])])],
     by: ui.Breakdown({ title: 'Decided by, last 24 h', unit: 'decisions', topN: DECIDED_TOP, rows, onSelect: (key) => ctx.go('activity', rows.find((r) => r.key === key)?.other ? {} : { decided_by: key }) }),
   });
+  const stops = topStops(ctx, data);
+  return stops ? ui.Stack({ gap: 'sm', children: [stats, stops] }) : stats;
+}
+
+/**
+ * The reasons behind the denies of the last 24 h, each linking to Activity filtered to that rule. Nothing when nothing was denied.
+ * @param {import('../app/context.js').AppContext} ctx
+ * @param {OverviewData} data
+ * @returns {HTMLElement | null}
+ */
+function topStops(ctx, data) {
+  const top = Object.entries(data.stops).filter(([rule]) => rule).sort((a, b) => b[1] - a[1]).slice(0, TOP_STOPS);
+  if (!top.length) return null;
+  return ui.Stack({ dir: 'row', gap: 'sm', children: [
+    ui.Text({ text: 'Top stops', tone: 'dim' }),
+    ...top.map(([rule, n]) => ui.Link({ label: `${rule} ${formatCount(n)}`, onClick: () => ctx.go('activity', { verdict: 'deny', rule }) })),
+    ui.Link({ label: `All ${formatCount(data.overview.totals.deny)} denies`, onClick: () => ctx.go('activity', { verdict: 'deny' }) }),
+  ] });
 }
 
 /** @param {OverviewData} data @param {{ rings: { destroy: () => void }[] }} own */

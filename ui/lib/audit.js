@@ -4,9 +4,9 @@
 
 /** The words for each decider the server names in `decided_by`, plus `asked` for an entry that has no answer yet. */
 export const BY_LABELS = Object.freeze({
-  rule: 'rule',
-  human_yes: 'human: yes',
-  human_no: 'human: no',
+  rule: 'automatic rule',
+  human_yes: 'you said yes',
+  human_no: 'you said no',
   asked: 'asked',
   approval: 'typed approval',
   learned: 'learned',
