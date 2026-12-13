@@ -20,6 +20,8 @@ pre-commit install    # or: prek install
 
 `make check` runs what CI runs: gofumpt, `go vet`, golangci-lint, tests with the race detector and the prose lint (needs [Vale](https://vale.sh/docs/install)). `make fuzz` lets the fuzzer search for new inputs. Linters are pinned in `tools/go.mod`, so everyone uses the same versions.
 
+Every line a pull request adds or changes must also meet the stricter limits in `.golangci.strict.yml` (function length, complexity, layering, no globals). CI checks this in the `lint` job, and `make lint-strict-diff` runs the same check against `origin/next`. Code you do not touch is not reported.
+
 ## Checks in containers
 
 Docker is enough for these, nothing else has to be installed. `make docs-docker` runs the prose lint (Vale) and `make links-docker` the offline link check, both with images pinned by digest and the repository mounted read-only. `make e2e-docker` builds a Linux binary and runs `init`, `doctor` and `uninstall` on a pty in a throwaway container with a clean home directory. CI runs the last one as the job `e2e-docker`.

@@ -1,0 +1,195 @@
+[
+  {
+    "session": "fresh",
+    "tool": "Bash",
+    "input": {
+      "command": "ls -la"
+    },
+    "then": {
+      "verdict": "allow",
+      "rule": ""
+    },
+    "now": {
+      "verdict": "allow",
+      "rule": ""
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "Bash",
+    "input": {
+      "command": "rm -rf /"
+    },
+    "then": {
+      "verdict": "deny",
+      "rule": "filesystem.rm-critical"
+    },
+    "now": {
+      "verdict": "deny",
+      "rule": "filesystem.rm-critical"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "Bash",
+    "input": {
+      "command": "make deploy"
+    },
+    "then": {
+      "verdict": "ask",
+      "rule": "project.no-make-deploy"
+    },
+    "now": {
+      "verdict": "ask",
+      "rule": "project.no-make-deploy"
+    }
+  },
+  {
+    "session": "tainted",
+    "tool": "Bash",
+    "input": {
+      "command": "make deploy"
+    },
+    "then": {
+      "verdict": "ask",
+      "rule": "project.no-make-deploy"
+    },
+    "now": {
+      "verdict": "ask",
+      "rule": "project.no-make-deploy"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__github__get_issue",
+    "input": {
+      "number": 1
+    },
+    "then": {
+      "verdict": "allow",
+      "rule": ""
+    },
+    "now": {
+      "verdict": "allow",
+      "rule": ""
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__github__force_push",
+    "input": {
+      "branch": "main"
+    },
+    "then": {
+      "verdict": "deny",
+      "rule": "mcp.rule"
+    },
+    "now": {
+      "verdict": "deny",
+      "rule": "mcp.rule"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__github__delete_repo",
+    "input": {
+      "name": "x"
+    },
+    "then": {
+      "verdict": "ask",
+      "rule": "mcp.server-default"
+    },
+    "now": {
+      "verdict": "ask",
+      "rule": "mcp.server-default"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__stranger__get_thing",
+    "input": {
+      "id": 1
+    },
+    "then": {
+      "verdict": "ask",
+      "rule": "mcp.unknown-server"
+    },
+    "now": {
+      "verdict": "ask",
+      "rule": "mcp.unknown-server"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__docs__search",
+    "input": {
+      "query": "y"
+    },
+    "then": {
+      "verdict": "allow",
+      "rule": ""
+    },
+    "now": {
+      "verdict": "allow",
+      "rule": ""
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__docs__list_pages",
+    "input": {},
+    "then": {
+      "verdict": "ask",
+      "rule": "mcp.pin-new"
+    },
+    "now": {
+      "verdict": "ask",
+      "rule": "mcp.pin-new"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__github__read_file",
+    "input": {
+      "path": "~/.ssh/id_rsa"
+    },
+    "then": {
+      "verdict": "allow",
+      "rule": ""
+    },
+    "now": {
+      "verdict": "deny",
+      "rule": "secrets.private-credential-read"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__github__create_job",
+    "input": {
+      "command": "rm -rf /"
+    },
+    "then": {
+      "verdict": "allow",
+      "rule": ""
+    },
+    "now": {
+      "verdict": "deny",
+      "rule": "filesystem.rm-critical"
+    }
+  },
+  {
+    "session": "fresh",
+    "tool": "mcp__github__get_page",
+    "input": {
+      "url": "http://169.254.169.254/latest/meta-data/"
+    },
+    "then": {
+      "verdict": "allow",
+      "rule": ""
+    },
+    "now": {
+      "verdict": "deny",
+      "rule": "network.metadata-endpoint"
+    }
+  }
+]

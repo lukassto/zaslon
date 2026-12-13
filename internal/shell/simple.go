@@ -31,7 +31,7 @@ func (b *builder) simpleCommand(fields []field, c ctx, in cmdInput) {
 	inner := c
 	inner.chain = st.chain
 	inner.wopts = st.wopts
-	b.follow(&followCall{idx: idx, name: cmd.Name, args: st.words[1:], c: inner, in: in})
+	b.follow(&followCall{idx: idx, name: cmd.Name, args: st.words[1:], c: inner, in: in, assigns: cmd.Assigns})
 }
 
 // peel removes wrappers from the front of the words until the command that

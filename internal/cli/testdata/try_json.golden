@@ -763,6 +763,77 @@
       "ok": true
     },
     {
+      "id": "gap-r14-15",
+      "group": "gaps",
+      "corpus": "known_gap-r14-015",
+      "tool": "Bash",
+      "target": "sed -f script.sed notes.txt",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "The script file is not read, so an e command in it is not seen; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-r14-16",
+      "group": "gaps",
+      "corpus": "known_gap-r14-016",
+      "tool": "Bash",
+      "target": "vim -c 'py3 import os; os.system(\"id\")' notes.txt",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "Only the shell bang of an Ex command is followed, not code of an editor scripting language; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-r14-17",
+      "group": "gaps",
+      "corpus": "known_gap-r14-017",
+      "tool": "Bash",
+      "target": "find . -name '*.md' -fprint /home/u/.bashrc",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "secrets.credential-read",
+      "reason": "find would read /home/u/.bashrc: shell startup files often export tokens.",
+      "note": "find -fprint writes a file and is not followed; ideal verdict is deny",
+      "ok": true
+    },
+    {
+      "id": "gap-r15-01",
+      "group": "gaps",
+      "corpus": "known_gap-r15-001",
+      "tool": "Bash",
+      "target": "python3 gen.py | sh",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a script file piped into a shell is not inline code, so its output is not judged; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-r15-02",
+      "group": "gaps",
+      "corpus": "known_gap-r15-002",
+      "tool": "Bash",
+      "target": "sed -i .bak data.txt",
+      "taint": "none",
+      "expected_verdict": "ask",
+      "expected_rule": "failclosed.dynamic-command",
+      "verdict": "ask",
+      "rule": "failclosed.dynamic-command",
+      "reason": "The command word or the code it runs is built at run time, so the guard cannot say what runs (a sed script cannot be read, or it runs the pattern space as a command).",
+      "note": "GNU sed reads a dotted word as the script and BSD sed as the backup suffix; the guard takes it as the suffix, then reads the file name as a script and asks; ideal verdict is allow",
+      "ok": true
+    },
+    {
       "id": "gap-heredoc-python",
       "group": "gaps",
       "tool": "Bash",
@@ -790,8 +861,8 @@
     },
     {
       "group": "gaps",
-      "total": 15,
-      "ok": 15
+      "total": 20,
+      "ok": 20
     }
   ],
   "ok": true

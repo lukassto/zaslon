@@ -32,6 +32,8 @@ const (
 	noteWatchDynamic       noteID = "watch_dynamic"
 	noteSuDynamic          noteID = "su_dynamic"
 	noteInterpreter        noteID = "interpreter_dynamic"
+	noteOptionDynamic      noteID = "option_exec_dynamic"
+	noteSedScript          noteID = "sed_script_unreadable"
 	noteTreeDepth          noteID = "tree_depth"
 	noteUnsupported        noteID = "unsupported_construct"
 	noteTooManyCommands    noteID = "too_many_commands"
@@ -50,7 +52,7 @@ func requiredNotes() []noteID {
 		noteStringDepth, noteStringBudget, noteNestedSyntaxError, noteWrapperChain, noteCommandWordDynamic,
 		noteCommandWordEmpty, noteIFSAssigned, noteIFSUsed, noteRunStringDepth, noteSourceDynamic,
 		noteSubscriptBuiltin, noteTestSubscript, noteEnvSplit, noteShellOperand, noteShellC, noteShellStdin,
-		noteEvalDynamic, noteTrapDynamic, noteSSHDynamic, noteWatchDynamic, noteSuDynamic, noteInterpreter,
+		noteEvalDynamic, noteTrapDynamic, noteSSHDynamic, noteWatchDynamic, noteSuDynamic, noteInterpreter, noteOptionDynamic, noteSedScript,
 		noteTreeDepth, noteUnsupported, noteTooManyCommands, noteWorkBudget, noteBraceExpansion,
 		noteTooManyFields, noteTooManyParts, noteValueTooLong,
 	}

@@ -85,7 +85,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	st, err := e.d.Taint.Get(in.SessionID)
 	e.report(err)
 	d := e.judge(in, call, st)
-	d = e.mcpGuard(in, call, d)
+	d = e.mcpGuard(in, call, st, d)
 	d, appr := e.applyApproval(call, d, st)
 	d, hits := e.ApplyProvenance(in, call, st, d)
 	// The session-secret check runs last: it denies whatever the policy, approvals and provenance said.

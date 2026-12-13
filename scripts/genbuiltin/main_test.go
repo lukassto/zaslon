@@ -11,7 +11,7 @@ import (
 // removes another: -check must report both and pass on the intact tree.
 func TestCheckFailsOnDrift(t *testing.T) {
 	root := t.TempDir()
-	for _, d := range []string{"internal/policy", "internal/messages", "docs/reference/schema"} {
+	for _, d := range []string{"internal/policy", "internal/messages", "internal/mcp", "internal/mcphost", "docs/reference/schema"} {
 		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
 			t.Fatal(err)
 		}

@@ -18,22 +18,23 @@ import (
 
 // Check ids of the Zaslon layer. The host layer's ids start with "host.".
 const (
-	idConfig  = "zaslon.config"
-	idPolicy  = "zaslon.policy"
-	idFiles   = "zaslon.policy.files"
-	idFacts   = "zaslon.facts"
-	idState   = "zaslon.state"
-	idAudit   = "zaslon.audit"
-	idProtect = "zaslon.audit.protection"
-	idBinary  = "zaslon.binary"
-	idUpdate  = "zaslon.update"
-	idUser    = "zaslon.user"
-	idHome    = "zaslon.home"
-	idMonitor = "zaslon.monitor"
-	idManaged = "zaslon.managed"
-	idAuth    = "zaslon.auth"
-	idMCP     = "zaslon.mcp"
-	idRules   = "zaslon.rules"
+	idConfig   = "zaslon.config"
+	idPolicy   = "zaslon.policy"
+	idFiles    = "zaslon.policy.files"
+	idFacts    = "zaslon.facts"
+	idState    = "zaslon.state"
+	idAudit    = "zaslon.audit"
+	idProtect  = "zaslon.audit.protection"
+	idBinary   = "zaslon.binary"
+	idUpdate   = "zaslon.update"
+	idUser     = "zaslon.user"
+	idHome     = "zaslon.home"
+	idMonitor  = "zaslon.monitor"
+	idManaged  = "zaslon.managed"
+	idAuth     = "zaslon.auth"
+	idMCP      = "zaslon.mcp"
+	idMCPTrust = "zaslon.mcp-trust"
+	idRules    = "zaslon.rules"
 )
 
 // maxUpdateBody bounds the release document of the update check.
@@ -94,6 +95,7 @@ func (c doctorCmd) zaslonChecks(res config.Resolved) []doctor.Check {
 	}
 	checks = append(checks, c.check(idAuth, func(ctx context.Context) doctor.Result { return c.authResult(ctx, res.Config) }))
 	checks = append(checks, c.check(idMCP, func(context.Context) doctor.Result { return c.mcpResult(cfg) }))
+	checks = append(checks, c.check(idMCPTrust, func(context.Context) doctor.Result { return c.trustResult(cfg) }))
 	checks = append(checks, c.rulesChecks(cfg)...)
 	checks = append(checks, c.managedChecks()...)
 	checks = append(checks, c.monitorChecks(res)...)

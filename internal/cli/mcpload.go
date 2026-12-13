@@ -88,6 +88,7 @@ func (s shared) openMCP(c config.Config) (*app.MCP, error) {
 	dir, err := s.stateDir(c)
 	if err == nil {
 		m.Pins = mcp.OpenPins(s.FS, filepath.Join(dir, mcpPinsFileName), cat.Limits).WithLocker(lazyLocker{})
+		m.OpenTrust = func() (*app.Trust, error) { return s.trustStack(c, cat, m.Policy, false) }
 	}
 	return m, nil
 }

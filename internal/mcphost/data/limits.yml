@@ -1,0 +1,20 @@
+# Limits of the host config readers. Every limit is a count of bytes or entries,
+# never a duration, so one input always gives one answer.
+
+# Largest config file that is read. A larger file has no identity. The key
+# trust.max_config_bytes of mcp.yml replaces this value.
+max_config_bytes: 8388608
+# Server definitions kept from one file, over all scopes it holds.
+max_servers: 512
+# Arguments, environment entries and header names of one definition.
+max_args: 256
+max_env: 256
+max_headers: 64
+# Bytes of any one string of a definition (name, command, argument, value).
+max_string: 16384
+# Smallest key that the digest accepts.
+min_key_bytes: 16
+# The app layer keeps the identities of recently read files in a cache file.
+# Files kept, and bytes of the cache file that are read back.
+max_cache_files: 16
+max_cache_bytes: 4194304

@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"reflect"
 	"testing"
 )
 
@@ -19,6 +20,7 @@ func FuzzAnalyze(f *testing.F) {
 		"sudo -u root env A=1 nice -n 5 timeout 5 rm -rf /", "declare -n a=b; $a", "coproc ls", "time -p ls", "! ls",
 		"echo \u202e\u200b", "rm\x00 x", "\xff\xfe", "x=$(echo a); ${x}b", "eval eval eval ls",
 		"bash -c 'bash -c \"bash -c ls\"'", "[[ -v 'a[$(id)]' ]]", "while read l; do :; done < <(ls)",
+		"ssh -o ProxyCommand='nc %h %p' h", "rsync -avze 'ssh -p 1' a b:c", "sed -n '1e id;w x' f", "vim -c '!id' f", "LESSOPEN='|x' less f", "tar -cIzstd -f a x", "git log --output=$F",
 	} {
 		f.Add(s)
 	}
@@ -27,5 +29,33 @@ func FuzzAnalyze(f *testing.F) {
 			t.Skip("keep the fuzz iterations fast")
 		}
 		checkInvariants(t, src, analyze(src))
+	})
+}
+
+// FuzzScanSed feeds arbitrary text to the sed script parser. It must not panic,
+// must give the same findings twice, and a script it accepts must not hide a
+// file name that is empty.
+func FuzzScanSed(f *testing.F) {
+	for _, s := range []string{
+		"", "p", "1,3d", "s/a/b/g", "s/a/b/e", "s/a/b/w out", "e id", "1e", "w f", "r f", "y/abc/xyz/", "$!N;P;D",
+		":a;N;$!ba;s/\\n/ /g", "/x/{n;e id\n}", "1i\\\ntext", "a text", "s|a|b|;s,c,d,", "0,/re/I p", "2~3p", "}", "{", "s/a",
+		"s/a/b/ x", "l 5", "q5", "b end", "# c\np", "\\%x%p", "/a/,+2d", "/a/,~4d", "w\n", "s/\\//x/", "y/a/", "!!p", "1!{p}",
+	} {
+		f.Add(s, false)
+		f.Add(s, true)
+	}
+	f.Fuzz(func(t *testing.T, script string, dyn bool) {
+		if len(script) > 1<<14 {
+			t.Skip("keep the fuzz iterations fast")
+		}
+		first := scanSed(script, dyn)
+		if !reflect.DeepEqual(first, scanSed(script, dyn)) {
+			t.Fatalf("the findings of %q differ between runs", script)
+		}
+		for _, w := range append(first.writes, first.reads...) {
+			if w.path == "" {
+				t.Fatalf("%q: empty file name", script)
+			}
+		}
 	})
 }

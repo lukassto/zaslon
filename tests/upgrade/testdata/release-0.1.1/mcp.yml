@@ -1,0 +1,6 @@
+version: 1
+servers:
+  github: {default: allow}
+  docs: {default: allow, result_tier: semi}
+rules:
+  - {id: no-force, match: "mcp__github__force_*", verdict: deny, reason: "never force"}
