@@ -34,6 +34,7 @@ func registry(e Env) []entry {
 		{"migrate", migrateCmd{shared: s}},
 		{"update", updateCmd{shared: s}},
 		{"rules", rulesCmd{shared: s}},
+		{"ui", uiCmd{shared: s}},
 		{"licenses", licensesCmd{shared: s}},
 		{"canary", canaryCmd{shared: s}},
 		{"taint", taintCmd{shared: s}},

@@ -34,6 +34,7 @@ cli.usage.main: |
     migrate     bring config.yml and the policy files to the format of this version
     update      replace this binary with a verified release (a person runs it)
     rules       update the built-in rules from a signed release without a new binary
+    ui          open the dashboard on 127.0.0.1 (a person runs it)
     licenses    print the third-party notices
     canary      plant, list, check or remove decoy credential files
     taint       list, show or clear the untrusted-content state of sessions
@@ -97,13 +98,14 @@ cli.usage.doctor: |
     --timing        print how long each start-up phase of the hook takes, then exit
 
 cli.usage.explain: |
-  usage: zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] "<command>"
-         zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
+  usage: zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] [--json] "<command>"
+         zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all] [--json]
 
   Builds the call, prints the shell analysis, the rule steps that matched, the
   verdict, the reason, the message, the fix suggestion and the allowed
   alternative. --all also lists the rule
-  steps that did not match. --cwd judges the call as if it ran in DIR, which
+  steps that did not match. --json prints the verdict, the rule, the reason and
+  the message as one JSON document. --cwd judges the call as if it ran in DIR, which
   is then its working directory and its project directory, so the scope of a
   rule can be checked. When an active scoped release (`zaslon allow --dir` or
   `--session`) would lower the ask, the output says which one. A session
@@ -398,6 +400,24 @@ cli.migrate.backup: "Backup of the old file: {path}"
 cli.migrate.done: "{name}: {path} now has format version {to}."
 cli.migrate.repin: "{path} changed, so its pin no longer matches. Read it, then run zaslon trust {path}."
 cli.migrate.need_terminal: "zaslon migrate asks on the terminal and found none. Run it yourself in a terminal, or use --check or --dry-run."
+cli.usage.ui: |
+  usage: zaslon ui [--no-open] [--port N]
+         zaslon ui install [--yes] [--dry-run]
+         zaslon ui uninstall
+
+  Starts the dashboard in the foreground on 127.0.0.1 and opens your browser
+  with a one-use link. The link is printed only on a terminal. --no-open
+  prints the link and does not open a browser, --port tries that port first
+  and takes a random free one when it is taken. A second `zaslon ui` prints a
+  fresh link for the running dashboard. `install` downloads zaslon-ui for this
+  exact version and verifies it like `zaslon update`, `uninstall` removes it.
+  The dashboard starts read-only. A person runs it, not an agent.
+cli.ui.not_installed: "zaslon-ui is not installed next to {binary}. Run: zaslon ui install"
+cli.ui.version_mismatch: "zaslon-ui {ui} does not match zaslon {zaslon}. Run: zaslon update"
+cli.ui.no_host: "This build of zaslon cannot start the dashboard."
+cli.ui.state_failed: "The dashboard could not find the state directory: {error}"
+cli.ui.removed: "Removed {path}. Your state and the audit log are untouched."
+cli.ui.not_there: "zaslon-ui is not installed, nothing to remove."
 cli.update.no_binary: "zaslon update cannot tell where the running binary is."
 cli.update.bad_url: 'update.url "{value}" is not the address of the latest release of a repository, for example https://api.github.com/repos/owner/name/releases/latest.'
 cli.audit.first_break: "first_break: line {line}: {problem}"

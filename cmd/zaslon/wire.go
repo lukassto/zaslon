@@ -78,6 +78,7 @@ func buildEnv(managedDir string) (cli.Env, error) {
 		GraceToken:    readGraceToken,
 		Presence:      func(c presence.Config) presence.Chain { return presenceChain(c) },
 		OpenURL:       openBrowser,
+		UI:            uiHost{},
 		Skills:        skills.FS,
 		Msg:           msg,
 	}, nil

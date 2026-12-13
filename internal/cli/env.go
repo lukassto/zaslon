@@ -196,6 +196,8 @@ type Env struct {
 	BlastGit blast.Git
 	// Update is the test seam of the rules update, see [UpdateWire].
 	Update UpdateWire
+	// UI starts and removes the dashboard binary. Nil turns `zaslon ui` off.
+	UI UIHost
 	// ParentCommand returns the command line of the parent process, or "" when
 	// it cannot be found. It is a function because looking it up starts a
 	// program, which only `learn --apply --ui-confirmed` needs.
