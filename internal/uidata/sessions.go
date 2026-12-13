@@ -1,0 +1,145 @@
+package uidata
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/lukassto/zaslon/internal/uiapi"
+)
+
+const sessionSelect = `SELECT session, min(ts), max(ts), count(*), coalesce(sum(verdict = 'allow'), 0), coalesce(sum(verdict = 'ask'), 0), coalesce(sum(verdict = 'deny'), 0), max(tainted),
+ coalesce(sum(` + outcomeExpr + ` = 'ran'), 0), coalesce(sum(` + outcomeExpr + ` = 'stopped'), 0),
+ coalesce(group_concat(DISTINCT CASE WHEN project <> '' THEN project END), ''), coalesce(group_concat(DISTINCT CASE WHEN host <> '' THEN host END), '')
+FROM events WHERE event = 'pre' AND session <> ''`
+
+func scanSession(scan func(...any) error) (uiapi.SessionRow, error) {
+	var r uiapi.SessionRow
+	var taint int
+	var projects, hosts string
+	if err := scan(&r.ID, &r.First, &r.Last, &r.Calls, &r.Allow, &r.Ask, &r.Deny, &taint, &r.Ran, &r.Stopped, &projects, &hosts); err != nil {
+		return r, err
+	}
+	r.Tainted = taint == 1
+	r.Projects, r.Hosts, r.SubagentTypes = splitList(projects), splitList(hosts), []string{}
+	return r, nil
+}
+
+func splitList(s string) []string {
+	if s == "" {
+		return []string{}
+	}
+	return strings.Split(s, ",")
+}
+
+// Sessions returns sessions, most recently active first. The cursor is the
+// offset of the next page.
+func (s *Store) Sessions(ctx context.Context, offset, limit int) (uiapi.SessionList, error) {
+	limit = s.limit(limit)
+	out := uiapi.SessionList{Items: []uiapi.SessionRow{}}
+	rows, err := s.db.QueryContext(ctx, sessionSelect+` GROUP BY session ORDER BY max(seq) DESC LIMIT ? OFFSET ?`, limit+1, offset)
+	if err != nil {
+		return out, fmt.Errorf("uidata: sessions: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		r, err := scanSession(rows.Scan)
+		if err != nil {
+			return out, err
+		}
+		if len(out.Items) == limit {
+			out.NextCursor = EncodeCursor(offset + limit)
+			break
+		}
+		out.Items = append(out.Items, r)
+	}
+	return out, wrap(rows.Err())
+}
+
+// Session returns one session with its lanes and its newest events.
+func (s *Store) Session(ctx context.Context, id string) (uiapi.SessionDetail, error) {
+	out := uiapi.SessionDetail{Lanes: []uiapi.Lane{}, Events: []uiapi.Event{}}
+	row, err := scanSession(s.db.QueryRowContext(ctx, sessionSelect+` AND session = ? GROUP BY session`, id).Scan)
+	if err != nil {
+		return out, ErrNotFound
+	}
+	out.Session = row
+	lanes, err := s.db.QueryContext(ctx, `SELECT tool, count(*), coalesce(sum(verdict = 'deny'), 0), coalesce(sum(verdict = 'ask'), 0) FROM events WHERE event = 'pre' AND session = ? GROUP BY tool ORDER BY count(*) DESC`, id)
+	if err != nil {
+		return out, fmt.Errorf("uidata: lanes: %w", err)
+	}
+	defer func() { _ = lanes.Close() }()
+	for lanes.Next() {
+		var l uiapi.Lane
+		if err := lanes.Scan(&l.Tool, &l.Count, &l.Deny, &l.Ask); err != nil {
+			return out, wrap(err)
+		}
+		out.Lanes = append(out.Lanes, l)
+	}
+	evs, err := s.Activity(ctx, Filter{Session: id}, s.cfg.Paging.SessionEvents)
+	if err != nil {
+		return out, err
+	}
+	out.Events, out.Truncated = evs.Items, evs.NextCursor != ""
+	return out, wrap(lanes.Err())
+}
+
+// EvidenceDays counts the calls of one shape in one project per UTC day.
+func (s *Store) EvidenceDays(ctx context.Context, project, shape string) ([]uiapi.DayCount, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT day, count(*) FROM events WHERE event = 'pre' AND shape = ? AND project = ? GROUP BY day ORDER BY day`, shape, project)
+	if err != nil {
+		return nil, fmt.Errorf("uidata: evidence days: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := []uiapi.DayCount{}
+	for rows.Next() {
+		var d uiapi.DayCount
+		if err := rows.Scan(&d.Day, &d.Count); err != nil {
+			return nil, wrap(err)
+		}
+		out = append(out, d)
+	}
+	return out, wrap(rows.Err())
+}
+
+// RunsAfter counts the calls of one shape in one project that a learned
+// approval lowered since the entry with the sequence number seq.
+func (s *Store) RunsAfter(ctx context.Context, project, shape string, seq int) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM events WHERE event = 'pre' AND shape = ? AND project = ? AND approval <> '' AND seq > ?`, shape, project, seq).Scan(&n)
+	return n, wrap(err)
+}
+
+// SessionTainted counts the sessions with a tainted call since a time.
+func (s *Store) SessionTainted(ctx context.Context, sinceMs int64) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT count(DISTINCT session) FROM events WHERE event = 'pre' AND tainted = 1 AND session <> '' AND t_ms >= ?`, sinceMs).Scan(&n)
+	return n, wrap(err)
+}
+
+// RuleDays counts the calls a rule decided per UTC day.
+func (s *Store) RuleDays(ctx context.Context, rule string) ([]uiapi.DayCount, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT day, count(*) FROM events WHERE event = 'pre' AND rule = ? GROUP BY day ORDER BY day`, rule)
+	if err != nil {
+		return nil, fmt.Errorf("uidata: rule days: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := []uiapi.DayCount{}
+	for rows.Next() {
+		var d uiapi.DayCount
+		if err := rows.Scan(&d.Day, &d.Count); err != nil {
+			return nil, wrap(err)
+		}
+		out = append(out, d)
+	}
+	return out, wrap(rows.Err())
+}
+
+// AsksSince returns the asks since a time in milliseconds, newest first, and
+// how many there are, for a release preview.
+func (s *Store) AsksSince(ctx context.Context, sinceMs int64, limit int) ([]uiapi.Event, int, error) {
+	f := Filter{Verdict: "ask", Since: time.UnixMilli(sinceMs)}
+	l, err := s.Activity(ctx, f, limit)
+	return l.Items, l.Total, err
+}
