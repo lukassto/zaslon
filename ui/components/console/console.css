@@ -180,7 +180,7 @@
     box-shadow: var(--sh-inset-accent-1);
   }
   @container (max-width: 560px) {
-    .z-console__toggle {
+    .z-button.z-console__toggle[data-size] {
       font-size: 0;
       gap: 0;
     }
