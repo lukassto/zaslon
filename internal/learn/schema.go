@@ -45,6 +45,10 @@ type SuggestionDoc struct {
 	LastSeen  string `json:"last_seen" schema:"required"`
 	// LifetimeSeconds is the lifetime of the learned approval that accepting makes.
 	LifetimeSeconds int `json:"suggested_lifetime_seconds" schema:"required"`
+	// Classify is set when accepting classifies a tool that tools.yml does not
+	// list, as the named class, and creates no approval. The lifetime is then 0:
+	// a classification stays until it is revoked.
+	Classify string `json:"classify,omitempty"`
 	// Reason says in a sentence what the evidence is.
 	Reason string `json:"reason" schema:"required"`
 	// WhySuggested says why this pattern may be suggested at all.
@@ -174,7 +178,7 @@ func Doc(s Suggestion, cfg Config, ac approval.Config, reason, why string) Sugge
 	return SuggestionDoc{
 		ID: s.ID, Rule: s.Scope.Value, Pack: ac.Pack(s.Scope.Value), Shape: s.Shape, Project: s.Project, Tool: ToolOf(s.Shape),
 		Runs: s.Ran, DistinctDays: s.Days, FirstSeen: s.First.UTC().Format(time.RFC3339), LastSeen: s.Last.UTC().Format(time.RFC3339),
-		LifetimeSeconds: int(s.Learned / time.Second), Reason: reason,
+		LifetimeSeconds: int(s.Learned / time.Second), Classify: s.Class, Reason: reason,
 		WhySuggested: Why{Text: why, MinRuns: cfg.MinCount, MinDays: cfg.MinDistinctDays, WindowDays: cfg.WindowDays},
 	}
 }

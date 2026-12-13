@@ -175,6 +175,11 @@ func (c learnCmd) showSuggestions(r learn.Result, lc learn.Config) int {
 		c.printf(c.Out, "cli.learn.none", "count", itoa(lc.MinCount), "days", itoa(lc.MinDistinctDays))
 	}
 	for _, s := range r.Suggestions {
+		if s.Class != "" {
+			c.printf(c.Out, "cli.learn.suggestion_class", "id", s.ID, "tool", learn.ToolOf(s.Shape), "class", s.Class, "stand_in", c.standIn(s.Class), "project", s.Project,
+				"ran", itoa(s.Ran), "days", itoa(s.Days), "first", day(s.First), "last", day(s.Last))
+			continue
+		}
 		c.printf(c.Out, "cli.learn.suggestion", "id", s.ID, "rule", s.Scope.Value, "project", s.Project, "shape", s.Shape,
 			"ran", itoa(s.Ran), "days", itoa(s.Days), "first", day(s.First), "last", day(s.Last), "ttl", s.TTL.String())
 	}
@@ -218,6 +223,9 @@ func (c learnCmd) applySuggestion(cfg config.Config, ac approval.Config, r learn
 		return ExitFail
 	}
 	s := r.Suggestions[i]
+	if s.Class != "" {
+		return c.applyClass(cfg, s)
+	}
 	store, err := c.approvalStore(cfg, ac)
 	if err != nil {
 		return c.fail(err)
@@ -241,6 +249,10 @@ func heldKey(reason string) string {
 		return "cli.learn.held_days"
 	case learn.HeldTainted:
 		return "cli.learn.held_tainted"
+	case learn.HeldVaries:
+		return "cli.learn.held_varies"
+	case learn.HeldUnfit:
+		return "cli.learn.held_unfit"
 	}
 	return "cli.learn.held_count"
 }
