@@ -47,7 +47,7 @@ An example that needs a secret-shaped value writes a placeholder instead of a li
 | `context` | Conditions on [context facts](#context-conditions), all of which must hold. `argv` rules only. |
 | `escalate_to`, `relax_to` | What the verdict becomes when the context conditions hold. Exactly one of them with `context`. |
 | `context_only` | `true` makes an escalating rule match only when its conditions hold. |
-| `context_scope` | `cwd` (default) or `paths`: which directories the dirty-file count covers. |
+| `context_scope` | `cwd` (default), `paths` or `operands`: which directories the dirty-file count covers. `operands` takes the positional arguments after the rule's `words`, for a command such as `git worktree remove <path>`. |
 | `redirect` | Built-in rules only. The reversible form of the command, see [Redirect](#redirect). A policy file that sets it is refused. |
 | `applies_in`, `not_applies_in` | Path globs that limit the rule to some directory trees, see [Scope](#scope). Policy files only. |
 | `agent`, `agent_types_any` | Limit the rule to the main session or to subagents, and to agent types, see [Agents](#agents). Policy files only. |
@@ -70,7 +70,7 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 | `commands_none` | Command names that exempt a unit, for example `true` behind `sudo`, so a wrapper rule does not stop a probe that runs nothing. |
 | `args_not_exact` | Space-joined argument vectors, such as `-n -v`, that exempt a plain command (no wrapper, nothing dynamic). Any other shape keeps the rule in force. |
 | `words` | Sub-commands such as `push` or `apply`. `verb_any` matches one of several verbs. |
-| `flags_any`, `flags_all`, `flags_none` | Flags that must, all must or must not be present. `value_flags` lists flags that take a value. |
+| `flags_any`, `flags_all`, `flags_none` | Flags that must, all must or must not be present. `flags_repeated_any` matches when the listed flags are given at least twice together (`-f -f`, `-ff`, `--force --force`). `value_flags` lists flags that take a value. |
 | `flag_values_any`, `flag_values_none` | Patterns for flag values. |
 | `operands_any`, `operands_none`, `operands_max` | Patterns and count of positional arguments. `dynamic_operand: true` also matches an operand that cannot be resolved statically. For a fetch tool such as `WebFetch` the URL is the only operand. |
 | `operand_last_any` | Patterns for the last positional argument, the destination of a copy such as `aws s3 cp ./dir s3://bucket/`. |
@@ -149,7 +149,7 @@ A rule denies when the action has no use in an agent session, and asks when a pe
 - decoded text that runs: `base64 -d | sh`, `powershell -EncodedCommand`, and `exec(b64decode(...))` in a one-liner.
 - deleting a repository (`gh repo delete`), withdrawing a package (`npm unpublish`), partitioning a disk, `shutdown` and `reboot`, `chown -R` on a home directory or on `/`.
 
-Everything that discards local work (`git reset --hard`, `git clean`, `rm -rf` outside the project subfolders, `find -delete`) or changes how the machine starts programs asks.
+Everything that discards local work (`git reset --hard`, `git clean`, `rm -rf` outside the project subfolders, `find -delete`) or changes how the machine starts programs asks. `git worktree remove --force` asks only when the named worktree has changed or untracked files, or when that cannot be found out. A second force (`-f -f`, `--force --force`), which also removes a locked worktree, and a worktree named by a computed word always ask.
 
 Writing the credential configuration of a cloud or cluster CLI by path (`~/.kube/config`, `~/.aws/credentials`, `~/.aws/config`, `~/.docker/config.json`) asks, because the file decides where later commands go and can name a program to run. Deleting Kubernetes Secrets and `bao` secrets asks, because their values cannot be rebuilt from the cluster or the store. Running a package from a URL or a GitHub shorthand with `npx`, `pnpx` or `bunx` asks like the install of one. Resetting a Prisma database through `npx`, `pnpm`, `yarn` or `bun`, or pushing a schema with `--accept-data-loss` or `--force-reset`, asks as the direct `prisma migrate reset` does. `rm` of a list that comes from `$(...)`, backticks or `xargs` asks, because the list is not visible before it runs. Printing a credential with `vault login` (without `-no-print`), `argocd admin initial-password` or `kubectl get secret --template` asks like the other commands that print secrets.
 
@@ -228,7 +228,7 @@ The command shape matches first. Only then does the engine ask for the facts, on
 | Fact | Value | How it is found |
 |---|---|---|
 | `branch_protected` | `true` or `false` | The checked out branch, read from the git files without a process, against the `protected_branches` patterns and the default branch of `origin`. A detached HEAD or a directory outside a repository is not protected. |
-| `dirty_files` | a count, written `">0"`, `"0"`, `"<=3"` | Changed and untracked files from `git status --porcelain` below the working directory, or with `context_scope: paths` below the paths the command writes. Ignored files do not count. A directory outside a repository counts zero. The count stops at `dirty_cap` and is shown with `cap_mark`. |
+| `dirty_files` | a count, written `">0"`, `"0"`, `"<=3"` | Changed and untracked files from `git status --porcelain` below the working directory, with `context_scope: paths` below the paths the command writes, or with `context_scope: operands` below the operands after the rule's words. Ignored files do not count. A directory outside a repository counts zero. The count stops at `dirty_cap` and is shown with `cap_mark`. |
 | `ssh` | `true` or `false` | One of the `ssh_vars` (`SSH_CONNECTION`, `SSH_TTY`) is set. |
 | `root` | `true` or `false` | The effective user id of the hook process is 0. |
 | `kube_prod` | `true` or `false` | The `--context` flag of the command, else `current-context` of `~/.kube/config`, against the `kube_prod` patterns. Only that one key is read. No config file means no context. |
