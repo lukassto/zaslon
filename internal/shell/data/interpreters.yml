@@ -10,27 +10,71 @@
 #   first_operand  the first operand is the program (awk)
 #   file_flag      the option that names a program file instead (awk -f), such
 #                  a program is not visible
+#   mask           the lexical rules that let a rule look at the calls of the
+#                  code and not at the text of its strings and comments, see
+#                  codemask.go. A language without mask is judged as written.
+#     line_comments, block_comments (pairs), multiline (strings may span
+#     lines), triple (python long strings), backtick (command or template,
+#     kept as written), regex_slash (any: a slash may open a regular
+#     expression anywhere; context: only where an expression may start),
+#     interpolation (strings that may hold code stay unmasked: quotes, an
+#     optional prefix letter set, markers), bail (code that matches is not
+#     masked, for constructs the tokenizer does not understand).
 interpreters:
   python:
     flags: [-c]
     last: c
     with_arg: [-W, -X, -m]
+    mask:
+      line_comments: ["#"]
+      triple: true
+      interpolation:
+        - {quotes: "'\"", prefix: fF, markers: ["{"]}
   node:
     flags: [-e, --eval, -p, --print]
     with_arg: [-r, --require, --import, --loader]
+    mask:
+      line_comments: ["//"]
+      block_comments: [["/*", "*/"]]
+      backtick: true
+      regex_slash: context
   perl:
     flags: [-e, -E]
     last: eE
     with_arg: [-I, -x]
     accumulate: true
+    mask:
+      line_comments: ["#"]
+      multiline: true
+      backtick: true
+      regex_slash: any
+      interpolation:
+        - {quotes: '"', markers: ["@{", "${", "$("]}
+      bail: '(?m)\b(q|qq|qw|qx|qr|m|s|tr|y)\s*[^\w\s,;=)\]}-]|<<~?["''\w]|\$#|\$["''`]|^=[a-zA-Z]|__(END|DATA)__'
   ruby:
     flags: [-e]
     last: e
     with_arg: [-I, -r, -C]
     accumulate: true
+    mask:
+      line_comments: ["#"]
+      multiline: true
+      backtick: true
+      regex_slash: any
+      interpolation:
+        - {quotes: '"', markers: ["#{", "#$", "#@"]}
+      bail: '(?m)%[qQwWiIrsx]?[(\[{<|!/^]|<<[~-]?["''\w]|\?["''#]|\$["'']|^=begin|__END__'
   php:
     flags: [-r]
     with_arg: [-d, -c]
+    mask:
+      line_comments: ["//", "#"]
+      block_comments: [["/*", "*/"]]
+      multiline: true
+      backtick: true
+      interpolation:
+        - {quotes: '"', markers: ["{$", "${"]}
+      bail: '<<<|\?>|#\['
   lua:
     flags: [-e]
     with_arg: [-l]
