@@ -32,13 +32,22 @@ func parseDoctor(raw []byte) []uiapi.Check {
 	return out
 }
 
+// checks runs the doctor and reads its results.
+func (b *Backend) checks(ctx context.Context) ([]uiapi.Check, error) {
+	res, err := b.run(ctx, Cmd{Args: []string{"doctor", "--json"}})
+	if err != nil {
+		return nil, err
+	}
+	return parseDoctor(res.Stdout), nil
+}
+
 // Health runs the doctor and adds the index, the chain and the hook latency.
 func (b *Backend) Health(ctx context.Context) (uiapi.Health, error) {
-	res, err := b.run(ctx, Cmd{Args: []string{"doctor", "--json"}})
+	checks, err := b.checks(ctx)
 	if err != nil {
 		return uiapi.Health{}, err
 	}
-	out := uiapi.Health{Checks: parseDoctor(res.Stdout), Version: b.deps.Version, ZaslonVersion: b.deps.Version, Index: b.indexStatus(), Latency: b.latency(ctx)}
+	out := uiapi.Health{Checks: checks, Version: b.deps.Version, ZaslonVersion: b.deps.Version, Index: b.indexStatus(), Latency: b.latency(ctx)}
 	for _, c := range out.Checks {
 		switch c.Status {
 		case "ok":

@@ -22,8 +22,15 @@ type RuleHits struct {
 
 // RuleDetail is one rule with its hits.
 type RuleDetail struct {
-	Rule RuleInfo `json:"rule"`
-	Hits RuleHits `json:"hits"`
+	// YAML is the rule as written in its policy file.
+	YAML string `json:"yaml"`
+	// Reason says why the rule exists. Tags are the pack and the blast class.
+	Reason string   `json:"reason"`
+	Tags   []string `json:"tags"`
+	// Examples are the golden examples of the rule.
+	Examples RuleExamples `json:"examples"`
+	Rule     RuleInfo     `json:"rule"`
+	Hits     RuleHits     `json:"hits"`
 }
 
 // DraftReply is the answer of the draft route.
@@ -45,4 +52,10 @@ type SearchShape struct {
 	Shape   string `json:"shape"`
 	Project string `json:"project"`
 	Count   int    `json:"count"`
+}
+
+// RuleExamples are the commands a rule must match and must leave alone.
+type RuleExamples struct {
+	Match    []string `json:"match"`
+	NotMatch []string `json:"not_match"`
 }

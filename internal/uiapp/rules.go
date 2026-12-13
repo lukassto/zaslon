@@ -23,12 +23,17 @@ func hashOf(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Rules lists the built-in rules and locates the user policy file.
+// Rules lists the built-in rules and the rules of the user policy file, and
+// locates that file.
 func (b *Backend) Rules(ctx context.Context) (uiapi.RuleList, error) {
 	out := uiapi.RuleList{Rules: []uiapi.RuleInfo{}, Packs: []uiapi.PackInfo{}}
 	list, err := policy.ListRules(nil)
 	if err != nil {
 		return out, uiapi.Fail(uiapi.CodeInternal, "the built-in rules could not be listed")
+	}
+	hits, err := b.deps.Index.RuleCounts(ctx, b.deps.Now().AddDate(0, 0, -b.cfg.Rules.HitDays).UnixMilli())
+	if err != nil {
+		return out, b.wrap(err)
 	}
 	counts := map[string]int{}
 	var order []string
@@ -37,14 +42,55 @@ func (b *Backend) Rules(ctx context.Context) (uiapi.RuleList, error) {
 			order = append(order, r.Pack)
 		}
 		counts[r.Pack]++
-		out.Rules = append(out.Rules, uiapi.RuleInfo{ID: r.ID, Pack: r.Pack, Verdict: r.Verdict, Summary: r.Intent, Source: "builtin"})
+		out.Rules = append(out.Rules, uiapi.RuleInfo{ID: r.ID, Pack: r.Pack, Verdict: r.Verdict, Summary: r.Intent, Source: "builtin", Layer: layerEmbedded, Hits: hits[r.ID], Locked: r.Locked})
 	}
 	for _, n := range order {
 		out.Packs = append(out.Packs, uiapi.PackInfo{Name: n, Source: "builtin", Rules: counts[n]})
 	}
 	pf, _ := b.PolicyFile(ctx)
 	out.Policy = uiapi.PolicyRef{Path: pf.Path, Exists: pf.Exists, Hash: pf.Hash, Pinned: pf.Pinned}
+	for _, r := range userRules([]byte(pf.Text)) {
+		r.Hits = hits[r.ID]
+		out.Rules = append(out.Rules, r)
+	}
+	if n := len(out.Rules) - len(list); n > 0 {
+		out.Packs = append(out.Packs, uiapi.PackInfo{Name: layerUser, Source: layerUser, Rules: n})
+	}
 	return out, nil
+}
+
+// Layers of a rule.
+const (
+	layerEmbedded = "embedded"
+	layerUser     = "user"
+)
+
+// userRules reads the rules of the user policy file. A file that does not
+// parse has none, the editor says what is wrong with it.
+func userRules(raw []byte) []uiapi.RuleInfo {
+	var doc struct {
+		Rules []struct {
+			ID      string `yaml:"id"`
+			Verdict string `yaml:"verdict"`
+			Intent  string `yaml:"intent"`
+			Reason  string `yaml:"reason"`
+		} `yaml:"rules"`
+	}
+	if yaml.Unmarshal(raw, &doc) != nil {
+		return nil
+	}
+	var out []uiapi.RuleInfo
+	for _, r := range doc.Rules {
+		if r.ID == "" {
+			continue
+		}
+		summary := r.Intent
+		if summary == "" {
+			summary = r.Reason
+		}
+		out = append(out, uiapi.RuleInfo{ID: r.ID, Pack: layerUser, Verdict: r.Verdict, Summary: summary, Source: layerUser, Layer: layerUser})
+	}
+	return out
 }
 
 // PolicyFile reads the user policy file. A missing file is an empty one.
@@ -73,6 +119,7 @@ func (b *Backend) RuleDetail(ctx context.Context, id string) (uiapi.RuleDetail, 
 	if !found {
 		return out, uiapi.Fail(uiapi.CodeNotFound, "no such rule")
 	}
+	b.describeRule(ctx, &out)
 	evs, err := b.deps.Index.Activity(ctx, uidata.Filter{Rule: id}, 1)
 	if err != nil {
 		return out, b.wrap(err)
@@ -94,6 +141,37 @@ func (b *Backend) RuleDetail(ctx context.Context, id string) (uiapi.RuleDetail, 
 	days, err := b.deps.Index.RuleDays(ctx, id)
 	out.Hits.PerDay = days
 	return out, b.wrap(err)
+}
+
+// describeRule adds what a person reads about a rule: the rule as written, why
+// it exists and its golden examples. A rule whose text cannot be found keeps
+// the summary only.
+func (b *Backend) describeRule(ctx context.Context, out *uiapi.RuleDetail) {
+	out.Tags, out.Examples = []string{}, uiapi.RuleExamples{Match: []string{}, NotMatch: []string{}}
+	var doc policy.RuleDoc
+	var err error
+	if out.Rule.Layer == layerUser {
+		pf, _ := b.PolicyFile(ctx)
+		doc, err = policy.RuleDocFrom([]byte(pf.Text), out.Rule.ID)
+	} else {
+		doc, err = policy.BuiltinRuleDoc(out.Rule.ID)
+	}
+	if err != nil {
+		return
+	}
+	out.YAML, out.Reason = doc.YAML, doc.Reason
+	out.Examples = uiapi.RuleExamples{Match: nonNil(doc.Examples.Match), NotMatch: nonNil(doc.Examples.NotMatch)}
+	out.Tags = append(out.Tags, out.Rule.Pack)
+	if doc.Blast != "" {
+		out.Tags = append(out.Tags, strings.ReplaceAll(doc.Blast, "_", " "))
+	}
+}
+
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
 
 // withDraft runs f with a private ZASLON_HOME that holds the draft policy and a

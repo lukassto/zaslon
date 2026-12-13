@@ -43,6 +43,8 @@ type SessionRow struct {
 	SubagentTypes []string `json:"subagent_types"`
 	Ran           int      `json:"ran"`
 	Stopped       int      `json:"stopped"`
+	// TaintAt is the time of the first tainted call, empty for a clean session.
+	TaintAt string `json:"taint_at"`
 }
 
 // SessionList is a page of sessions.

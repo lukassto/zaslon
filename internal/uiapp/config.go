@@ -20,6 +20,8 @@ type Config struct {
 		DefaultSnoozeHours int    `yaml:"default_snooze_hours"`
 		ExpiringHours      int    `yaml:"expiring_hours"`
 		TaintDays          int    `yaml:"taint_days"`
+		TaintMax           int    `yaml:"taint_max"`
+		TitleMax           int    `yaml:"title_max"`
 		MaxItems           int    `yaml:"max_items"`
 		StateFile          string `yaml:"state_file"`
 	} `yaml:"needs"`
@@ -29,6 +31,12 @@ type Config struct {
 		ProbeRuns    int `yaml:"probe_runs"`
 		CacheSeconds int `yaml:"cache_seconds"`
 	} `yaml:"latency"`
+	Approvals struct {
+		HistoryMax int `yaml:"history_max"`
+	} `yaml:"approvals"`
+	Rules struct {
+		HitDays int `yaml:"hit_days"`
+	} `yaml:"rules"`
 	SettingsFile       string      `yaml:"settings_file"`
 	ThemeFile          string      `yaml:"theme_file"`
 	PolicyBackupSuffix string      `yaml:"policy_backup_suffix"`
@@ -84,8 +92,10 @@ func (c Config) Validate() error {
 		{c.filesBad(), "file names are missing"},
 		{c.runBad(), "run limits are inconsistent"},
 		{c.Live.PollMs < 50 || c.Live.Buffer < 1, "live feed settings are inconsistent"},
+		{c.Approvals.HistoryMax < 1, "approval history size is missing"},
+		{c.Rules.HitDays < 1, "rule hit window is missing"},
 		{c.Latency.ProbeRuns < 1 || c.Latency.CacheSeconds < 0, "latency probe settings are inconsistent"},
-		{c.Needs.DefaultSnoozeHours < 1 || c.Needs.MaxItems < 1, "needs settings are inconsistent"},
+		{c.Needs.DefaultSnoozeHours < 1 || c.Needs.MaxItems < 1 || c.Needs.TaintMax < 1 || c.Needs.TitleMax < 10, "needs settings are inconsistent"},
 		{c.themeBad(), "theme settings are incomplete"},
 	}
 	for _, ch := range checks {

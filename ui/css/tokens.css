@@ -17,6 +17,7 @@
     --p-color-orchid-500: #B923FF;
     --p-color-orchid-glow: #C65BFF;
     --p-color-acid-500: #CCFF00;
+    --p-color-olive-700: #5F6F00;
     --p-color-green-400: #4ADE80;
     --p-color-green-700: #12803B;
     --p-color-amber-400: #F5B83D;
@@ -32,6 +33,7 @@
     --p-color-teal-600: #5E716D;
     --p-color-teal-700: #0F766E;
     --p-color-orange-500: #F97316;
+    --p-color-orange-700: #C2410C;
     --p-color-green-800: #2E7D32;
     --p-color-amber-600: #E0A800;
     --p-color-red-700: #C0392B;
@@ -384,6 +386,7 @@
     --c-accent: var(--p-color-orchid-glow);
     --c-accent-ink: var(--p-color-void-900);
     --c-signal: var(--p-color-acid-500);
+    --c-signal-text: var(--p-color-acid-500);
     --c-signal-ink: var(--p-color-ink-900);
     --c-allow: var(--p-color-green-400);
     --c-ask: var(--p-color-amber-400);
@@ -445,6 +448,7 @@
     --c-accent: var(--p-color-orchid-500);
     --c-accent-ink: var(--p-color-white);
     --c-signal: var(--p-color-acid-500);
+    --c-signal-text: var(--p-color-olive-700);
     --c-signal-ink: var(--p-color-ink-900);
     --c-allow: var(--p-color-green-700);
     --c-ask: var(--p-color-amber-500);
@@ -506,6 +510,7 @@
     --c-accent: var(--p-color-teal-700);
     --c-accent-ink: var(--p-color-white);
     --c-signal: var(--p-color-orange-500);
+    --c-signal-text: var(--p-color-orange-700);
     --c-signal-ink: var(--p-color-teal-950);
     --c-allow: var(--p-color-green-800);
     --c-ask: var(--p-color-amber-600);
@@ -573,6 +578,7 @@
     --c-accent: var(--p-color-teal-300);
     --c-accent-ink: var(--p-color-deep-950);
     --c-signal: var(--p-color-orange-400);
+    --c-signal-text: var(--p-color-orange-400);
     --c-signal-ink: var(--p-color-deep-950);
     --c-allow: var(--p-color-green-300);
     --c-ask: var(--p-color-amber-300);

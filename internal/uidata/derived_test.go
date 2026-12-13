@@ -27,8 +27,8 @@ func (f *fixture) seedDecisions() {
 // seedDeciders adds one call for each decider that needs a look at another
 // entry: a learned approval, a classified tool and monitor mode.
 func (f *fixture) seedDeciders() {
-	f.add(audit.Entry{Event: "learn_apply", Tool: "learn", Approval: "le11", ConfirmedBy: "ui", Reason: learnedReason, Shape: "Bash pnpm install", Project: "/p"})
-	f.add(audit.Entry{Event: "learn_apply", Tool: "learn", Approval: "tc22", ConfirmedBy: "ui", Reason: toolClassReason, Shape: "xy_run command"})
+	f.add(audit.Entry{Event: "learn_apply", Tool: "learn", Approval: "le11", ConfirmedBy: "ui", Reason: LearnedReason, Shape: "Bash pnpm install", Project: "/p"})
+	f.add(audit.Entry{Event: "learn_apply", Tool: "learn", Approval: "tc22", ConfirmedBy: "ui", Reason: ToolClassReason, Shape: "xy_run command"})
 	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: "pkg.install", Session: "sy", Approval: "le11"})
 	f.add(audit.Entry{Tool: "xy_run", Verdict: "allow", Rule: "", Session: "sy"})
 	f.add(audit.Entry{Tool: "xy_run", Verdict: "ask", Rule: unknownToolRule, Session: "sy", Shape: "xy_run other"})
@@ -188,5 +188,31 @@ func TestSessionRowCountsOutcomes(t *testing.T) {
 	s := l.Items[0]
 	if s.Ran != 4 || s.Stopped != 2 || s.SubagentTypes == nil || s.TaintSource != "" {
 		t.Fatalf("%+v", s)
+	}
+}
+
+func TestSessionsCarryTheTimeOfTheirFirstTaint(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Session: "clean", Preview: "ls"})
+	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Session: "dirty", Preview: "ls"})
+	f.add(audit.Entry{Tool: "WebFetch", Verdict: "allow", Session: "dirty", Tainted: true, Project: "/p"})
+	f.add(audit.Entry{Tool: "Bash", Verdict: "ask", Session: "dirty", Tainted: true, Project: "/p"})
+	f.refresh()
+	list, err := f.store.Sessions(context.Background(), 0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Items) != 2 {
+		t.Fatalf("%+v", list.Items)
+	}
+	for _, s := range list.Items {
+		if s.Tainted != (s.TaintAt != "") || (s.Tainted && s.TaintAt < s.First) {
+			t.Errorf("taint_at %q of a session with tainted=%v, first call %q", s.TaintAt, s.Tainted, s.First)
+		}
+	}
+	tainted, err := f.store.TaintedSessions(context.Background(), 0, 5)
+	if err != nil || len(tainted) != 1 || tainted[0].Calls != 3 || tainted[0].Project != "/p" {
+		t.Fatalf("%+v %v", tainted, err)
 	}
 }

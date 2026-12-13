@@ -2,10 +2,13 @@ package uiapp
 
 import (
 	"context"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/uiapi"
+	"github.com/lukassto/zaslon/internal/uidata"
 )
 
 // itemOf maps a stored approval to the API type.
@@ -34,20 +37,89 @@ func (b *Backend) itemOf(a approval.Approval) uiapi.ApprovalItem {
 	return it
 }
 
-// Approvals lists approvals, newest first. Expired ones only on request.
-func (b *Backend) Approvals(_ context.Context, all bool) (uiapi.ApprovalList, error) {
+// Approvals lists approvals, newest first. Expired ones only on request, with
+// the history of the ones that ended.
+func (b *Backend) Approvals(ctx context.Context, all bool) (uiapi.ApprovalList, error) {
 	list, err := b.deps.Approvals.List()
 	if err != nil {
 		return uiapi.ApprovalList{}, uiapi.Fail(uiapi.CodeUnavailable, "the approvals file could not be read")
 	}
-	out := uiapi.ApprovalList{Items: []uiapi.ApprovalItem{}}
+	uses, err := b.deps.Index.ApprovalUses(ctx)
+	if err != nil {
+		return uiapi.ApprovalList{}, b.wrap(err)
+	}
+	out := uiapi.ApprovalList{Items: []uiapi.ApprovalItem{}, History: []uiapi.ApprovalHistoryItem{}}
 	now := b.deps.Now()
+	inFile := map[string]bool{}
 	for i := len(list) - 1; i >= 0; i-- {
-		if all || list[i].Active(now) {
-			out.Items = append(out.Items, b.itemOf(list[i]))
+		a := list[i]
+		inFile[a.ID] = true
+		if !all && !a.Active(now) {
+			continue
+		}
+		it := b.itemOf(a)
+		it.Lowered, it.By = uses[a.ID].Lowered, uses[a.ID].By
+		out.Items = append(out.Items, it)
+		if all && !a.Active(now) {
+			out.History = append(out.History, b.historyOf(it, "expired", it.Expires))
+		}
+	}
+	if all {
+		out.History = append(out.History, b.goneApprovals(uses, inFile, now)...)
+		sort.SliceStable(out.History, func(i, j int) bool { return out.History[i].Ended > out.History[j].Ended })
+		if len(out.History) > b.cfg.Approvals.HistoryMax {
+			out.History = out.History[:b.cfg.Approvals.HistoryMax]
 		}
 	}
 	return out, nil
+}
+
+func (b *Backend) historyOf(it uiapi.ApprovalItem, state, ended string) uiapi.ApprovalHistoryItem {
+	title := it.Shape
+	if r := it.Release; r != nil {
+		title = "directory " + r.Dir
+		if r.Scope == "session" {
+			title = "session " + shortID(r.Session)
+		}
+	}
+	return uiapi.ApprovalHistoryItem{ID: it.ID, Kind: it.Kind, Title: title, Project: it.Project, State: state, Lowered: it.Lowered, By: it.By, Created: it.Created, Ended: ended}
+}
+
+// goneApprovals are the approvals that the log mentions and the approvals file
+// does not hold any more: revoked, or expired and pruned. A classification is
+// not an approval and has no end.
+func (b *Backend) goneApprovals(uses map[string]uidata.ApprovalUse, inFile map[string]bool, now time.Time) []uiapi.ApprovalHistoryItem {
+	var out []uiapi.ApprovalHistoryItem
+	for id, u := range uses {
+		if inFile[id] || u.Reason == uidata.ToolClassReason {
+			continue
+		}
+		it := uiapi.ApprovalHistoryItem{ID: id, Kind: "typed", Title: u.Shape, Project: u.Project, Lowered: u.Lowered, By: u.By, State: "ended"}
+		switch {
+		case u.Event == "release_create":
+			it.Kind = "release"
+			it.Title = "directory " + u.Project
+			if strings.HasPrefix(u.Reason, "release.session") {
+				it.Title = "session " + shortID(u.Session)
+			}
+		case u.Reason == uidata.LearnedReason:
+			it.Kind = "learned"
+		}
+		created, last := time.UnixMilli(u.CreatedMs), time.UnixMilli(u.LastMs)
+		it.Created = created.UTC().Format(time.RFC3339)
+		it.Ended = last.UTC().Format(time.RFC3339)
+		if !u.Created {
+			it.Created = time.UnixMilli(u.FirstMs).UTC().Format(time.RFC3339)
+		}
+		if exp := parseTime(u.Expires); !exp.IsZero() {
+			it.Ended, it.State = exp.UTC().Format(time.RFC3339), "revoked"
+			if !exp.After(now) {
+				it.State = "expired"
+			}
+		}
+		out = append(out, it)
+	}
+	return out
 }
 
 // approvalByID returns the approval with the id, nil when there is none.

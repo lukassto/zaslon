@@ -37,11 +37,32 @@ type ApprovalItem struct {
 	Suggestion  string        `json:"suggestion"`
 	Release     *ReleaseInfo  `json:"release"`
 	Evidence    *EvidenceInfo `json:"evidence"`
+	// Lowered counts the calls the approval lowered, from the audit log. By is
+	// who confirmed its creation, ui or cli, empty when the log does not say.
+	Lowered int    `json:"lowered"`
+	By      string `json:"by"`
+}
+
+// ApprovalHistoryItem is an approval or a release that ended. The log is the
+// only record of one that was revoked, so the list is built from it.
+type ApprovalHistoryItem struct {
+	ID      string `json:"id"`
+	Kind    string `json:"kind"`
+	Title   string `json:"title"`
+	Project string `json:"project"`
+	// State is expired, revoked, or ended when the log does not say which.
+	State   string `json:"state"`
+	Lowered int    `json:"lowered"`
+	By      string `json:"by"`
+	Created string `json:"created"`
+	// Ended is the expiry when it is known, the last use or the creation otherwise.
+	Ended string `json:"ended"`
 }
 
 // ApprovalList is the approvals page.
 type ApprovalList struct {
-	Items []ApprovalItem `json:"items"`
+	Items   []ApprovalItem        `json:"items"`
+	History []ApprovalHistoryItem `json:"history"`
 }
 
 // CreateRelease is the body of a new release.

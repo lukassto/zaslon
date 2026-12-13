@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/lukassto/zaslon/internal/approval"
+	"github.com/lukassto/zaslon/internal/messages"
+	"github.com/lukassto/zaslon/internal/toolclass"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uidata"
 	"github.com/lukassto/zaslon/internal/uilog"
@@ -51,6 +53,8 @@ type Deps struct {
 	LogCfg  uilog.Config
 	Now     func() time.Time
 	Version string
+	// Msg words the cards. Nil means the built-in English catalogue.
+	Msg messages.Messages
 	// TempDir makes a private directory and returns the function that removes it.
 	TempDir func(pattern string) (string, func(), error)
 }
@@ -60,6 +64,8 @@ type Backend struct {
 	cfg  Config
 	deps Deps
 	hub  *hub
+	// classes are the classes of unlisted tools, to name the tool that a class stands in for.
+	classes map[string]toolclass.Class
 	// probe keeps the last measured hook latency, see hookprobe.go.
 	probe struct {
 		mu      sync.Mutex
@@ -75,7 +81,15 @@ var (
 
 // New builds the backend.
 func New(cfg Config, deps Deps) *Backend {
+	if deps.Msg == nil {
+		if c, err := messages.Default(); err == nil {
+			deps.Msg = c
+		}
+	}
 	b := &Backend{cfg: cfg, deps: deps}
+	if tc, err := toolclass.DefaultConfig(); err == nil {
+		b.classes = tc.Classes
+	}
 	b.hub = newHub(cfg.Live.Buffer)
 	return b
 }

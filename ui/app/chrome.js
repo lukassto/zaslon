@@ -22,7 +22,7 @@ const GRACE_TITLE = 'Confirmation is remembered for this UI session only, tied t
  */
 export function createChrome({ pages, status, guard, onSearch, onConsole }) {
   const nav = ui.Nav({ items: pages.map((p) => ({ id: p.id, label: p.navLabel ?? p.title, icon: p.icon, href: formatHash(p.id), key: p.key ? `g ${p.key}` : undefined })), current: pages[0].id });
-  const sidebar = ui.Sidebar({ appName: 'Zaslon', nav: nav.el, searchLabel: 'Search or jump', searchKey: 'Cmd K', onSearch, status: status.hookOk ? 'hook ok' : 'hook problem', product: status.product });
+  const sidebar = ui.Sidebar({ appName: 'Zaslon', nav: nav.el, searchLabel: 'Search or jump', searchKey: 'Cmd K', onSearch, status: status.hookOk ? 'hook ok' : 'hook problem', statusTone: status.hookOk ? 'ok' : 'warn', product: status.product });
   const armbar = ui.Armbar({ onToggle: (want) => void guard.toggle(want) });
   const toggle = ui.ConsoleToggle({ onClick: onConsole });
   const graceHost = h('span');

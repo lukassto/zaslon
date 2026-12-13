@@ -4,11 +4,17 @@ needs:
   default_snooze_hours: 8
   expiring_hours: 24
   taint_days: 7
+  taint_max: 5
+  title_max: 60
   max_items: 50
   state_file: ui-state.json
 latency:
   probe_runs: 5
   cache_seconds: 300
+approvals:
+  history_max: 20
+rules:
+  hit_days: 30
 settings_file: ui.yml
 theme_file: theme.yml
 policy_backup_suffix: .bak

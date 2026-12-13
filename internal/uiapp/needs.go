@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
-	"sort"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/uiapi"
@@ -31,22 +30,16 @@ func (b *Backend) readNeeds() needsState {
 	return st
 }
 
-// NeedsYou collects what waits for the owner: learn suggestions, releases that
-// end soon, sessions that saw untrusted content, and failing health checks.
+// NeedsYou collects what waits for the owner: approvals the probation
+// suspended, releases that end soon, sessions that saw untrusted content, learn
+// suggestions and tool classifications, and the doctor's notices, in that order.
 func (b *Backend) NeedsYou(ctx context.Context) (uiapi.NeedsYou, error) {
 	now := b.deps.Now()
-	items := []uiapi.NeedItem{}
-	if l, err := b.Learn(ctx); err == nil {
-		for _, s := range l.Suggestions {
-			items = append(items, uiapi.NeedItem{
-				ID: "learn:" + s.ID, Kind: "learn_suggestion", Severity: "info", Title: s.Shape, Detail: s.Reason, Project: s.Project,
-				Created: s.LastSeen, Ref: uiapi.NeedRef{Type: "suggestion", ID: s.ID}, Actions: []string{"approve", "dismiss", "later", "review"},
-				Evidence: []uiapi.EvidenceRow{{Label: "Ran", Value: itoa(s.Runs) + " times on " + itoa(s.DistinctDays) + " days"}, {Label: "Rule", Value: s.Rule}, {Label: "Lifetime", Value: itoa(s.SuggestedLifetimeSeconds/86400) + " days"}},
-			})
-		}
-	}
-	items = append(items, b.expiring(ctx, now)...)
-	items = append(items, b.taintItems(ctx, now)...)
+	var items []uiapi.NeedItem
+	items = append(items, b.approvalCards(ctx, now)...)
+	items = append(items, b.taintCards(ctx, now)...)
+	items = append(items, b.learnCards(ctx, now)...)
+	items = append(items, b.healthCards(ctx, now)...)
 	st := b.readNeeds()
 	out := uiapi.NeedsYou{Items: []uiapi.NeedItem{}}
 	for _, it := range items {
@@ -56,44 +49,15 @@ func (b *Backend) NeedsYou(ctx context.Context) (uiapi.NeedsYou, error) {
 				continue
 			}
 		}
+		if it.Evidence == nil {
+			it.Evidence = []uiapi.EvidenceRow{}
+		}
 		out.Items = append(out.Items, it)
 	}
-	sort.SliceStable(out.Items, func(i, j int) bool { return out.Items[i].Severity > out.Items[j].Severity })
 	if len(out.Items) > b.cfg.Needs.MaxItems {
 		out.Items = out.Items[:b.cfg.Needs.MaxItems]
 	}
 	return out, nil
-}
-
-func (b *Backend) expiring(ctx context.Context, now time.Time) []uiapi.NeedItem {
-	var out []uiapi.NeedItem
-	list, err := b.Approvals(ctx, false)
-	if err != nil {
-		return out
-	}
-	limit := int((time.Duration(b.cfg.Needs.ExpiringHours) * time.Hour).Seconds())
-	for _, a := range list.Items {
-		if a.Kind == "release" && a.SecondsLeft <= limit {
-			out = append(out, uiapi.NeedItem{
-				ID: "release:" + a.ID, Kind: "release_expiring", Severity: "warn", Title: "A release ends soon", Detail: a.Release.Dir + a.Release.Session,
-				Project: a.Project, Created: now.UTC().Format(time.RFC3339), Ref: uiapi.NeedRef{Type: "approval", ID: a.ID}, Actions: []string{"open", "revoke", "later"},
-				Evidence: []uiapi.EvidenceRow{{Label: "Ends in", Value: itoa(a.SecondsLeft/60) + " minutes"}},
-			})
-		}
-	}
-	return out
-}
-
-func (b *Backend) taintItems(ctx context.Context, now time.Time) []uiapi.NeedItem {
-	since := now.Add(-time.Duration(b.cfg.Needs.TaintDays) * 24 * time.Hour).UnixMilli()
-	n, err := b.deps.Index.SessionTainted(ctx, since)
-	if err != nil || n == 0 {
-		return nil
-	}
-	return []uiapi.NeedItem{{
-		ID: "taint:" + itoa(n), Kind: "taint", Severity: "warn", Title: "Sessions saw untrusted content", Detail: itoa(n) + " sessions in the last " + itoa(b.cfg.Needs.TaintDays) + " days",
-		Created: now.UTC().Format(time.RFC3339), Ref: uiapi.NeedRef{Type: "sessions", ID: ""}, Actions: []string{"open", "later"}, Evidence: []uiapi.EvidenceRow{{Label: "Sessions", Value: itoa(n)}},
-	}}
 }
 
 // Later puts an item off for some hours.

@@ -25,6 +25,7 @@ func suggestionOf(d learn.SuggestionDoc) uiapi.Suggestion {
 		ID: d.ID, Rule: d.Rule, Pack: d.Pack, Shape: d.Shape, Tool: d.Tool, Project: d.Project, Runs: d.Runs, DistinctDays: d.DistinctDays,
 		FirstSeen: d.FirstSeen, LastSeen: d.LastSeen, SuggestedLifetimeSeconds: d.LifetimeSeconds, Reason: d.Reason,
 		WhySuggested: uiapi.WhySuggested{Text: d.WhySuggested.Text, MinRuns: d.WhySuggested.MinRuns, MinDistinctDays: d.WhySuggested.MinDays, WindowDays: d.WhySuggested.WindowDays},
+		Classify:     d.Classify,
 	}
 }
 

@@ -59,8 +59,8 @@
     color: var(--c-accent);
   }
   .z-needcard__kick[data-state~="expiring"] {
-    border-color: var(--c-signal);
-    color: var(--c-signal);
+    border-color: var(--c-signal-text);
+    color: var(--c-signal-text);
   }
   .z-needcard__kick[data-state~="health"] {
     border-color: var(--c-deny-50-border);

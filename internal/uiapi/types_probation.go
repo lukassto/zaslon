@@ -28,6 +28,13 @@ type RuleInfo struct {
 	Verdict string `json:"verdict"`
 	Summary string `json:"summary"`
 	Source  string `json:"source"`
+	// Layer is where the rule comes from: embedded in the binary, or the user
+	// policy file.
+	Layer string `json:"layer"`
+	// Hits counts the calls the rule decided in the last 30 days.
+	Hits int `json:"hits"`
+	// Locked is true for a rule that no policy can relax.
+	Locked bool `json:"locked"`
 }
 
 // PackInfo counts the rules of a pack.

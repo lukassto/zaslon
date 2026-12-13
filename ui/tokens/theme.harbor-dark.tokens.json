@@ -31,6 +31,9 @@
     "signal": {
       "$value": "{p.color.orange-400}"
     },
+    "signal-text": {
+      "$value": "{p.color.orange-400}"
+    },
     "signal-ink": {
       "$value": "{p.color.deep-950}"
     },

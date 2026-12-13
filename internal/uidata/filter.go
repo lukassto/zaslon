@@ -127,8 +127,9 @@ const ranExpr = `(tool_use <> '' AND EXISTS (SELECT 1 FROM events p WHERE p.tool
 // internal/cli, learnui.go and learnclass.go), and the rule that asks about a
 // tool nobody classified (internal/toolclass).
 const (
-	learnedReason   = "learned"
-	toolClassReason = "tool-class"
+	// LearnedReason and ToolClassReason are the reasons of the entry that creates a learned approval or a classification.
+	LearnedReason   = "learned"
+	ToolClassReason = "tool-class"
 	unknownToolRule = "zaslon.unknown-tool"
 )
 
@@ -137,7 +138,7 @@ const createdBy = `(SELECT c.reason FROM events c WHERE c.approval = events.appr
 
 // classifiedTools are the tools that a person classified, from the entries
 // that created the classifications. Their shape starts with the tool name.
-const classifiedTools = `(SELECT substr(shape, 1, instr(shape || ' ', ' ') - 1) FROM events WHERE event = 'learn_apply' AND reason = '` + toolClassReason + `')`
+const classifiedTools = `(SELECT substr(shape, 1, instr(shape || ' ', ' ') - 1) FROM events WHERE event = 'learn_apply' AND reason = '` + ToolClassReason + `')`
 
 // outcomeExpr and decidedExpr derive what the sealed audit entry does not
 // hold. They read only fields that exist; see docs/reference/dashboard-api.md.
@@ -148,7 +149,7 @@ const (
 	outcomeExpr = `(CASE WHEN event <> 'pre' THEN '' WHEN verdict = 'deny' THEN 'stopped' WHEN verdict = 'ask' THEN (CASE WHEN ` + ranExpr + ` THEN 'ran' ELSE 'stopped' END) WHEN verdict = 'allow' THEN 'ran' ELSE '' END)`
 	decidedExpr = `(CASE WHEN confirmed_by IN ('ui', 'cli') THEN confirmed_by WHEN event <> 'pre' THEN '' WHEN monitored = 1 THEN 'monitor'` +
 		` WHEN approval <> '' AND reason LIKE 'release.%' THEN 'release'` +
-		` WHEN approval <> '' THEN (CASE ` + createdBy + ` WHEN '` + learnedReason + `' THEN 'learned' ELSE 'approval' END)` +
+		` WHEN approval <> '' THEN (CASE ` + createdBy + ` WHEN '` + LearnedReason + `' THEN 'learned' ELSE 'approval' END)` +
 		` WHEN tool IN ` + classifiedTools + ` AND rule <> '` + unknownToolRule + `' THEN 'tool_class'` +
 		` WHEN verdict = 'ask' THEN (CASE WHEN ` + ranExpr + ` THEN 'human_yes' ELSE 'human_no' END) ELSE 'rule' END)`
 )

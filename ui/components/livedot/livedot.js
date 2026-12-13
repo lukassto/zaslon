@@ -1,6 +1,6 @@
 import { h } from '../../lib/dom.js';
 
-export const VARIANTS = Object.freeze({ live: 1, off: 1 });
+export const VARIANTS = Object.freeze({ live: 1, off: 1, warn: 1 });
 
 /**
  * @param {{ variant?: keyof typeof VARIANTS }} [props]

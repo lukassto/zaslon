@@ -182,6 +182,17 @@
           "hex": "#ccff00"
         }
       },
+      "olive-700": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3725490196,
+            0.4352941176,
+            0.0
+          ],
+          "hex": "#5f6f00"
+        }
+      },
       "green-400": {
         "$value": {
           "colorSpace": "srgb",
@@ -347,6 +358,17 @@
             0.0862745098
           ],
           "hex": "#f97316"
+        }
+      },
+      "orange-700": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7607843137,
+            0.2549019608,
+            0.0470588235
+          ],
+          "hex": "#c2410c"
         }
       },
       "green-800": {

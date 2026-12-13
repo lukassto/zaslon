@@ -28,6 +28,9 @@ type Suggestion struct {
 	SuggestedLifetimeSeconds int          `json:"suggested_lifetime_seconds"`
 	Reason                   string       `json:"reason"`
 	WhySuggested             WhySuggested `json:"why_suggested"`
+	// Classify is the class that accepting gives to an unlisted tool. The
+	// suggestion makes no approval then, see the learn command.
+	Classify string `json:"classify"`
 }
 
 // Dismissed is a hidden suggestion.

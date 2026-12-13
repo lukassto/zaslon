@@ -19,6 +19,16 @@ type NeedItem struct {
 	Actions      []string      `json:"actions"`
 	SnoozedUntil *string       `json:"snoozed_until"`
 	Evidence     []EvidenceRow `json:"evidence"`
+	// Sample is the command shape or the scope the card is about, empty when
+	// it has none. Rule is the rule that decided the calls behind it.
+	Sample string `json:"sample"`
+	Rule   string `json:"rule"`
+	// Approve and Dismiss say what the two buttons do. Approve is empty for a
+	// card that only opens a page. Loosens is set when approving lowers
+	// protection.
+	Approve string `json:"approve"`
+	Dismiss string `json:"dismiss"`
+	Loosens string `json:"loosens"`
 }
 
 // EvidenceRow is one labelled fact on a need card.

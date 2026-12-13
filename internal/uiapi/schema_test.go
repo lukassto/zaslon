@@ -113,7 +113,7 @@ func zeroDocs() map[string]any {
 		"Count": Count{}, "Bucket": Bucket{}, "Breakdown": Breakdown{}, "IndexStatus": IndexStatus{}, "SessionInfo": SessionInfo{}, "Event": Event{},
 		"Totals": Totals{}, "Day": Day{}, "Overview": Overview{}, "NeedItem": NeedItem{}, "NeedsYou": NeedsYou{}, "ActivityList": ActivityList{},
 		"EventDetail": EventDetail{}, "SessionRow": SessionRow{}, "SessionList": SessionList{}, "SessionDetail": SessionDetail{},
-		"ApprovalItem": ApprovalItem{}, "ApprovalList": ApprovalList{}, "ApprovalResult": ApprovalResult{}, "Revoked": Revoked{},
+		"ApprovalItem": ApprovalItem{}, "ApprovalHistoryItem": ApprovalHistoryItem{}, "ApprovalList": ApprovalList{}, "ApprovalResult": ApprovalResult{}, "Revoked": Revoked{},
 		"Suggestion": Suggestion{}, "Dismissed": Dismissed{}, "LearnState": LearnState{}, "LearnEvidence": LearnEvidence{},
 		"RuleInfo": RuleInfo{}, "RuleList": RuleList{}, "PolicyFile": PolicyFile{}, "RuleValidation": RuleValidation{}, "RuleTry": RuleTry{},
 		"ReplayDiff": ReplayDiff{}, "PolicySaved": PolicySaved{}, "QueryViews": QueryViews{}, "QueryResult": QueryResult{}, "Health": Health{},

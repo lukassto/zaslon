@@ -609,6 +609,21 @@
               "value"
             ]
           }
+        },
+        "sample": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "approve": {
+          "type": "string"
+        },
+        "dismiss": {
+          "type": "string"
+        },
+        "loosens": {
+          "type": "string"
         }
       },
       "required": [
@@ -622,7 +637,12 @@
         "ref",
         "actions",
         "snoozed_until",
-        "evidence"
+        "evidence",
+        "sample",
+        "rule",
+        "approve",
+        "dismiss",
+        "loosens"
       ]
     },
     "NeedsYou": {
@@ -873,6 +893,9 @@
         "stopped": {
           "type": "integer",
           "minimum": 0
+        },
+        "taint_at": {
+          "type": "string"
         }
       },
       "required": [
@@ -889,7 +912,8 @@
         "taint_source",
         "subagent_types",
         "ran",
-        "stopped"
+        "stopped",
+        "taint_at"
       ]
     },
     "SessionList": {
@@ -1086,6 +1110,17 @@
               "type": "null"
             }
           ]
+        },
+        "lowered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by": {
+          "enum": [
+            "",
+            "ui",
+            "cli"
+          ]
         }
       },
       "required": [
@@ -1101,7 +1136,9 @@
         "in_force",
         "suggestion",
         "release",
-        "evidence"
+        "evidence",
+        "lowered",
+        "by"
       ]
     },
     "ApprovalList": {
@@ -1113,10 +1150,17 @@
           "items": {
             "$ref": "#/$defs/ApprovalItem"
           }
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ApprovalHistoryItem"
+          }
         }
       },
       "required": [
-        "items"
+        "items",
+        "history"
       ]
     },
     "CreateRelease": {
@@ -1246,6 +1290,9 @@
             "min_distinct_days",
             "window_days"
           ]
+        },
+        "classify": {
+          "type": "string"
         }
       },
       "required": [
@@ -1261,7 +1308,8 @@
         "last_seen",
         "suggested_lifetime_seconds",
         "reason",
-        "why_suggested"
+        "why_suggested",
+        "classify"
       ]
     },
     "Dismissed": {
@@ -1468,6 +1516,19 @@
             "bundle",
             "user"
           ]
+        },
+        "layer": {
+          "enum": [
+            "embedded",
+            "user"
+          ]
+        },
+        "hits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "locked": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -1475,7 +1536,10 @@
         "pack",
         "verdict",
         "summary",
-        "source"
+        "source",
+        "layer",
+        "hits",
+        "locked"
       ]
     },
     "RuleList": {
@@ -2733,11 +2797,49 @@
             "last_seen",
             "per_day"
           ]
+        },
+        "yaml": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "examples": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "match": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "not_match": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "match",
+            "not_match"
+          ]
         }
       },
       "required": [
         "rule",
-        "hits"
+        "hits",
+        "yaml",
+        "reason",
+        "tags",
+        "examples"
       ]
     },
     "LearnReplay": {
@@ -2957,6 +3059,63 @@
         "reasons",
         "sessions",
         "groups"
+      ]
+    },
+    "ApprovalHistoryItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "typed",
+            "learned",
+            "release"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "expired",
+            "revoked",
+            "ended"
+          ]
+        },
+        "lowered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by": {
+          "enum": [
+            "",
+            "ui",
+            "cli"
+          ]
+        },
+        "created": {
+          "type": "string"
+        },
+        "ended": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "project",
+        "state",
+        "lowered",
+        "by",
+        "created",
+        "ended"
       ]
     }
   }

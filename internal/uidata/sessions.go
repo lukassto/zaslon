@@ -11,14 +11,15 @@ import (
 
 const sessionSelect = `SELECT session, min(ts), max(ts), count(*), coalesce(sum(verdict = 'allow'), 0), coalesce(sum(verdict = 'ask'), 0), coalesce(sum(verdict = 'deny'), 0), max(tainted),
  coalesce(sum(` + outcomeExpr + ` = 'ran'), 0), coalesce(sum(` + outcomeExpr + ` = 'stopped'), 0),
- coalesce(group_concat(DISTINCT CASE WHEN project <> '' THEN project END), ''), coalesce(group_concat(DISTINCT CASE WHEN host <> '' THEN host END), '')
+ coalesce(group_concat(DISTINCT CASE WHEN project <> '' THEN project END), ''), coalesce(group_concat(DISTINCT CASE WHEN host <> '' THEN host END), ''),
+ coalesce(min(CASE WHEN tainted = 1 THEN ts END), '')
 FROM events WHERE event = 'pre' AND session <> ''`
 
 func scanSession(scan func(...any) error) (uiapi.SessionRow, error) {
 	var r uiapi.SessionRow
 	var taint int
 	var projects, hosts string
-	if err := scan(&r.ID, &r.First, &r.Last, &r.Calls, &r.Allow, &r.Ask, &r.Deny, &taint, &r.Ran, &r.Stopped, &projects, &hosts); err != nil {
+	if err := scan(&r.ID, &r.First, &r.Last, &r.Calls, &r.Allow, &r.Ask, &r.Deny, &taint, &r.Ran, &r.Stopped, &projects, &hosts, &r.TaintAt); err != nil {
 		return r, err
 	}
 	r.Tainted = taint == 1
@@ -142,4 +143,53 @@ func (s *Store) AsksSince(ctx context.Context, sinceMs int64, limit int) ([]uiap
 	f := Filter{Verdict: "ask", Since: time.UnixMilli(sinceMs)}
 	l, err := s.Activity(ctx, f, limit)
 	return l.Items, l.Total, err
+}
+
+// TaintedSession is a session with a tainted call.
+type TaintedSession struct {
+	ID      string
+	Project string
+	Calls   int
+	// FirstTaintMs is the time of the first tainted call, LastMs of the last call.
+	FirstTaintMs, LastMs int64
+}
+
+// TaintedSessions lists the sessions with a tainted call since a time, the
+// most recently active first.
+func (s *Store) TaintedSessions(ctx context.Context, sinceMs int64, limit int) ([]TaintedSession, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT session, coalesce(max(CASE WHEN project <> '' THEN project END), ''), count(*), min(CASE WHEN tainted = 1 THEN t_ms END), max(t_ms)
+FROM events WHERE event = 'pre' AND session <> '' AND session IN (SELECT session FROM events WHERE event = 'pre' AND tainted = 1 AND t_ms >= ?)
+GROUP BY session ORDER BY max(seq) DESC LIMIT ?`, sinceMs, limit)
+	if err != nil {
+		return nil, fmt.Errorf("uidata: tainted sessions: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []TaintedSession
+	for rows.Next() {
+		var t TaintedSession
+		if err := rows.Scan(&t.ID, &t.Project, &t.Calls, &t.FirstTaintMs, &t.LastMs); err != nil {
+			return nil, wrap(err)
+		}
+		out = append(out, t)
+	}
+	return out, wrap(rows.Err())
+}
+
+// RuleCounts counts the calls each rule decided since a time.
+func (s *Store) RuleCounts(ctx context.Context, sinceMs int64) (map[string]int, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT rule, count(*) FROM events WHERE event = 'pre' AND rule <> '' AND t_ms >= ? GROUP BY rule`, sinceMs)
+	if err != nil {
+		return nil, fmt.Errorf("uidata: rule counts: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]int{}
+	for rows.Next() {
+		var rule string
+		var n int
+		if err := rows.Scan(&rule, &n); err != nil {
+			return nil, wrap(err)
+		}
+		out[rule] = n
+	}
+	return out, wrap(rows.Err())
 }

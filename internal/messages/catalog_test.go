@@ -20,7 +20,7 @@ import (
 var lookupCalls = map[string]int{"Text": 0, "printf": 1, "print": 1, "usageError": 0, "parse": 2}
 
 // sourceDirs are the packages whose wording lives in the catalog.
-var sourceDirs = []string{"../cli", "../app", "../../cmd/zaslon"}
+var sourceDirs = []string{"../cli", "../app", "../uiapp", "../../cmd/zaslon"}
 
 type call struct {
 	where  string
