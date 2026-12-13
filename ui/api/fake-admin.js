@@ -142,7 +142,8 @@ const policyMethods = (w) => ({
 
 /** @param {World} w */
 function systemMethods(w) {
-  const calls = w.audit.entries.map((e) => ({ id: e.id, ts: e.ts, day: iso(e.ts).slice(0, 10), session: e.session, agent: e.agent, subagent: e.sub, tool: e.tool, project: e.project, shape: e.cmd, rule: e.rule, layer: e.layer, verdict: e.verdict, base_verdict: e.base, decided_by: e.by, tainted: e.tainted ? 1 : 0, approval: e.approvalId ?? '', release: e.releaseId ?? '' }));
+  // The columns of the server's `calls` view (internal/uidata schema), so a query that runs here runs there.
+  const calls = w.audit.entries.map((e, seq) => ({ seq, ts: iso(e.ts), day: iso(e.ts).slice(0, 10), session: e.session, tool: e.tool, verdict: e.verdict, rule: e.rule, monitored: e.monitored ? 1 : 0, reason: e.by, shape: e.cmd, preview: e.cmd, project: e.project, host: e.agent, tainted: e.tainted ? 1 : 0, approval: e.approvalId ?? e.releaseId ?? '', tool_use: `tu-${e.id}` }));
   const views = {
     calls: { description: 'every call, from audit.jsonl', columns: Object.keys(calls[0]), rows: calls },
     rules: { description: 'embedded, user and project rules', columns: ['id', 'pack', 'layer', 'verdict', 'hits_30d'], rows: RULES.map((r) => ({ id: r.id, pack: r.id.split('.')[0], layer: r.layer, verdict: r.verdict, hits_30d: r.hits })) },

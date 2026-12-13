@@ -6,11 +6,12 @@ import { resultView } from './query-result.js';
 import { DRAFT_KEY } from './rules.js';
 
 export const SAVED_KEY = 'query.saved';
+/** Written for the columns of the server's views and plain SQL, so each one runs against the real index and the fake. */
 const EXAMPLES = Object.freeze([
-  ['Asks per rule, last 7 days', "SELECT rule, count(*) AS asks\nFROM calls\nWHERE verdict = 'ask' AND ts > now() - '7d'\nGROUP BY rule\nORDER BY asks DESC\nLIMIT 20"],
-  ['What did subagents run in a project', "SELECT subagent, shape, rule, verdict\nFROM calls\nWHERE subagent != 'main' AND project LIKE '%payments-api%'\nORDER BY ts DESC\nLIMIT 50"],
+  ['Asks per rule', "SELECT rule, count(*) AS asks\nFROM calls\nWHERE verdict = 'ask'\nGROUP BY rule\nORDER BY asks DESC\nLIMIT 20"],
+  ['What ran in a project', "SELECT shape, rule, verdict\nFROM calls\nWHERE project LIKE '%payments-api%'\nORDER BY ts DESC\nLIMIT 50"],
   ['Calls per day', 'SELECT day, count(*) AS calls\nFROM calls\nGROUP BY day\nORDER BY day'],
-  ['Who decided, last 24 h', "SELECT decided_by, count(*) AS n\nFROM calls\nWHERE ts > now() - '24h'\nGROUP BY decided_by\nORDER BY n DESC"],
+  ['Why calls were decided', 'SELECT reason, count(*) AS n\nFROM calls\nGROUP BY reason\nORDER BY n DESC'],
 ]);
 const COMMON_WORDS = 2;
 
