@@ -8,15 +8,4 @@
   .z-filterchips:empty {
     display: none;
   }
-  .z-filterchips__chip {
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-pill);
-    color: var(--c-text-2);
-    font-size: var(--fs-12);
-    padding: var(--sp-2) var(--sp-9);
-    transition: background var(--dur-fast);
-  }
-  .z-filterchips__chip:hover {
-    background: var(--c-hover);
-  }
 }

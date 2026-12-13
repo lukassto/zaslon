@@ -1,0 +1,38 @@
+@layer components {
+  .z-dropzone {
+    align-items: flex-start;
+    border: var(--bw-1) dashed var(--c-border);
+    border-radius: var(--r-lg);
+    display: flex;
+    gap: var(--sp-14);
+    padding: var(--sp-12);
+  }
+  .z-dropzone[data-state~="over"] {
+    background: var(--c-accent-soft);
+    border-color: var(--c-accent);
+  }
+  .z-dropzone__preview {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    display: grid;
+    height: var(--sz-52);
+    place-items: center;
+    width: var(--sz-52);
+  }
+  .z-dropzone__body {
+    display: grid;
+    gap: var(--sp-6);
+    min-width: 0;
+  }
+  .z-dropzone__text,
+  .z-dropzone__note {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-dropzone__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-6);
+  }
+}

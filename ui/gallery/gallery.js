@@ -5,7 +5,7 @@ import { readManifestThemes } from './themes.js';
 
 const BASE_SHEETS = ['css/layers.css', 'css/tokens.css', 'css/base.css', 'css/motion.css'];
 /** Components whose tiles need the full row or a fixed height to show their overlay or dock geometry. */
-const WIDE = new Set(['shell', 'console', 'needstack', 'palette', 'dialog', 'feed', 'formrow', 'breakdown', 'table']);
+const WIDE = new Set(['shell', 'console', 'needstack', 'palette', 'dialog', 'feed', 'formrow', 'breakdown', 'table', 'datagrid', 'editor', 'themepreview']);
 const TALL = new Set(['drawer', 'toast']);
 
 /** @param {string} href */

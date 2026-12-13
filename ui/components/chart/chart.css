@@ -1,0 +1,50 @@
+@layer components {
+  .z-chart {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    max-width: var(--sz-520);
+    padding: var(--sp-10) var(--sp-12);
+  }
+  .z-chart__head {
+    display: flex;
+    gap: var(--sp-12);
+    justify-content: space-between;
+  }
+  .z-chart__title {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    letter-spacing: var(--ls-06);
+    text-transform: uppercase;
+  }
+  .z-chart__summary {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+  }
+  .z-chart__plot {
+    display: block;
+    height: var(--sz-90);
+    margin: var(--sp-6) 0 var(--sp-2);
+    width: 100%;
+  }
+  .z-chart__line {
+    stroke: var(--c-accent);
+    stroke-linejoin: round;
+    stroke-width: var(--bw-1-5);
+  }
+  .z-chart__line[data-slot="1"] {
+    stroke: var(--c-text-3);
+  }
+  .z-chart__budget {
+    stroke: var(--c-text-3);
+    stroke-dasharray: var(--sp-4);
+    stroke-width: var(--bw-1);
+    vector-effect: non-scaling-stroke;
+  }
+  .z-chart__labels {
+    color: var(--c-text-3);
+    display: flex;
+    font-size: var(--fs-11);
+    justify-content: space-between;
+  }
+}

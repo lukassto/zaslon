@@ -117,7 +117,7 @@ test('Activity: facets with counts, filters add chips, the list follows, show mo
   const ask = /** @type {HTMLElement} */ (el.querySelector('[data-id="verdict"][data-value="ask"]'));
   ask.click();
   await flush();
-  assert.equal(el.querySelector('.z-filterchips__chip')?.textContent, 'Verdict: ask ×');
+  assert.equal(el.querySelector('.z-filterchips .z-quickchip')?.textContent, 'Verdict: ask ×');
   const rows = [...el.querySelectorAll('.z-feed__audit .z-feedrow .z-chip')];
   assert.ok(rows.length > 0 && rows.every((c) => c.textContent === 'ask'));
   assert.equal(spy.calls.filter(([n]) => n === 'audit').at(-1)?.[1][0].cursor, undefined, 'a new filter starts at the first page again');
@@ -125,9 +125,9 @@ test('Activity: facets with counts, filters add chips, the list follows, show mo
   click(el.querySelector('a.z-button'));
   assert.match(href(), /^blob:/);
   assert.match(ctx.toasts.at(-1)?.[0] ?? '', /^Exported [\d,]+ loaded rows/);
-  click(el.querySelector('.z-filterchips__chip'));
+  click(el.querySelector('.z-filterchips .z-quickchip'));
   await flush();
-  assert.equal(el.querySelector('.z-filterchips__chip'), null);
+  assert.equal(el.querySelector('.z-filterchips .z-quickchip'), null);
   assertCatalogueOnly(el);
   page.destroy?.();
 });
@@ -137,7 +137,7 @@ test('Activity: a route parameter presets a facet, the search box filters after 
   const page = activity(ctx);
   const el = mount(page.el);
   await flush();
-  assert.equal(el.querySelector('.z-filterchips__chip')?.textContent, 'Rule: git.push-force ×');
+  assert.equal(el.querySelector('.z-filterchips .z-quickchip')?.textContent, 'Rule: git.push-force ×');
   assert.ok([...el.querySelectorAll('.z-feed__audit .z-feedrow__rule')].every((r) => r.textContent === 'git.push-force'));
   assert.ok(el.querySelectorAll('.z-facets__other').length >= 1, 'long facets fold into Other');
   const input = /** @type {HTMLInputElement} */ (el.querySelector('input[aria-label="Search audit"]'));

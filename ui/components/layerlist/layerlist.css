@@ -1,0 +1,20 @@
+@layer components {
+  .z-layerlist {
+    display: grid;
+    gap: var(--sp-3);
+  }
+  .z-layerlist__item {
+    align-items: center;
+    display: flex;
+    font-size: var(--fs-12-5);
+    gap: var(--sp-8);
+  }
+  .z-layerlist__item[data-state~="win"] {
+    font-weight: var(--fw-600);
+  }
+  .z-layerlist__layer {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    font-weight: normal;
+  }
+}

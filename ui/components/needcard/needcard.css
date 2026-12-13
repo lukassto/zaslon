@@ -156,4 +156,9 @@
   .z-needcard[data-state~="shake"] {
     animation: z-shake var(--dur-220) ease-out;
   }
+  .z-needcard__case {
+    display: grid;
+    gap: var(--sp-10);
+    margin-block: var(--sp-6);
+  }
 }

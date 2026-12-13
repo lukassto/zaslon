@@ -1,0 +1,25 @@
+@layer components {
+  .z-notice {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    color: var(--c-text-2);
+    font-size: var(--fs-12-5);
+    padding: var(--sp-7) var(--sp-10);
+  }
+  .z-notice b {
+    color: var(--c-text);
+  }
+  .z-notice[data-tone="ok"] {
+    border-color: var(--c-allow-55-border);
+    color: var(--c-allow);
+  }
+  .z-notice[data-tone="warn"] {
+    background: var(--c-ask-9);
+    border-color: var(--c-ask-60-border);
+  }
+  .z-notice[data-tone="bad"] {
+    border-color: var(--c-deny-50-border);
+    color: var(--c-deny);
+  }
+}

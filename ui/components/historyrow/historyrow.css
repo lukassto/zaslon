@@ -1,0 +1,32 @@
+@layer components {
+  .z-historyrow {
+    align-items: baseline;
+    border-bottom: var(--bw-1) solid var(--c-border-50);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-10);
+    padding: var(--sp-6) var(--sp-4);
+  }
+  .z-historyrow__state {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    min-width: var(--sz-52);
+    text-transform: uppercase;
+  }
+  .z-historyrow__state[data-state~="expired"] {
+    color: var(--c-text-3);
+  }
+  .z-historyrow__state[data-state~="revoked"] {
+    color: var(--c-ask);
+  }
+  .z-historyrow__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .z-historyrow__sub {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+}

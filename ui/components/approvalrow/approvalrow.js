@@ -1,0 +1,30 @@
+import { h, toggleState } from '../../lib/dom.js';
+import { Button } from '../button/index.js';
+import { Ring } from '../ring/index.js';
+
+/**
+ * @typedef {object} ApprovalrowProps
+ * @property {string} id
+ * @property {string} title Command shape or scope.
+ * @property {string} sub Id, scope, creator and use count.
+ * @property {number} createdAt Epoch ms.
+ * @property {number} expiresAt Epoch ms.
+ * @property {string} until Absolute end time, shown beside the ring.
+ * @property {() => void} onRevoke
+ * @property {() => void} [onExpired]
+ */
+
+/**
+ * One running approval or release: countdown ring, what it covers, when it ends and a Revoke button.
+ * @param {ApprovalrowProps} props
+ */
+export function Approvalrow({ id, title, sub, createdAt, expiresAt, until, onRevoke, onExpired }) {
+  const ring = Ring({ createdAt, expiresAt, onExpired });
+  const el = h('div', { class: 'z-approvalrow', data: { id } }, [
+    ring.el,
+    h('div', { class: 'z-approvalrow__main' }, [h('div', { class: 'z-approvalrow__title', data: { mono: true }, text: title }), h('div', { class: 'z-approvalrow__sub', text: sub })]),
+    h('span', { class: 'z-approvalrow__until', text: `until ${until}` }),
+    Button({ label: 'Revoke', size: 'sm', variant: 'danger', write: true, onClick: onRevoke }),
+  ]);
+  return { el, destroy: ring.destroy, leave: () => toggleState(el, 'leaving', true) };
+}

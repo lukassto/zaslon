@@ -1,0 +1,29 @@
+@layer components {
+  .z-colortoken {
+    align-items: center;
+    display: flex;
+    gap: var(--sp-8);
+  }
+  .z-colortoken__swatch {
+    background: none;
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    height: var(--sz-24);
+    padding: 0;
+    width: var(--sz-28);
+  }
+  .z-colortoken__label {
+    color: var(--c-text-2);
+    flex: 1;
+    font-size: var(--fs-12-5);
+  }
+  .z-colortoken__hex {
+    background: var(--c-bg);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    font: var(--fs-12) var(--ff-mono);
+    height: var(--sz-24);
+    padding: 0 var(--sp-8);
+    width: var(--sz-90);
+  }
+}
