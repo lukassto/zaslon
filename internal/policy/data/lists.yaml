@@ -37,6 +37,7 @@ lists:
     - trunk
     - develop
     - staging
+    - next
     - release
     - "release/*"
     - "releases/*"
@@ -48,6 +49,7 @@ lists:
     - "+trunk"
     - "+develop"
     - "+staging"
+    - "+next"
     - "+release*"
     - "+production"
     - "+prod"
@@ -57,6 +59,7 @@ lists:
     - "*:trunk"
     - "*:develop"
     - "*:staging"
+    - "*:next"
     - "*:release*"
     - "*:production"
     - "*:prod"
@@ -69,6 +72,7 @@ lists:
     - "+*:production"
     - "+*:prod"
     - "+*:stable"
+    - "+*:next"
     - "refs/heads/main"
     - "refs/heads/master"
     - "refs/heads/release*"

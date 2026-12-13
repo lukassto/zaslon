@@ -90,20 +90,28 @@ type Config struct {
 	// audits every call but the hook answers allow, see internal/app.
 	Mode string `yaml:"mode"`
 	// MonitorRules lists rule ids or packs ("git.*") that are observed only.
-	MonitorRules []string       `yaml:"monitor_rules"`
-	Policy       policyConfig   `yaml:"policy"`
-	Shell        shellConfig    `yaml:"shell"`
-	Hook         hookConfig     `yaml:"hook"`
-	Host         hostConfig     `yaml:"host"`
-	State        stateConfig    `yaml:"state"`
-	Audit        auditConfig    `yaml:"audit"`
-	Notify       notifyConfig   `yaml:"notify"`
-	Update       updateConfig   `yaml:"update"`
-	Doctor       doctorConfig   `yaml:"doctor"`
-	Agent        agentConfig    `yaml:"agent"`
-	Scan         scanConfig     `yaml:"scan"`
-	Blast        blastConfig    `yaml:"blast"`
-	Redirect     redirectConfig `yaml:"redirect"`
+	MonitorRules []string         `yaml:"monitor_rules"`
+	Policy       policyConfig     `yaml:"policy"`
+	Shell        shellConfig      `yaml:"shell"`
+	Hook         hookConfig       `yaml:"hook"`
+	Host         hostConfig       `yaml:"host"`
+	State        stateConfig      `yaml:"state"`
+	Audit        auditConfig      `yaml:"audit"`
+	Notify       notifyConfig     `yaml:"notify"`
+	Update       updateConfig     `yaml:"update"`
+	Doctor       doctorConfig     `yaml:"doctor"`
+	Agent        agentConfig      `yaml:"agent"`
+	Scan         scanConfig       `yaml:"scan"`
+	Blast        blastConfig      `yaml:"blast"`
+	Redirect     redirectConfig   `yaml:"redirect"`
+	Provenance   provenanceConfig `yaml:"provenance"`
+}
+
+// provenanceConfig tunes value provenance, see docs/explanation/untrusted-content.md.
+type provenanceConfig struct {
+	// ResearchFetch lets a WebFetch of a URL that the session's own WebSearch
+	// returned pass once per origin. Off, every such fetch of a new value asks.
+	ResearchFetch bool `yaml:"research_fetch"`
 }
 
 // redirectConfig tunes the redirect verdict: a risky command is rewritten into

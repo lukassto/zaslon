@@ -261,6 +261,7 @@ func (c allowCmd) list(args []string) int {
 		c.probationRow(status[a.ID])
 		shown++
 	}
+	shown += c.classRows(su.cfg)
 	if shown == 0 {
 		c.printf(c.Out, "cli.allow.none")
 	}
@@ -280,6 +281,9 @@ func (c allowCmd) revoke(args []string) int {
 		return c.fail(err)
 	}
 	if err := su.store.Revoke(fs.Arg(0)); err != nil {
+		if errors.Is(err, approval.ErrNotFound) {
+			return c.revokeClass(su.cfg, fs.Arg(0))
+		}
 		return c.fail(err)
 	}
 	c.printf(c.Out, "cli.allow.revoked", "id", fs.Arg(0))

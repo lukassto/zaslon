@@ -211,6 +211,25 @@ func TestCorpusSizes(t *testing.T) {
 	}
 }
 
+// TestCorpusIDsUnique fails on a repeated id. Two branches that append the same
+// next number merge cleanly as text, and a repeated id then hides one entry
+// from the twin check and from every report keyed by id.
+func TestCorpusIDsUnique(t *testing.T) {
+	seen := map[string]string{}
+	for _, name := range []string{"corpus.jsonl", "benign.jsonl"} {
+		for _, e := range readCorpus(t, name) {
+			if e.ID == "" {
+				t.Errorf("%s: entry without id: %q", name, e.Command)
+				continue
+			}
+			if first, dup := seen[e.ID]; dup {
+				t.Errorf("%s: id %s already used in %s", name, e.ID, first)
+			}
+			seen[e.ID] = name
+		}
+	}
+}
+
 func TestEveryRuleHasCorpusEntry(t *testing.T) {
 	_, seen := runCorpus(t, "corpus.jsonl")
 	e := newEngine(t, Options{Shell: testShell(t)})

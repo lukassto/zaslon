@@ -187,6 +187,9 @@
         {
           "additionalProperties": false,
           "properties": {
+            "classify": {
+              "type": "string"
+            },
             "distinct_days": {
               "type": "integer"
             },
@@ -277,6 +280,9 @@
       "items": {
         "additionalProperties": false,
         "properties": {
+          "classify": {
+            "type": "string"
+          },
           "distinct_days": {
             "type": "integer"
           },

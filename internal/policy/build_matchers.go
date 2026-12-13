@@ -13,7 +13,7 @@ type matcherBuilder func(spec *RuleSpec, d *deps) ([]matcher, error)
 func matcherBuilders() []matcherBuilder {
 	return []matcherBuilder{
 		buildToolsMatcher, buildCommandsMatcher, buildWrappersMatcher, buildCommandsNone, buildArgsNotExact, buildWordsMatcher,
-		buildVerbMatcher, buildFlagsAny, buildFlagsAll, buildFlagsNone,
+		buildVerbMatcher, buildFlagsAny, buildFlagsAll, buildFlagsNone, buildFlagsRepeated,
 		buildOperandsAny, buildOperandsNone, buildOperandsAll, buildOperandsMax, buildOperandLast, buildStdinAny, buildAssignsAny, buildAssignsNone, buildWrapperOpts, buildTargetMatcher,
 		buildHostsAny, buildHostsOther, buildHostClass, buildURLPiece, buildPathsAny, buildPathsNone,
 		buildPathClass, buildInputPattern,
@@ -117,6 +117,14 @@ func buildFlagsNone(spec *RuleSpec, d *deps) ([]matcher, error) {
 	}
 	f, err := d.expand(spec.FlagsNone)
 	return one(flagsNoneMatcher{flags: f}, err)
+}
+
+func buildFlagsRepeated(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.FlagsRepeatedAny) == 0 {
+		return nil, nil
+	}
+	f, err := d.expand(spec.FlagsRepeatedAny)
+	return one(flagsRepeatedMatcher{flags: f}, err)
 }
 
 func buildOperandsAny(spec *RuleSpec, d *deps) ([]matcher, error) {

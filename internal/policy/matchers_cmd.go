@@ -147,6 +147,26 @@ func (f flagsAllMatcher) match(m *matchCtx) bool {
 	return true
 }
 
+// flagsRepeatedMatcher requires the flags, counted together, to be given at
+// least twice. A forced action that git or rm repeats on purpose (`-f -f`)
+// is a stronger request than the single flag.
+type flagsRepeatedMatcher struct{ flags []string }
+
+func (f flagsRepeatedMatcher) match(m *matchCtx) bool {
+	av := m.argv()
+	if av == nil {
+		return false
+	}
+	n := 0
+	for _, fl := range f.flags {
+		n += av.seen[fl]
+	}
+	return n >= repeatedFlagMin
+}
+
+// repeatedFlagMin is how often a flag must appear to count as repeated.
+const repeatedFlagMin = 2
+
 // flagsNoneMatcher requires that none of the flags is present.
 type flagsNoneMatcher struct{ flags []string }
 

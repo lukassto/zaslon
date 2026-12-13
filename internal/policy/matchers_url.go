@@ -99,7 +99,7 @@ func encodedPiece(tok string, minLen int) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	for _, seg := range strings.Split(u.EscapedPath(), "/") {
+	for _, seg := range pathPieces(u.EscapedPath()) {
 		if encodedLooking(seg, minLen) {
 			return seg, true
 		}
@@ -111,6 +111,15 @@ func encodedPiece(tok string, minLen int) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// pathPieces splits an escaped path at slashes and at their percent-encoded
+// forms, which separate a path like a literal slash does. A host such as
+// GitLab names a project by its path in one segment (`group%2Fsub%2Fproject`),
+// which is no payload.
+func pathPieces(escaped string) []string {
+	r := strings.NewReplacer("%2F", "/", "%2f", "/", "%5C", "/", "%5c", "/")
+	return strings.Split(r.Replace(escaped), "/")
 }
 
 // encodedLooking reports a piece of at least minLen bytes that is made only
