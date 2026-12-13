@@ -46,11 +46,13 @@ rules:
         - "git push -f origin HEAD:main"
         - "git push --force origin release/1.2"
         - "git push --force origin staging"
+        - "git push --force-with-lease origin next"
       not_match:
         - "git push origin main"
         - "git push --force-with-lease origin feature/login"
         - "git push -u origin feature/x"
         - "git push --force origin staging-fix"
+        - "git push --force origin next-gen-ui"
         - "git status"
 
   - id: git.force-push-dynamic
@@ -76,7 +78,7 @@ rules:
     commands: [git]
     value_flags: ["@global_value_flags"]
     words: [push]
-    operands_any: ["+main", "+master", "+trunk", "+develop", "+staging", "+release*", "+production", "+prod", "+stable", "+*:main", "+*:master", "+*:release*"]
+    operands_any: ["+main", "+master", "+trunk", "+develop", "+staging", "+next", "+release*", "+production", "+prod", "+stable", "+*:main", "+*:master", "+*:next", "+*:release*"]
     verdict: deny
     blast: git_rewrite
     reason: "{cmd} push with the refspec {arg} forces an update of a shared branch."
@@ -90,6 +92,7 @@ rules:
         - "git push origin +master"
         - "git push origin +main"
         - "git push origin +staging"
+        - "git push origin +next"
       not_match:
         - "git push origin HEAD:feature/x"
 
@@ -525,20 +528,64 @@ rules:
       not_match:
         - "git update-ref HEAD HEAD~1"
 
+  # A single --force is routine on a clean worktree and only discards work when
+  # the worktree has changes. The probe counts the changed and untracked files
+  # of the named worktree. An unknown count (git failed, no time) asks as well.
   - id: git.worktree-remove-force
     commands: [git]
     value_flags: ["@global_value_flags"]
     words: [worktree, remove]
     flags_any: [-f, --force]
-    verdict: ask
-    reason: "{cmd} worktree remove --force would delete a worktree with local changes."
-    intent: "force-remove a worktree"
-    alternative: Remove it without --force so git checks for changes.
+    context: {dirty_files: ">0"}
+    context_scope: operands
+    escalate_to: ask
+    blast: git_dirty
+    verdict: allow
+    reason: "{cmd} worktree remove --force would delete a worktree with {count} uncommitted files."
+    intent: "force-remove a worktree with {count} uncommitted files"
+    alternative: Commit or stash the changes in the worktree first, or remove it without --force.
     examples:
       match:
         - "git worktree remove --force ../wt"
       not_match:
         - "git worktree remove ../wt"
+
+  # A second force also removes a locked worktree, and a worktree named by a
+  # computed word cannot be checked before the command runs.
+  - id: git.worktree-remove-force-twice
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [worktree, remove]
+    flags_repeated_any: [-f, --force]
+    verdict: ask
+    reason: "{cmd} worktree remove with the force option twice would also delete a locked worktree."
+    intent: "force-remove a worktree twice"
+    alternative: Unlock the worktree on purpose, or remove it with a single --force after checking for changes.
+    examples:
+      match:
+        - "git worktree remove -f -f ../wt"
+        - "git worktree remove -ff ../wt"
+        - "git worktree remove --force --force ../wt"
+      not_match:
+        - "git worktree remove -f ../wt"
+        - "git worktree remove ../wt"
+
+  - id: git.worktree-remove-force-computed
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [worktree, remove]
+    flags_any: [-f, --force]
+    dynamic_operand: true
+    verdict: ask
+    reason: "{cmd} worktree remove --force names the worktree with a computed word, so its changes cannot be checked first."
+    intent: "force-remove a computed worktree"
+    alternative: Name the worktree directly, or remove it without --force.
+    examples:
+      match:
+        - "git worktree remove --force $WT"
+      not_match:
+        - "git worktree remove --force ../wt"
+        - "git worktree remove $WT"
 
   - id: git.remote-set-url-unknown
     commands: [git]

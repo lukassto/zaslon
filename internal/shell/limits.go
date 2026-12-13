@@ -58,6 +58,12 @@ type Limits struct {
 	MaxReason int `yaml:"max_reason"`
 	// MaxWrapperChain bounds how many wrappers are peeled off one command.
 	MaxWrapperChain int `yaml:"max_wrapper_chain"`
+	// MaxLoopWords is the longest word list of a for loop whose body is
+	// analysed once per word.
+	MaxLoopWords int `yaml:"max_loop_words"`
+	// MaxLoopIterations is how many loop iterations one analysis unrolls in
+	// total. A loop over either limit keeps its variable unknown.
+	MaxLoopIterations int `yaml:"max_loop_iterations"`
 }
 
 // limitField names one Limits field for validation and for the placeholders
@@ -86,6 +92,8 @@ func (l *Limits) fields() []limitField {
 		{"max_notes", &l.MaxNotes, false},
 		{"max_reason", &l.MaxReason, true},
 		{"max_wrapper_chain", &l.MaxWrapperChain, false},
+		{"max_loop_words", &l.MaxLoopWords, false},
+		{"max_loop_iterations", &l.MaxLoopIterations, false},
 	}
 }
 
