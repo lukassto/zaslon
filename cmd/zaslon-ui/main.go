@@ -29,7 +29,7 @@ func runMain() int {
 // options are the flags that `zaslon ui` passes.
 type options struct {
 	stateDir, auditFile, configDir, policyFile string
-	zaslon, zaslonVersion                      string
+	zaslon, zaslonVersion, managedConfig       string
 	port                                       int
 	noOpen, showVersion                        bool
 }
@@ -44,6 +44,7 @@ func parseFlags(args []string, errw io.Writer) (options, error) {
 	fs.StringVar(&o.policyFile, "policy-file", "", "user policy file")
 	fs.StringVar(&o.zaslon, "zaslon", "", "the zaslon binary")
 	fs.StringVar(&o.zaslonVersion, "zaslon-version", "", "version of the zaslon binary that started this one")
+	fs.StringVar(&o.managedConfig, "managed-config", "", "managed config file of the guard, if there is one")
 	fs.IntVar(&o.port, "port", 0, "port to try first (a random free one otherwise)")
 	fs.BoolVar(&o.noOpen, "no-open", false, "do not open a browser")
 	fs.BoolVar(&o.showVersion, "version", false, "print the version")

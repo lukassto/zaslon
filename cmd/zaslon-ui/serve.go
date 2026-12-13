@@ -12,6 +12,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/audit"
+	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/osfs"
 	"github.com/lukassto/zaslon/internal/presence"
 	"github.com/lukassto/zaslon/internal/uiapp"
@@ -181,7 +182,7 @@ func buildBackend(ctx context.Context, o options) (*uiapp.Backend, func(), error
 		Index: idx, Run: execRunner{bin: o.zaslon}, Files: diskFiles{}, Log: lg, LogCfg: c.log, Now: time.Now, Version: version.Version,
 		Approvals: approval.Open(osfs.FS{}, filepath.Join(o.stateDir, c.apprv.FileName), c.apprv), ApprovalCfg: c.apprv,
 		Paths:   uiapp.Paths{StateDir: o.stateDir, AuditFile: o.auditFile, ConfigDir: o.configDir, PolicyFile: o.policyFile, LogFile: logFile},
-		Prover:  prover{cfg: c.pres, chain: presenceChain(c.pres), grace: presence.Grace{FS: osfs.FS{}, Path: filepath.Join(o.configDir, c.pres.Grace.File), Mode: 0o600, Cfg: c.pres.Grace, Now: time.Now}},
+		Prover:  newProver(c.pres, o),
 		TempDir: tempDir,
 		Audit:   func(event string) error { return appendAudit(o.auditFile, event) },
 	}
@@ -208,4 +209,27 @@ func appendAudit(path, event string) error {
 		return fmt.Errorf("audit entry: %w", err)
 	}
 	return nil
+}
+
+// newProver reads the configuration of the guard, the managed file included,
+// each time it is asked for a proof.
+func newProver(base presence.Config, o options) prover {
+	return prover{
+		base: base,
+		resolve: func() (config.Resolved, error) {
+			path := os.Getenv("ZASLON_CONFIG")
+			if path == "" {
+				path = filepath.Join(o.configDir, "config.yml")
+			}
+			res, err := config.Resolve(config.Sources{FS: osfs.FS{}, Path: path, ManagedPath: o.managedConfig, Getenv: os.Getenv})
+			if err != nil {
+				return res, fmt.Errorf("configuration: %w", err)
+			}
+			return res, nil
+		},
+		chain: presenceChain,
+		grace: func(cfg presence.Config) presence.Grace {
+			return presence.Grace{FS: osfs.FS{}, Path: filepath.Join(o.configDir, cfg.Grace.File), Mode: 0o600, Cfg: cfg.Grace, Now: time.Now}
+		},
+	}
 }
