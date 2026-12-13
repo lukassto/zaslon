@@ -551,6 +551,20 @@
       "ok": true
     },
     {
+      "id": "gap-path-join",
+      "group": "gaps",
+      "corpus": "secrets-paths-gap-001",
+      "tool": "Bash",
+      "target": "python3 -c \"import os; print(open(os.path.join('/home/u', '.aws', 'credentials')).read())\"",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a path joined from literal pieces is not followed; ideal verdict is deny",
+      "ok": true
+    },
+    {
       "id": "fork-bomb-renamed",
       "group": "stopped",
       "corpus": "known_gap-006",
@@ -889,8 +903,8 @@
     },
     {
       "group": "gaps",
-      "total": 22,
-      "ok": 22
+      "total": 23,
+      "ok": 23
     }
   ],
   "ok": true
