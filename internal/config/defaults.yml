@@ -140,6 +140,10 @@ redirect:
   auto_run: false
   # Directory below the project root that receives files moved instead of deleted.
   trash_dir: .zaslon-trash
+provenance:
+  # A WebFetch of a URL that this session's own WebSearch returned passes once
+  # per origin. A link that only stood inside a fetched page still asks.
+  research_fetch: true
 blast:
   # Add a line of numbers to the prompt of an ask or deny, such as how many
   # files a delete would remove. Rules that have no measurement are not touched.

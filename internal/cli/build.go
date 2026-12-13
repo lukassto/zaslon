@@ -192,7 +192,7 @@ func (s shared) openProvenance(c config.Config) app.Provenance {
 	if err != nil {
 		return nil
 	}
-	tr, err := provenance.Open(dir)
+	tr, err := provenance.Open(dir, provenance.WithResearchFetch(c.Provenance.ResearchFetch))
 	if err != nil {
 		s.printf(s.Err, "cli.hook.warning", "error", s.errText(err))
 		return nil
