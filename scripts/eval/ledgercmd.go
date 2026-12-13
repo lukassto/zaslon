@@ -15,7 +15,7 @@ func execInitLedger(o options, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	l, err := harness.InitLedger(cfg, deps(root, out))
+	l, err := harness.InitLedger(cfg, deps(root, out, nil))
 	if err != nil {
 		return err
 	}
@@ -32,7 +32,7 @@ func execSeal(o options, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	e, err := harness.Seal(cfg, deps(root, out), harness.SealInput{Corpus: o.seal, Rounds: o.rounds, Defects: defects, Notes: o.notes})
+	e, err := harness.Seal(cfg, deps(root, out, nil), harness.SealInput{Corpus: o.seal, Rounds: o.rounds, Defects: defects, Notes: o.notes})
 	if err != nil {
 		return err
 	}
@@ -45,7 +45,7 @@ func execFreeze(o options, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	e, err := harness.Freeze(context.Background(), cfg, deps(root, out), o.freeze)
+	e, err := harness.Freeze(context.Background(), cfg, deps(root, out, nil), o.freeze)
 	if err != nil {
 		return err
 	}

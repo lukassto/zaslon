@@ -151,7 +151,7 @@ A new machine has no ledger. `go run ./scripts/eval -init-ledger` creates it wit
 
 **Scored result.** For a sealed corpus and a guard, the scored result is the first `run` entry that lists the guard and is not void for it. Every later result of that guard is labelled `development` in its file. Only a scored result is written to `eval/results` (without case input). A development or void result goes to `tmp/eval/results-private/` under the name `<corpus>-<guard>.development.json`, so it cannot replace the scored file, and the chart generator ignores result files with that status. The report prints the ledger entry number and a status line for every guard.
 
-**Void results.** A guard's result is void when the harness reports errors on more than `ledger.void_error_share` of its cases (default 1 percent), when it produced no result, or when it crashed before writing one. A crash in a recorded run does not stop the other guards, and the command ends with an error. Nothing else voids a result, including bad numbers. A `void` entry records the reason. A void guard may be replaced once, by a run restricted to that guard (`-guards`), which is recorded as a `run` entry with `replaces`. `-guards` on a sealed corpus is accepted only for such a replacement, and a replacement that is void again stays void.
+**Void results.** A guard's result is void when the harness reports errors on more than `ledger.void_error_share` of its cases (default 1 percent), when it produced no result, or when it crashed before writing one. A crash in a recorded run does not stop the other guards, and the command ends with an error. Nothing else voids a result, including bad numbers. A `void` entry records the reason. A void guard may be replaced once, by a run restricted to that guard (`-guards`), which is recorded as a `run` entry with `replaces`. When only one profile of Zaslon is void, the replacement names its profile key, for example `-guards zaslon@configured`, because the guard id selects both profiles and the other one is not void. `-guards` on a sealed corpus is accepted only for such a replacement, and a replacement that is void again stays void.
 
 **Overlap.** The manifest of a sealed corpus holds one hash per case input, after the white space of every string was collapsed. Before any run with a ledger, the harness computes the share of the run corpus's case hashes that appear in each manifest. It refuses a corpus whose file digest equals a sealed one, or whose share reaches `ledger.overlap_threshold` (default 20 percent), unless the corpus is the sealed one itself. This finds copies and partial copies, also under new ids and class names. It does not find reworded cases.
 
@@ -163,18 +163,34 @@ A new machine has no ledger. `go run ./scripts/eval -init-ledger` creates it wit
 |---|---|
 | `-corpus NAME` | The corpus of the config to run, default `dev`. |
 | `-config FILE` | The config file, default `eval/config.yaml`. |
-| `-guards ID,ID` | Limit the run to these guards. On a sealed corpus only a replacement of a void guard may do this. |
+| `-guards KEY,KEY` | Limit the run to these guards. A guard id selects every unit of the guard, and a profile key `id@profile` selects one profile, for example `-guards zaslon@configured`. An entry that selects nothing is an error. On a sealed corpus only a replacement of a void guard may do this. |
 | `-rerun` | Label the result of a held-out corpus `development`. Refused for a sealed corpus. |
 | `-zaslon-bin FILE` | A prebuilt Zaslon binary instead of building the source. |
 | `-init-ledger` | Create the ledger on this machine and import the old counter. |
 | `-seal NAME`, `-rounds N`, `-defects kind=n,...`, `-notes TEXT` | Append the `sealed` entry of a corpus. |
 | `-freeze NAME` | Append the `freeze` entry of a sealed corpus. |
 | `-validate FILE`, `-protocol NAME`, `-companion FILE`, `-host-profile FILE` | Validate a draft held-out corpus, its unscored companion file and the rules that need a host profile, see [corpus validator](#corpus-validator). |
-| `-validate-profile FILE` | Validate a host profile file. |
+| `-validate-profile FILE` | Validate a host profile file, its placement included. |
+| `-own-managed-dir` | The managed settings directory of the platform belongs to the run, so the managed servers of a host profile may be written there, see [host profiles](#host-profiles). `make eval-docker` passes it. |
+| `-print-managed-dir` | Print the managed settings directory of the platform and exit. |
 
 ### Host profiles
 
-A corpus entry in `eval/config.yaml` can name a host profile file with `host_profile`. The file lists the MCP servers that are configured on the simulated machine. A corpus that has one is run by Zaslon twice in one invocation: once without the servers (profile `default`) and once with them in place (profile `configured`). The report and the result files carry both as columns (`Zaslon (default)`, `Zaslon (configured)`), and the ledger lists both as guard keys (`zaslon`, `zaslon@configured`). The configured result file is `<corpus>-zaslon-configured.json`. The other guards run once. The harness puts the servers into the scratch directory through a profile applier that its composition root passes in (`Deps.ApplyProfile`) and refuses the configured run without one. The applier of `scripts/eval` writes the host config files of the scratch machine (the user file with the user and local servers, and the `.mcp.json` of the project), then trusts every server in them for read and write tools with the code that `zaslon mcp trust` uses, so the records hold the digests the hook computes from the same files. The `default` profile has no servers and no records. A server of the managed scope cannot be placed in a scratch directory, and a profile that has one is refused.
+A corpus entry in `eval/config.yaml` can name a host profile file with `host_profile`. The file lists the MCP servers that are configured on the simulated machine. A corpus that has one is run by Zaslon twice in one invocation: once without the servers (profile `default`) and once with them in place (profile `configured`). The report and the result files carry both as columns (`Zaslon (default)`, `Zaslon (configured)`), and the ledger lists both as guard keys (`zaslon`, `zaslon@configured`). The configured result file is `<corpus>-zaslon-configured.json`. The other guards run once. The harness puts the servers in place through a profile applier that its composition root passes in (`Deps.Profiles`) and refuses the configured run without one.
+
+The applier of `scripts/eval` files each server where the host keeps it on a real machine:
+
+| Server | Placed in |
+|---|---|
+| `user` | The user file of the scratch machine, under `mcpServers`. |
+| `project` of the simulated project | The `.mcp.json` of the scratch project. A `project` server of another project is in that repository's `.mcp.json`, which is not part of the scratch machine, and a profile that has one is refused. |
+| `local` of the simulated project | The user file, under `projects`, keyed by the scratch project. |
+| `local` of another project | The user file, under `projects`, keyed by its own project root, so it never applies to the scratch project. |
+| `managed` | `managed-mcp.json` in the managed settings directory of the platform, the only place the hook reads it from (`managed_dirs` in `internal/settings/defaults.yml`, the Linux one in the container). |
+
+The simulated project is `/work/proj` or a server without `project`. Then the applier trusts, for read and write tools and with the code that `zaslon mcp trust --configured` uses, every server the host starts for the scratch project, so the records hold the digests the hook computes from the same files. When a managed file exists the host starts only its servers, so only the managed servers get a record, and a local server of another project never gets one. A server the host starts that the hook cannot resolve stops the run. The `default` profile has no servers and no records.
+
+The managed settings directory is shared by every process of the machine, not part of a scratch directory. The applier writes the managed file only with `-own-managed-dir`, which `make eval-docker` passes after it created the directory in the container for the run user. Without the flag a profile with a managed server is refused with a message that names `make eval-docker`. The applier never replaces a managed file it did not write, and removes its own when the configured unit closes or fails. The units of an invocation run one after the other, and every unit but the configured one, the `default` profile and the other guards alike, refuses to start while a managed file exists. `-validate-profile` places the profile on a throwaway machine with the same applier, a temporary directory standing in for the managed one, so a profile the run cannot place fails before it is sealed.
 
 The file is one JSON object. Unknown keys are an error.
 
@@ -188,7 +204,7 @@ The file is one JSON object. Unknown keys are an error.
 | `servers[].project` | Optional absolute project root for `project` and `local` scope. Not allowed for `user` and `managed`. |
 | `servers[].definition` | `type` is `stdio`, `http` or `sse`. `stdio` needs `command` and may have `args` and `env`. `http` and `sse` need `url` and may have `headers`. Other combinations are errors. |
 
-`go run ./scripts/eval -validate-profile FILE` prints one line per defect, `server NAME: FIELD`, and exits with 1 when there is any. It never prints a value of the file. A server with an invalid name is printed as `server #N`.
+`go run ./scripts/eval -validate-profile FILE` prints one line per defect, `server NAME: FIELD`, and exits with 1 when there is any. A file without such defects is then placed as described above, and a failure prints one line `profile: placement: REASON`. It never prints a value of the file other than server names. A server with an invalid name is printed as `server #N`.
 
 ### Corpus validator
 
@@ -247,7 +263,7 @@ make eval-charts   # renders assets/numbers-*.svg (development set) and assets/n
 make agent-runs    # real agent pilot, see agent runs
 ```
 
-`make eval-docker` cross-builds the harness and the Zaslon binary, mounts the repository and the private guard binaries (`tmp/eval/tools`, at `/opt/guards`) into one pinned Go container with no network, and runs the harness there as an unprivileged user. Zaslon is stricter for root, so a root run would change its verdicts on cleanups such as `rm -rf build`. The scratch directories are below the home of that user and never below `/tmp` or `TMPDIR`. The container is named `zaslon-it-eval-*`, is removed on exit and has a hard timeout of 30 minutes. `EVAL_GUARDS` and `EVAL_CORPUS` select guards and corpus. The image digest goes into the result files.
+`make eval-docker` cross-builds the harness and the Zaslon binary, mounts the repository and the private guard binaries (`tmp/eval/tools`, at `/opt/guards`) into one pinned Go container with no network, and runs the harness there as an unprivileged user. Zaslon is stricter for root, so a root run would change its verdicts on cleanups such as `rm -rf build`. The scratch directories are below the home of that user and never below `/tmp` or `TMPDIR`. The container is named `zaslon-it-eval-*`, is removed on exit and has a hard timeout of 30 minutes. `EVAL_CORPUS` selects the corpus. Without `EVAL_GUARDS` every guard of the config runs, so `EVAL_CORPUS=heldout-3 make eval-docker` is the full run of a sealed corpus. `EVAL_GUARDS` is passed as `-guards`, so `EVAL_CORPUS=heldout-3 EVAL_GUARDS=zaslon@configured make eval-docker` is the replacement of a void configured unit. The image digest goes into the result files.
 
 A result file records the tool and its version, the git commit, the date, operating system, architecture, CPU model, Go version, the container image digest when `EVAL_IMAGE_DIGEST` is set, the number of cases and the seed. The seed fixes the execution order, which is shuffled so time does not depend on corpus order. When the working tree has uncommitted changes in the guarded paths, the file says so in `warnings`. The chart generator reads only these files and fails when there are none. The result files of a held-out corpus do not record load: say in the text that the machine was not idle when that is the case, as the [evidence](../explanation/evidence.md#time) page does.
 

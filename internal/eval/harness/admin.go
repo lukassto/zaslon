@@ -100,7 +100,7 @@ func Freeze(ctx context.Context, cfg config.Config, d Deps, name string) (ledger
 	}
 	e, err := lg.Append(ledger.Entry{
 		Kind: ledger.KindFreeze, Corpus: name, Commit: commit,
-		Guards: keysOf(planUnits(cfg, corp, nil)), ImageDigest: d.Env.Collect(ctx).ImageDigest,
+		Guards: keysOf(allUnits(cfg, corp)), ImageDigest: d.Env.Collect(ctx).ImageDigest,
 	})
 	if err != nil {
 		return ledger.Entry{}, fmt.Errorf("writing the freeze entry: %w", err)

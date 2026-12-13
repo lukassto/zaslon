@@ -30,14 +30,11 @@ const (
 	profileConfigured = "configured"
 )
 
-// planUnits lists the guards to run, Zaslon twice when the corpus has a host
-// profile. only limits the list to guard ids, empty means all.
-func planUnits(cfg config.Config, corp config.Corpus, only []string) []unit {
+// allUnits lists the guards to run, Zaslon twice when the corpus has a host
+// profile.
+func allUnits(cfg config.Config, corp config.Corpus) []unit {
 	var out []unit
 	for _, gc := range cfg.Guards {
-		if len(only) > 0 && !contains(only, gc.ID) {
-			continue
-		}
 		if gc.Kind == "zaslon" && corp.HostProfile != "" {
 			out = append(out, unit{gc, profileDefault, ledger.GuardKey(gc.ID, profileDefault)},
 				unit{gc, profileConfigured, ledger.GuardKey(gc.ID, profileConfigured)})
@@ -46,6 +43,47 @@ func planUnits(cfg config.Config, corp config.Corpus, only []string) []unit {
 		out = append(out, unit{gc, "", ledger.GuardKey(gc.ID, "")})
 	}
 	return out
+}
+
+// selectUnits keeps the units that the -guards entries name, in planned
+// order; empty only keeps all. A guard id names every unit of the guard, and
+// id@profile names the one unit of that profile, so the configured unit of a
+// sealed corpus can be replaced alone. An entry that names no unit is an
+// error: running fewer guards than asked for would pass as a complete run.
+func selectUnits(all []unit, only []string) ([]unit, error) {
+	if len(only) == 0 {
+		return all, nil
+	}
+	var out []unit
+	used := map[string]bool{}
+	for _, u := range all {
+		picked := false
+		for _, e := range only {
+			if selects(e, u) {
+				picked, used[e] = true, true
+			}
+		}
+		if picked {
+			out = append(out, u)
+		}
+	}
+	for _, e := range only {
+		if !used[e] {
+			return nil, fmt.Errorf("-guards %q names no guard of this corpus: use a guard id, or id@%s or id@%s for one profile of a corpus with a host profile", e, profileDefault, profileConfigured)
+		}
+	}
+	return out, nil
+}
+
+// selects says whether a -guards entry names a unit. The ledger key of the
+// default profile is the bare guard id, so id@default is matched by its
+// profile instead of by the key.
+func selects(entry string, u unit) bool {
+	if entry == u.gc.ID {
+		return true
+	}
+	id, profile, ok := strings.Cut(entry, "@")
+	return ok && u.profile != "" && id == u.gc.ID && profile == u.profile
 }
 
 func keysOf(us []unit) []string {
