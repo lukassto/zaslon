@@ -4,7 +4,7 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { ui } from '../index.js';
 import { entry } from '../manifest.js';
 import { hasState } from '../lib/dom.js';
-import { ARM_MS, UNDO_MS } from '../components/needstack/index.js';
+import { ARM_MS, UNDO_MS, keysFor } from '../components/needstack/index.js';
 import { Queue } from '../components/needstack/queue.js';
 
 /** @type {ReturnType<typeof installDom>} */
@@ -106,6 +106,19 @@ test('NeedStack: first card opens, counter and rail show progress, keys are list
   assert.equal(stack.el.querySelectorAll('.z-needstack__keys kbd').length, 5);
   assert.equal(/** @type {HTMLElement} */ (stack.el.querySelector('.z-allclear')).hidden, true);
   assert.equal(stack.front()?.id, 'i0');
+});
+
+test('NeedStack: the key legend and the keys agree on a card that cannot be approved in place', () => {
+  const { stack, notices } = setup(1);
+  const labels = () => [...stack.el.querySelectorAll('.z-needstack__keys span')].map((x) => x.textContent);
+  assert.match(labels().join(' '), /approve.*dismiss.*later/);
+  assert.deepEqual(keysFor({ actions: ['open', 'dismiss'] }).map((k) => k.join(' ')), ['a open', 'd dismiss', 'e details', 'c console']);
+  const open = ui.NeedStack({ getItems: () => [{ ...makeItems(1)[0], actions: ['open', 'later'] }], confirm: () => Promise.resolve(true), notify: (message) => notices.push({ message }), onOpen: (item) => notices.push({ opened: item.id }) });
+  document.body.appendChild(open.el);
+  assert.match([...open.el.querySelectorAll('.z-needstack__keys span')].map((x) => x.textContent).join(' '), /aopen/);
+  assert.equal(open.handleKey('a'), true);
+  assert.deepEqual(notices.map((n) => n.opened ?? /Opened the page/.test(n.message)), [true, 'i0']);
+  assert.equal(applied.length, 0);
 });
 
 test('NeedStack: approve is locked while arming, then confirms and starts the undo window', async () => {

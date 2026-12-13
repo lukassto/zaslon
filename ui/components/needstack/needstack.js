@@ -12,7 +12,7 @@ import { Queue } from './queue.js';
 export const ARM_MS = 600;
 export { UNDO_MS };
 /** Letter shortcuts shown under the stack. */
-export const KEYS = Object.freeze([['a', 'approve'], ['d', 'dismiss'], ['l', 'later'], ['e', 'details'], ['c', 'console']]);
+export const KEYS = /** @type {readonly (readonly [string, string])[]} */ (Object.freeze([['a', 'approve'], ['d', 'dismiss'], ['l', 'later'], ['e', 'details'], ['c', 'console']]));
 const LABELS = Object.freeze({ approve: 'Approved', dismiss: 'Dismissed', later: 'Moved to later' });
 const HINT_LIFE_MS = 2000;
 const TITLE_IN_TOAST = 48;
@@ -37,6 +37,24 @@ const TITLE_IN_TOAST = 48;
 
 /** @param {NeedItem} item @param {string} kind @returns {boolean} Whether the card offers this decision; a card that names no actions offers all. */
 const offers = (item, kind) => !item.actions || item.actions.includes(/** @type {any} */ (kind));
+
+/**
+ * The key legend of one card: only the keys that do something on it, and `a` is named after what it does.
+ * @param {NeedItem | null} item
+ * @returns {readonly (readonly [string, string])[]}
+ */
+export function keysFor(item) {
+  if (!item) return KEYS;
+  /** @type {[string, string][]} */
+  const out = [];
+  for (const [k, label] of KEYS) {
+    if (k === 'a') out.push([k, offers(item, 'approve') ? label : 'open']);
+    else if (k === 'd' || k === 'l') {
+      if (offers(item, k === 'd' ? 'dismiss' : 'later')) out.push([k, label]);
+    } else out.push([k, label]);
+  }
+  return out;
+}
 
 /** @param {number} n */
 const waitingText = (n) => (n ? `${n} decision${n > 1 ? 's' : ''} will be sent in a few seconds. Use Undo to take it back.` : '');
@@ -120,6 +138,7 @@ class NeedStackView {
     this.#stage.hidden = count === 0;
     this.#keys.hidden = count === 0;
     this.#allclear.setSub(waitingText(this.#queue.inflightCount()));
+    this.#keys.replaceChildren(...keysFor(this.#queue.front()).map(([k, label]) => h('span', {}, [Kbd(k), label])));
   }
 
   #layout() {
@@ -233,7 +252,10 @@ class NeedStackView {
     const item = this.#queue.front();
     const k = key.toLowerCase();
     if (!item || !['a', 'd', 'l', 'e', 'c'].includes(k)) return false;
-    if (k === 'a') this.act('approve');
+    if (k === 'a') {
+      if (!offers(item, 'approve')) this.#props.notify('Opened the page that decides this card. Deciding there needs Enable changes.', { kind: 'info', life: HINT_LIFE_MS });
+      this.act('approve');
+    }
     else if (k === 'd') this.act('dismiss');
     else if (k === 'l') this.act('later');
     else if (k === 'e') this.details();

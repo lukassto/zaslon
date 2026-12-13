@@ -58,6 +58,11 @@
     font-size: var(--fs-12);
     gap: var(--sp-14);
   }
+  @media (max-width: 560px) {
+    .z-needstack__keys {
+      display: none;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     :root:not([data-motion="full"]) .z-needstack__wrap {
       transition-duration: var(--dur-120);
