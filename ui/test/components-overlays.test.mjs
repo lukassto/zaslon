@@ -50,10 +50,7 @@ test('Shell: titles, console dock, menu opens and closes on navigation', () => {
   shell.setConsole(true, 'drawer');
   assert.equal(shell.el.dataset.console, 'open');
   assert.equal(shell.el.dataset.dock, 'drawer');
-  /** @type {HTMLElement} */ (shell.el.querySelector('.z-shell__top .z-iconbutton')).click();
-  assert.equal(shell.el.dataset.menu, 'open');
-  /** @type {HTMLElement} */ (shell.el.querySelector('.z-nav__link')).click();
-  assert.equal(shell.el.dataset.menu, 'closed');
+  assert.ok(shell.el.querySelector('.z-shell__top .z-iconbutton') === null, 'a narrow screen has a bar of tabs, no menu button');
   assert.ok(shell.el.querySelector('.z-shell__body .z-shell__view'));
 });
 
@@ -163,7 +160,7 @@ test('Resolved: line with undo, drop collapses, no collapse delay without motion
   clock.tick(400);
   assert.equal(r.el.querySelectorAll('.z-resolved__line').length, 0);
   const later = r.add({ kind: 'later', title: 'y', onUndo: () => {} });
-  assert.equal(r.el.querySelector('.z-resolved__sub'), null, 'later is not sent');
+  assert.ok(r.el.querySelector('.z-resolved__sub') === null, 'later is not sent');
   document.documentElement.dataset.motion = 'off';
   later.drop();
   clock.tick(0);

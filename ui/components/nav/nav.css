@@ -91,4 +91,25 @@
         position: absolute;
       }
   }
+  @media (max-width: 560px) {
+    .z-nav {
+      display: flex;
+      flex: none;
+      gap: var(--sp-2);
+    }
+    .z-nav__link {
+      flex: none;
+      white-space: nowrap;
+    }
+    .z-nav__link .z-kbd {
+      display: none;
+    }
+    .z-nav__link[data-state~="on"] {
+      background: var(--c-accent-soft);
+      box-shadow: var(--sh-inset-accent);
+    }
+    .z-nav__indicator {
+      display: none;
+    }
+  }
 }

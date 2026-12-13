@@ -76,14 +76,20 @@
     grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
   }
   @media (max-width: 760px) {
-    .z-feedrow {
-      grid-template-columns: var(--sz-56) var(--sz-48) 1fr;
+    .z-feedrow,
+    .z-card .z-feedrow,
+    .z-searchgroup .z-feedrow,
+    .z-section .z-feedrow,
+    .z-feed__audit .z-feedrow {
+      grid-template-columns: var(--sz-56) auto minmax(0, 1fr);
+      padding-block: var(--sp-6);
+      row-gap: var(--sp-2);
     }
-  }
-  @media (max-width: 760px) {
-    .z-feedrow__rule,
-    .z-feedrow__by,
-    .z-feedrow__session {
+    .z-feedrow .z-feedrow__cmd {
+      grid-column: 1 / -1;
+    }
+    .z-feedrow .z-feedrow__by,
+    .z-feedrow .z-feedrow__session {
       display: none;
     }
   }
