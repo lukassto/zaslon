@@ -155,7 +155,7 @@ type RuleSpec struct {
 	// calls and not words in text. Code that cannot be masked is matched as
 	// written.
 	CodePatterns []string `yaml:"code_patterns"`
-	Check          string   `yaml:"check"`
+	Check        string   `yaml:"check"`
 	// CategoriesAny limits a credential path rule to hits of these catalogue
 	// categories or catalogue rule ids, so a deny can cover private keys and cloud credentials
 	// while a project .env stays an ask.
