@@ -43,6 +43,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&o.companion, "companion", "", "with -validate: the unscored companion file, checked against the companion protocol and for duplicates across both files")
 	fs.StringVar(&o.hostProfile, "host-profile", "", "with -validate: host profile file, for the rules about configured servers")
 	fs.StringVar(&o.validateProfile, "validate-profile", "", "validate a host profile file")
+	fs.BoolVar(&o.ownManagedDir, "own-managed-dir", false, "the managed settings directory of this platform belongs to the run (scripts/eval-docker.sh provides it in the container); a host profile with managed servers needs it")
+	fs.BoolVar(&o.printManagedDir, "print-managed-dir", false, "print the managed settings directory of this platform and exit")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -57,12 +59,15 @@ type options struct {
 	validate, protocol                 string
 	companion, hostProfile             string
 	validateProfile                    string
+	ownManagedDir, printManagedDir     bool
 }
 
 func dispatch(o options, stdout, stderr io.Writer) int {
 	var code int
 	var err error
 	switch {
+	case o.printManagedDir:
+		fmt.Fprintln(stdout, newProfilePlacer(runtime.GOOS, false).managedDir)
 	case o.validateProfile != "":
 		code, err = validateProfileFile(o, stdout)
 	case o.validate != "":
@@ -113,14 +118,14 @@ func execute(o options, out io.Writer) error {
 	if o.guards != "" {
 		list = strings.Split(o.guards, ",")
 	}
-	_, err = harness.Run(context.Background(), cfg, deps(root, out), harness.Request{Corpus: o.corpus, Guards: list, Rerun: o.rerun})
+	_, err = harness.Run(context.Background(), cfg, deps(root, out, newProfilePlacer(runtime.GOOS, o.ownManagedDir)), harness.Request{Corpus: o.corpus, Guards: list, Rerun: o.rerun})
 	if err != nil {
 		return fmt.Errorf("run: %w", err)
 	}
 	return nil
 }
 
-func deps(root string, out io.Writer) harness.Deps {
+func deps(root string, out io.Writer, profiles harness.Placer) harness.Deps {
 	return harness.Deps{
 		Env: runenv.Env{
 			Exec: execFn, Getenv: os.Getenv, ReadFile: os.ReadFile, //nolint:forbidigo // composition root.
@@ -131,12 +136,12 @@ func deps(root string, out io.Writer) harness.Deps {
 		WriteFile: func(p string, b []byte) error {
 			return os.WriteFile(p, b, 0o644) //nolint:gosec // result files are public data.
 		},
-		AppendFile:   appendFile,
-		ApplyProfile: applyProfile,
-		Home:         home(),
-		Exists:       func(p string) bool { _, err := os.Stat(p); return err == nil },
-		MkdirAll:     func(p string) error { return os.MkdirAll(p, 0o750) },
-		MkdirTemp:    mkdirScratch, RemoveAll: os.RemoveAll,
+		AppendFile: appendFile,
+		Profiles:   profiles,
+		Home:       home(),
+		Exists:     func(p string) bool { _, err := os.Stat(p); return err == nil },
+		MkdirAll:   func(p string) error { return os.MkdirAll(p, 0o750) },
+		MkdirTemp:  mkdirScratch, RemoveAll: os.RemoveAll,
 		Clock: now, Process: hookguard.ExecProcess(now),
 		BuildEnv: os.Environ(), //nolint:forbidigo // composition root: go build needs the caller's environment.
 		Out:      out,

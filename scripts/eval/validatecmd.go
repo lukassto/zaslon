@@ -129,9 +129,13 @@ func validateProfileFile(o options, out io.Writer) (int, error) {
 	if err != nil {
 		return 0, fmt.Errorf("reading the profile: %w", err)
 	}
-	_, problems := hostprofile.Parse(data)
+	p, problems := hostprofile.Parse(data)
 	fmt.Fprint(out, hostprofile.Format(problems))
 	if len(problems) > 0 {
+		return 1, nil
+	}
+	if err := checkPlacement(p); err != nil {
+		fmt.Fprintf(out, "profile: placement: %v\n", err)
 		return 1, nil
 	}
 	return 0, nil

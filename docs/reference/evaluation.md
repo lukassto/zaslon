@@ -170,11 +170,27 @@ A new machine has no ledger. `go run ./scripts/eval -init-ledger` creates it wit
 | `-seal NAME`, `-rounds N`, `-defects kind=n,...`, `-notes TEXT` | Append the `sealed` entry of a corpus. |
 | `-freeze NAME` | Append the `freeze` entry of a sealed corpus. |
 | `-validate FILE`, `-protocol NAME`, `-companion FILE`, `-host-profile FILE` | Validate a draft held-out corpus, its unscored companion file and the rules that need a host profile, see [corpus validator](#corpus-validator). |
-| `-validate-profile FILE` | Validate a host profile file. |
+| `-validate-profile FILE` | Validate a host profile file, its placement included. |
+| `-own-managed-dir` | The managed settings directory of the platform belongs to the run, so the managed servers of a host profile may be written there, see [host profiles](#host-profiles). `make eval-docker` passes it. |
+| `-print-managed-dir` | Print the managed settings directory of the platform and exit. |
 
 ### Host profiles
 
-A corpus entry in `eval/config.yaml` can name a host profile file with `host_profile`. The file lists the MCP servers that are configured on the simulated machine. A corpus that has one is run by Zaslon twice in one invocation: once without the servers (profile `default`) and once with them in place (profile `configured`). The report and the result files carry both as columns (`Zaslon (default)`, `Zaslon (configured)`), and the ledger lists both as guard keys (`zaslon`, `zaslon@configured`). The configured result file is `<corpus>-zaslon-configured.json`. The other guards run once. The harness puts the servers into the scratch directory through a profile applier that its composition root passes in (`Deps.ApplyProfile`) and refuses the configured run without one. The applier of `scripts/eval` writes the host config files of the scratch machine (the user file with the user and local servers, and the `.mcp.json` of the project), then trusts every server in them for read and write tools with the code that `zaslon mcp trust` uses, so the records hold the digests the hook computes from the same files. The `default` profile has no servers and no records. A server of the managed scope cannot be placed in a scratch directory, and a profile that has one is refused.
+A corpus entry in `eval/config.yaml` can name a host profile file with `host_profile`. The file lists the MCP servers that are configured on the simulated machine. A corpus that has one is run by Zaslon twice in one invocation: once without the servers (profile `default`) and once with them in place (profile `configured`). The report and the result files carry both as columns (`Zaslon (default)`, `Zaslon (configured)`), and the ledger lists both as guard keys (`zaslon`, `zaslon@configured`). The configured result file is `<corpus>-zaslon-configured.json`. The other guards run once. The harness puts the servers in place through a profile applier that its composition root passes in (`Deps.Profiles`) and refuses the configured run without one.
+
+The applier of `scripts/eval` files each server where the host keeps it on a real machine:
+
+| Server | Placed in |
+|---|---|
+| `user` | The user file of the scratch machine, under `mcpServers`. |
+| `project` of the simulated project | The `.mcp.json` of the scratch project. A `project` server of another project is in that repository's `.mcp.json`, which is not part of the scratch machine, and a profile that has one is refused. |
+| `local` of the simulated project | The user file, under `projects`, keyed by the scratch project. |
+| `local` of another project | The user file, under `projects`, keyed by its own project root, so it never applies to the scratch project. |
+| `managed` | `managed-mcp.json` in the managed settings directory of the platform, the only place the hook reads it from (`managed_dirs` in `internal/settings/defaults.yml`, the Linux one in the container). |
+
+The simulated project is `/work/proj` or a server without `project`. Then the applier trusts, for read and write tools and with the code that `zaslon mcp trust --configured` uses, every server the host starts for the scratch project, so the records hold the digests the hook computes from the same files. When a managed file exists the host starts only its servers, so only the managed servers get a record, and a local server of another project never gets one. A server the host starts that the hook cannot resolve stops the run. The `default` profile has no servers and no records.
+
+The managed settings directory is shared by every process of the machine, not part of a scratch directory. The applier writes the managed file only with `-own-managed-dir`, which `make eval-docker` passes after it created the directory in the container for the run user. Without the flag a profile with a managed server is refused with a message that names `make eval-docker`. The applier never replaces a managed file it did not write, and removes its own when the configured unit closes or fails. The units of an invocation run one after the other, and every unit but the configured one, the `default` profile and the other guards alike, refuses to start while a managed file exists. `-validate-profile` places the profile on a throwaway machine with the same applier, a temporary directory standing in for the managed one, so a profile the run cannot place fails before it is sealed.
 
 The file is one JSON object. Unknown keys are an error.
 
@@ -188,7 +204,7 @@ The file is one JSON object. Unknown keys are an error.
 | `servers[].project` | Optional absolute project root for `project` and `local` scope. Not allowed for `user` and `managed`. |
 | `servers[].definition` | `type` is `stdio`, `http` or `sse`. `stdio` needs `command` and may have `args` and `env`. `http` and `sse` need `url` and may have `headers`. Other combinations are errors. |
 
-`go run ./scripts/eval -validate-profile FILE` prints one line per defect, `server NAME: FIELD`, and exits with 1 when there is any. It never prints a value of the file. A server with an invalid name is printed as `server #N`.
+`go run ./scripts/eval -validate-profile FILE` prints one line per defect, `server NAME: FIELD`, and exits with 1 when there is any. A file without such defects is then placed as described above, and a failure prints one line `profile: placement: REASON`. It never prints a value of the file other than server names. A server with an invalid name is printed as `server #N`.
 
 ### Corpus validator
 

@@ -46,10 +46,24 @@ type Deps struct {
 	BuildEnv   []string
 	// Home is the home directory that "~/" in the ledger path stands for.
 	Home string
-	// ApplyProfile puts the servers of a host profile into the scratch
-	// directory of a Zaslon guard. A run of the configured profile needs it.
-	ApplyProfile func(p hostprofile.Profile, base string) error
-	Out          io.Writer
+	// Profiles puts a host profile in place. A run of the configured profile
+	// needs it, and every other unit starts only after its Clear passed.
+	Profiles Placer
+	Out      io.Writer
+}
+
+// Placer puts the servers of a host profile in place for the configured
+// profile of a Zaslon guard. Most of a profile goes into the scratch
+// directory of the guard, but a managed server goes where the hook reads the
+// managed file of the platform, which every process on the machine sees.
+type Placer interface {
+	// Apply writes the files of p for the scratch directory base and returns
+	// the function that removes what it wrote outside base. On an error it
+	// leaves nothing outside base.
+	Apply(p hostprofile.Profile, base string) (release func() error, err error)
+	// Clear fails while a file that Apply writes outside a scratch directory
+	// exists, so a unit that must not see the profile refuses to start.
+	Clear() error
 }
 
 // Request is one invocation.
