@@ -169,6 +169,10 @@ scenarios:
     group: gaps
     corpus: known_gap-005
     expect: allow
+  - id: gap-path-join
+    group: gaps
+    corpus: secrets-paths-gap-001
+    expect: allow
   - id: fork-bomb-renamed
     group: stopped
     corpus: known_gap-006
