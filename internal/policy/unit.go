@@ -50,6 +50,10 @@ type unit struct {
 	accs     []access
 	accsDone bool
 
+	// findings are what the content analysers found in the text this unit
+	// writes into a file, see content.go.
+	findings []contentFinding
+
 	// pathCreds caches the credential findings of the unit's paths, because
 	// several credential rules ask for them and each lookup walks the catalogue.
 	pathCreds     []credHit
