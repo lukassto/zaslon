@@ -74,6 +74,7 @@
  * @property {Session | null} session
  * @property {Evaluation} evaluation
  * @property {string} blast Plain sentence about what the command can reach, empty when unknown.
+ * @property {number} redactions Value-like strings hidden in the stored preview.
  */
 
 /**

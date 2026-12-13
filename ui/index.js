@@ -19,13 +19,18 @@ import { Drawer } from './components/drawer/index.js';
 import { Empty } from './components/empty/index.js';
 import { Feed } from './components/feed/index.js';
 import { Feedrow } from './components/feedrow/index.js';
+import { Explain } from './components/explain/index.js';
+import { Facets } from './components/facets/index.js';
 import { Facts } from './components/facts/index.js';
 import { Field } from './components/field/index.js';
+import { FilterChips } from './components/filterchips/index.js';
 import { Form, FormRow, FormSection, FormStatic } from './components/formrow/index.js';
+import { Hourbars } from './components/hourbars/index.js';
 import { Icon } from './components/icon/index.js';
 import { IconButton } from './components/iconbutton/index.js';
 import { Input } from './components/input/index.js';
 import { Kbd } from './components/kbd/index.js';
+import { Lanes } from './components/lanes/index.js';
 import { Link } from './components/link/index.js';
 import { LiveDot } from './components/livedot/index.js';
 import { Logo, LogoName } from './components/logo/index.js';
@@ -38,9 +43,11 @@ import { Rail } from './components/rail/index.js';
 import { Resolved } from './components/resolved/index.js';
 import { Ring } from './components/ring/index.js';
 import { Savebar } from './components/savebar/index.js';
+import { Searchgroup } from './components/searchgroup/index.js';
 import { Section } from './components/section/index.js';
 import { Segmented } from './components/segmented/index.js';
 import { Sharebar } from './components/sharebar/index.js';
+import { SessionList } from './components/sessionlist/index.js';
 import { Shell } from './components/shell/index.js';
 import { Sidebar } from './components/sidebar/index.js';
 import { Signal } from './components/signal/index.js';
@@ -57,7 +64,7 @@ import { Tile } from './components/tile/index.js';
 import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
-  Allclear, Armbar, Badge, Breakdown, Button, Card, Check, Checkrow, Chip, Cli, Codeblock, Console, ConsoleToggle, Dialog, Drawer, Empty, Feed, Facts, Feedrow, Field,
-  Form, FormRow, FormSection, FormStatic, Icon, IconButton, Input, Kbd, Link, LiveDot, Logo, LogoName, Nav, NeedCard, NeedStack, Palette, Pill, Rail,
-  Resolved, Ring, Savebar, Section, Segmented, Sharebar, Shell, Sidebar, Signal, Skeleton, Spacer, Stack, Stats, Switch, Table, Tabs, Tag, Text, Tile, Toasts,
+  Allclear, Armbar, Badge, Breakdown, Button, Card, Check, Checkrow, Chip, Cli, Codeblock, Console, ConsoleToggle, Dialog, Drawer, Empty, Explain, Facets, Facts, Feed, Feedrow, Field, FilterChips,
+  Form, FormRow, FormSection, FormStatic, Hourbars, Icon, IconButton, Input, Kbd, Lanes, Link, LiveDot, Logo, LogoName, Nav, NeedCard, NeedStack, Palette, Pill, Rail,
+  Resolved, Ring, Savebar, Searchgroup, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Signal, Skeleton, Spacer, Stack, Stats, Switch, Table, Tabs, Tag, Text, Tile, Toasts,
 });

@@ -120,7 +120,7 @@ class FakeServer {
     if (!entry) return null;
     const evaluation = evaluate(entry.cmd);
     const own = RULES.find((r) => r.id === entry.rule);
-    return { entry, session: this.#sessions().find((s) => s.id === entry.session) ?? null, evaluation: own ? { ...evaluation, rule: info(own) } : evaluation, blast: blastOf(own ?? evaluation.rule) };
+    return { entry, session: this.#sessions().find((s) => s.id === entry.session) ?? null, evaluation: own ? { ...evaluation, rule: info(own) } : evaluation, blast: blastOf(own ?? evaluation.rule), redactions: /@|\.env/.test(entry.cmd) ? 1 : 0 };
   }
 
   /** @param {string} cmd */

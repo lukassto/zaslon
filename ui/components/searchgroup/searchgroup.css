@@ -1,0 +1,35 @@
+@layer components {
+  .z-searchgroup {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    display: grid;
+    gap: var(--sp-8);
+    margin-bottom: var(--sp-10);
+    padding: var(--sp-12);
+  }
+  .z-searchgroup__head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-10);
+  }
+  .z-searchgroup__meta,
+  .z-searchgroup__count {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+  }
+  .z-searchgroup__count {
+    font-size: var(--fs-13);
+  }
+  .z-searchgroup__why {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+  }
+  .z-searchgroup__actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+}

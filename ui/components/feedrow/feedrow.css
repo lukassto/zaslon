@@ -52,7 +52,8 @@
   .z-card .z-feedrow {
     grid-template-columns: var(--sz-58) var(--sz-48) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
   }
-  .z-card .z-feedrow .z-feedrow__session {
+  .z-card .z-feedrow .z-feedrow__session,
+  .z-searchgroup .z-feedrow .z-feedrow__session {
     display: none;
   }
   .z-feedrow[data-state~="sel"] {
@@ -60,8 +61,16 @@
     box-shadow: var(--sh-inset-accent);
   }
   .z-card .z-feedrow,
+  .z-searchgroup .z-feedrow,
   .z-feedrow {
     grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
+  }
+  .z-section .z-feedrow {
+    grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-130)) minmax(0, 1fr);
+  }
+  .z-section .z-feedrow .z-feedrow__by,
+  .z-section .z-feedrow .z-feedrow__session {
+    display: none;
   }
   .z-feed__audit .z-feedrow {
     grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
