@@ -17,6 +17,7 @@ import * as breakdown from './components/breakdown/index.js';
 import * as button from './components/button/index.js';
 import * as card from './components/card/index.js';
 import * as check from './components/check/index.js';
+import * as checkrow from './components/checkrow/index.js';
 import * as chip from './components/chip/index.js';
 import * as cli from './components/cli/index.js';
 import * as codeblock from './components/codeblock/index.js';
@@ -26,6 +27,7 @@ import * as drawer from './components/drawer/index.js';
 import * as empty from './components/empty/index.js';
 import * as feed from './components/feed/index.js';
 import * as feedrow from './components/feedrow/index.js';
+import * as facts from './components/facts/index.js';
 import * as field from './components/field/index.js';
 import * as formrow from './components/formrow/index.js';
 import * as icon from './components/icon/index.js';
@@ -52,6 +54,7 @@ import * as sidebar from './components/sidebar/index.js';
 import * as signal from './components/signal/index.js';
 import * as skeleton from './components/skeleton/index.js';
 import * as spacer from './components/spacer/index.js';
+import * as stack from './components/stack/index.js';
 import * as stats from './components/stats/index.js';
 import * as switchC from './components/switch/index.js';
 import * as table from './components/table/index.js';
@@ -101,9 +104,10 @@ export const MANIFEST = Object.freeze([
   def({ name: 'armbar', variants: {}, states: [{ name: 'armed', props: { armed: true } }], sample: { armed: false }, parts: ['idle', 'label', 'lock', 'state'], render: (p) => { const a = armbar.Armbar({ onToggle: noop }); a.setArmed(Boolean(p.armed)); a.setIdle('idle stop 29:00'); return a.el; }  }),
   def({ name: 'badge', variants: {}, states: [], sample: { count: 3 }, parts: [], render: (p) => badge.Badge(/** @type {number} */ (p.count))  }),
   def({ name: 'breakdown', variants: {}, states: [], sample: { title: 'Decided by, last 24 h', unit: 'decisions', topN: 3, rows: [{ key: 'rule', label: 'rule', count: 120 }, { key: 'human_yes', label: 'human: yes', count: 40 }, { key: 'typed', label: 'typed approval', count: 20 }, { key: 'learned', label: 'learned', count: 9 }, { key: 'release', label: 'scoped release', count: 4 }] }, parts: ['bar', 'count', 'head', 'label', 'list', 'other', 'percent', 'rest', 'restin', 'row', 'swatch', 'title', 'total'], render: (p) => breakdown.Breakdown(/** @type {any} */ (p))  }),
-  def({ name: 'button', variants: { variant: keys(button.VARIANTS), size: keys(button.SIZES) }, states: [{ name: 'disabled', props: { disabled: true } }, { name: 'write', props: { write: true } }, { name: 'icon', props: { icon: 'search' } }, { name: 'kbd', props: { kbd: 'a' } }], sample: { label: SAMPLE.label }, parts: [], render: (p) => button.Button(/** @type {any} */ (p))  }),
+  def({ name: 'button', variants: { variant: keys(button.VARIANTS), size: keys(button.SIZES) }, states: [{ name: 'disabled', props: { disabled: true } }, { name: 'write', props: { write: true } }, { name: 'icon', props: { icon: 'search' } }, { name: 'kbd', props: { kbd: 'a' } }, { name: 'download', props: { href: '#', download: 'audit.jsonl' } }], sample: { label: SAMPLE.label }, parts: [], render: (p) => button.Button(/** @type {any} */ (p))  }),
   def({ name: 'card', variants: {}, states: [], sample: { title: 'Live decisions', body: 'Card body' }, parts: ['body', 'header'], render: (p) => card.Card(/** @type {any} */ (p))  }),
   def({ name: 'check', variants: {}, states: [{ name: 'checked', props: { checked: true } }], sample: { label: 'Dry run' }, parts: [], render: (p) => check.Check(/** @type {any} */ (p))  }),
+  def({ name: 'checkrow', variants: { status: keys(checkrow.STATUSES) }, states: [], sample: { title: 'Popup', detail: 'zaslon-popup not running', status: 'warn' }, parts: ['detail', 'status'], render: (p) => checkrow.Checkrow(/** @type {any} */ (p))  }),
   def({ name: 'chip', variants: { verdict: keys(chip.VERDICTS), outcome: keys(chip.OUTCOMES) }, states: [{ name: 'monitored', props: { monitored: true } }], sample: { verdict: 'allow' }, parts: [], render: (p) => chip.Chip(/** @type {any} */ (p))  }),
   def({ name: 'cli', variants: {}, states: [], sample: { text: 'zaslon learn' }, parts: ['copy', 'prefix'], render: (p) => cli.Cli(/** @type {any} */ (p))  }),
   def({ name: 'codeblock', variants: { variant: keys(codeblock.VARIANTS) }, states: [{ name: 'span', props: { variant: 'detail', span: { start: 4, end: 10 } } }], sample: { text: SAMPLE.cmd, fields: [['rule', 'git.force-push', 'str'], ['tainted', 'false', 'lit'], ['approval', 'null', 'null']], lines: [['matched git.force-push', 'win'], ['checked fs.write-outside', 'dim'], ['hit shell.pipe', 'hit'], ['step 1 parse', 'step']] }, parts: ['dim', 'hit', 'key', 'pre', 'span', 'step', 'win'], render: (p) => codeblock.Codeblock(/** @type {any} */ (p))  }),
@@ -113,6 +117,7 @@ export const MANIFEST = Object.freeze([
   def({ name: 'empty', variants: {}, states: [], sample: { text: 'Nothing here yet.' }, parts: [], render: (p) => empty.Empty(/** @type {any} */ (p))  }),
   def({ name: 'feed', variants: { variant: keys(feed.VARIANTS) }, states: [{ name: 'paused', props: { paused: true, pending: 3 } }], sample: { status: 'Live' }, parts: ['audit', 'bar', 'dayhead', 'item', 'itemin', 'list', 'mini', 'more', 'new', 'status'], render: (p) => { const f = feed.Feed(/** @type {any} */ (p)); f.dayhead('Today'); f.prepend(document.createTextNode('row'), { fresh: true }); f.more('Show more', noop); if (p.paused) f.setPaused(true); f.setPending(Number(p.pending ?? 0)); return f.el; }  }),
   def({ name: 'feedrow', variants: {}, states: [{ name: 'tainted', props: { tainted: true } }, { name: 'selected', props: { selected: true } }], sample: { time: '10:42:11', chip: { verdict: 'ask', outcome: 'ran' }, rule: SAMPLE.rule, cmd: SAMPLE.cmd, by: 'human: yes', session: 's-7f3a2c' }, parts: ['by', 'cmd', 'rule', 'session', 'time'], render: (p) => feedrow.Feedrow(/** @type {any} */ (p))  }),
+  def({ name: 'facts', variants: {}, states: [], sample: { rows: [['Rule', 'git.push-force'], ['Session', 's-7f3a2c']] }, parts: [], render: (p) => facts.Facts(/** @type {any} */ (p))  }),
   def({ name: 'field', variants: {}, states: [], sample: { label: 'Name', hint: 'Shown in the title.' }, parts: [], render: (p) => field.Field({ label: String(p.label), hint: String(p.hint), control: input.Input({ label: 'Name', value: 'Zaslon' }) })  }),
   def({ name: 'formrow', variants: {}, states: [{ name: 'narrow', props: { narrow: true } }], sample: { label: 'Idle stop', hint: 'Minutes before the server stops.' }, parts: ['form', 'label', 'number', 'section', 'static'], render: (p) => formrow.Form([formrow.FormSection({ title: 'General', rows: [formrow.FormRow({ label: String(p.label), hint: String(p.hint), narrow: Boolean(p.narrow), control: input.Input({ label: 'Idle', value: '30' }) }), formrow.FormRow({ label: 'Version', control: formrow.FormStatic('0.3.0') })] })])  }),
   def({ name: 'icon', variants: { name: ICON_NAMES }, states: [], sample: { name: 'overview' }, parts: [], render: (p) => icon.Icon(/** @type {any} */ (p))  }),
@@ -139,6 +144,7 @@ export const MANIFEST = Object.freeze([
   def({ name: 'signal', variants: {}, states: [], sample: { text: 'human needed' }, parts: [], render: (p) => signal.Signal(String(p.text))  }),
   def({ name: 'skeleton', variants: {}, states: [], sample: { rows: 4 }, parts: ['wrap'], render: (p) => skeleton.Skeleton(/** @type {any} */ (p))  }),
   def({ name: 'spacer', variants: {}, states: [], sample: {}, parts: [], render: () => spacer.Spacer()  }),
+  def({ name: 'stack', variants: { gap: keys(stack.GAPS), dir: keys(stack.DIRS) }, states: [], sample: {}, parts: [], render: (p) => stack.Stack({ ...(/** @type {any} */ (p)), children: [SAMPLE.node(), SAMPLE.node()] })  }),
   def({ name: 'stats', variants: {}, states: [], sample: {}, parts: ['by'], render: () => stats.Stats({ items: [chip.Chip({ verdict: 'allow' }), chip.Chip({ verdict: 'ask' })], by: document.createTextNode('by') })  }),
   def({ name: 'switch', variants: {}, states: [{ name: 'on', props: { checked: true } }], sample: { label: 'Enable changes', checked: false }, parts: ['knob'], render: (p) => switchC.Switch(/** @type {any} */ (p)).el  }),
   def({ name: 'table', variants: {}, states: [{ name: 'loosened', props: { loosened: true } }], sample: { columns: ['Rule', 'Before', 'After'], rows: [{ cells: ['git.force-push', 'deny', 'ask'], loosened: false }] }, parts: [], render: (p) => table.Table({ columns: /** @type {any} */ (p.columns), rows: /** @type {any} */ ((/** @type {any} */ (p.rows)).map((/** @type {any} */ r) => ({ ...r, loosened: Boolean(p.loosened) }))) })  }),

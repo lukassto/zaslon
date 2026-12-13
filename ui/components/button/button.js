@@ -15,18 +15,20 @@ export const SIZES = Object.freeze({ md: 1, sm: 1 });
  * @property {boolean} [disabled]
  * @property {import('../icon/icon.js').IconProps['name']} [icon]
  * @property {string} [kbd] Shortcut hint.
+ * @property {string} [href] Makes the button a download link; `onClick` may still set the address just before it is followed.
+ * @property {string} [download] File name offered for `href`.
  */
 
 /**
  * @param {ButtonProps} props
- * @returns {HTMLButtonElement}
+ * @returns {HTMLButtonElement} An anchor when `href` is given; callers treat it as a button.
  */
-export function Button({ label, variant = 'default', size = 'md', onClick, write = false, disabled = false, icon, kbd }) {
-  const el = h('button', {
+export function Button({ label, variant = 'default', size = 'md', onClick, write = false, disabled = false, icon, kbd, href, download }) {
+  const el = h(href ? 'a' : 'button', {
     class: 'z-button',
     data: { variant, size, write },
-    attrs: { type: 'button', disabled },
+    attrs: href ? { href, download } : { type: 'button', disabled },
     on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {},
   }, [icon ? Icon({ name: icon }) : null, label, kbd ? Kbd(kbd) : null]);
-  return el;
+  return /** @type {HTMLButtonElement} */ (el);
 }

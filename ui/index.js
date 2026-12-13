@@ -9,6 +9,7 @@ import { Breakdown } from './components/breakdown/index.js';
 import { Button } from './components/button/index.js';
 import { Card } from './components/card/index.js';
 import { Check } from './components/check/index.js';
+import { Checkrow } from './components/checkrow/index.js';
 import { Chip } from './components/chip/index.js';
 import { Cli } from './components/cli/index.js';
 import { Codeblock } from './components/codeblock/index.js';
@@ -18,6 +19,7 @@ import { Drawer } from './components/drawer/index.js';
 import { Empty } from './components/empty/index.js';
 import { Feed } from './components/feed/index.js';
 import { Feedrow } from './components/feedrow/index.js';
+import { Facts } from './components/facts/index.js';
 import { Field } from './components/field/index.js';
 import { Form, FormRow, FormSection, FormStatic } from './components/formrow/index.js';
 import { Icon } from './components/icon/index.js';
@@ -44,6 +46,7 @@ import { Sidebar } from './components/sidebar/index.js';
 import { Signal } from './components/signal/index.js';
 import { Skeleton } from './components/skeleton/index.js';
 import { Spacer } from './components/spacer/index.js';
+import { Stack } from './components/stack/index.js';
 import { Stats } from './components/stats/index.js';
 import { Switch } from './components/switch/index.js';
 import { Table } from './components/table/index.js';
@@ -54,7 +57,7 @@ import { Tile } from './components/tile/index.js';
 import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
-  Allclear, Armbar, Badge, Breakdown, Button, Card, Check, Chip, Cli, Codeblock, Console, ConsoleToggle, Dialog, Drawer, Empty, Feed, Feedrow, Field,
+  Allclear, Armbar, Badge, Breakdown, Button, Card, Check, Checkrow, Chip, Cli, Codeblock, Console, ConsoleToggle, Dialog, Drawer, Empty, Feed, Facts, Feedrow, Field,
   Form, FormRow, FormSection, FormStatic, Icon, IconButton, Input, Kbd, Link, LiveDot, Logo, LogoName, Nav, NeedCard, NeedStack, Palette, Pill, Rail,
-  Resolved, Ring, Savebar, Section, Segmented, Sharebar, Shell, Sidebar, Signal, Skeleton, Spacer, Stats, Switch, Table, Tabs, Tag, Text, Tile, Toasts,
+  Resolved, Ring, Savebar, Section, Segmented, Sharebar, Shell, Sidebar, Signal, Skeleton, Spacer, Stack, Stats, Switch, Table, Tabs, Tag, Text, Tile, Toasts,
 });

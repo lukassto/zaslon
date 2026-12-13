@@ -35,6 +35,15 @@ export function Feed({ variant = 'live', status = 'Live', onFlush } = {}) {
       list.prepend(item);
       return item;
     },
+    /**
+     * An older row at the end of the list, for audit lists that page backwards.
+     * @param {Node} row
+     */
+    append(row) {
+      const item = h('li', { class: 'z-feed__item' }, h('div', { class: 'z-feed__itemin' }, row));
+      list.appendChild(item);
+      return item;
+    },
     /** @param {string} text */
     dayhead(text) {
       const li = h('li', { class: 'z-feed__dayhead', text });
