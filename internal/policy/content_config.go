@@ -18,6 +18,10 @@ type ContentCfg struct {
 	// Lifecycle and Registry are the data of the two analysers.
 	Lifecycle LifecycleCfg `yaml:"lifecycle"`
 	Registry  RegistryCfg  `yaml:"registry"`
+	// BuildScript, Workflow and Scanner are the data of the other analysers.
+	BuildScript BuildScriptCfg `yaml:"build_script"`
+	Workflow    WorkflowCfg    `yaml:"workflow"`
+	Scanner     ScannerCfg     `yaml:"scanner"`
 	// Details are the sentences for the {detail} of a rule text, by finding class.
 	Details map[string]string `yaml:"details"`
 }

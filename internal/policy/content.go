@@ -16,20 +16,26 @@ import (
 
 // Finding classes. The sentence of each class is in the content details.
 const (
-	classUnparseable  = "unparseable"
-	classOversize     = "oversize"
-	classLifecycle    = "lifecycle"
-	classInsecure     = "insecure"
-	classRawIP        = "raw_ip"
-	classTempDir      = "temp"
-	classUnknownHost  = "unknown_host"
-	checkLifecycle    = "lifecycle_script"
-	checkRegistryFile = "registry_file"
+	classUnparseable   = "unparseable"
+	classOversize      = "oversize"
+	classLifecycle     = "lifecycle"
+	classInsecure      = "insecure"
+	classRawIP         = "raw_ip"
+	classTempDir       = "temp"
+	classUnknownHost   = "unknown_host"
+	classExec          = "exec"
+	classPRTarget      = "pr_target"
+	classRemoved       = "removed"
+	checkLifecycle     = "lifecycle_script"
+	checkRegistryFile  = "registry_file"
+	checkBuildScript   = "build_script"
+	checkWorkflow      = "workflow"
+	checkScannerConfig = "scanner_config"
 )
 
 // contentClasses lists the classes a finding can have.
 func contentClasses() []string {
-	return []string{classUnparseable, classOversize, classLifecycle, classInsecure, classRawIP, classTempDir, classUnknownHost}
+	return []string{classUnparseable, classOversize, classLifecycle, classInsecure, classRawIP, classTempDir, classUnknownHost, classExec, classPRTarget, classRemoved}
 }
 
 // contentText is new text for one file.
@@ -39,6 +45,9 @@ type contentText struct {
 	// text is what is written and old what it replaces: the previous file for
 	// a whole write when it could be read, the replaced text for a fragment.
 	text, old string
+	// context is the file as it stands, for a fragment whose meaning depends on
+	// the rest of the file (the trigger of a workflow). It is empty when unknown.
+	context string
 	// fragment is true when text is a piece of the file, not the whole file.
 	fragment bool
 	// unreadable is true when the call named the text in a form that cannot be read.
@@ -80,8 +89,11 @@ type contentFactory func(cfg *ContentCfg, d *deps) (contentAnalyzer, error)
 // function, not a variable, so nothing global can change behind the engine.
 func contentFactories() map[string]contentFactory {
 	return map[string]contentFactory{
-		checkLifecycle:    buildLifecycleAnalyzer,
-		checkRegistryFile: buildRegistryAnalyzer,
+		checkLifecycle:     buildLifecycleAnalyzer,
+		checkRegistryFile:  buildRegistryAnalyzer,
+		checkBuildScript:   buildBuildScriptAnalyzer,
+		checkWorkflow:      buildWorkflowAnalyzer,
+		checkScannerConfig: buildScannerAnalyzer,
 	}
 }
 
@@ -104,11 +116,7 @@ func newContentSet(cfg *Config, d *deps) (*contentSet, error) {
 		if err != nil {
 			return nil, fmt.Errorf("policy: content analyser %s: %w", f.Analyzer, err)
 		}
-		lower := make([]string, len(f.Files))
-		for i, p := range f.Files {
-			lower[i] = strings.ToLower(p)
-		}
-		s.entries = append(s.entries, contentEntry{files: lower, analyzer: a})
+		s.entries = append(s.entries, contentEntry{files: lowerAll(f.Files), analyzer: a})
 	}
 	return s, nil
 }
@@ -118,10 +126,9 @@ func (s *contentSet) matching(p string) []contentAnalyzer {
 	if s == nil {
 		return nil
 	}
-	base := strings.ToLower(path.Base(p))
 	var out []contentAnalyzer
 	for _, e := range s.entries {
-		if anyWild(e.files, base) {
+		if matchesFile(e.files, p) {
 			out = append(out, e.analyzer)
 		}
 	}
@@ -149,6 +156,33 @@ func (s *contentSet) analyze(in contentText) contentResult {
 		res.Findings[i].Path = in.path
 	}
 	return res
+}
+
+func lowerAll(in []string) []string {
+	out := make([]string, len(in))
+	for i, p := range in {
+		out[i] = strings.ToLower(p)
+	}
+	return out
+}
+
+// matchesFile says whether a path is one of the files. A pattern without a
+// slash is matched against the base name, one with a slash against the end of
+// the path, both without case.
+func matchesFile(patterns []string, p string) bool {
+	p = strings.ToLower(p)
+	base := path.Base(p)
+	for _, pat := range patterns {
+		switch {
+		case !strings.Contains(pat, "/"):
+			if wildMatch(pat, base) {
+				return true
+			}
+		case wildMatch(pat, p) || wildMatch("*/"+pat, p):
+			return true
+		}
+	}
+	return false
 }
 
 func (s *contentSet) unjudged(a contentAnalyzer, p, class string) contentFinding {
@@ -196,6 +230,11 @@ func (e *Engine) fileTexts(u *unit) []contentText {
 	}
 	if v, ok := in[f.Edits]; ok {
 		out = append(out, e.editTexts(u.path, v)...)
+	}
+	for i := range out {
+		if out[i].fragment {
+			out[i].context = e.previous(u.path)
+		}
 	}
 	return out
 }

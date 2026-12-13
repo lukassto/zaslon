@@ -44,7 +44,12 @@ func (e *Engine) appendText(out []contentText, u *unit, target string, appendMod
 	if !ok {
 		return out
 	}
-	return append(out, contentText{path: p, text: text, old: e.previous(p), fragment: appendMode})
+	prev := e.previous(p)
+	if appendMode {
+		// An append replaces nothing, so it has no old text.
+		return append(out, contentText{path: p, text: text, context: prev, fragment: true})
+	}
+	return append(out, contentText{path: p, text: text, old: prev})
 }
 
 // writes says whether a redirect operator writes its target.

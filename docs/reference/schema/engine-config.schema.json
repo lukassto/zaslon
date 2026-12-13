@@ -5,6 +5,27 @@
     "content": {
       "additionalProperties": false,
       "properties": {
+        "build_script": {
+          "additionalProperties": false,
+          "properties": {
+            "primitives": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
         "details": {
           "additionalProperties": {
             "type": "string"
@@ -97,6 +118,57 @@
                 "type": "string"
               },
               "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "scanner": {
+          "additionalProperties": false,
+          "properties": {
+            "entries": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "workflow": {
+          "additionalProperties": false,
+          "properties": {
+            "expression_placeholder": {
+              "type": "string"
+            },
+            "head_refs": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "script_keys": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "secrets": {
+              "type": "string"
+            },
+            "trigger": {
+              "type": "string"
             }
           },
           "type": "object"

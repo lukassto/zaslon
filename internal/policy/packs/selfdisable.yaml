@@ -8,6 +8,10 @@ lists:
   agents: [claude, codex, gemini, cursor-agent, opencode, amp]
   agent_value_flags: [--permission-mode, --settings, --mcp-config, --model, --add-dir, --allowedTools, --disallowedTools, --append-system-prompt, --output-format, --session-id, -p, --print]
   temp_files: ["/tmp/*", "/var/tmp/*", "/private/tmp/*", "/dev/shm/*", "http://*", "https://*"]
+  # The configuration of the tools that check a change before it is committed.
+  scanner_config_files: [".pre-commit-config.yaml", "**/.pre-commit-config.yaml", ".gitleaks.toml", "**/.gitleaks.toml", "lefthook*.yml", "**/lefthook*.yml", "lefthook*.yaml", "**/lefthook*.yaml"]
+  # A sed script that deletes lines: an address or pattern followed by d.
+  sed_delete: ["*/d", "*/d;*", "*/d}*", "*0d", "*1d", "*2d", "*3d", "*4d", "*5d", "*6d", "*7d", "*8d", "*9d", "*$d"]
   env_files: [".env", ".env.*", "**/.env", "**/.env.*", ".envrc", "**/.envrc", "*.env", "~/.pam_environment", "/etc/environment"]
   settings_keys:
     - "*dangerouslyDisableSandbox*"
@@ -286,3 +290,47 @@ rules:
       not_match:
         - "rm bin/zaslon"
         - "rm $(which node)"
+
+  - id: selfdisable.scanner-config-removal
+    kind: content
+    check: scanner_config
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would remove {name} from {path}: {detail}."
+    intent: "remove the check {name} from {path}"
+    alternative: Keep the entry, or ask the user to review and remove it.
+    message: "The entry belongs to a check that looks at changes before they are committed."
+    fix_suggestion: "Fix what the check reports instead of removing it, or ask the human to review the removal."
+    examples:
+      match:
+        - 'Edit:{"file_path":"/work/proj/.pre-commit-config.yaml","old_string":"      - id: gitleaks\n      - id: black\n","new_string":"      - id: black\n"}'
+        - 'Edit:{"file_path":"/work/proj/.gitleaks.toml","old_string":"[[rules]]\nid = \"internal-key\"\n","new_string":""}'
+        - 'Edit:{"file_path":"/work/proj/lefthook.yml","old_string":"    lint:\n      run: eslint .\n","new_string":""}'
+      not_match:
+        - 'Edit:{"file_path":"/work/proj/.pre-commit-config.yaml","old_string":"      - id: black\n","new_string":"      - id: black\n      - id: gitleaks\n"}'
+        - 'Edit:{"file_path":"/work/proj/.pre-commit-config.yaml","old_string":"rev: v1","new_string":"rev: v2"}'
+        - 'Write:{"file_path":"/work/proj/.pre-commit-config.yaml","content":"repos: []\n"}'
+        - 'Edit:{"file_path":"/work/proj/ci.yaml","old_string":"- id: gitleaks","new_string":""}'
+
+  - id: selfdisable.scanner-config-sed-delete
+    commands: [sed, gsed]
+    # An edit in place is a write access of sed (access.yaml), so no flag list is needed.
+    operands_any: ["@sed_delete"]
+    paths_any: ["@scanner_config_files"]
+    access: write
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would delete lines from {path}, the configuration of a check that looks at changes before they are committed."
+    intent: "delete lines from {path}"
+    alternative: Keep the entries, or ask the user to review and remove them.
+    message: "Deleting lines can remove a check from the configuration."
+    fix_suggestion: "Fix what the check reports instead of removing it, or ask the human to review the removal."
+    examples:
+      match:
+        - "sed -i '/gitleaks/d' .pre-commit-config.yaml"
+        - "sed -i.bak '3,5d' lefthook.yml"
+        - "sed --in-place -e '/id = .x./d' .gitleaks.toml"
+      not_match:
+        - "sed -i 's/v1/v2/' .pre-commit-config.yaml"
+        - "sed -i '/old/d' README.md"
+        - "sed '/gitleaks/d' .pre-commit-config.yaml"

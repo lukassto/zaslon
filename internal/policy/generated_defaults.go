@@ -145,6 +145,18 @@ func generatedDefaults() Config {
 					Analyzer: "registry_file",
 					Files:    []string{".npmrc", ".yarnrc*", "pip.conf", "uv.toml", "bunfig.toml", ".pypirc"},
 				},
+				{
+					Analyzer: "build_script",
+					Files:    []string{"setup.py", "conftest.py", "noxfile.py", "build.rs", "Rakefile"},
+				},
+				{
+					Analyzer: "workflow",
+					Files:    []string{".github/workflows/*", ".gitlab-ci.yml"},
+				},
+				{
+					Analyzer: "scanner_config",
+					Files:    []string{".pre-commit-config.yaml", ".gitleaks.toml", "lefthook*.yml", "lefthook*.yaml"},
+				},
 			},
 			Lifecycle: LifecycleCfg{
 				Scripts: []string{"preinstall", "install", "postinstall", "prepare", "prepublish*"},
@@ -156,11 +168,77 @@ func generatedDefaults() Config {
 				LoopbackHosts:   []string{"@loopback_hosts"},
 				InsecureSchemes: []string{"http", "ftp", "ws"},
 			},
+			BuildScript: BuildScriptCfg{
+				Primitives: []NamedPattern{
+					{
+						Name:    "subprocess",
+						Pattern: "\\bsubprocess\\b",
+					},
+					{
+						Name:    "os process call",
+						Pattern: "\\bos\\.(system|popen|exec[lv]p?e?|spawn[lv]p?e?)\\b",
+					},
+					{
+						Name:    "Popen",
+						Pattern: "\\bPopen\\b",
+					},
+					{
+						Name:    "dynamic code",
+						Pattern: "\\b(exec|eval)\\s*\\(",
+					},
+					{
+						Name:    "dynamic import",
+						Pattern: "__import__\\s*\\(",
+					},
+					{
+						Name:    "pty spawn",
+						Pattern: "\\bpty\\.spawn\\b",
+					},
+					{
+						Name:    "download",
+						Pattern: "\\burl(open|retrieve)\\b",
+					},
+					{
+						Name:    "Rust process",
+						Pattern: "\\bCommand::new\\b|\\bstd::process\\b",
+					},
+					{
+						Name:    "Ruby shell",
+						Pattern: "`[^`]+`|%x[({\\[]|\\bsystem\\s*\\(|^\\s*system\\s+[\"']|\\bIO\\.popen\\b|\\bOpen3\\b|\\bKernel\\.(system|exec|spawn)\\b",
+					},
+				},
+			},
+			Workflow: WorkflowCfg{
+				ScriptKeys:  []string{"run", "script", "before_script", "after_script"},
+				Trigger:     "pull_request_target",
+				HeadRefs:    []string{"github.event.pull_request.head", "github.head_ref", "refs/pull/"},
+				Secrets:     "secrets.",
+				Placeholder: "expr",
+			},
+			Scanner: ScannerCfg{
+				Entries: []ScannerEntry{
+					{
+						Files:   []string{".pre-commit-config.yaml"},
+						Pattern: "(?m)^\\s*-\\s*id:\\s*(\\S+)",
+					},
+					{
+						Files:   []string{".gitleaks.toml"},
+						Pattern: "(?m)^\\s*id\\s*=\\s*[\"']?([^\"'\\s]+)",
+					},
+					{
+						Files:   []string{"lefthook*.yml", "lefthook*.yaml"},
+						Pattern: "(?m)^\\s*run:\\s*(.+?)\\s*$",
+					},
+				},
+			},
 			Details: map[string]string{
+				"exec":         "the new lines start a process or fetch code, and a build runs this file",
 				"insecure":     "the address uses a scheme without encryption",
 				"lifecycle":    "a script that runs when the package is installed or published",
 				"oversize":     "the new text is too large to check",
+				"pr_target":    "the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request",
 				"raw_ip":       "the address is a bare IP address",
+				"removed":      "the edit takes this entry out of the configuration of a check",
 				"temp":         "the address points into a temporary directory",
 				"unknown_host": "the host is no known registry",
 				"unparseable":  "the new text cannot be read, so it cannot be judged",
