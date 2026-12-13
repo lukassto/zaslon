@@ -52,6 +52,9 @@ func (c *Config) validate() error {
 	if err := c.Context.ValidateFileFacts(); err != nil {
 		return err
 	}
+	if err := c.Content.validate(); err != nil {
+		return err
+	}
 	allowed := messagePlaceholders()
 	for name, text := range c.messageTexts() {
 		if text == "" {

@@ -161,6 +161,12 @@ func TestExplainToolCalls(t *testing.T) {
 				t.Errorf("%+v", c)
 			}
 		}},
+		{[]string{"--tool", "Write", "--input-json", `{"file_path":"/work/proj/package.json","content":"{}"}`}, func(t *testing.T, c policy.Call, _ taint.State) {
+			t.Helper()
+			if c.Tool != "Write" || c.Input["content"] != "{}" || len(c.Paths) != 1 || !c.Write {
+				t.Errorf("%+v", c)
+			}
+		}},
 		{[]string{"--taint", "untrusted", "ls"}, func(t *testing.T, _ policy.Call, st taint.State) {
 			t.Helper()
 			if st.Tier != taint.TierUntrusted || !st.Tainted {
@@ -187,7 +193,18 @@ func TestExplainToolCalls(t *testing.T) {
 
 func TestExplainErrors(t *testing.T) {
 	h := newHarness(t)
-	for _, args := range [][]string{{"explain"}, {"explain", "a", "b"}, {"explain", "--tool", "Read", "extra"}, {"explain", "--path", "x"}, {"explain", "--taint", "lots", "ls"}} {
+	for _, args := range [][]string{
+		{"explain"},
+		{"explain", "a", "b"},
+		{"explain", "--tool", "Read", "extra"},
+		{"explain", "--path", "x"},
+		{"explain", "--taint", "lots", "ls"},
+		{"explain", "--input-json", "{}"},
+		{"explain", "--tool", "Write", "--input-json", "[1]"},
+		{"explain", "--tool", "Write", "--input-json", "null"},
+		{"explain", "--tool", "Write", "--path", "x", "--input-json", "{}"},
+		{"explain", "--tool", "Write", "--input-json", "{", "ls"},
+	} {
 		if code := h.run(args...); code != 2 {
 			t.Errorf("%v: exit %d", args, code)
 		}

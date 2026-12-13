@@ -303,6 +303,7 @@
               "allow_exact",
               "argv",
               "canary",
+              "content",
               "credential",
               "evasion",
               "fail_closed",

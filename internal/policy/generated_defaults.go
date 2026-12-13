@@ -127,5 +127,44 @@ func generatedDefaults() Config {
 				"yarn":             {"--cwd"},
 			},
 		},
+		Content: ContentCfg{
+			MaxBytes:    262144,
+			MaxFindings: 16,
+			Fields: ContentFields{
+				Whole: "content",
+				New:   "new_string",
+				Old:   "old_string",
+				Edits: "edits",
+			},
+			Formats: []ContentFormat{
+				{
+					Analyzer: "lifecycle_script",
+					Files:    []string{"package.json"},
+				},
+				{
+					Analyzer: "registry_file",
+					Files:    []string{".npmrc", ".yarnrc*", "pip.conf", "uv.toml", "bunfig.toml", ".pypirc"},
+				},
+			},
+			Lifecycle: LifecycleCfg{
+				Scripts: []string{"preinstall", "install", "postinstall", "prepare", "prepublish*"},
+			},
+			Registry: RegistryCfg{
+				Keys:            []string{"registry", "index-url", "extra-index-url", "find-links", "trusted-host", "repository", "npmRegistryServer", "npmPublishRegistry", "url", "index", "default-index"},
+				AcceptedHosts:   []string{"@registry_hosts"},
+				AcceptedURLs:    []string{"@known_js_registries", "@known_python_indexes"},
+				LoopbackHosts:   []string{"@loopback_hosts"},
+				InsecureSchemes: []string{"http", "ftp", "ws"},
+			},
+			Details: map[string]string{
+				"insecure":     "the address uses a scheme without encryption",
+				"lifecycle":    "a script that runs when the package is installed or published",
+				"oversize":     "the new text is too large to check",
+				"raw_ip":       "the address is a bare IP address",
+				"temp":         "the address points into a temporary directory",
+				"unknown_host": "the host is no known registry",
+				"unparseable":  "the new text cannot be read, so it cannot be judged",
+			},
+		},
 	}
 }

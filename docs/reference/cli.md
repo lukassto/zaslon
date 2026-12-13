@@ -147,6 +147,7 @@ Exit codes: 0 all ok, 1 warnings, 2 failures.
 ```sh
 zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] "<command>"
 zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
+zaslon explain --tool TOOL --input-json JSON [--taint T] [--session ID] [--cwd DIR] [--all]
 ```
 
 Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. When an active [scoped release](approvals.md#releasing-a-directory-or-a-session) would lower the ask, it also names the release. Nothing is executed.
@@ -155,6 +156,7 @@ Builds the call and prints the shell analysis, the rule steps that matched, the 
 |---|---|
 | `--tool TOOL` | Host tool name, for example `Read` or `WebFetch`. Without it the argument is a Bash command. |
 | `--path P`, `--url U`, `--pattern P` | The input of a file, web or search tool. |
+| `--input-json JSON` | The whole tool input as one JSON object, with `--tool` and instead of `--path`, `--url` and `--pattern`. It carries what a flag cannot, such as the `content` of a `Write` call or the `old_string` and `new_string` of an `Edit`, so the [content analysis](policy.md#content-analysis) of a manifest or registry file can be shown. |
 | `--taint T` | Session trust to assume: `none` (default), `semi` or `untrusted`. |
 | `--session ID` | Match a session [release](approvals.md#releasing-a-directory-or-a-session) of that session. Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
 | `--cwd DIR` | Judge the call as if it ran in `DIR`, which is then its working directory and its project directory (a relative `DIR` is taken from the current directory). It shows whether a rule with a [scope](policy.md#scope) applies there. |

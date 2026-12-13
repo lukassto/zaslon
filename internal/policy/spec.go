@@ -5,6 +5,9 @@ import "github.com/lukassto/zaslon/internal/ctxfacts"
 // Examples are inline test inputs of a rule. A match example must make the
 // rule fire, a not_match example must not. An input is a shell command line,
 // or "Tool:input" for a file or URL tool, for example "Write:/home/u/.bashrc".
+// A file tool example may give the whole tool input as JSON instead of a path,
+// for example `Write:{"file_path":"/work/proj/.npmrc","content":"registry=http://x"}`,
+// so that a rule about the written text can be shown.
 // A part of the form "<<N*text>>" stands for text repeated N times, so size
 // limits can be exercised. A part of the form "{{fake:NAME}}" stands for a
 // token-shaped value that is built at run time (see package fakesecret), so
@@ -139,7 +142,7 @@ type RuleSpec struct {
 	Expires string `yaml:"expires"`
 
 	// Sources and Sinks serve the pipeline kinds, Patterns the interpreter
-	// kind, Check the fail-closed kind.
+	// kind, Check the fail-closed and content kinds.
 	Sources        []string `yaml:"sources"`
 	Sinks          []string `yaml:"sinks"`
 	SinkNoOperands bool     `yaml:"sink_no_operands"`

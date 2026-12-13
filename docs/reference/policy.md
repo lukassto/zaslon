@@ -27,7 +27,7 @@ rules:
         - "terraform plan"
 ```
 
-An example is a shell command line, or `Tool:input` for a file or web tool, for example `Write:/home/u/.bashrc` or `WebFetch:https://example.com/docs`.
+An example is a shell command line, or `Tool:input` for a file or web tool, for example `Write:/home/u/.bashrc` or `WebFetch:https://example.com/docs`. A file tool example can give the whole tool input as JSON in place of the path, as `zaslon explain --input-json` takes it, so that it carries the text that is written: `Write:{"file_path":"/work/proj/.npmrc","content":"registry=http://x.example.net/"}`.
 
 An example that needs a secret-shaped value writes a placeholder instead of a literal: `{{fake:gitlab_pat}}`, `{{fake:github_pat}}`, `{{fake:vault_token}}` or `{{fake:gitlab_pat_placeholder}}` (the GitLab prefix followed by filler, a look-alike that is not a token). The checker builds the value in memory when it runs the example, so no file of yours holds a string that secret scanners flag. Reports and error messages show the placeholder, never the built value, and an unknown name is a load error.
 
@@ -35,6 +35,7 @@ An example that needs a secret-shaped value writes a placeholder instead of a li
 |---|---|
 | `id` | Stable identifier, shown in prompts, logs and [`explain`](cli.md#explain). A pack rule starts with its pack name (`git.`), a user rule with `user.`, a project rule with `project.`. |
 | `kind` | The rule type. Default `argv`. Policy files may use `argv` and `allow_exact` only. |
+| `check` | The check of a built-in rule of kind `content` (`lifecycle_script` or `registry_file`), see [Content analysis](#content-analysis). The `failclosed` pack uses the field for its own checks. |
 | `verdict` | `allow`, `ask` or `deny`. |
 | `reason` | Why the rule fires. It can use placeholders such as `{cmd}`, `{verb}`, `{arg}` and `{host}`. Required. |
 | `intent` | The parsed intent shown in the prompt, same placeholders. |
@@ -89,6 +90,21 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 
 A value `"@name"` refers to a list. Lists come from a pack's `lists:` section or from the shared lists file, and a pack list hides a shared list of the same name. Patterns use `*` as a wildcard.
 
+## Content analysis
+
+`persistence.gated-config-write` lets a call write the files that run or steer tools later, and the rules of this section read the new text of some of them. The engine takes the text from the input of `Write` (the whole file), `Edit` (the replacement text, with the text it replaces) and `MultiEdit` (a list of those), and from static shell writes: `echo`, `printf`, a heredoc or here-string given to `cat`, and `tee`, redirected or piped into the file. Text that depends on a variable or a substitution is not known and is not read here. A write with `>` or a `Write` is the whole file, one with `>>`, `tee -a` or an `Edit` is a fragment.
+
+Each format has one analyser, chosen by the base name of the file (without case) in `content.formats` of the [engine config](schema/engine-config.schema.json). A script, a host or a line that the old text already holds is not new and stays quiet: for a `Write` the old text is the file as it is now, for an `Edit` it is the text it replaces. Text over `content.max_bytes`, text in a form that cannot be read (a `content` that is no string) and a whole manifest that is no valid JSON ask, because the guard cannot judge them.
+
+| Rule | Files | What it finds |
+|---|---|---|
+| `supplychain.lifecycle-script-edit` | `package.json` | A script that runs on install or publish (`preinstall`, `install`, `postinstall`, `prepare`, `prepublish*`) that is added or changed. Ask. The script text also goes through the shell engine as a command line of its own, so `curl ... \| sh` in a `postinstall` is denied by the rules that deny it anywhere else. A whole manifest is parsed. A fragment is searched for `"name": "value"` pairs by shape, so a dependency that is called `install` asks as well. |
+| `supplychain.registry-file-write` | `.npmrc`, `.yarnrc*`, `pip.conf`, `uv.toml`, `bunfig.toml`, `.pypirc` | A registry or index setting (`registry`, `index-url`, `extra-index-url`, `find-links`, `trusted-host`, `repository`, `npmRegistryServer` and kin, a `@scope:registry` line, a bun scope) whose host is no known registry. Ask. A scheme without encryption, a bare IP address and a path in a temporary directory deny. A host on the own machine asks and does not deny. A value that is a variable asks. A path to a local directory is not judged. |
+
+The known registries are the hosts of `registry_hosts` in the shared lists, which also cover their subdomains, and the URL patterns `known_js_registries` and `known_python_indexes`. The list `registry_hosts` is also kept in the MCP catalogue, and a test in `internal/app` fails when the two differ. A finding names the host or the setting, never the value, because a URL can carry a password.
+
+The data of both analysers is the `content` section of the engine config: the format table, the lifecycle script names, the registry keys, the accepted hosts and URLs, the insecure schemes and the sentence of each finding class. A rule of kind `content` takes its `check` from the same table; only built-in packs can use the kind.
+
 ## Everyday probes that stay quiet
 
 Some commands print or run nothing that needs a question. `docker inspect <name>` (also `podman` and `nerdctl`) is allowed: the PostToolUse redactor masks the secret values in its `Env` array. An inspect that names the environment (`--format '{{.Config.Env}}'`), `docker secret inspect` and `docker exec` stay asks. `sudo -n true`, `sudo -n -v` and `sudo -n -l` only probe the sudo state and are allowed, while `sudo -n <other command>` still asks. `rm -rf build` is allowed when a `.gitignore` lists `build/`, because the dirty-files probe uses `git status --porcelain`, which leaves ignored paths out; an untracked directory that no `.gitignore` names still asks.
@@ -132,7 +148,7 @@ The packs are embedded in the binary and evaluated in this order, so the deny of
 | `privilege` | Privilege escalation. |
 | `persistence` | Cron, launch agents and other ways to run code later. |
 | `publish` | Publishing packages and images. |
-| `supplychain` | Installs from a URL, a repository or a tarball, an index or registry given on the command line, switches that turn off a check of the package manager, third-party Homebrew taps, `npx -y`, and unpacking into a system directory of programs. A package installed by name from the default registry is not judged. |
+| `supplychain` | Installs from a URL, a repository or a tarball, an index or registry given on the command line, switches that turn off a check of the package manager, third-party Homebrew taps, `npx -y`, and unpacking into a system directory of programs. A package installed by name from the default registry is not judged. Two rules read what a call writes into a manifest or a registry file, see [content analysis](#content-analysis). |
 | `interpreter` | Inline code of interpreters. |
 | `secrets` | Credential paths, credential flows into network tools, secret literals on the command line. |
 | `canary` | [Decoy files](cli.md#canary). |

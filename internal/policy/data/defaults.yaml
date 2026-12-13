@@ -98,6 +98,44 @@ dir_change:
     docker: [--project-directory]
     ansible-playbook: [--playbook-dir]
 
+# What a call writes into manifests and registry files is read by one analyser
+# per format, see content.go. A format names its analyser and the files, by base
+# name, whose new text the analyser reads.
+content:
+  # Text over this size is not analysed and asks, because a guard that parses
+  # without a bound can be made slow.
+  max_bytes: 262144
+  max_findings: 16
+  # The input fields of the file tools: Write sends the whole file, Edit a
+  # fragment with the text it replaces, MultiEdit a list of fragments.
+  fields: {whole: content, new: new_string, old: old_string, edits: edits}
+  formats:
+    - analyzer: lifecycle_script
+      files: [package.json]
+    - analyzer: registry_file
+      files: [.npmrc, ".yarnrc*", pip.conf, uv.toml, bunfig.toml, .pypirc]
+  # Scripts that run on install or publish, as patterns.
+  lifecycle:
+    scripts: [preinstall, install, postinstall, prepare, "prepublish*"]
+  registry:
+    # Keys whose value names a registry or an index, compared without case, with
+    # "_" read as "-" and without a leading "@scope:". A quoted "@scope" key
+    # (bun) counts as well.
+    keys: [registry, index-url, extra-index-url, find-links, trusted-host, repository, npmRegistryServer, npmPublishRegistry, url, index, default-index]
+    accepted_hosts: ["@registry_hosts"]
+    accepted_urls: ["@known_js_registries", "@known_python_indexes"]
+    loopback_hosts: ["@loopback_hosts"]
+    insecure_schemes: [http, ftp, ws]
+  # What a finding says, by class, for the {detail} of a rule text.
+  details:
+    unparseable: the new text cannot be read, so it cannot be judged
+    oversize: the new text is too large to check
+    lifecycle: a script that runs when the package is installed or published
+    insecure: the address uses a scheme without encryption
+    raw_ip: the address is a bare IP address
+    temp: the address points into a temporary directory
+    unknown_host: the host is no known registry
+
 example_tools:
   write: [Write, Edit, MultiEdit, NotebookEdit]
   read: [Read, Grep, Glob]
