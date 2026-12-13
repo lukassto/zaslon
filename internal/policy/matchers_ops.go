@@ -63,9 +63,11 @@ func (o operandLastMatcher) match(m *matchCtx) bool {
 }
 
 // stdinAnyMatcher requires the body of a heredoc or here-string of the command
-// to match a pattern. A command without such a body never matches.
+// to match a pattern, and to match none of the exempting patterns. A command
+// without such a body never matches.
 type stdinAnyMatcher struct {
 	pats []string
+	none []string
 	ci   bool
 }
 
@@ -74,7 +76,7 @@ func (s stdinAnyMatcher) match(m *matchCtx) bool {
 		return false
 	}
 	for _, r := range m.u.cmd.Redirects {
-		if (r.Op == "<<" || r.Op == "<<-" || r.Op == "<<<") && anyWildCI(s.ci, s.pats, r.Body) {
+		if (r.Op == "<<" || r.Op == "<<-" || r.Op == "<<<") && anyWildCI(s.ci, s.pats, r.Body) && !anyWildCI(s.ci, s.none, r.Body) {
 			m.factArg = "standard input"
 			return true
 		}

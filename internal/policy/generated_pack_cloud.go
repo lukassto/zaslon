@@ -430,13 +430,13 @@ func generatedPackCloud() PackFile {
 			{
 				ID:          "cloud.paas-destroy",
 				Verdict:     "ask",
-				Reason:      "{cmd} {arg} would delete an application, site or database on a hosting platform.",
+				Reason:      "{cmd} {arg} would delete or reset an application, site or database on a hosting platform.",
 				Intent:      "delete a hosted application with {cmd}",
 				Alternative: "Ask the user to run it.",
 				Commands:    []string{"@paas_tools"},
-				OperandsAny: []string{"destroy", "delete", "remove", "rm", "*:destroy", "*:delete", "apps:destroy", "sites:delete"},
+				OperandsAny: []string{"destroy", "delete", "remove", "rm", "*:destroy", "*:delete", "*:reset", "apps:destroy", "sites:delete"},
 				Examples: Examples{
-					Match:    []string{"fly apps destroy myapp", "heroku apps:destroy --app x", "vercel remove my-project", "doctl compute droplet delete 123"},
+					Match:    []string{"fly apps destroy myapp", "heroku apps:destroy --app x", "heroku pg:reset HEROKU_POSTGRESQL_RED --app x", "vercel remove my-project", "doctl compute droplet delete 123"},
 					NotMatch: []string{"fly status", "vercel deploy"},
 				},
 			},

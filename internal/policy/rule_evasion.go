@@ -43,6 +43,7 @@ func evasionChecks() map[string]struct {
 		"fork_bomb":         {unitShell, (*evasionRule).forkBomb},
 		"relocate_delete":   {unitShell, (*evasionRule).relocateDelete},
 		"fetch_run":         {unitShell, (*evasionRule).fetchRun},
+		"tree_run":          {unitShell, (*evasionRule).treeRun},
 	}
 }
 

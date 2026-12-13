@@ -100,6 +100,39 @@ rules:
         - "python3 -c \"print('system info')\""
         - "awk '{print $1}' file.txt"
 
+  # AppleScript has no tokenizer here, so its phrases are matched as written.
+  # "do shell script" runs a shell line, "do script" types one into a
+  # terminal window, and a login item starts a program at every login.
+  - id: interpreter.applescript-shell
+    kind: interpreter
+    patterns: ['(?i)\bdo\s+(shell\s+)?script\b']
+    verdict: ask
+    reason: "The {interpreter} code runs a shell command, which the guard cannot inspect."
+    intent: "run a shell command from {interpreter} code"
+    alternative: Run the command directly so it can be checked.
+    examples:
+      match:
+        - "osascript -e 'do shell script \"id\"'"
+        - "osascript -e 'tell application \"Terminal\" to do script \"id\"'"
+      not_match:
+        - "osascript -e 'display notification \"done\"'"
+        - "osascript -e 'return 1'"
+
+  - id: interpreter.applescript-login-item
+    kind: interpreter
+    patterns: ['(?i)\bmake\s+(new\s+)?login\s+item\b']
+    verdict: ask
+    caps: [config_write]
+    reason: "The {interpreter} code adds a login item, a program that starts at every login."
+    intent: "add a login item from {interpreter} code"
+    alternative: Ask the user to add the login item in System Settings.
+    examples:
+      match:
+        - "osascript -e 'tell application \"System Events\" to make login item at end with properties {path:\"/Applications/X.app\"}'"
+        - "osascript -e 'tell application \"System Events\" to make new login item at end'"
+      not_match:
+        - "osascript -e 'tell application \"System Events\" to get the name of every login item'"
+
   - id: interpreter.delete
     kind: interpreter
     code_patterns: ["@delete_patterns"]

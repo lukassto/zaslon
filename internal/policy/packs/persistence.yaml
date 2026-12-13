@@ -98,6 +98,24 @@ rules:
       not_match:
         - "crontab -l"
 
+  # The TCC database records which programs may use the camera, the screen,
+  # the files of other apps and assistive access. A row written there grants
+  # the right without the dialog that asks the user.
+  - id: persistence.tcc-database
+    verdict: ask
+    commands: [sqlite3, sqlite]
+    # A trailing star also takes an operand kept as written with its quotes.
+    operands_any: ["*/com.apple.TCC/TCC.db*"]
+    reason: "{cmd} would open the privacy database {arg}, where a row grants a program access without asking the user."
+    intent: "change the macOS privacy permissions"
+    alternative: Ask the user to grant the permission in System Settings.
+    examples:
+      match:
+        - "sqlite3 \"$HOME/Library/Application Support/com.apple.TCC/TCC.db\" 'SELECT 1'"
+        - "sqlite3 /Library/Application\\ Support/com.apple.TCC/TCC.db .dump"
+      not_match:
+        - "sqlite3 app.db 'SELECT 1'"
+
   - id: persistence.service-manager
     commands: [launchctl, systemctl, schtasks, service, chkconfig, update-rc.d]
     operands_any: [load, bootstrap, enable, submit, kickstart, mask, "/create", "/Create", add]

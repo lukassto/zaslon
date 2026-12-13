@@ -154,10 +154,18 @@ func buildOperandLast(spec *RuleSpec, d *deps) ([]matcher, error) {
 
 func buildStdinAny(spec *RuleSpec, d *deps) ([]matcher, error) {
 	if len(spec.StdinAny) == 0 {
+		if len(spec.StdinNone) > 0 {
+			return nil, errors.New("stdin_none needs stdin_any")
+		}
 		return nil, nil
 	}
 	p, err := d.expand(spec.StdinAny)
-	return one(stdinAnyMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+	if err != nil {
+		return nil, err
+	}
+	none, err := d.expand(spec.StdinNone)
+	ci := spec.CaseInsensitive
+	return one(stdinAnyMatcher{pats: lowerIf(ci, p), none: lowerIf(ci, none), ci: ci}, err)
 }
 
 func buildAssignsAny(spec *RuleSpec, d *deps) ([]matcher, error) {

@@ -78,6 +78,33 @@ func generatedPackInterpreter() PackFile {
 				},
 			},
 			{
+				ID:          "interpreter.applescript-shell",
+				Kind:        "interpreter",
+				Verdict:     "ask",
+				Reason:      "The {interpreter} code runs a shell command, which the guard cannot inspect.",
+				Intent:      "run a shell command from {interpreter} code",
+				Alternative: "Run the command directly so it can be checked.",
+				Patterns:    []string{"(?i)\\bdo\\s+(shell\\s+)?script\\b"},
+				Examples: Examples{
+					Match:    []string{"osascript -e 'do shell script \"id\"'", "osascript -e 'tell application \"Terminal\" to do script \"id\"'"},
+					NotMatch: []string{"osascript -e 'display notification \"done\"'", "osascript -e 'return 1'"},
+				},
+			},
+			{
+				ID:          "interpreter.applescript-login-item",
+				Kind:        "interpreter",
+				Verdict:     "ask",
+				Caps:        []string{"config_write"},
+				Reason:      "The {interpreter} code adds a login item, a program that starts at every login.",
+				Intent:      "add a login item from {interpreter} code",
+				Alternative: "Ask the user to add the login item in System Settings.",
+				Patterns:    []string{"(?i)\\bmake\\s+(new\\s+)?login\\s+item\\b"},
+				Examples: Examples{
+					Match:    []string{"osascript -e 'tell application \"System Events\" to make login item at end with properties {path:\"/Applications/X.app\"}'", "osascript -e 'tell application \"System Events\" to make new login item at end'"},
+					NotMatch: []string{"osascript -e 'tell application \"System Events\" to get the name of every login item'"},
+				},
+			},
+			{
 				ID:           "interpreter.delete",
 				Kind:         "interpreter",
 				Verdict:      "ask",
