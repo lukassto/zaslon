@@ -19,6 +19,20 @@ export const LOCK_MS = 1500;
  * @property {number} [lockMs]
  */
 
+/** @param {Pick<DialogProps, 'title' | 'lines' | 'loosens' | 'never' | 'grace' | 'extra' | 'cap'> & { error: Node }} p */
+function dialogBody({ title, lines, loosens, never, grace, extra, cap, error }) {
+  return h('div', { class: 'z-dialog__body' }, [
+    h('h2', { text: title }),
+    lines?.length ? h('ul', { class: 'z-dialog__lines' }, lines.map((l) => h('li', { text: l }))) : null,
+    loosens ? h('p', { class: 'z-dialog__warn' }, ['This loosens policy: ', loosens]) : null,
+    never ? h('p', { class: 'z-dialog__never' }, [h('strong', { text: 'Never lowered: ' }), never]) : null,
+    grace ? h('p', { class: 'z-dialog__grace', text: grace }) : null,
+    extra,
+    cap ? h('p', { class: 'z-dialog__cap', text: cap }) : null,
+    error,
+  ]);
+}
+
 /**
  * Modal confirmation. `show()` resolves true on confirm and false on cancel or Escape.
  * @param {DialogProps} props
@@ -31,16 +45,7 @@ export function Dialog({ title, lines, loosens, never, grace, cap, extra, valida
   const confirm = h('button', { class: 'z-button z-dialog__confirm', data: { variant: 'primary', size: 'md' }, attrs: { type: 'button', disabled: true } }, [lockbar, h('span', { text: cta })]);
   const cancel = Button({ label: 'Cancel' });
   const el = h('dialog', { class: 'z-dialog', data: { state: loosens ? 'loosen' : undefined } }, [
-    h('div', { class: 'z-dialog__body' }, [
-      h('h2', { text: title }),
-      lines?.length ? h('ul', { class: 'z-dialog__lines' }, lines.map((l) => h('li', { text: l }))) : null,
-      loosens ? h('p', { class: 'z-dialog__warn' }, ['This loosens policy: ', loosens]) : null,
-      never ? h('p', { class: 'z-dialog__never' }, [h('strong', { text: 'Never lowered: ' }), never]) : null,
-      grace ? h('p', { class: 'z-dialog__grace', text: grace }) : null,
-      extra,
-      cap ? h('p', { class: 'z-dialog__cap', text: cap }) : null,
-      error,
-    ]),
+    dialogBody({ title, lines, loosens, never, grace, extra, cap, error }),
     h('div', { class: 'z-dialog__foot' }, [cancel, confirm]),
   ]);
 
@@ -52,10 +57,14 @@ export function Dialog({ title, lines, loosens, never, grace, cap, extra, valida
         if (done) return;
         done = true;
         clock().clearTimeout(timer);
+        window.removeEventListener('hashchange', onLeave);
         if (el.open) el.close();
         el.remove();
         resolve(value);
       };
+      // A dialog belongs to the page that asked: moving to another page (link, back button, palette) cancels it.
+      const onLeave = () => finish(false);
+      window.addEventListener('hashchange', onLeave);
       cancel.addEventListener('click', () => finish(false));
       el.addEventListener('cancel', (e) => {
         e.preventDefault();

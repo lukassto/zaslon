@@ -4,6 +4,7 @@
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
     border-radius: var(--r-pill);
+    cursor: pointer;
     display: inline-flex;
     font-size: var(--fs-12);
     gap: var(--sp-10);

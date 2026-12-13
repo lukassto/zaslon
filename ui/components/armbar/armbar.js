@@ -20,9 +20,13 @@ export function Armbar({ onToggle }) {
   const el = h('div', { class: 'z-armbar' }, [
     h('span', { class: 'z-armbar__lock', attrs: { 'aria-hidden': 'true' } }),
     state,
-    h('label', { class: 'z-armbar__label' }, [sw.el, h('span', { text: 'Enable changes' })]),
+    h('span', { class: 'z-armbar__label' }, [sw.el, h('span', { text: 'Enable changes' })]),
     idle,
   ]);
+  // The whole pill is the target: a click anywhere outside the switch itself presses the switch.
+  el.addEventListener('click', (e) => {
+    if (!(e.target instanceof Node) || !sw.el.contains(e.target)) sw.el.click();
+  });
   return {
     el,
     /** @param {boolean} armed */
