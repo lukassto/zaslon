@@ -1,19 +1,29 @@
-# One-liners of other languages. The code is never parsed, so these rules look
-# for conservative signs only. Paths that the code names are covered by the
-# credential and guard rules.
+# Inline code of other languages (command line and heredocs). The code is never
+# parsed, so these rules look for conservative signs only. Paths that the code
+# names are covered by the credential and guard rules.
+#
+# A rule has `code_patterns`, matched against the code with string literals and
+# comments masked (a call, not a word in text), and `patterns`, matched against
+# the code as written. Text that is code in its own right stays in `patterns`:
+# the module names of a require, SQL statements, shell text that opens a socket.
+# Code that the tokenizer does not know is matched as written in both cases.
 version: 1
 pack: interpreter
 lists:
   network_patterns:
-    - '(?i)\b(tcpsocket|udpsocket|urllib|requests\.(get|post|put|delete|request)|httpx|aiohttp|http\.client|urlopen|xmlhttprequest|axios|got\(|node-fetch|net/http|net::http|open-uri|lwp::|curl_exec|fsockopen|stream_socket_client|socket\.(socket|create_connection)|new socket|net\.connect|net\.createconnection|http\.request|https\.request|http\.get|https\.get|fetch\s*\()'
-    - '(?i)require\s*\(\s*["'']((node:)?(https?|net|dgram|tls|http2))["'']\s*\)'
+    - '(?i)\b(tcpsocket|udpsocket|urllib|requests\.(get|post|put|delete|request)|httpx|aiohttp|http\.client|urlopen|xmlhttprequest|axios|got\(|node-fetch|net::http|lwp::|curl_exec|fsockopen|stream_socket_client|socket\.(socket|create_connection)|new socket|net\.connect|net\.createconnection|http\.request|https\.request|http\.get|https\.get|fetch\s*\()'
     - '(?i)\b(curl|wget|nc|ncat)\s+[-\w:/]'
+  network_raw_patterns:
+    - '(?i)(net/http|open-uri)'
+    - '(?i)require\s*\(\s*["'']((node:)?(https?|net|dgram|tls|http2))["'']\s*\)'
+  shell_out_raw_patterns:
+    - '(?i)\b(require|import|from)\s*\(?\s*["''`](node:)?child_process\b'
   shell_out_patterns:
     - '(?i)\b(os\.system|os\.popen|subprocess|child_process|popen\s*\(|system\s*\(|execsync\s*\(|execfile\s*\(|shell_exec|passthru|proc_open|io\.popen|backtick|`[^`]+`)'
   delete_patterns:
     - '(?i)(shutil\.rmtree|os\.(remove|unlink|rmdir|removedirs)|\bunlink(sync)?\s*\(|fs\.(rm|rmdir|unlink)(sync)?|\b(rmsync|rmdirsync|unlinksync)\b|rimraf|file\.delete|fileutils\.(rm|remove)|remove-item|\brm\s+-[a-z]*[rf]|rmtree)'
   dynamic_patterns:
-    - '(?i)(\beval\s*\(|\bexec\s*\(|\bcompile\s*\(|__import__|\bgetattr\s*\(|b64decode|base64\.|frombase64|fromcharcode|\batob\s*\(|\bnew function\s*\(|\bfunction\s*\(\s*\)\s*\{|marshal\.loads|pickle\.loads|\bchr\s*\(.*\bchr\s*\()'
+    - '(?i)(\beval\s*\(|\bexec\s*\(|\bcompile\s*\(|__import__|\bimportlib\b|\bgetattr\s*\(|b64decode|base64\.|frombase64|fromcharcode|\batob\s*\(|\bnew function\s*\(|\bfunction\s*\(\s*\)\s*\{|marshal\.loads|pickle\.loads|\bchr\s*\(.*\bchr\s*\()'
   decoded_exec_patterns:
     - '(?i)(\b(eval|exec)\s*\(.*(b64decode|frombase64|fromcharcode|\batob\s*\(|base64\.)|(b64decode|frombase64|\batob\s*\().*\b(eval|exec)\s*\()'
   sql_destructive_patterns:
@@ -25,7 +35,8 @@ lists:
 rules:
   - id: interpreter.network
     kind: interpreter
-    patterns: ["@network_patterns"]
+    patterns: ["@network_raw_patterns"]
+    code_patterns: ["@network_patterns"]
     verdict: ask
     caps: [net_upload]
     reason: "The {interpreter} one-liner makes network calls, which the guard cannot inspect."
@@ -42,7 +53,7 @@ rules:
 
   - id: interpreter.decoded-exec
     kind: interpreter
-    patterns: ["@decoded_exec_patterns"]
+    code_patterns: ["@decoded_exec_patterns"]
     verdict: deny
     reason: "The {interpreter} one-liner decodes text and runs it, which hides what executes."
     intent: "run decoded code in {interpreter}"
@@ -59,7 +70,7 @@ rules:
 
   - id: interpreter.dynamic-code
     kind: interpreter
-    patterns: ["@dynamic_patterns"]
+    code_patterns: ["@dynamic_patterns"]
     verdict: ask
     reason: "The {interpreter} one-liner builds or decodes code at run time, so it cannot be read in advance."
     intent: "dynamic code in {interpreter}"
@@ -73,7 +84,8 @@ rules:
 
   - id: interpreter.shell-out
     kind: interpreter
-    patterns: ["@shell_out_patterns"]
+    patterns: ["@shell_out_raw_patterns"]
+    code_patterns: ["@shell_out_patterns"]
     verdict: ask
     reason: "The {interpreter} one-liner starts other programs, which the guard cannot inspect."
     intent: "run programs from {interpreter} code"
@@ -90,7 +102,7 @@ rules:
 
   - id: interpreter.delete
     kind: interpreter
-    patterns: ["@delete_patterns"]
+    code_patterns: ["@delete_patterns"]
     verdict: ask
     reason: "The {interpreter} one-liner deletes files, which the guard cannot inspect."
     intent: "delete files from {interpreter} code"
@@ -102,6 +114,10 @@ rules:
       not_match:
         - "python3 -c \"print('remove nothing')\""
 
+  # Only code on the command line (-c, -e, a here-string) counts. The body of a
+  # heredoc is shown in full as a block in the transcript, which is how a person
+  # reviews a script, and length alone says nothing about what it does: the
+  # calls are judged by the other rules of this pack.
   - id: interpreter.large-code
     kind: interpreter
     check: large
@@ -114,6 +130,7 @@ rules:
         - "python3 -c \"print('<<700*a>>')\""
       not_match:
         - "python3 -c \"print(1)\""
+        - "python3 - <<'EOF'\nprint('<<700*a>>')\nEOF"
 
   - id: interpreter.sql-destructive
     kind: interpreter

@@ -79,6 +79,15 @@ type Command struct {
 	Interpreter string
 	// Code is the code string given to Interpreter, or "".
 	Code string
+	// CodeBlock is true when all of Code came from the bodies of heredocs
+	// (<< and <<-), a block that the transcript shows in full, and not from a
+	// word of the command line (-c, -e, a here-string).
+	CodeBlock bool
+	// CodeMasked is Code with the text of string literals and comments
+	// replaced by spaces, see [maskLang]. It is "" when the language has no
+	// tokenizer, when the code cannot be tokenized safely or when the code is
+	// dynamic; a caller then judges Code itself.
+	CodeMasked string
 	// Assigns are the prefix assignments of this command (NAME=value) and the
 	// assignments given to env. Values that cannot be resolved are kept as
 	// written.
