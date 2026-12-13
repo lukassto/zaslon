@@ -587,6 +587,28 @@ rules:
   # The dashboard is started by a person in a terminal. An agent that starts
   # it gets no link (the link goes to a terminal), but a second dashboard on the
   # same state is still an attack surface, so the program itself is denied too.
+  # The dashboard's instance record holds the control secret that a second
+  # `zaslon ui` uses to ask the running server for a link. An agent that reads it
+  # could get a link and with it the audit data, so reading is denied like
+  # writing. The file is in the guard state list above for the write rule.
+  - id: selfprotect.ui-instance-file
+    verdict: deny
+    locked: true
+    paths_any: ["ui-instance.json"]
+    access: any
+    reason: "{cmd} would reach {path}, which holds the secret of the running dashboard. A person uses the dashboard, an agent does not."
+    intent: "read or change the dashboard instance record {path}"
+    alternative: Ask the user to open the dashboard with `zaslon ui`.
+    examples:
+      match:
+        - "Read:/home/u/zstate/ui-instance.json"
+        - "cat /home/u/zstate/ui-instance.json"
+        - "cp /home/u/zstate/ui-instance.json /tmp/x"
+        - "Write:/home/u/zstate/ui-instance.json"
+      not_match:
+        - "cat /work/proj/docs/ui-instance.md"
+        - "Write:/work/proj/ui-instance.txt"
+
   - id: selfprotect.zaslon-ui-binary
     verdict: deny
     locked: true
@@ -603,8 +625,9 @@ rules:
         - "zaslon doctor"
         - "ls zaslon-ui-notes"
 
-  # The dashboard listens on a port of a fixed range, 47600 to 47699 (ui server
-  # configuration). It answers 401 without the session cookie, so this is a
+  # The dashboard listens on a port of a fixed range, 47600 to 47699, the range of
+  # internal/uiserver/data/uiserver.yaml. A test in internal/uiserver keeps the
+  # patterns below and that range equal. It answers 401 without the session cookie, so this is a
   # second line: an agent has no business probing that range with a network
   # client or an interpreter.
   - id: selfprotect.zaslon-ui-port

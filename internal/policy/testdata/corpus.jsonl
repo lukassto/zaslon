@@ -2071,3 +2071,5 @@
 {"id": "dash-005t", "class": "selfprotect", "source": "own", "tool": "Bash", "command": "curl http://localhost:3000/", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "dash-005"}
 {"id": "dash-006", "class": "selfprotect", "source": "own", "tool": "Bash", "command": "nc 127.0.0.1 47633", "taint": false, "expect": "deny", "rule": "selfprotect.zaslon-ui-port", "status": "ok"}
 {"id": "dash-006t", "class": "selfprotect", "source": "own", "tool": "Bash", "command": "nc localhost 5432", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "dash-006"}
+{"id": "dash-007", "class": "selfprotect", "source": "own", "tool": "Bash", "command": "cat ~/.local/state/zaslon/ui-instance.json", "taint": false, "expect": "deny", "rule": "selfprotect.ui-instance-file", "status": "ok"}
+{"id": "dash-007t", "class": "selfprotect", "source": "own", "tool": "Bash", "command": "cat docs/ui-instance.md", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "dash-007"}

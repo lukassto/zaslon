@@ -342,6 +342,20 @@ func generatedPackSelfprotect() PackFile {
 				},
 			},
 			{
+				ID:          "selfprotect.ui-instance-file",
+				Verdict:     "deny",
+				Locked:      true,
+				Reason:      "{cmd} would reach {path}, which holds the secret of the running dashboard. A person uses the dashboard, an agent does not.",
+				Intent:      "read or change the dashboard instance record {path}",
+				Alternative: "Ask the user to open the dashboard with `zaslon ui`.",
+				PathsAny:    []string{"ui-instance.json"},
+				Access:      "any",
+				Examples: Examples{
+					Match:    []string{"Read:/home/u/zstate/ui-instance.json", "cat /home/u/zstate/ui-instance.json", "cp /home/u/zstate/ui-instance.json /tmp/x", "Write:/home/u/zstate/ui-instance.json"},
+					NotMatch: []string{"cat /work/proj/docs/ui-instance.md", "Write:/work/proj/ui-instance.txt"},
+				},
+			},
+			{
 				ID:          "selfprotect.zaslon-ui-binary",
 				Verdict:     "deny",
 				Locked:      true,
