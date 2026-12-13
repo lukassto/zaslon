@@ -47,6 +47,17 @@ type Approval struct {
 	Evidence *Evidence `json:"evidence,omitempty"`
 	// Release is set for a scoped release, see [KindRelease].
 	Release *Release `json:"release,omitempty"`
+	// Suspended is set when the probation found drift, see [Suspension]. A
+	// suspended approval never lowers an ask again.
+	Suspended *Suspension `json:"suspended,omitempty"`
+}
+
+// Suspension records why and when the probation suspended an approval.
+type Suspension struct {
+	// At is UTC, RFC 3339.
+	At string `json:"at"`
+	// Signal is the drift signal that caused it, see [KnownSignals].
+	Signal string `json:"signal"`
 }
 
 // KindLearned marks an approval that was created from a learn suggestion. It
@@ -99,7 +110,10 @@ type Query struct {
 	// rules is ignored, and so is every learned approval when Basis is empty:
 	// an unknown basis never matches.
 	Basis string
-	Now   time.Time
+	// Suspended selects the approvals the probation suspended instead of the
+	// ones in force, so a caller can tell the person why a call asks again.
+	Suspended bool
+	Now       time.Time
 }
 
 // Match returns the first active approval that covers the query. The caller
@@ -110,7 +124,7 @@ func (c Config) Match(list []Approval, q Query) (Approval, bool) {
 	}
 	remote := lazyRemote(q.Remote)
 	for _, a := range list {
-		if a.Kind != KindRelease && a.Active(q.Now) && a.basisOK(q.Basis) && a.Shape == q.Shape && c.coversRule(a.Scope, q.Rule) && a.Project.covers(q.Project, remote) {
+		if a.Kind != KindRelease && (a.Suspended != nil) == q.Suspended && a.Active(q.Now) && a.basisOK(q.Basis) && a.Shape == q.Shape && c.coversRule(a.Scope, q.Rule) && a.Project.covers(q.Project, remote) {
 			return a, true
 		}
 	}
