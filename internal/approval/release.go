@@ -136,7 +136,9 @@ type ReleaseQuery struct {
 	Session  string
 	Subagent bool
 	Foot     Footprint
-	Now      time.Time
+	// Suspended selects the suspended releases, see [Query.Suspended].
+	Suspended bool
+	Now       time.Time
 }
 
 // MatchRelease returns the first active release that covers the call.
@@ -146,7 +148,7 @@ func (c Config) MatchRelease(list []Approval, q ReleaseQuery) (Approval, bool) {
 	}
 	for _, a := range list {
 		r := a.Release
-		if a.Kind != KindRelease || r == nil || !a.Active(q.Now) || (q.Subagent && !r.Subagents) {
+		if a.Kind != KindRelease || r == nil || (a.Suspended != nil) != q.Suspended || !a.Active(q.Now) || (q.Subagent && !r.Subagents) {
 			continue
 		}
 		if r.covers(q) {

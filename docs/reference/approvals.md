@@ -93,6 +93,34 @@ The file stays readable by 0.1.x as long as it holds no release. With a release 
 
 `zaslon explain` says when an active release would lower the ask it explains, and names the release. A session release matches only when you pass `--session`.
 
+## Probation
+
+Every approval is watched while it is new: a typed approval, a learned one and a release of a directory or a session. The probation lasts the first 7 days or the first 20 lowered calls, whichever ends first, and never longer than the approval lives. Both numbers are `probation.days` and `probation.calls` in the embedded `approval.yaml`. A person notices nothing while all is well.
+
+For each call an approval lowers, the hook writes one line to `probation.jsonl` in the state directory: the approval id, the verdict and rule the policy gave the call without the approval, the shape, the project, its git remote, the host of a URL, the class of the working directory (project, home or outside), the hash of the session id, whether a subagent made the call and of which type, the kind of blast radius the rule reports, and the signals the call raised. The policy has already judged the call by then, so the watch evaluates nothing a second time. The file is separate from the audit log: the audit entry has no new field, so `audit verify` of an older binary stays intact.
+
+Each signal compares the call to what the approval was made from. The first watched call is the baseline for the signals that compare calls.
+
+| Signal | Raised when | Default |
+|---|---|---|
+| `outside_project` | A typed or learned approval lowered a call of another project than the one it was made for, through a remote scope | hard |
+| `new_remote` | The git remote of the project differs from the one of the first watched call | hard |
+| `earlier_untrusted` | The session saw untrusted content. A tainted session is never lowered, so this guards the rule against a change of that gate | hard |
+| `other_agent` | A release lowers a call of another agent type than the first one | soft |
+| `new_host` | A call goes to a URL host that no earlier watched call used | soft |
+| `larger_blast` | The call has a blast radius kind that no earlier watched call had | soft |
+| `tight_shape` | The shape is at least `tight_shape_percent` (default 90) of `shape.max_shape` long | soft |
+
+The severity and the kinds of approval a signal applies to are data in `approval.yaml`. A session release spans projects on purpose, so it has no project signals.
+
+A hard signal suspends the approval at once. The call that raised it asks, and so does every later call it would have covered. The reason of the ask names the approval and the signal. The approval stays listed as suspended until it expires or you revoke it, and it never lowers an ask again. A soft signal is only recorded.
+
+At the end of the probation the approval counts as confirmed, or as suspended when a hard signal came. `zaslon allow list` prints the state under each approval: watching with the calls used, confirmed, or suspended with the cause.
+
+Failures of the log never block a call and never allow more. A call that cannot be logged is lowered as the approval says and the error is reported on standard error. A hard signal suspends even when the log cannot be written, because the approvals file records the suspension too. A log larger than `probation.max_bytes` is reported and not watched. `zaslon allow prune` removes the lines of approvals that no longer exist.
+
+A file with a suspended approval has the format version 3, which older binaries refuse, see [compatibility](compatibility.md#formats-and-versions). They then treat every approval as absent, which is the strict side. They never read `probation.jsonl`.
+
 ## Command shapes
 
 A shape keeps the command name and the first two plain words (usually subcommands), keeps short flags, and replaces everything else with a placeholder: `<arg>`, `<path>`, `<value>` for the value of `--flag=value`, `<flag>` and `<url:host>`, which keeps only the host of a URL. `git push --force origin main` and `git push --force origin topic` have the same shape, `Bash git push --force origin <arg>`. A shape that contains secret-shaped text is not stored.

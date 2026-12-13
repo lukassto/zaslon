@@ -53,6 +53,17 @@ func (m *memFS) WriteFile(name string, data []byte, _ fs.FileMode) error {
 	return nil
 }
 
+// AppendFile adds to a file, like the real file system does for the probation log.
+func (m *memFS) AppendFile(name string, data []byte, _ fs.FileMode) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.werr != nil {
+		return m.werr
+	}
+	m.files[name] = append(m.files[name], data...)
+	return nil
+}
+
 // ReadDir lists the files of the in-memory tree below name. A name that is
 // not a directory of the tree is an error, like on a real file system.
 func (m *memFS) ReadDir(name string) ([]fs.DirEntry, error) {

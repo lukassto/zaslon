@@ -210,3 +210,24 @@ func (FS) ReadDirN(name string, n int) ([]fs.DirEntry, error) {
 	}
 	return entries, nil
 }
+
+// AppendFile adds data to the end of a file in one write and creates the file
+// with perm when it is missing. One write of a short line keeps the lines of
+// processes that append at the same time whole.
+func (FS) AppendFile(name string, data []byte, perm fs.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(name), dirMode); err != nil {
+		return fmt.Errorf("create %s: %w", filepath.Dir(name), err)
+	}
+	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_APPEND, perm) //nolint:gosec // G304: the caller names the log
+	if err != nil {
+		return fmt.Errorf("open %s: %w", name, err)
+	}
+	_, werr := f.Write(data)
+	if cerr := f.Close(); werr == nil {
+		werr = cerr
+	}
+	if werr != nil {
+		return fmt.Errorf("append %s: %w", name, werr)
+	}
+	return nil
+}
