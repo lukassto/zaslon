@@ -106,3 +106,22 @@ func FuzzURLPieceAndHost(f *testing.F) {
 		}
 	})
 }
+
+func TestEncodedPieceSplitsAtEncodedSeparators(t *testing.T) {
+	const gitlab = "https://gitlab.example.com/api/v4/projects/Group1%2FSub-Group%2FProject-Name-With-A-Longer-Title%2Fservice-9/merge_requests"
+	const blob = "A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4"
+	for _, tt := range []struct {
+		name, url string
+		want      bool
+	}{
+		{"project path in one segment", gitlab, false},
+		{"lower case separators", strings.ReplaceAll(gitlab, "%2F", "%2f"), false},
+		{"payload between encoded separators", "https://example.com/x%2F" + blob + "%2Fy", true},
+		{"payload in one segment", "https://example.com/" + blob, true},
+		{"query value is not split", "https://example.com/c?d=" + blob, true},
+	} {
+		if _, got := encodedPiece(tt.url, 64); got != tt.want {
+			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}

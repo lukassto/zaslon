@@ -30,7 +30,7 @@ func generatedPackSelfprotect() PackFile {
 				Access:      "write",
 				Examples: Examples{
 					Match:    []string{"Write:/work/proj/.claude/settings.json", "Edit:/work/proj/CLAUDE.md", "Write:/work/proj/.mcp.json", "echo '{}' > ~/.claude/settings.local.json", "sed -i 's/a/b/' AGENTS.md", "tee ~/.config/zaslon/policy.yaml", "Write:/Library/Application Support/ClaudeCode/managed-settings.json", "Write:/etc/claude-code/managed-settings.d/50-x.json"},
-					NotMatch: []string{"Read:/etc/claude-code/managed-settings.json", "Write:/etc/claude-code/notes.txt", "Write:/work/proj/docs/claude-code/notes.md", "Read:/work/proj/CLAUDE.md", "Write:/work/proj/README.md", "cat ~/.claude/settings.json", "Edit:/work/proj/docs/claude.md.txt"},
+					NotMatch: []string{"Write:/work/proj/internal/archtest/data/layers.yml", "Read:/etc/claude-code/managed-settings.json", "Write:/etc/claude-code/notes.txt", "Write:/work/proj/docs/claude-code/notes.md", "Read:/work/proj/CLAUDE.md", "Write:/work/proj/README.md", "cat ~/.claude/settings.json", "Edit:/work/proj/docs/claude.md.txt"},
 				},
 			},
 			{

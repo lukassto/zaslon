@@ -79,3 +79,28 @@ shape:
   max_flag: 32            # bytes of a flag kept as written
   max_shape: 240          # bytes of a whole shape
   shell_tools: [Monitor]  # tools that run a Bash command line, next to Bash
+
+# Every approval, release and (later) tool classification is watched silently
+# for a probation period: the first `days` days or `calls` lowered calls,
+# whichever ends first, and never longer than the approval itself lives. Each
+# lowered call is written to its own log with the verdict the policy gave it
+# without the approval. A hard signal suspends the approval at once, a soft
+# one is only recorded.
+probation:
+  file_name: probation.jsonl
+  days: 7
+  calls: 20
+  # Largest log the hook reads; a bigger file is reported and not watched.
+  max_bytes: 1048576
+  # A shape this close to shape.max_shape (in percent) only just fits.
+  tight_shape_percent: 90
+  # Each signal names its severity (hard or soft) and the classes of approval
+  # it applies to: typed, learned, dir (a directory release) or session.
+  signals:
+    outside_project:    {severity: hard, classes: [typed, learned]}
+    new_remote:         {severity: hard, classes: [typed, learned, dir]}
+    earlier_untrusted:  {severity: hard, classes: [typed, learned, dir, session]}
+    other_agent:        {severity: soft, classes: [dir, session]}
+    new_host:           {severity: soft, classes: [typed, learned, dir, session]}
+    larger_blast:       {severity: soft, classes: [typed, learned, dir, session]}
+    tight_shape:        {severity: soft, classes: [typed, learned]}

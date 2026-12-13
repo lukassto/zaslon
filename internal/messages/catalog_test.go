@@ -164,6 +164,9 @@ func dynamicKeys(t *testing.T) []string {
 		"cli.allow.err.factor_required", "cli.allow.err.rate_limited",
 		"cli.learn.err.audit_off", "cli.learn.err.dismissed", "cli.learn.err.factor_required", "cli.learn.err.not_dismissed", "cli.learn.err.not_valid",
 		"cli.learn.err.rate_limited", "cli.learn.err.refused_hook", "cli.learn.err.refused_stdin", "cli.learn.err.unknown",
+		// Probation: the sentence is chosen by the drift signal, see app.SignalText.
+		"app.probation.signal.outside_project", "app.probation.signal.new_remote", "app.probation.signal.earlier_untrusted",
+		"app.probation.signal.other_agent", "app.probation.signal.new_host", "app.probation.signal.larger_blast", "app.probation.signal.tight_shape",
 		// Proof of presence: the refusal is chosen by how the check ended.
 		"cli.presence.none", "cli.presence.denied", "cli.presence.err.required", "cli.presence.err.denied",
 		// Possession factor: prompts chosen by the method, questions passed to ttyAnswer.

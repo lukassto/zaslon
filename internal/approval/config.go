@@ -28,10 +28,12 @@ type Config struct {
 	// Guard names what makes a call reach the guard, see [Config.TouchesGuard].
 	Guard GuardCfg `yaml:"guard"`
 	// Release bounds the scoped releases of a directory or a session.
-	Release       ReleaseCfg `yaml:"release"`
-	NeverPrefixes []string   `yaml:"never_prefixes"`
-	PackSeparator string     `yaml:"pack_separator"`
-	Shape         ShapeCfg   `yaml:"shape"`
+	Release ReleaseCfg `yaml:"release"`
+	// Probation is the watch over new approvals, see [ProbationCfg].
+	Probation     ProbationCfg `yaml:"probation"`
+	NeverPrefixes []string     `yaml:"never_prefixes"`
+	PackSeparator string       `yaml:"pack_separator"`
+	Shape         ShapeCfg     `yaml:"shape"`
 }
 
 // Expiry bounds the lifetime of an approval.
@@ -98,7 +100,7 @@ func ParseConfig(data []byte) (Config, error) {
 
 // Validate checks every value.
 func (c Config) Validate() error {
-	for _, bad := range []string{c.badNames(), c.badLimits(), c.badExpiry(), c.badShape()} {
+	for _, bad := range []string{c.badNames(), c.badLimits(), c.badExpiry(), c.badShape(), c.Probation.validate()} {
 		if bad != "" {
 			return errors.New("approval config: " + bad)
 		}

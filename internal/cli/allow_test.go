@@ -132,6 +132,29 @@ func TestAllowListHidesExpiredUnlessAsked(t *testing.T) {
 	h.mustContain("prune", h.out.String(), "1 expired")
 }
 
+func TestAllowListShowsTheProbation(t *testing.T) {
+	h := newHarness(t)
+	h.asking()
+	h.run("allow", "--command", "git push --force origin main", "--expires", "1h")
+	id := regexp.MustCompile(`approval (\w+) created`).FindStringSubmatch(h.out.String())[1]
+	log := h.root + "/state/probation.jsonl"
+	line := func(extra string) []byte {
+		return []byte(`{"v":1,"kind":"call","approval":"` + id + `","verdict":"ask"` + extra + "}\n")
+	}
+	h.fs.files[log] = append(line(""), line(`,"signals":["new_host"]`)...)
+	h.run("allow", "list")
+	h.mustContain("watching", h.out.String(), "probation: watching, 2 of 20 calls", "1 soft")
+
+	h.fs.files[log] = append(h.fs.files[log], []byte(`{"v":1,"kind":"suspend","approval":"`+id+`","signal":"new_remote"}`+"\n")...)
+	h.run("allow", "list")
+	h.mustContain("suspended", h.out.String(), "probation: suspended", "git remote")
+
+	h.fs.files[log] = append(h.fs.files[log], []byte(`{"v":1,"kind":"call","approval":"gone0000"}`+"\n")...)
+	h.run("allow", "prune")
+	h.mustNotContain("prune", string(h.fs.files[log]), "gone0000")
+	h.mustContain("prune", string(h.fs.files[log]), id)
+}
+
 // --- learn ---
 
 type fixedClock time.Time

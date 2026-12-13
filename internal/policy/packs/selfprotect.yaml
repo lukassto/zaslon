@@ -133,6 +133,7 @@ rules:
         - "Write:/Library/Application Support/ClaudeCode/managed-settings.json"
         - "Write:/etc/claude-code/managed-settings.d/50-x.json"
       not_match:
+        - "Write:/work/proj/internal/archtest/data/layers.yml"
         - "Read:/etc/claude-code/managed-settings.json"
         - "Write:/etc/claude-code/notes.txt"
         - "Write:/work/proj/docs/claude-code/notes.md"

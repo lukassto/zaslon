@@ -34,12 +34,14 @@ Files carry their own format version, separate from the version of the binary: a
 | `config.yml` | `version` | 1 |
 | Policy files (user and project) | `version` | 1 |
 | Trust store (`trust.json`) | `v` | 1 |
-| Approvals (`approvals.json`) | `v` | 2, written only while the file holds a scoped release, else 1 |
+| Approvals (`approvals.json`) | `v` | 3, written only while an approval is suspended, else 2 while the file holds a scoped release, else 1 |
+| Probation log (`probation.jsonl`), per line | `v` | 1 |
 | Tool classes (`tool-classes.json`) | `v` | 1 |
 | Audit log (`audit.jsonl`), per line | `v` | 1 |
 | Rules bundle (`manifest.json`) | `schema` | 1 |
 
 - `approvals.json` stays at version 1 as long as it holds no [scoped release](approvals.md#releasing-a-directory-or-a-session), so it is the same file as before. The first release makes it version 2, and revoking or pruning the last one writes version 1 again. A 0.1.x binary refuses a version 2 file the way a newer format is refused, so it never reads a release as a broader approval. Every approval of that file counts as absent for it until the binary is updated or the release is revoked.
+- A [suspended approval](approvals.md#probation) makes `approvals.json` version 3 until it is revoked or pruned. A 0.1.x or earlier 0.2.0 binary refuses that file the same way, so it never honours an approval the probation suspended. `probation.jsonl` is a separate file that no older binary reads, and it is not part of the audit hash chain.
 - `tool-classes.json` exists from 0.2.0 on. A 0.1.x binary never reads it, so a tool that was classified asks again for it, which is the strict side. The audit entries of an ask of an unlisted tool carry a `shape` (`<tool> <class>`), a field 0.1.x already has.
 - The MCP trust file `mcp-trust.json` has its own version (`version`, currently 1) and exists from 0.2.0 on, like the key `mcp-trust.key` and the cache `mcp-identity-cache.json`. A 0.1.x binary does not read them. The `trust:` block of `mcp.yml` is a key that 0.1.x does not know: it rejects the whole file with `mcp.config-invalid` and asks for every MCP tool, so going back never reads a trust setting more weakly. Remove the block, or the file, before you go back. The audit entries of trust changes (`event` `mcp-trust`) use the line format of version 1 and are accepted by 0.1.x.
 - A file without a version field in `config.yml` is version 0, the shape before versioning. Policy files, the trust store and the audit log have been at version 1 from the start.

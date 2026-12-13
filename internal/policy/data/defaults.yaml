@@ -138,7 +138,7 @@ quick_reject:
 context:
   timeout_ms: 1000
   # The default branch of the repository is protected as well.
-  protected_branches: [main, master, trunk, develop, staging, "release/*", "releases/*", production, stable]
+  protected_branches: [main, master, trunk, develop, staging, next, "release/*", "releases/*", production, stable]
   dirty_cap: 50
   cap_mark: "+"
   max_paths: 8

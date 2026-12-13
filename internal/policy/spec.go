@@ -84,8 +84,11 @@ type RuleSpec struct {
 	FlagsAny       []string `yaml:"flags_any"`
 	FlagsAll       []string `yaml:"flags_all"`
 	FlagsNone      []string `yaml:"flags_none"`
-	FlagValuesAny  []string `yaml:"flag_values_any"`
-	FlagValuesNone []string `yaml:"flag_values_none"`
+	// FlagsRepeatedAny matches when the listed flags, counted together, are
+	// given at least twice, as in `-f -f`, `-ff` or `--force --force`.
+	FlagsRepeatedAny []string `yaml:"flags_repeated_any"`
+	FlagValuesAny    []string `yaml:"flag_values_any"`
+	FlagValuesNone   []string `yaml:"flag_values_none"`
 	// CaseInsensitive makes word, flag value and operand patterns ignore case.
 	CaseInsensitive bool     `yaml:"case_insensitive"`
 	OperandsAny     []string `yaml:"operands_any"`
@@ -172,7 +175,8 @@ type RuleSpec struct {
 	RelaxTo    Verdict              `yaml:"relax_to"`
 	// ContextOnly makes an escalating rule match only when its conditions hold.
 	ContextOnly bool `yaml:"context_only"`
-	// ContextScope is "cwd" (default) or "paths": the paths the command writes.
+	// ContextScope is "cwd" (default), "paths" (the paths the command writes)
+	// or "operands" (the positional arguments after the rule's words).
 	ContextScope string `yaml:"context_scope"`
 
 	// AppliesIn and NotAppliesIn limit a rule of a policy file to directory
