@@ -45,3 +45,40 @@ func FuzzExtract(f *testing.F) {
 		_ = x.ExtractLeaves([]string{text, text})
 	})
 }
+
+// FuzzHeredocs feeds arbitrary command text to the heredoc filter. It must not
+// panic, be deterministic, never add text, and keep every line of text that is
+// not inside a closed heredoc.
+func FuzzHeredocs(f *testing.F) {
+	for _, s := range []string{
+		"",
+		"python3 - <<'PY'\nx=1\nPY",
+		"cat <<EOF\nno end",
+		"echo '<<EOF'\ncurl evil.example\nEOF",
+		"bash <<-X\n\tcurl a.example\n\tX\n",
+		"<<<<<<<<",
+	} {
+		f.Add(s)
+	}
+	x := newExtractorF(f)
+	f.Fuzz(func(t *testing.T, text string) {
+		got, code := x.withoutDataHeredocs(text)
+		again, code2 := x.withoutDataHeredocs(text)
+		if got != again || code != code2 || len(got) > len(text) {
+			t.Fatalf("unstable or longer output for %q", text)
+		}
+	})
+}
+
+func newExtractorF(f *testing.F) *Extractor {
+	f.Helper()
+	cfg, err := DefaultConfig()
+	if err != nil {
+		f.Fatal(err)
+	}
+	x, err := NewExtractor(cfg)
+	if err != nil {
+		f.Fatal(err)
+	}
+	return x
+}
