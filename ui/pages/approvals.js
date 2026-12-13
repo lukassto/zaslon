@@ -2,13 +2,14 @@ import { ui } from '../index.js';
 import { clock } from '../lib/clock.js';
 import { newRelease } from './approvals-release.js';
 import { formatAbs, formatHm } from '../lib/format.js';
+import { approvalTitle } from '../api/contract.js';
 import { Loaded, messageOf, note } from './kit.js';
 
 const UNDO_MS = 10000;
 const EMPTY_CLI = Object.freeze({ release: 'zaslon allow --dir ~/work/app --for 4h', typed: 'zaslon allow --rule git.push-force --for 24h' });
 
 /** @param {any} a @returns {string} */
-const subOf = (a) => `${a.id} · ${a.scope.kind} ${a.scope.value} · ${a.kind}`;
+const subOf = (a) => [a.id, a.release ? a.release.scope : `${a.scope.kind} ${a.scope.value}`.trim(), a.kind].join(' · ');
 
 /**
  * Approvals: running releases and typed or learned approvals with countdown rings, revoke with undo, and release creation.
@@ -46,7 +47,7 @@ export function render(ctx) {
     } });
   }
   const rowOf = (/** @type {any} */ a) => {
-    const row = ui.Approvalrow({ id: a.id, title: a.shape || a.scope.value, sub: subOf(a), createdAt: Date.parse(a.created), expiresAt: Date.parse(a.expires), until: formatHm(Date.parse(a.expires)), onRevoke: () => revoke(a, row), onExpired: () => reloadAll() });
+    const row = ui.Approvalrow({ id: a.id, title: approvalTitle(a), sub: subOf(a), createdAt: Date.parse(a.created), expiresAt: Date.parse(a.expires), until: formatHm(Date.parse(a.expires)), onRevoke: () => revoke(a, row), onExpired: () => reloadAll() });
     rows.push(row);
     return row.el;
   };
@@ -60,7 +61,7 @@ export function render(ctx) {
     return ui.Stack({ gap: 'lg', children: [
       section('Scoped releases', active.filter((/** @type {any} */ a) => a.kind === 'release'), EMPTY_CLI.release),
       section('Typed and learned approvals', active.filter((/** @type {any} */ a) => a.kind !== 'release'), EMPTY_CLI.typed),
-      ui.Card({ title: 'Expired and revoked', body: history.length ? ui.Stack({ gap: 'sm', children: history.map((/** @type {any} */ a) => ui.Historyrow({ state: Date.parse(a.expires) > now ? 'revoked' : 'expired', title: a.shape || a.scope.value, sub: `${a.id} · ${formatAbs(Date.parse(a.expires))}` })) }) : ui.Empty({ text: 'Nothing expired or revoked yet.' }) }),
+      ui.Card({ title: 'Expired and revoked', body: history.length ? ui.Stack({ gap: 'sm', children: history.map((/** @type {any} */ a) => ui.Historyrow({ state: Date.parse(a.expires) > now ? 'revoked' : 'expired', title: approvalTitle(a), sub: `${a.id} · ${formatAbs(Date.parse(a.expires))}` })) }) : ui.Empty({ text: 'Nothing expired or revoked yet.' }) }),
     ] });
   });
   reloadAll = live.reload;

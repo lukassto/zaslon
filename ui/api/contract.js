@@ -52,12 +52,21 @@ export function sessionOf(s, now) {
 }
 
 /**
+ * What an approval is about. The server leaves `scope` empty for a release and names the place in `release`.
+ * @param {import('./types.js').WireApproval} a
+ * @returns {string}
+ */
+export function approvalTitle(a) {
+  if (a.release) return a.release.scope === 'session' ? `session ${a.release.session}` : `directory ${a.release.dir}`;
+  return a.shape || a.scope.value;
+}
+
+/**
  * @param {import('./types.js').WireApproval} a
  * @returns {import('./types.js').Release}
  */
 export function releaseOf(a) {
-  const where = a.release ? (a.release.scope === 'session' ? `session ${a.release.session}` : `directory ${a.release.dir}`) : a.scope.value;
-  return { id: a.id, title: where, createdAt: Date.parse(a.created), expiresAt: Date.parse(a.expires) };
+  return { id: a.id, title: approvalTitle(a), createdAt: Date.parse(a.created), expiresAt: Date.parse(a.expires) };
 }
 
 /** @param {import('./types.js').WireApproval} a Whether it is a release that is running now. */
