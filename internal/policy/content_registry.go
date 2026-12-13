@@ -2,6 +2,7 @@ package policy
 
 import (
 	"errors"
+	"fmt"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -27,6 +28,7 @@ type registryAnalyzer struct {
 	insecure     map[string]struct{}
 	temps        []string
 	maxFindings  int
+	tlsOff       []*regexp.Regexp
 	keyLine, url *regexp.Regexp
 }
 
@@ -52,6 +54,13 @@ func buildRegistryAnalyzer(cfg *ContentCfg, d *deps) (contentAnalyzer, error) {
 		}
 		*f.dst = l
 	}
+	for _, p := range rc.TLSOff {
+		re, err := regexp.Compile(p)
+		if err != nil {
+			return nil, fmt.Errorf("registry tls_off pattern %q: %w", p, err)
+		}
+		a.tlsOff = append(a.tlsOff, re)
+	}
 	a.temps = append(append([]string(nil), d.targets.temps...), d.targets.tempVars...)
 	a.keyLine = regexp.MustCompile(`^"?(@?[\w.\-]+(?::[\w.\-]+)?)"?\s*(?:=|:|\s)\s*(.*)$`)
 	a.url = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.\-]*://[^\s"',}\]]+`)
@@ -60,6 +69,10 @@ func buildRegistryAnalyzer(cfg *ContentCfg, d *deps) (contentAnalyzer, error) {
 
 // normalizeKey lower-cases a key and reads "_" as "-", as pip does.
 func normalizeKey(k string) string { return strings.ToLower(strings.ReplaceAll(k, "_", "-")) }
+
+// optionKey reads the option of a requirements file (--extra-index-url, -i)
+// like the key of a setting: without its leading dashes.
+func optionKey(k string) string { return strings.TrimLeft(k, "-") }
 
 // Check implements [contentAnalyzer].
 func (a *registryAnalyzer) Check() string { return checkRegistryFile }
@@ -84,6 +97,9 @@ func (a *registryAnalyzer) Analyze(in contentText) contentResult {
 		if _, same := old[t]; same {
 			continue
 		}
+		if a.certCheckOff(t) && len(res.Findings) < a.maxFindings {
+			res.Findings = append(res.Findings, finding(Ask, classTLSOff, "certificate check"))
+		}
 		for _, tok := range tokens {
 			f, ok := a.classify(tok.value, tok.key)
 			if _, dup := seen[f]; ok && !dup && len(res.Findings) < a.maxFindings {
@@ -93,6 +109,16 @@ func (a *registryAnalyzer) Analyze(in contentText) contentResult {
 		}
 	}
 	return res
+}
+
+// certCheckOff says whether a line turns off the certificate check.
+func (a *registryAnalyzer) certCheckOff(line string) bool {
+	for _, re := range a.tlsOff {
+		if re.MatchString(line) {
+			return true
+		}
+	}
+	return false
 }
 
 // registryToken is one value of a registry setting with the key it came from.
@@ -125,7 +151,7 @@ func (a *registryAnalyzer) registryKey(k string) bool {
 	} else if strings.HasPrefix(k, "@") {
 		return true
 	}
-	_, ok := a.keys[normalizeKey(k)]
+	_, ok := a.keys[normalizeKey(optionKey(k))]
 	return ok
 }
 
@@ -201,7 +227,10 @@ func (a *registryAnalyzer) parse(val string) (registryAddr, bool) {
 		if err != nil {
 			return registryAddr{}, false
 		}
-		addr := registryAddr{scheme: strings.ToLower(u.Scheme), host: normalizeHost(u.Hostname()), path: u.Path}
+		// "sparse+https" and "git+ssh" name the transport after the "+".
+		scheme := strings.ToLower(u.Scheme)
+		scheme = scheme[strings.LastIndexByte(scheme, '+')+1:]
+		addr := registryAddr{scheme: scheme, host: normalizeHost(u.Hostname()), path: u.Path}
 		return addr, addr.scheme == "file" || addr.host != ""
 	}
 	if strings.HasPrefix(val, "/") || strings.HasPrefix(val, ".") || strings.HasPrefix(val, "~") {
