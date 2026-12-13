@@ -20,7 +20,7 @@ function span(a) {
 
 /** @param {any} a @returns {string} What the approval covers, in a few words. */
 function coverOf(a) {
-  if (a.release) return [a.release.scope, span(a), `subagents ${a.release.subagents ? 'on' : 'off'}`].join(', ');
+  if (a.release) return [a.release.scope === 'dir' ? 'directory' : a.release.scope, span(a), `subagents ${a.release.subagents ? 'on' : 'off'}`].join(', ');
   if (a.kind === 'learned') return `learned from ${plural(a.evidence?.runs ?? 0, 'ask')}, ${a.project || 'all projects'}`;
   return [`${a.scope.kind} ${a.scope.value}`.trim(), a.project ? `project ${a.project}` : ''].filter(Boolean).join(', ');
 }

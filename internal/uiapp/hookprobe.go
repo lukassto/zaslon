@@ -34,6 +34,9 @@ func (b *Backend) probeHook(ctx context.Context) []float64 {
 			}
 		}
 	}
-	b.probe.at, b.probe.samples = now, samples
+	// Nothing measured is not kept: the next call tries again.
+	if len(samples) > 0 {
+		b.probe.at, b.probe.samples = now, samples
+	}
 	return samples
 }

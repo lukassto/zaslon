@@ -79,6 +79,14 @@ The server holds no model. `POST /api/v1/rules/draft` answers `available: false`
 
 `POST /api/v1/settings/logo` takes the raw bytes as the body, with the content type `image/svg+xml` or `image/png`, at most 256 KiB. An SVG is rebuilt from an allowlist of elements and attributes and refused when it holds a script, a link, an image, a style or an event handler. The logo is returned as a `data:` URL and is only ever shown as an image.
 
+## What the server derives for the pages
+
+- A card of `GET /api/v1/needs-you` carries its evidence rows, the command shape or scope it is about (`sample`), the rule behind it, what its Approve and Dismiss buttons do (`approve`, `dismiss`) and, when approving lowers protection, what it loosens (`loosens`). The kinds are learn suggestions, tool classifications (a learn suggestion with a `classify` class), approvals that the probation suspended, releases that end soon, tainted sessions and the doctor's notices. Only a learn suggestion and a classification can be approved in the card, the others offer Open, Dismiss and Later. The wording comes from the message catalogue.
+- `GET /api/v1/approvals?all=1` adds `lowered` (the calls an approval lowered) and `by` (`ui` or `cli`) to every item, and a `history` of the approvals that ended. The history is built from the audit log, because a revoked approval leaves the approvals file: an entry with an expiry that has passed is `expired`, one with an expiry ahead is `revoked`, and one whose end the log does not say is `ended`.
+- `GET /api/v1/rules` lists the rules of the user policy file next to the built-in ones, with their `layer` (`embedded` or `user`), the calls each decided in the last 30 days (`hits`) and whether it is `locked`. `GET /api/v1/rules/{id}` adds the rule as it is written (`yaml`), its `reason`, its `tags` and its golden `examples`.
+- A session row has `taint_at`, the time of its first tainted call.
+- `GET /api/v1/health` takes `latency` from the diagnostic log. The hook writes no timing there, so without samples the server runs `zaslon doctor --timing` a few times and keeps the figures for a few minutes. The figure is the time from start-up to the first verdict, not the whole life of a hook process.
+
 ## What the audit log does not hold
 
 The sealed audit entry has no field for who decided, for the agent or for the type of a subagent, and it gets none. The dashboard derives what is safe to derive and leaves the rest empty:

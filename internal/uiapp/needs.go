@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/uiapi"
@@ -35,11 +36,7 @@ func (b *Backend) readNeeds() needsState {
 // suggestions and tool classifications, and the doctor's notices, in that order.
 func (b *Backend) NeedsYou(ctx context.Context) (uiapi.NeedsYou, error) {
 	now := b.deps.Now()
-	var items []uiapi.NeedItem
-	items = append(items, b.approvalCards(ctx, now)...)
-	items = append(items, b.taintCards(ctx, now)...)
-	items = append(items, b.learnCards(ctx, now)...)
-	items = append(items, b.healthCards(ctx, now)...)
+	items := slices.Concat(b.approvalCards(ctx, now), b.taintCards(ctx, now), b.learnCards(ctx, now), b.healthCards(ctx, now))
 	st := b.readNeeds()
 	out := uiapi.NeedsYou{Items: []uiapi.NeedItem{}}
 	for _, it := range items {

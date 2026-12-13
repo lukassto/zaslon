@@ -105,7 +105,7 @@ func (b *Backend) approvalCards(ctx context.Context, now time.Time) []uiapi.Need
 		return nil
 	}
 	uses, _ := b.deps.Index.ApprovalUses(ctx)
-	var out []uiapi.NeedItem
+	var out, ending []uiapi.NeedItem
 	limit := int((time.Duration(b.cfg.Needs.ExpiringHours) * time.Hour).Seconds())
 	for _, a := range list {
 		it := b.itemOf(a)
@@ -113,10 +113,11 @@ func (b *Backend) approvalCards(ctx context.Context, now time.Time) []uiapi.Need
 		case a.Suspended != nil && a.Active(now):
 			out = append(out, b.probationCard(a, it, uses[a.ID], now))
 		case a.Kind == approval.KindRelease && it.InForce && it.SecondsLeft <= limit:
-			out = append(out, b.expiringCard(it, uses[a.ID], now))
+			ending = append(ending, b.expiringCard(it, uses[a.ID], now))
 		}
 	}
-	return out
+	// A suspension is news, a release that ends soon is a reminder: it goes first.
+	return append(out, ending...)
 }
 
 func (b *Backend) probationCard(a approval.Approval, it uiapi.ApprovalItem, use uidata.ApprovalUse, now time.Time) uiapi.NeedItem {

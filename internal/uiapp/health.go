@@ -70,10 +70,8 @@ func (b *Backend) Health(ctx context.Context) (uiapi.Health, error) {
 // probe of hookprobe.go.
 func (b *Backend) latency(ctx context.Context) uiapi.Latency {
 	out := uiapi.Latency{Series: []uiapi.LatencyPoint{}}
-	lines, err := uilog.Tail(b.deps.LogCfg, b.deps.Paths.LogFile, b.deps.LogCfg.TailMaxLines, "debug")
-	if err != nil {
-		return out
-	}
+	// A log that cannot be read holds no samples; the probe still gives a figure.
+	lines, _ := uilog.Tail(b.deps.LogCfg, b.deps.Paths.LogFile, b.deps.LogCfg.TailMaxLines, "debug")
 	byHour := map[string][]float64{}
 	var all []float64
 	for _, l := range lines {

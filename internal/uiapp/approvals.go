@@ -91,35 +91,38 @@ func (b *Backend) historyOf(it uiapi.ApprovalItem, state, ended string) uiapi.Ap
 func (b *Backend) goneApprovals(uses map[string]uidata.ApprovalUse, inFile map[string]bool, now time.Time) []uiapi.ApprovalHistoryItem {
 	var out []uiapi.ApprovalHistoryItem
 	for id, u := range uses {
-		if inFile[id] || u.Reason == uidata.ToolClassReason {
-			continue
+		if !inFile[id] && u.Reason != uidata.ToolClassReason {
+			out = append(out, goneOf(id, u, now))
 		}
-		it := uiapi.ApprovalHistoryItem{ID: id, Kind: "typed", Title: u.Shape, Project: u.Project, Lowered: u.Lowered, By: u.By, State: "ended"}
-		switch {
-		case u.Event == "release_create":
-			it.Kind = "release"
-			it.Title = "directory " + u.Project
-			if strings.HasPrefix(u.Reason, "release.session") {
-				it.Title = "session " + shortID(u.Session)
-			}
-		case u.Reason == uidata.LearnedReason:
-			it.Kind = "learned"
-		}
-		created, last := time.UnixMilli(u.CreatedMs), time.UnixMilli(u.LastMs)
-		it.Created = created.UTC().Format(time.RFC3339)
-		it.Ended = last.UTC().Format(time.RFC3339)
-		if !u.Created {
-			it.Created = time.UnixMilli(u.FirstMs).UTC().Format(time.RFC3339)
-		}
-		if exp := parseTime(u.Expires); !exp.IsZero() {
-			it.Ended, it.State = exp.UTC().Format(time.RFC3339), "revoked"
-			if !exp.After(now) {
-				it.State = "expired"
-			}
-		}
-		out = append(out, it)
 	}
 	return out
+}
+
+// goneOf describes one approval that left the file.
+func goneOf(id string, u uidata.ApprovalUse, now time.Time) uiapi.ApprovalHistoryItem {
+	it := uiapi.ApprovalHistoryItem{ID: id, Kind: "typed", Title: u.Shape, Project: u.Project, Lowered: u.Lowered, By: u.By, State: "ended"}
+	switch {
+	case u.Event == "release_create":
+		it.Kind, it.Title = "release", "directory "+u.Project
+		if strings.HasPrefix(u.Reason, "release.session") {
+			it.Title = "session " + shortID(u.Session)
+		}
+	case u.Reason == uidata.LearnedReason:
+		it.Kind = "learned"
+	}
+	started := u.FirstMs
+	if u.Created {
+		started = u.CreatedMs
+	}
+	it.Created = time.UnixMilli(started).UTC().Format(time.RFC3339)
+	it.Ended = time.UnixMilli(u.LastMs).UTC().Format(time.RFC3339)
+	if exp := parseTime(u.Expires); !exp.IsZero() {
+		it.Ended, it.State = exp.UTC().Format(time.RFC3339), "revoked"
+		if !exp.After(now) {
+			it.State = "expired"
+		}
+	}
+	return it
 }
 
 // approvalByID returns the approval with the id, nil when there is none.

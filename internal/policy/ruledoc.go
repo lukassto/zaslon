@@ -45,8 +45,22 @@ func RuleDocFrom(raw []byte, id string) (RuleDoc, error) {
 	if err := yaml.Unmarshal(raw, &root); err != nil {
 		return RuleDoc{}, fmt.Errorf("policy: read rule file: %w", err)
 	}
-	if len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
+	node, f := findRule(&root, id)
+	if node == nil {
 		return RuleDoc{}, ErrNoSuchRule
+	}
+	text, err := yaml.Marshal(node)
+	if err != nil {
+		return RuleDoc{}, fmt.Errorf("policy: write rule: %w", err)
+	}
+	return RuleDoc{YAML: strings.TrimRight(string(text), "\n"), Reason: f.Reason, Blast: f.Blast, Examples: f.Examples}, nil
+}
+
+// findRule returns the node of the rule with the id and its fields, nil when
+// the document has no such rule.
+func findRule(root *yaml.Node, id string) (*yaml.Node, ruleFields) {
+	if len(root.Content) == 0 || root.Content[0].Kind != yaml.MappingNode {
+		return nil, ruleFields{}
 	}
 	top := root.Content[0].Content
 	for i := 0; i+1 < len(top); i += 2 {
@@ -55,17 +69,12 @@ func RuleDocFrom(raw []byte, id string) (RuleDoc, error) {
 		}
 		for _, n := range top[i+1].Content {
 			var f ruleFields
-			if n.Decode(&f) != nil || f.ID != id {
-				continue
+			if n.Decode(&f) == nil && f.ID == id {
+				return n, f
 			}
-			text, err := yaml.Marshal(n)
-			if err != nil {
-				return RuleDoc{}, fmt.Errorf("policy: write rule: %w", err)
-			}
-			return RuleDoc{YAML: strings.TrimRight(string(text), "\n"), Reason: f.Reason, Blast: f.Blast, Examples: f.Examples}, nil
 		}
 	}
-	return RuleDoc{}, ErrNoSuchRule
+	return nil, ruleFields{}
 }
 
 // BuiltinRuleDoc finds a built-in rule in the pack files that ship with the

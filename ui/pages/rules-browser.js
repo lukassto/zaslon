@@ -79,7 +79,7 @@ export function rulesBrowser(ctx, { select, onStart }) {
     void paintDetail();
     return ui.Stack({ dir: 'duo', children: [
       ui.Stack({ gap: 'sm', children: [
-        ui.Input({ label: 'Filter rules', kind: 'search', placeholder: 'Filter rules', onInput: (v) => { f.q = v.toLowerCase(); paintList(); } }),
+        ui.Stack({ dir: 'row', children: [ui.Input({ label: 'Filter rules', kind: 'search', placeholder: 'Filter rules', onInput: (v) => { f.q = v.toLowerCase(); paintList(); } })] }),
         ui.Stack({ dir: 'row', gap: 'sm', children: [
           ui.Input({ kind: 'select', label: 'Pack', options: packs, onInput: (v) => { f.pack = v === packs[0] ? '' : v; paintList(); } }),
           ui.Input({ kind: 'select', label: 'Verdict', options: ['All verdicts', ...VERDICTS], onInput: (v) => { f.verdict = VERDICTS.includes(v) ? v : ''; paintList(); } }),

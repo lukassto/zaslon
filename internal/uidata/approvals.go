@@ -1,6 +1,7 @@
 package uidata
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strings"
@@ -37,53 +38,57 @@ const creationEvents = `('release_create', 'learn_apply')`
 
 // ApprovalUses reads the use of every approval that the log mentions.
 func (s *Store) ApprovalUses(ctx context.Context) (map[string]ApprovalUse, error) {
+	out, err := s.loweredCalls(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return out, s.creations(ctx, out)
+}
+
+// loweredCalls counts the calls each approval lowered.
+func (s *Store) loweredCalls(ctx context.Context) (map[string]ApprovalUse, error) {
 	out := map[string]ApprovalUse{}
 	rows, err := s.db.QueryContext(ctx, `SELECT approval, count(*), min(t_ms), max(t_ms), coalesce(max(CASE WHEN shape <> '' THEN shape END), ''), coalesce(max(project), '')
 FROM events WHERE event = 'pre' AND approval <> '' GROUP BY approval`)
 	if err != nil {
 		return nil, fmt.Errorf("uidata: approval use: %w", err)
 	}
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var id string
 		var u ApprovalUse
 		if err := rows.Scan(&id, &u.Lowered, &u.FirstMs, &u.LastMs, &u.Shape, &u.Project); err != nil {
-			_ = rows.Close()
 			return nil, wrap(err)
 		}
 		out[id] = u
 	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return nil, wrap(err)
-	}
-	_ = rows.Close()
-	made, err := s.db.QueryContext(ctx, `SELECT approval, event, reason, confirmed_by, project, shape, preview, session, t_ms FROM events WHERE approval <> '' AND event IN `+creationEvents+` ORDER BY seq`) //nolint:gosec // G202: constant list
+	return out, wrap(rows.Err())
+}
+
+// creations adds what the creation entries say to the use of their approvals.
+func (s *Store) creations(ctx context.Context, out map[string]ApprovalUse) error {
+	made, err := s.db.QueryContext(ctx, `SELECT approval, event, reason, confirmed_by, project, shape, preview, session, t_ms FROM events WHERE approval <> '' AND event IN `+creationEvents+` ORDER BY seq`)
 	if err != nil {
-		return nil, fmt.Errorf("uidata: approval creation: %w", err)
+		return fmt.Errorf("uidata: approval creation: %w", err)
 	}
 	defer func() { _ = made.Close() }()
 	for made.Next() {
 		var id, ev, reason, confirmed, project, shape, preview, session string
 		var ms int64
 		if err := made.Scan(&id, &ev, &reason, &confirmed, &project, &shape, &preview, &session, &ms); err != nil {
-			return nil, wrap(err)
+			return wrap(err)
 		}
 		u := out[id]
 		u.Created, u.CreatedMs, u.Event, u.Reason = true, ms, ev, reason
 		u.By, u.Session = creator(confirmed, reason), session
-		if project != "" {
-			u.Project = project
-		}
-		if shape != "" {
-			u.Shape = shape
-		}
+		u.Project, u.Shape = cmp.Or(project, u.Project), cmp.Or(shape, u.Shape)
 		u.Expires = strings.TrimPrefix(preview, "expires ")
 		if u.Expires == preview {
 			u.Expires = ""
 		}
 		out[id] = u
 	}
-	return out, wrap(made.Err())
+	return wrap(made.Err())
 }
 
 // creator says who confirmed a creation: the entry of a release ends its
