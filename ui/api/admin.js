@@ -1,0 +1,71 @@
+/**
+ * The admin pages' view of the dashboard server: approvals, learn, rules, query, health and settings.
+ * Shapes follow `contract/api.v1.schema.json`; the fake in `fake-admin.js` and the HTTP client here both implement
+ * `AdminApi`, and `test/admin-api.test.mjs` holds both to the same behaviour.
+ */
+import { ApiError, ROUTES, fill, transport } from './api.js';
+
+/** @typedef {any} Json Server answers are plain JSON documents; the page code reads the fields the contract names. */
+
+/**
+ * @typedef {object} AdminApi
+ * @property {(all?: boolean) => Promise<{ items: Json[] }>} approvals
+ * @property {(body: { dir?: string, session?: string, for_seconds: number, subagents: boolean }) => Promise<Json>} createRelease
+ * @property {(id: string) => Promise<{ revoked: string }>} revoke
+ * @property {() => Promise<Json>} learn
+ * @property {(id: string) => Promise<Json>} learnEvidence
+ * @property {(id: string) => Promise<Json>} applySuggestion
+ * @property {(id: string, forDays: number) => Promise<Json>} dismissSuggestion
+ * @property {() => Promise<Json>} rules
+ * @property {() => Promise<Json>} policy
+ * @property {(text: string) => Promise<Json>} validateRule
+ * @property {(body: { text: string, command: string, taint?: string }) => Promise<Json>} tryRule
+ * @property {(body: { text: string, since_days?: number }) => Promise<Json>} replayDiff
+ * @property {(body: { text: string, base_hash: string }) => Promise<Json>} savePolicy
+ * @property {(description: string) => Promise<{ text: string, notes: string[] }>} draftRule Returns text only; it never saves anything.
+ * @property {() => Promise<Json>} queryViews
+ * @property {(sql: string) => Promise<Json>} query
+ * @property {() => Promise<Json>} health
+ * @property {(level: string, lines: number) => Promise<Json>} logTail
+ * @property {() => Promise<Json>} settings
+ * @property {(body: Json) => Promise<Json>} saveSettings
+ * @property {(file: File) => Promise<{ dataUrl: string, note: string }>} uploadLogo
+ */
+
+/** The server holds no model: it answers a draft request with `available: false`, and the page says so instead of failing silently. */
+const NO_DRAFT = 'Drafting needs the analyst agent, which this server does not offer.';
+
+/**
+ * @param {Pick<import('./api.js').HttpOptions, 'fetch' | 'csrf' | 'base'>} options
+ * @returns {AdminApi}
+ */
+export function createAdminHttpApi(options) {
+  const { get, post, put, del, upload } = transport(options);
+  return {
+    approvals: (all = false) => get(`${ROUTES.approvals}${all ? '?all=1' : ''}`),
+    createRelease: (body) => post(ROUTES.releases, body),
+    revoke: (id) => del(fill(ROUTES.approval, { id })),
+    learn: () => get(ROUTES.learn),
+    learnEvidence: (id) => get(fill(ROUTES.learnEvidence, { id })),
+    applySuggestion: (id) => post(fill(ROUTES.learnApply, { id })),
+    dismissSuggestion: (id, forDays) => post(fill(ROUTES.learnDismiss, { id }), { for_days: forDays }),
+    rules: () => get(ROUTES.rules),
+    policy: () => get(ROUTES.rulesPolicy),
+    validateRule: (text) => post(ROUTES.rulesValidate, { text }),
+    tryRule: (body) => post(ROUTES.rulesTry, body),
+    replayDiff: (body) => post(ROUTES.rulesReplay, body),
+    savePolicy: (body) => put(ROUTES.rulesPolicy, body),
+    draftRule: async (description) => {
+      const r = await post(ROUTES.rulesDraft, { text: description });
+      if (!r.available) throw new ApiError(501, 'not_implemented', r.message || NO_DRAFT);
+      return { text: r.message, notes: [] };
+    },
+    queryViews: () => get(ROUTES.queryViews),
+    query: (sql) => post(ROUTES.query, { sql }),
+    health: () => get(ROUTES.health),
+    logTail: (level, lines) => get(`${ROUTES.healthLog}?${new URLSearchParams({ level, lines: String(lines) })}`),
+    settings: () => get(ROUTES.settings),
+    saveSettings: (body) => put(ROUTES.settings, body),
+    uploadLogo: (file) => upload(ROUTES.settingsLogo, file),
+  };
+}

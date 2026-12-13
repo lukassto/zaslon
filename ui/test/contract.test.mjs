@@ -72,7 +72,7 @@ test('the fake refuses writes while the session is read-only, and a write withou
 test('the routes the client uses exist in the contract with the same method', opts, () => {
   const routes = JSON.parse(readFileSync(`${DIR}routes.json`, 'utf8')).routes;
   const known = new Set(routes.map((/** @type {any} */ r) => `${r.method} ${r.path.split('?')[0]}`));
-  const used = [['GET', ROUTES.session], ['POST', ROUTES.changes], ['GET', ROUTES.health], ['GET', ROUTES.overview], ['GET', ROUTES.approvals], ['GET', ROUTES.needs], ['POST', ROUTES.later], ['GET', ROUTES.activity], ['GET', ROUTES.event], ['GET', ROUTES.sessions], ['GET', ROUTES.sessionDetail], ['GET', ROUTES.learn], ['POST', ROUTES.learnApply], ['POST', ROUTES.learnDismiss], ['GET', ROUTES.rules], ['POST', ROUTES.rulesTry], ['GET', ROUTES.events]];
+  const used = [['GET', ROUTES.session], ['POST', ROUTES.changes], ['GET', ROUTES.health], ['GET', ROUTES.overview], ['GET', ROUTES.approvals], ['GET', ROUTES.needs], ['POST', ROUTES.later], ['GET', ROUTES.activity], ['GET', ROUTES.event], ['GET', ROUTES.sessions], ['GET', ROUTES.sessionDetail], ['GET', ROUTES.learn], ['POST', ROUTES.learnApply], ['POST', ROUTES.learnDismiss], ['GET', ROUTES.rules], ['POST', ROUTES.rulesTry], ['GET', ROUTES.events], ['GET', ROUTES.learnEvidence], ['GET', ROUTES.rulesPolicy], ['PUT', ROUTES.rulesPolicy], ['POST', ROUTES.rulesValidate], ['POST', ROUTES.rulesReplay], ['POST', ROUTES.rulesDraft], ['POST', ROUTES.releases], ['DELETE', ROUTES.approval], ['GET', ROUTES.queryViews], ['POST', ROUTES.query], ['GET', ROUTES.healthLog], ['GET', ROUTES.settings], ['PUT', ROUTES.settings], ['POST', ROUTES.settingsLogo]];
   const missing = used.filter(([m, p]) => !known.has(`${m} ${p}`));
   assert.deepEqual(missing, []);
 });

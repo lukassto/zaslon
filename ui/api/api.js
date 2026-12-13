@@ -48,8 +48,20 @@ export const ROUTES = Object.freeze({
   learn: `${V1}/learn`,
   learnApply: `${V1}/learn/{id}/apply`,
   learnDismiss: `${V1}/learn/{id}/dismiss`,
+  learnEvidence: `${V1}/learn/{id}/evidence`,
   rules: `${V1}/rules`,
   rulesTry: `${V1}/rules/try`,
+  rulesPolicy: `${V1}/rules/policy`,
+  rulesValidate: `${V1}/rules/validate`,
+  rulesReplay: `${V1}/rules/replay-diff`,
+  rulesDraft: `${V1}/rules/draft`,
+  releases: `${V1}/releases`,
+  approval: `${V1}/approvals/{id}`,
+  queryViews: `${V1}/query/views`,
+  query: `${V1}/query`,
+  healthLog: `${V1}/health/log`,
+  settings: `${V1}/settings`,
+  settingsLogo: `${V1}/settings/logo`,
   events: `${V1}/events`,
 });
 
@@ -109,21 +121,30 @@ export class ApiError extends Error {
 
 /**
  * JSON over fetch: the CSRF header on writes, the contract's error object turned into an `ApiError`.
- * @param {HttpOptions} o
+ * @param {Pick<HttpOptions, 'fetch' | 'csrf' | 'base'>} o
  */
-function transport({ fetch: doFetch, csrf, base = '' }) {
-  /** @param {string} path @param {string} method @param {unknown} body */
-  async function call(path, method, body) {
-    /** @type {Record<string, string>} */
-    const headers = { accept: 'application/json' };
-    if (method !== 'GET') headers[CSRF_HEADER] = csrf();
-    if (body !== undefined) headers['content-type'] = 'application/json';
-    const res = await doFetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'same-origin' });
+export function transport({ fetch: doFetch, csrf, base = '' }) {
+  /** @param {string} method @param {unknown} body @param {BodyInit} [raw] A file as it is, for an upload. */
+  const request = (method, body, raw) => ({
+    method,
+    headers: { accept: 'application/json', ...(method === 'GET' ? {} : { [CSRF_HEADER]: csrf() }), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+    credentials: /** @type {RequestCredentials} */ ('same-origin'),
+  });
+  /** @param {string} path @param {string} method @param {unknown} body @param {BodyInit} [raw] */
+  async function call(path, method, body, raw) {
+    const res = await doFetch(base + path, request(method, body, raw));
     if (res.ok) return res.status === 204 ? null : res.json();
     const failure = await res.json().catch(() => ({}));
     throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
   }
-  return { get: (/** @type {string} */ path) => call(path, 'GET', undefined), post: (/** @type {string} */ path, /** @type {unknown} */ body = {}) => call(path, 'POST', body) };
+  return {
+    get: (/** @type {string} */ path) => call(path, 'GET', undefined),
+    post: (/** @type {string} */ path, /** @type {unknown} */ body = {}) => call(path, 'POST', body),
+    put: (/** @type {string} */ path, /** @type {unknown} */ body) => call(path, 'PUT', body),
+    del: (/** @type {string} */ path) => call(path, 'DELETE', undefined),
+    upload: (/** @type {string} */ path, /** @type {BodyInit} */ file) => call(path, 'POST', undefined, file),
+  };
 }
 
 /** @param {unknown} e @returns {null} A 404 is an answer ("not there"), anything else is passed on. */
