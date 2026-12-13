@@ -83,37 +83,56 @@ func assignedLiterals(code string) map[string]string {
 // Variables that hold a literal count as that literal.
 func argLiterals(code string, pos int, vars map[string]string) []string {
 	i := skipBlanks(code, pos)
-	paren := i < len(code) && code[i] == '('
-	if paren {
+	sc := &argScanner{code: code, vars: vars, paren: i < len(code) && code[i] == '(', depth: 1}
+	if sc.paren {
 		i++
 	}
-	var out []string
-	depth := 1
 	for i < len(code) {
-		c := code[i]
-		if c == '"' || c == '\'' || c == '`' {
-			lit, next, ok := readLiteral(code, i)
-			if !ok {
-				return out
-			}
-			out = append(out, lit)
-			i = next
-			continue
+		var done bool
+		if i, done = sc.step(i); done {
+			break
 		}
-		if argsEnd(c, paren, &depth) {
-			return out
-		}
-		if !isIdentStart(c) {
-			i++
-			continue
-		}
-		name, next := readIdent(code, i)
-		if v, ok := vars[strings.TrimPrefix(name, "$")]; ok && (next >= len(code) || code[next] != '(') {
-			out = append(out, v)
-		}
-		i = next
 	}
-	return out
+	return sc.out
+}
+
+// argScanner walks the arguments of one call.
+type argScanner struct {
+	code  string
+	vars  map[string]string
+	paren bool
+	depth int
+	out   []string
+}
+
+// step handles the character at i and returns the index to continue at, and
+// whether the arguments end.
+func (sc *argScanner) step(i int) (int, bool) {
+	c := sc.code[i]
+	switch {
+	case c == '"' || c == '\'' || c == '`':
+		lit, next, ok := readLiteral(sc.code, i)
+		sc.out = append(sc.out, lit)
+		return next, !ok
+	case argsEnd(c, sc.paren, &sc.depth):
+		return i, true
+	case isIdentStart(c):
+		v, held, next := variableLiteral(sc.code, i, sc.vars)
+		if held {
+			sc.out = append(sc.out, v)
+		}
+		return next, false
+	}
+	return i + 1, false
+}
+
+// variableLiteral reads the identifier at i and returns the literal it was
+// assigned, when it is one and is not called. It also returns the index after
+// the identifier.
+func variableLiteral(code string, i int, vars map[string]string) (string, bool, int) {
+	name, next := readIdent(code, i)
+	v, ok := vars[strings.TrimPrefix(name, "$")]
+	return v, ok && (next >= len(code) || code[next] != '('), next
 }
 
 func skipBlanks(code string, i int) int {
