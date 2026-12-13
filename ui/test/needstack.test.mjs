@@ -300,6 +300,6 @@ test('NeedCard: buttons report their decision; types without a sample show no co
   assert.ok(approve.hasAttribute('data-write'));
   assert.ok(card.querySelector('pre.z-codeblock'));
   const health = ui.NeedCard({ item: { ...item, type: 'health' }, onAct: () => {} });
-  assert.equal(health.querySelector('pre'), null);
+  assert.ok(health.querySelector('pre') === null);
   assert.equal(health.querySelector('.z-needcard__kick')?.getAttribute('data-state'), 'health');
 });

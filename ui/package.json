@@ -25,7 +25,7 @@
     "lint:css": "stylelint \"components/**/*.css\" \"css/*.css\" \"gallery/*.css\" --max-warnings 0",
     "lint:js": "eslint . --max-warnings 0",
     "types": "tsc -p tsconfig.json",
-    "test": "node --test \"test/*.test.mjs\"",
+    "test": "node --test --test-concurrency=2 --max-old-space-size=2048 \"test/*.test.mjs\"",
     "check": "pnpm tokens:check && pnpm lint:css && pnpm lint:js && pnpm types && pnpm test",
     "gallery": "node scripts/serve.mjs"
   }
