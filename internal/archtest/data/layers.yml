@@ -52,6 +52,8 @@ packages:
   internal/agentrun:  {layer: leaf, may_import: []}
   internal/notices:   {layer: leaf, may_import: []}
   internal/textcat:   {layer: leaf, may_import: []}
+  internal/uiapi:     {layer: leaf, may_import: []}
+  internal/uilog:     {layer: leaf, may_import: []}
   internal/hook:      {layer: host, may_import: [internal/secrets, internal/textcat]}
   internal/settings:  {layer: host, may_import: [internal/textcat]}
   internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell, internal/slashpath]}
@@ -67,6 +69,9 @@ packages:
   internal/replay:    {layer: app, may_import: []}
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
   internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
+  internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
+  internal/uiapp:     {layer: cli, may_import: [internal/approval, internal/learn, internal/policy, internal/presence, internal/uiapi, internal/uidata, internal/uilog]}
+  internal/uiserver:  {layer: cli, may_import: [internal/uiapi]}
   internal/cli:
     layer: cli
     may_import:
@@ -110,6 +115,11 @@ rules:
   # Nothing imports these groups.
   no_importers: [cmd]
 
+  # The dashboard: it listens on a socket and carries SQLite. Only the
+  # zaslon-ui binary may link these groups, never the hook binary.
+  ui_only: [internal/uiserver, internal/uidata, internal/uiapp]
+  hook_binary: cmd/zaslon
+
   # Production files of every group may not import "testing". Groups listed here
   # are the exception. It is empty today.
   testing_allowed: []
@@ -146,7 +156,7 @@ rules:
       - internal/slashpath
       - internal/trust
     # May reach the network in any way.
-    network_any: [internal/update, cmd]
+    network_any: [internal/update, cmd, internal/uiserver, internal/uidata, internal/uiapp]
     # May reach the network only through internal/update. internal/cli is one
     # package that wires the hook and the update command, so the hook files
     # cannot be checked alone.

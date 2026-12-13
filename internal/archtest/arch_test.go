@@ -83,3 +83,14 @@ func TestNetworkOnlyThroughUpdate(t *testing.T) {
 	g, r := loadReal(t)
 	report(t, checkNetworkReachers(g, r))
 }
+
+// TestHookBinaryHasNoDashboard asserts that cmd/zaslon does not link the
+// dashboard server, its index or its backend, not even transitively.
+func TestHookBinaryHasNoDashboard(t *testing.T) {
+	t.Parallel()
+	g, r := loadReal(t)
+	if _, ok := g[r.Module+"/"+r.Rules.HookBinary]; !ok {
+		t.Fatalf("%s is not in the graph", r.Rules.HookBinary)
+	}
+	report(t, checkHookBinary(g, r))
+}

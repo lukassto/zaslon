@@ -160,11 +160,12 @@ linters:
             - "!$test"
             - "!**/internal/update/**"
             - "!**/cmd/zaslon/**"
+            - "!**/internal/uiserver/**"
           deny:
             - pkg: net/http
-              desc: network code lives in internal/update only, the hook path never touches the network
+              desc: network code lives in internal/update and internal/uiserver only, the hook path never touches the network
             - pkg: net
-              desc: network code lives in internal/update only, the hook path never touches the network
+              desc: network code lives in internal/update and internal/uiserver only, the hook path never touches the network
         no-test-frameworks-in-prod:
           files:
             - "!$test"
@@ -193,7 +194,7 @@ linters:
       - linters: [contextcheck]
         text: "requireFactor"
       # The composition root wires the real world into the layers.
-      - path: ^cmd/zaslon/
+      - path: ^cmd/zaslon(-ui)?/
         linters: [forbidigo, gochecknoglobals]
 
 formatters:
