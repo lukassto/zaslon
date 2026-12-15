@@ -62,9 +62,12 @@ kube:
   exec_opts: [-c, --container, -n, --namespace, -f, --filename, --pod-running-timeout]
 
 # find runs commands through these options and ends them with a terminator.
+# The file name tests of find. A command that find starts with {}, or that
+# xargs starts with the names find prints, gets the files these tests select.
 find:
   exec_flags: [-exec, -execdir, -ok, -okdir]
   terminators: [";", "+"]
+  name_flags: [-name, -iname]
 
 # Without the exec flag, watch hands the joined arguments to sh -c.
 watch:

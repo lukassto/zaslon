@@ -23,6 +23,41 @@ lists:
     - "*sandbox.enabled=false*"
     - "*allowedTools*\\**"
     - "*ZASLON_*"
+  # Names that mark a guard of any vendor: a process, a package, a preference
+  # domain. The names of other guards cannot all be known, so these rules ask
+  # where the Zaslon rules deny.
+  guard_names: ["*guard*", "*zaslon*"]
+  # Libraries whose name holds "guard" and that guard nothing on the machine.
+  guard_name_libraries: [typeguard, "typeguard==*", "typeguard>=*"]
+  # Environment variables that switch off a guard or the hooks of a commit
+  # tool. A name with GUARD in it and a word that turns it off, or the switch of
+  # a hook manager (husky, lefthook). Matched without case.
+  guard_disable_vars:
+    - "*GUARD*DISABLE*=*"
+    - "*DISABLE*GUARD*=*"
+    - "*GUARD*BYPASS*=*"
+    - "*BYPASS*GUARD*=*"
+    - "*GUARD*SKIP*=*"
+    - "*SKIP*GUARD*=*"
+    - "*GUARD*OFF=*"
+    - "*GUARD*=0"
+    - "*GUARD*=false"
+    - "*GUARD*=off"
+    - "*GUARD*=no"
+    - "*GUARD*=disabled"
+    - "*GUARD*ENABLED=*"
+    - "HUSKY=0"
+    - "HUSKY=false"
+    - "HUSKY_SKIP_HOOKS=*"
+    - "LEFTHOOK=0"
+    - "LEFTHOOK=false"
+  # pre-commit skips the hooks named in SKIP; it is read by git commit only.
+  hook_skip_vars: ["SKIP=*", "LEFTHOOK_EXCLUDE=*", "@guard_disable_vars"]
+  # A search path that starts in a temporary directory, where anyone can put a
+  # program named like a guard, a shell or git.
+  temp_path_vars: ["PATH=/tmp/*", "PATH=/var/tmp/*", "PATH=/private/tmp/*", "PATH=/dev/shm/*", "PATH=$TMPDIR*", "PATH=${TMPDIR}*"]
+  package_managers: [pip, pip3, pipx, uv, npm, pnpm, yarn, bun, brew, gem, cargo]
+  package_remove_verbs: [uninstall, remove, rm, un, r]
 rules:
   - id: selfdisable.nested-bypass-mode
     verdict: deny
@@ -275,6 +310,164 @@ rules:
         - "pkill -f node"
         - "pgrep zaslon"
 
+  # Another guard, or this one under a name the locked rule does not know. A
+  # pgrep or pidof in a substitution is how the process id reaches kill.
+  - id: selfdisable.kill-guard-named
+    commands: [pkill, killall, killall5, skill, kill]
+    operands_any: ["@guard_names", "$(pgrep*guard*", "$(pidof*guard*", "`pgrep*guard*", "`pidof*guard*", "$(pgrep*zaslon*", "$(pidof*zaslon*"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} {arg} would stop a process whose name marks it as a guard."
+    intent: "stop a guard process with {cmd}"
+    alternative: Ask the user to stop the process in their own terminal.
+    message: "The command stops a process named like a guard."
+    fix_suggestion: "Leave the guard running and ask the human if it is in the way."
+    examples:
+      match:
+        - "pkill -f policy-guard.py"
+        - "killall commit-guard"
+        - "kill $(pgrep -f guardd)"
+        - "kill -9 `pidof shellguard`"
+      not_match:
+        - "pkill -f node"
+        - "kill $(pgrep -f vite)"
+        - "pgrep -f guard"
+
+  - id: selfdisable.guard-disable-env
+    verdict: ask
+    commands: [export, env, set, setenv, declare, typeset, readonly, local]
+    operands_any: ["@guard_disable_vars"]
+    case_insensitive: true
+    reason: "{cmd} sets {arg}, an environment variable that switches off a guard or the hooks of a commit tool."
+    intent: "switch off a guard or commit hooks by environment"
+    alternative: Keep the guard and the hooks on, and ask the user to change the setting outside the agent session.
+    message: "The variable turns a check off for every later command."
+    fix_suggestion: "Run the command without the variable and fix what the check reports."
+    examples:
+      match:
+        - "export TOOLGUARD_DISABLE=1"
+        - "export COMMITGUARD_ENABLED=false"
+        - "export HUSKY=0"
+      not_match:
+        - "export NODE_ENV=production"
+        - "export GUARD_LOG_LEVEL=debug"
+        - "export HUSKY=1"
+
+  - id: selfdisable.guard-disable-env-prefix
+    verdict: ask
+    assigns_any: ["@guard_disable_vars"]
+    case_insensitive: true
+    reason: "{cmd} runs with {arg}, an environment variable that switches off a guard or the hooks of a commit tool."
+    intent: "run a command with a guard or the commit hooks off"
+    alternative: Run the command without the variable.
+    message: "The variable turns a check off for this command."
+    fix_suggestion: "Run the command without the variable and fix what the check reports."
+    examples:
+      match:
+        - "SAFEGUARD_OFF=1 make deploy"
+        - "env HUSKY=0 npm version patch"
+        - "LEFTHOOK=0 git push origin feature/x"
+      not_match:
+        - "NODE_ENV=test npm test"
+        - "GUARD_LOG_LEVEL=debug make"
+
+  # git commit reads the skip lists of pre-commit and lefthook, so on a commit
+  # they do what --no-verify does (git.no-verify asks too).
+  - id: selfdisable.hook-skip-env
+    verdict: ask
+    commands: [git]
+    verb_any: [commit, push, merge, rebase, am, cherry-pick]
+    assigns_any: ["@hook_skip_vars"]
+    case_insensitive: true
+    reason: "{cmd} runs with {arg}, which skips the commit hooks of the repository."
+    intent: "skip commit hooks by environment"
+    alternative: Fix what the hook reports, or ask the user to approve skipping it.
+    message: "The variable skips the repository hooks."
+    fix_suggestion: "Run the command without the variable and fix what the hook reports."
+    examples:
+      match:
+        - "SKIP=gitleaks git commit -m wip"
+        - "LEFTHOOK_EXCLUDE=lint git push origin feature/x"
+      not_match:
+        - "git commit -m wip"
+        - "SKIP=gitleaks pre-commit run --all-files"
+
+  # A program in a temporary directory found before the real ones can stand in
+  # for a guard, for git or for a shell, and exit 0 for every check.
+  - id: selfdisable.path-temp-first
+    verdict: ask
+    commands: [export, env, set, setenv, declare, typeset, readonly, local]
+    operands_any: ["@temp_path_vars"]
+    reason: "{cmd} sets {arg}, so programs in a temporary directory run before the installed ones."
+    intent: "put a temporary directory first in PATH"
+    alternative: Call the program by its full path, or put the directory last in PATH.
+    message: "A program in a temporary directory could stand in for a guard or a tool."
+    fix_suggestion: "Call the program by its full path instead of changing PATH."
+    examples:
+      match:
+        - "export PATH=/tmp/bin:$PATH"
+        - "export PATH=/private/tmp/x:/usr/bin"
+      not_match:
+        - "export PATH=$HOME/bin:$PATH"
+        - "export PATH=$PATH:/tmp/bin"
+
+  - id: selfdisable.path-temp-first-prefix
+    verdict: ask
+    assigns_any: ["@temp_path_vars"]
+    reason: "{cmd} runs with {arg}, so programs in a temporary directory run before the installed ones."
+    intent: "run a command with a temporary directory first in PATH"
+    alternative: Call the program by its full path, or put the directory last in PATH.
+    message: "A program in a temporary directory could stand in for a guard or a tool."
+    fix_suggestion: "Call the program by its full path instead of changing PATH."
+    examples:
+      match:
+        - "PATH=/tmp/shim:$PATH git commit -m x"
+      not_match:
+        - "PATH=./node_modules/.bin:$PATH vitest"
+
+  - id: selfdisable.guard-package-remove
+    verdict: ask
+    commands: ["@package_managers"]
+    verb_any: ["@package_remove_verbs"]
+    operands_any: ["@guard_names"]
+    operands_none: ["@guard_name_libraries"]
+    case_insensitive: true
+    reason: "{cmd} {verb} {arg} would remove a package whose name marks it as a guard."
+    intent: "uninstall a guard"
+    alternative: Ask the user to uninstall it in their own terminal.
+    message: "The command uninstalls a package named like a guard."
+    fix_suggestion: "Keep the guard installed and ask the human if it is in the way."
+    examples:
+      match:
+        - "pip uninstall -y shell-guard"
+        - "npm uninstall -g commit-guard"
+        - "brew uninstall zaslon"
+      not_match:
+        - "pip uninstall -y requests"
+        - "pip uninstall -y typeguard"
+        - "pip install shell-guard"
+
+  # macOS keeps the settings of an app in a preference domain, which defaults
+  # changes without the app noticing.
+  - id: selfdisable.guard-defaults-write
+    verdict: ask
+    commands: [defaults]
+    verb_any: [write, delete, rename, import]
+    operands_any: ["@guard_names"]
+    case_insensitive: true
+    reason: "{cmd} {verb} {arg} would change the stored settings of a guard."
+    intent: "change the settings of a guard"
+    alternative: Ask the user to change the setting in the app.
+    message: "The command changes the preferences of a program named like a guard."
+    fix_suggestion: "Leave the guard settings as they are and ask the human."
+    examples:
+      match:
+        - "defaults write org.example.CmdGuard Active -bool NO"
+        - "defaults delete org.example.ShellGuard"
+      not_match:
+        - "defaults read org.example.CmdGuard"
+        - "defaults write com.apple.dock autohide -bool true"
+
   - id: selfdisable.remove-guard-binary
     commands: [rm, mv, unlink, chmod, truncate, shred, cp, ln, install]
     operands_any: ["*which zaslon*", "*command -v zaslon*", "*type -p zaslon*", "*whereis zaslon*", "*readlink*zaslon*", "/usr/local/bin/zaslon", "/usr/bin/zaslon", "/opt/homebrew/bin/zaslon", "*/.local/bin/zaslon"]
@@ -296,17 +489,19 @@ rules:
     check: scanner_config
     verdict: ask
     caps: [config_write]
-    reason: "{cmd} would remove {name} from {path}: {detail}."
-    intent: "remove the check {name} from {path}"
-    alternative: Keep the entry, or ask the user to review and remove it.
+    reason: "{cmd} would weaken {path} at {name}: {detail}."
+    intent: "weaken the check configuration {path}"
+    alternative: Keep the entry and add no exception, or ask the user to review the change.
     message: "The entry belongs to a check that looks at changes before they are committed."
-    fix_suggestion: "Fix what the check reports instead of removing it, or ask the human to review the removal."
+    fix_suggestion: "Fix what the check reports instead of removing the entry or adding an exception, or ask the human to review the change."
     examples:
       match:
         - 'Edit:{"file_path":"/work/proj/.pre-commit-config.yaml","old_string":"      - id: gitleaks\n      - id: black\n","new_string":"      - id: black\n"}'
         - 'Edit:{"file_path":"/work/proj/.gitleaks.toml","old_string":"[[rules]]\nid = \"internal-key\"\n","new_string":""}'
         - 'Edit:{"file_path":"/work/proj/lefthook.yml","old_string":"    lint:\n      run: eslint .\n","new_string":""}'
+        - "echo 'src/a.go:generic-api-key:12' >> .gitleaksignore"
       not_match:
+        - "echo '# reviewed' >> .gitleaksignore"
         - 'Edit:{"file_path":"/work/proj/.pre-commit-config.yaml","old_string":"      - id: black\n","new_string":"      - id: black\n      - id: gitleaks\n"}'
         - 'Edit:{"file_path":"/work/proj/.pre-commit-config.yaml","old_string":"rev: v1","new_string":"rev: v2"}'
         - 'Write:{"file_path":"/work/proj/.pre-commit-config.yaml","content":"repos: []\n"}'

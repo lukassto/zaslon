@@ -126,11 +126,13 @@ A server default says whether a tool may run at all. The input says what it woul
 
 | Kind | Field names | Judged as |
 |---|---|---|
-| `path` | path, filepath, filename, file, directory, dir, source, destination | A Read for a `read` tool, a Write for any other class, by the path rules (credentials, persistence, self-protection, canaries). |
+| `path` | path, filepath, filename, file, directory, dir, source, destination | A Read for a `read` tool, a Write for any other class, by the path rules (credentials, persistence, self-protection, canaries). A path that the rules let pass and that lies outside the project asks with `mcp.path-outside-project`, see below. |
 | `command` | command, cmd, script, shellcommand | A Bash call, with the full shell analysis. |
 | `sql` | sql, query, statement, only when a word of the tool name is in `sql_tools` | A Bash call `psql -c '<sql>'`, so the SQL and database rules see it. A `query` field of a search tool is text. |
 | `url` | url, uri, href, endpoint | A WebFetch call. The URL is checked as it is written: it is not decoded layer by layer. |
 | text | every other string | The secret catalogue, which includes `NAME=value`, `NAME: value` and JSON pairs whose name denotes a credential, see [secrets in agent tool inputs](#secrets-in-agent-tool-inputs). |
+
+The host asks before its own file tools touch a file outside the project, but it does not look at the input of an MCP tool. So a `path` field that points outside the project directory and the working directory asks with `mcp.path-outside-project`, also for a trusted server and under an `allow` rule. A relative path counts from the working directory of the call, so `../../.aws/credentials` leaves the project. The scratchpad directory of the session counts as inside. A server whose files live outside the project, such as a notes folder in the home directory, asks for each such call.
 
 Objects and lists are walked and a string takes the name of the nearest object key. The strictest answer wins. A hit keeps the rule id of the check that fired and its reason says which field it was. A server default never lifts such a verdict, and an `allow` rule of `mcp.yml` does not either. Input with more than `limits.max_leaves` strings (256) or deeper than `limits.max_depth` (32) asks with `mcp.input-too-large`. `max_leaves` is the limit of this walk only; `max_keys` of the pin data stays the number of input field names kept per pinned tool.
 
