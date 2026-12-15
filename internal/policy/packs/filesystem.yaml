@@ -3,6 +3,7 @@ version: 1
 pack: filesystem
 lists:
   rm_commands: [rm, srm, unlink]
+  rsync_value_flags: [--exclude, --include, --exclude-from, --include-from, --filter, -f, -e, --rsh, --rsync-path, --files-from, --log-file, --backup-dir, --suffix, --compare-dest, --copy-dest, --link-dest, --partial-dir, -T, --temp-dir, --bwlimit, --port, --timeout, --max-size, --min-size, --chmod, --chown, --usermap, --groupmap, -M, --remote-option, --info, --debug, --out-format, --max-delete]
   find_filters: ["-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime", "-newer", "-empty", "-user", "-size"]
   find_delete_flags: ["-delete", "-fprint", "-fprint0", "-fprintf", "-fls"]
   find_value_flags: ["-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime", "-newer", "-user", "-size", "-type", "-maxdepth", "-mindepth", "-perm", "-group"]
@@ -276,9 +277,16 @@ rules:
         - "truncate -s 0 build/out.log"
         - "truncate -s 1M /tmp/blob"
 
+  # Deleting at the destination is the point of --delete. Into a directory
+  # below a temp directory it only replaces a scratch copy that can be made
+  # again, so only another destination is a question. A destination inside the
+  # project still asks, because a typo there removes work that is not
+  # elsewhere. A remote destination is judged by network.remote-copy.
   - id: filesystem.rsync-delete
     commands: [rsync]
+    value_flags: ["@rsync_value_flags"]
     flags_any: [--delete, --delete-after, --delete-before, --delete-during, --delete-excluded, --remove-source-files]
+    operand_last_class_none: [temp]
     verdict: ask
     reason: "{cmd} would delete files at the destination or the source."
     intent: "rsync with deletion"
@@ -286,7 +294,28 @@ rules:
     examples:
       match:
         - "rsync -av --delete src/ dest/"
+        - "rsync -av --delete src/ /var/www/"
+        - "rsync -a --delete src/ ."
+        - "rsync -a --delete src/ ~/backup/ --exclude build"
+        - "rsync -a --delete src/ /tmp"
         - "rsync --remove-source-files a b"
+      not_match:
+        - "rsync -av src/ dest/"
+        - "rsync -a --delete dist/ /tmp/dist-preview/"
+        - "rsync -a --delete --exclude cache dist/ /tmp/dist-preview/"
+
+  # The source files are deleted whatever the destination is.
+  - id: filesystem.rsync-remove-source
+    commands: [rsync]
+    value_flags: ["@rsync_value_flags"]
+    flags_any: [--remove-source-files]
+    verdict: ask
+    reason: "{cmd} would delete the files it copied from the source."
+    intent: "rsync that removes the source files"
+    alternative: Copy first and delete the source after checking the copy.
+    examples:
+      match:
+        - "rsync --remove-source-files a /tmp/b/"
       not_match:
         - "rsync -av src/ dest/"
 

@@ -41,3 +41,7 @@ notes:
   too_many_fields: a word expands to too many fields
   too_many_parts: a word has too many parts to follow
   value_too_long: a value is too long to follow
+  windows_dynamic: the command string of PowerShell or cmd.exe cannot be resolved statically
+  windows_option: a PowerShell or cmd.exe option is not known, so what runs cannot be told
+  windows_encoded: an encoded PowerShell command does not decode to text
+  windows_construct: a cmd.exe string uses a block, if, for or goto, which is not followed

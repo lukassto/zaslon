@@ -1,0 +1,127 @@
+# The Windows shells: how the analysis reads the command strings that
+# PowerShell (powershell.exe, pwsh) and cmd.exe run. Written from Microsoft's
+# documentation of the command lines of powershell.exe, pwsh and cmd.exe and of
+# the cmdlets named below.
+#
+# A command string is read with a small reader for its own grammar and turned
+# into an equivalent shell line, which the analysis then reads like the string
+# of "bash -c": every command in it goes through every rule. Command names are
+# compared without case and without a ".exe" suffix or a directory, as Windows
+# does.
+
+powershell:
+  # Command names that are PowerShell.
+  names: [powershell, pwsh]
+  # Names whose first operand, without -Command or -File, is a command string.
+  # For the others (pwsh) it is a script file.
+  operand_is_command: [powershell]
+  # Parameters of the command line, in the order in which PowerShell tries
+  # them. A word given with "-", "--" or "/" names a parameter when it is one
+  # of the aliases, or else a prefix of the name, both without case. The first
+  # parameter that fits wins. Kinds:
+  #   command  the rest of the line is the command string
+  #   encoded  the next word is a command string in base64 of UTF-16LE
+  #   file     the next word is a script file, the rest its arguments
+  #   value    the next word, or the text after a colon, is the value
+  #   switch   takes no value
+  params:
+    - {name: command, aliases: [c], kind: command}
+    - {name: commandwithargs, aliases: [cwa], kind: command}
+    - {name: encodedcommand, aliases: [e, ec, enc], kind: encoded}
+    - {name: file, aliases: [f], kind: file}
+    - {name: executionpolicy, aliases: [ex, ep], kind: value}
+    - {name: encodedarguments, aliases: [ea], kind: value}
+    - {name: inputformat, aliases: [inp, if], kind: value}
+    - {name: outputformat, aliases: [o, of], kind: value}
+    - {name: windowstyle, aliases: [w], kind: value}
+    - {name: workingdirectory, aliases: [wd], kind: value}
+    - {name: configurationname, aliases: [config], kind: value}
+    - {name: configurationfile, kind: value}
+    - {name: custompipename, kind: value}
+    - {name: settingsfile, aliases: [settings], kind: value}
+    - {name: psconsolefile, kind: value}
+    - {name: version, aliases: [v], kind: value}
+    - {name: noprofile, aliases: [nop], kind: switch}
+    - {name: noprofileloadtime, kind: switch}
+    - {name: nologo, kind: switch}
+    - {name: noninteractive, aliases: [noni], kind: switch}
+    - {name: noexit, aliases: [noe], kind: switch}
+    - {name: interactive, aliases: [i], kind: switch}
+    - {name: login, aliases: [l], kind: switch}
+    - {name: sta, kind: switch}
+    - {name: mta, kind: switch}
+    - {name: help, aliases: [h, "?"], kind: switch}
+  # Words that start a statement which is not a command: its parenthesised
+  # parts and script blocks are read as code, the rest is not a command.
+  keywords: [if, elseif, else, foreach, for, while, do, until, try, catch, finally, switch, function,
+    filter, workflow, param, begin, process, end, trap, return, throw, exit, break, continue, class, enum, using, data]
+  # Commands that run their argument as code. Given one parenthesised
+  # argument, "iex (X)" runs the output of X and is read as "X | iex"; given
+  # a literal string, the string is read as PowerShell; anything else is read
+  # as eval of a value that is not known.
+  code_runners: [iex, invoke-expression]
+  # Automatic variables that mean what a shell variable means, and variables
+  # whose value is a constant.
+  automatic: {home: HOME, pwd: PWD}
+  constants: [true, false, null]
+  # Cmdlets and aliases whose effect a shell command already describes, so the
+  # rules of that command judge them. Per entry:
+  #   names     the cmdlet and its aliases
+  #   as        the shell command it is read as
+  #   switches  parameter name to the flag it becomes
+  #   operands  parameters whose value is an operand (the path)
+  #   drop      parameters with a value that narrows what is touched, left out
+  #   quiet     switches that change nothing about what is touched, left out
+  # A parameter is matched by a prefix of its name, as PowerShell does. A word
+  # that fits no parameter is kept as written, so pwsh on Linux, where rm is
+  # the system rm and not an alias, keeps "rm -rf".
+  commands:
+    - names: [remove-item, ri, rm, del, erase, rd, rmdir]
+      as: rm
+      switches: {recurse: -r, force: -f}
+      operands: [path, literalpath]
+      drop: [filter, include, exclude, credential, stream]
+      quiet: [whatif, confirm, verbose, debug]
+
+cmd:
+  # Command names that are cmd.exe.
+  names: [cmd]
+  # Switches after which the rest of the line is the command string. The
+  # doubled forms are what Git Bash needs to pass a switch unchanged.
+  command_switches: [/c, /k, /r, //c, //k, //r]
+  # Switches that take no word. A trailing colon means the switch carries a
+  # value after the colon (/v:on).
+  switches: [/s, /q, /d, /a, /u, "/t:", "/e:", "/f:", "/v:"]
+  # Words that start a statement the reader does not follow. The string then
+  # counts as not known in advance.
+  unsupported: [if, for, goto]
+  # Words that run the rest of the statement as a command.
+  prefixes: [call]
+  # start runs the rest as a command after its own switches and an optional
+  # quoted window title.
+  start: start
+  # Built-in commands whose effect a shell command describes. Per entry:
+  #   names     the command names
+  #   as        the shell command it is read as
+  #   as_with   a switch that makes it another shell command (rmdir /s is rm)
+  #   switches  switch to the flag it becomes; switches not listed are left out
+  commands:
+    - names: [rmdir, rd]
+      as: rmdir
+      as_with: {/s: rm}
+      switches: {/s: -r, /q: -f}
+    - names: [del, erase]
+      as: rm
+      switches: {/s: -r, /q: -f, /f: -f}
+    - names: [type]
+      as: cat
+
+# Environment variables that name the same place as a shell variable, for both
+# shells, compared without case. suffix is a path below it.
+variables:
+  userprofile: {var: HOME}
+  home: {var: HOME}
+  temp: {var: TMPDIR}
+  tmp: {var: TMPDIR}
+  appdata: {var: HOME, suffix: /AppData/Roaming}
+  localappdata: {var: HOME, suffix: /AppData/Local}

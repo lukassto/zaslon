@@ -314,7 +314,25 @@
             },
             "type": "array"
           },
+          "operand_first_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operand_first_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "operand_last_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operand_last_class_none": {
             "items": {
               "type": "string"
             },

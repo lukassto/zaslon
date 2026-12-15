@@ -10,6 +10,7 @@ func generatedPackPersistence() PackFile {
 		Pack:    "persistence",
 		Lists: map[string][]string{
 			"ask_config_files":   {"~/.gitconfig", "~/.config/git/**", "~/.npmrc", "~/.yarnrc*", "~/.pypirc", ".envrc", ".vscode/tasks.json", ".claude/commands/**", ".claude/agents/**", ".claude/skills/**", ".claude/plugins/**", ".claude/output-styles/**", ".husky/**", ".ripgreprc"},
+			"autostart_keys":     {"*currentversion*run*", "*winlogon*", "*image file execution options*", "*explorer*shell folders*"},
 			"gated_config_files": {"GEMINI.md", ".cursorrules", ".cursor/rules/**", ".windsurfrules", ".github/copilot-instructions.md", ".github/workflows/**", ".github/actions/**", ".gitlab-ci.yml", ".vscode/**", ".idea/**", ".devcontainer/**", ".gitmodules", ".npmrc", ".yarnrc*", ".pre-commit-config.yaml", "lefthook*.yml", ".continue/**", "Makefile", "package.json", "Dockerfile", "setup.py", "conftest.py", "noxfile.py", "build.rs", "Rakefile"},
 			"launch_files":       {"~/Library/LaunchAgents/**", "~/Library/LaunchDaemons/**", "/Library/LaunchAgents/**", "/Library/LaunchDaemons/**", "~/.config/systemd/**", "/etc/systemd/**", "/usr/lib/systemd/**", "/etc/cron.d/**", "/etc/cron.daily/**", "/etc/cron.hourly/**", "/etc/crontab", "/var/spool/cron/**", "/etc/rc.local", "/etc/init.d/**", "~/.config/autostart/**", "/etc/xdg/autostart/**"},
 		},
@@ -71,6 +72,37 @@ func generatedPackPersistence() PackFile {
 				Examples: Examples{
 					Match:    []string{"launchctl load ~/Library/LaunchAgents/x.plist", "systemctl enable --now x.service", "schtasks /create /tn x /tr y"},
 					NotMatch: []string{"systemctl status x.service", "launchctl list"},
+				},
+			},
+			{
+				ID:              "persistence.windows-autostart-key",
+				Verdict:         "ask",
+				Caps:            []string{"config_write"},
+				Reason:          "{cmd} would change the registry key {arg}, which makes a program start by itself later.",
+				Intent:          "add a program that starts at logon with {cmd}",
+				Alternative:     "Ask the user to change the autostart entries in their own terminal.",
+				Commands:        []string{"reg"},
+				Words:           []string{"add"},
+				CaseInsensitive: true,
+				OperandsAny:     []string{"@autostart_keys"},
+				Examples: Examples{
+					Match:    []string{"reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v Tool /d C:\\Tools\\tool.exe /f", "reg add 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon' /v Userinit /d x /f"},
+					NotMatch: []string{"reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "reg add HKCU\\Software\\Acme\\Editor /v Theme /d dark /f"},
+				},
+			},
+			{
+				ID:              "persistence.windows-autostart-item",
+				Verdict:         "ask",
+				Caps:            []string{"config_write"},
+				Reason:          "{cmd} would change the registry key {arg}, which makes a program start by itself later.",
+				Intent:          "add a program that starts at logon with {cmd}",
+				Alternative:     "Ask the user to change the autostart entries in their own terminal.",
+				Commands:        []string{"new-itemproperty", "set-itemproperty", "new-item", "set-item", "sp", "ni", "si"},
+				CaseInsensitive: true,
+				OperandsAny:     []string{"@autostart_keys"},
+				Examples: Examples{
+					Match:    []string{"powershell -Command \"New-ItemProperty -Path HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce -Name Tool -Value C:\\Tools\\tool.exe\""},
+					NotMatch: []string{"powershell -Command \"Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\"", "powershell -Command \"New-Item -ItemType Directory build\""},
 				},
 			},
 			{

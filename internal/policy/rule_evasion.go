@@ -20,8 +20,10 @@ type evasionRule struct {
 	pats  []*regexp.Regexp
 	// movers and removers are the commands of the relocate-then-delete check.
 	movers, removers map[string]struct{}
-	deco             *lazyDecoder
-	targets          *targetModel
+	// singleDashLong reads "-OutFile" as one option, not as a cluster.
+	singleDashLong bool
+	deco           *lazyDecoder
+	targets        *targetModel
 }
 
 func evasionPlaceholders() []string { return []string{"cmd", "host", "arg"} }
@@ -55,7 +57,7 @@ func buildEvasionRule(spec *RuleSpec, d *deps) (Rule, error) {
 	if _, ok := evasionChecks()[spec.Check]; !ok {
 		return nil, fmt.Errorf("unknown evasion check %q", spec.Check)
 	}
-	r := &evasionRule{ruleMeta: meta, check: spec.Check, deco: d.decoder, targets: d.targets}
+	r := &evasionRule{ruleMeta: meta, check: spec.Check, deco: d.decoder, targets: d.targets, singleDashLong: spec.SingleDashLong}
 	if r.words, err = d.expand(spec.Words); err != nil {
 		return nil, err
 	}

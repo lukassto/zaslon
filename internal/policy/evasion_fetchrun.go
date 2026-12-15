@@ -36,7 +36,7 @@ func (r *evasionRule) fetchRun(u *unit) (string, bool) {
 // output flag and the target of a redirection.
 func (r *evasionRule) fetchOutputs(c *shell.Command, env *pathEnv) []string {
 	var out []string
-	style := argvStyle{valueFlags: map[string]struct{}{}}
+	style := argvStyle{valueFlags: map[string]struct{}{}, singleDashLong: r.singleDashLong}
 	for _, w := range r.words {
 		style.valueFlags[w] = struct{}{}
 	}

@@ -124,6 +124,9 @@ type Analysis struct {
 	// substitutions, subshells, function bodies and parsed strings. Inner
 	// substitutions come before the command that uses them.
 	Commands []Command
+	// Captures lists the variables that hold the output of one command of this
+	// line, see [Capture].
+	Captures []Capture
 	// Pipelines holds, per pipeline, the indices into Commands in pipe order.
 	// A single command is a pipeline of one.
 	Pipelines [][]int

@@ -105,7 +105,7 @@ rules:
   - id: supplychain.registry-config
     commands: [npm, pnpm, yarn, pip, pip3, uv, poetry, gem, bundle, cargo, bun]
     words: [config, set]
-    operands_any: ["*registry*", "*index-url*", "*index_url*", "*trusted-host*", "*source*", "*proxy*", "ignore-scripts"]
+    operands_any: ["*registry*", "*index-url*", "*index_url*", "*trusted-host*", "*source*", "*proxy*"]
     case_insensitive: true
     verdict: ask
     caps: [config_write]
@@ -125,10 +125,87 @@ rules:
         - "npm config set fund false"
         - "pip config list"
 
+  # The package managers of Windows keep their sources in their own
+  # configuration: a source added once applies to every later install.
+  - id: supplychain.windows-package-source
+    commands: [choco, winget, nuget]
+    words: ["source*", add]
+    case_insensitive: true
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} {arg} changes where later installs get their packages from."
+    intent: "change the package source of {cmd}"
+    alternative: Ask the user to change the package source in their own terminal.
+    message: "A changed package source applies to every later install."
+    fix_suggestion: "Pass the source for one command, or ask the human to change the configuration."
+    examples:
+      match:
+        - "choco source add -n=mirror -s=https://packages.example.org/choco/"
+        - "winget source add --name corp https://packages.example.org/winget"
+        - "nuget sources add -Name corp -Source https://packages.example.org/nuget"
+      not_match:
+        - "choco source list"
+        - "winget source list"
+        - "nuget sources list"
+        - "choco install git -y"
+
+  - id: supplychain.powershell-repository
+    commands: [register-psrepository, set-psrepository, register-packagesource, set-packagesource, register-psresourcerepository, set-psresourcerepository]
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} changes where later module installs get their packages from."
+    intent: "change the module source of PowerShell"
+    alternative: Ask the user to change the package source in their own terminal.
+    examples:
+      match:
+        - "pwsh -c \"Register-PSRepository -Name corp -SourceLocation https://packages.example.org/ps\""
+      not_match:
+        - "pwsh -c \"Get-PSRepository\""
+
+  # Turning install scripts off is the safe direction and everyday hardening.
+  # Any other value, an empty one or a value that is not literal turns them
+  # back on, which lets every later install run package code.
+  - id: supplychain.scripts-setting
+    commands: [npm, pnpm, yarn, bun]
+    words: [config, set]
+    operands_any: [ignore-scripts]
+    operands_none: ["true"]
+    case_insensitive: true
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} set {arg} to something other than true lets later installs run package scripts."
+    intent: "turn install scripts back on for {cmd}"
+    alternative: Keep ignore-scripts true, or ask the user to change it in their own terminal.
+    examples:
+      match:
+        - "npm config set ignore-scripts false"
+        - "pnpm config set ignore-scripts"
+      not_match:
+        - "npm config set ignore-scripts true"
+        - "npm config get ignore-scripts"
+
+  - id: supplychain.scripts-set
+    commands: [npm]
+    words: [set]
+    operands_any: [ignore-scripts]
+    operands_none: ["true"]
+    case_insensitive: true
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} set {arg} to something other than true lets later installs run package scripts."
+    intent: "turn install scripts back on for {cmd}"
+    alternative: Keep ignore-scripts true, or ask the user to change it in their own terminal.
+    examples:
+      match:
+        - "npm set ignore-scripts false"
+      not_match:
+        - "npm set ignore-scripts true"
+        - "npm get ignore-scripts"
+
   - id: supplychain.registry-set
     commands: [npm]
     words: [set]
-    operands_any: ["*registry*", "ignore-scripts"]
+    operands_any: ["*registry*"]
     case_insensitive: true
     verdict: ask
     caps: [config_write]
@@ -344,8 +421,8 @@ rules:
   - id: supplychain.npx-source
     commands: [npx, pnpx, bunx]
     value_flags: [-p, --package, -c, --call, --registry, --cache, --userconfig, --prefix, --node-options]
-    operands_any: ["@source_operands", "*/*"]
-    operands_none: ["@local_operands"]
+    operand_first_any: ["@source_operands", "*/*"]
+    operand_first_none: ["@local_operands"]
     verdict: ask
     reason: "{cmd} {arg} would download and run code from a URL, a repository or a GitHub shorthand and not a package from the registry."
     intent: "run {arg} from outside the registry"
@@ -358,11 +435,15 @@ rules:
         - "npx github:someone/some-tool"
         - "npx someone/some-tool"
         - "bunx git+https://github.com/someone/some-tool.git"
+        - "npx --yes someone/some-tool ./src"
       not_match:
         - "npx prettier --check ."
         - "npx @angular/cli new app"
         - "npx ./scripts/run.js"
         - "npx create-react-app my-app"
+        - "npx eslint \"src/**/*.{ts,tsx}\" --max-warnings 0"
+        - "npx jest --ci src/utils"
+        - "npx prettier --write docs/guide"
 
   - id: supplychain.npx-package-flag
     commands: [npx, pnpx, bunx]

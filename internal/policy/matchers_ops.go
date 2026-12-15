@@ -62,6 +62,30 @@ func (o operandLastMatcher) match(m *matchCtx) bool {
 	return true
 }
 
+// operandFirstMatcher judges the first positional argument alone: it must match
+// one of the patterns (when given) and none of the exempt ones. A call
+// without operands never matches.
+type operandFirstMatcher struct {
+	pats, exempt []string
+	ci           bool
+}
+
+func (o operandFirstMatcher) match(m *matchCtx) bool {
+	ops := m.operands()
+	if len(ops) == 0 {
+		return false
+	}
+	first := ops[0]
+	if len(o.pats) > 0 && !anyWildCI(o.ci, o.pats, first.val) {
+		return false
+	}
+	if anyWildCI(o.ci, o.exempt, first.val) {
+		return false
+	}
+	m.factArg = first.val
+	return true
+}
+
 // stdinAnyMatcher requires the body of a heredoc or here-string of the command
 // to match a pattern, and to match none of the exempting patterns. A command
 // without such a body never matches.
@@ -158,6 +182,19 @@ func (t targetMatcher) hits(op operand, env *pathEnv) bool {
 		}
 	}
 	return false
+}
+
+// lastClassNoneMatcher requires that the last operand does not point to one of
+// the listed classes. Only the last operand counts, so a value that follows a
+// key is judged and the key itself is not.
+type lastClassNoneMatcher struct{ inner targetMatcher }
+
+func (l lastClassNoneMatcher) match(m *matchCtx) bool {
+	ops := m.operands()
+	if len(ops) == 0 {
+		return true
+	}
+	return !l.inner.hits(ops[len(ops)-1], m.u.env)
 }
 
 // hostsAnyMatcher requires a host that matches a pattern.

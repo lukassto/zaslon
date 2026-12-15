@@ -104,6 +104,12 @@ type RuleSpec struct {
 	// OperandLastAny matches the last positional argument, which is the
 	// destination of cp-like commands (`aws s3 cp ./dir s3://bucket/`).
 	OperandLastAny []string `yaml:"operand_last_any"`
+	// OperandFirstAny matches the first positional argument, which is the
+	// thing a runner such as npx executes: every later one is an argument of
+	// that thing and not a package. OperandFirstNone exempts a first operand
+	// that matches one of its patterns.
+	OperandFirstAny  []string `yaml:"operand_first_any"`
+	OperandFirstNone []string `yaml:"operand_first_none"`
 	// StdinAny matches the body of a heredoc or here-string given to the
 	// command, so a SQL client fed through standard input is read like the
 	// same statement given with -c.
@@ -127,6 +133,11 @@ type RuleSpec struct {
 	WrapperFlagValuesAny []string `yaml:"wrapper_flag_values_any"`
 	DynamicOperand       bool     `yaml:"dynamic_operand"`
 	TargetClassAny       []string `yaml:"target_class_any"`
+	// OperandLastClassNone exempts a call whose last operand points to one of
+	// these target classes, for a setting whose value is the last word and
+	// that is harmless inside the project, such as `git config core.hooksPath
+	// .githooks`. A call without operands is not exempt.
+	OperandLastClassNone []string `yaml:"operand_last_class_none"`
 
 	HostsAny   []string `yaml:"hosts_any"`
 	HostsOther []string `yaml:"hosts_other_than"`
