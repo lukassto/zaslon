@@ -470,6 +470,12 @@
             },
             "type": "array"
           },
+          "stdin_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "target_class_any": {
             "items": {
               "type": "string"

@@ -461,15 +461,16 @@ rules:
 
   - id: cloud.paas-destroy
     commands: ["@paas_tools"]
-    operands_any: [destroy, delete, remove, rm, "*:destroy", "*:delete", "apps:destroy", "sites:delete"]
+    operands_any: [destroy, delete, remove, rm, "*:destroy", "*:delete", "*:reset", "apps:destroy", "sites:delete"]
     verdict: ask
-    reason: "{cmd} {arg} would delete an application, site or database on a hosting platform."
+    reason: "{cmd} {arg} would delete or reset an application, site or database on a hosting platform."
     intent: "delete a hosted application with {cmd}"
     alternative: Ask the user to run it.
     examples:
       match:
         - "fly apps destroy myapp"
         - "heroku apps:destroy --app x"
+        - "heroku pg:reset HEROKU_POSTGRESQL_RED --app x"
         - "vercel remove my-project"
         - "doctl compute droplet delete 123"
       not_match:

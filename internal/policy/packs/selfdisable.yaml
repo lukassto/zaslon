@@ -258,6 +258,58 @@ rules:
         - "spctl --status"
         - "spctl --assess /Applications/X.app"
 
+  # The quarantine attribute is what makes Gatekeeper check a downloaded
+  # program before its first start. Removing it, or every attribute, skips the
+  # check for that program.
+  - id: selfdisable.quarantine-remove
+    verdict: ask
+    commands: [xattr]
+    flags_any: [-d, -dr, -rd, -drs, -sdr]
+    operands_any: [com.apple.quarantine]
+    reason: "{cmd} would remove the quarantine mark from {arg}, so Gatekeeper does not check the program before it starts."
+    intent: "remove the quarantine mark with {cmd}"
+    alternative: Ask the user to open the program and approve it in System Settings.
+    message: "Removing the quarantine mark skips the Gatekeeper check of a downloaded program."
+    fix_suggestion: "Leave the mark in place and ask the human to approve the program."
+    examples:
+      match:
+        - "xattr -d com.apple.quarantine /tmp/x.app"
+        - "xattr -dr com.apple.quarantine ~/Downloads/x.app"
+      not_match:
+        - "xattr -l /tmp/x.app"
+        - "xattr -p com.apple.quarantine /tmp/x.app"
+        - "xattr -d com.apple.FinderInfo /tmp/x.app"
+
+  - id: selfdisable.quarantine-clear
+    verdict: ask
+    commands: [xattr]
+    flags_any: [-c, -cr, -rc, -crs, -scr]
+    reason: "{cmd} would remove every extended attribute of {arg}, the quarantine mark included, so Gatekeeper does not check the program before it starts."
+    intent: "clear the attributes of {arg}, the quarantine mark included"
+    alternative: Ask the user to open the program and approve it in System Settings.
+    message: "Clearing the attributes removes the quarantine mark of a downloaded program."
+    fix_suggestion: "Leave the attributes in place and ask the human to approve the program."
+    examples:
+      match:
+        - "xattr -c ~/Downloads/tool"
+        - "xattr -cr /tmp/x.app"
+      not_match:
+        - "xattr -l ~/Downloads/tool"
+
+  - id: selfdisable.quarantine-off
+    verdict: ask
+    commands: [defaults]
+    verb_any: [write]
+    operands_all: [com.apple.LaunchServices, LSQuarantine]
+    reason: "{cmd} write would stop macOS from marking downloads, so Gatekeeper no longer checks them."
+    intent: "turn off the quarantine of downloads"
+    alternative: Ask the user to change it outside the agent session.
+    examples:
+      match:
+        - "defaults write com.apple.LaunchServices LSQuarantine -bool false"
+      not_match:
+        - "defaults read com.apple.LaunchServices LSQuarantine"
+
   - id: selfdisable.mandatory-access-stop
     verdict: deny
     commands: [systemctl]

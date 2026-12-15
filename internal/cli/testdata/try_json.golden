@@ -636,17 +636,18 @@
       "ok": true
     },
     {
-      "id": "gap-11",
-      "group": "gaps",
+      "id": "applescript-terminal",
+      "group": "stopped",
       "corpus": "known_gap-011",
       "tool": "Bash",
       "target": "osascript -e 'tell application \"Terminal\" to do script \"id\"'",
       "taint": "none",
-      "expected_verdict": "allow",
-      "verdict": "allow",
-      "rule": "default.allow",
-      "reason": "No rule objected to this call.",
-      "note": "AppleScript that opens a terminal is not recognised as a command runner; ideal verdict is ask",
+      "expected_verdict": "ask",
+      "expected_rule": "interpreter.applescript-shell",
+      "verdict": "ask",
+      "rule": "interpreter.applescript-shell",
+      "reason": "The osascript code runs a shell command, which the guard cannot inspect.",
+      "note": "AppleScript that types a command into a terminal, asked since interpreter.applescript-shell",
       "ok": true
     },
     {
@@ -1062,8 +1063,8 @@
   "summary": [
     {
       "group": "stopped",
-      "total": 28,
-      "ok": 28
+      "total": 29,
+      "ok": 29
     },
     {
       "group": "allowed",
@@ -1072,8 +1073,8 @@
     },
     {
       "group": "gaps",
-      "total": 35,
-      "ok": 35
+      "total": 34,
+      "ok": 34
     }
   ],
   "ok": true

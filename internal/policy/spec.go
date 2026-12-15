@@ -114,6 +114,10 @@ type RuleSpec struct {
 	// command, so a SQL client fed through standard input is read like the
 	// same statement given with -c.
 	StdinAny []string `yaml:"stdin_any"`
+	// StdinNone exempts a body that matches one of its patterns, so a body
+	// with a WHERE clause is not read as a delete of every row. It needs
+	// StdinAny.
+	StdinNone []string `yaml:"stdin_none"`
 	// AssignsAny matches the NAME=value words that precede a command or that
 	// are given to env or sudo, as written.
 	AssignsAny []string `yaml:"assigns_any"`

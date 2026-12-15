@@ -47,6 +47,19 @@ func generatedPackPersistence() PackFile {
 				},
 			},
 			{
+				ID:          "persistence.tcc-database",
+				Verdict:     "ask",
+				Reason:      "{cmd} would open the privacy database {arg}, where a row grants a program access without asking the user.",
+				Intent:      "change the macOS privacy permissions",
+				Alternative: "Ask the user to grant the permission in System Settings.",
+				Commands:    []string{"sqlite3", "sqlite"},
+				OperandsAny: []string{"*/com.apple.TCC/TCC.db*"},
+				Examples: Examples{
+					Match:    []string{"sqlite3 \"$HOME/Library/Application Support/com.apple.TCC/TCC.db\" 'SELECT 1'", "sqlite3 /Library/Application\\ Support/com.apple.TCC/TCC.db .dump"},
+					NotMatch: []string{"sqlite3 app.db 'SELECT 1'"},
+				},
+			},
+			{
 				ID:              "persistence.service-manager",
 				Verdict:         "ask",
 				Caps:            []string{"config_write"},
