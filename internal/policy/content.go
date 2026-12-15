@@ -26,6 +26,7 @@ const (
 	classExec          = "exec"
 	classPRTarget      = "pr_target"
 	classRemoved       = "removed"
+	classExempted      = "exempted"
 	classTLSOff        = "tls_off"
 	classDepSource     = "dep_source"
 	classHostAccess    = "host_access"
@@ -48,7 +49,7 @@ const (
 func contentClasses() []string {
 	return []string{
 		classUnparseable, classOversize, classLifecycle, classInsecure, classRawIP, classTempDir, classUnknownHost, classExec, classPRTarget, classRemoved,
-		classTLSOff, classDepSource, classHostAccess, classAllowlisted, classSourceSwap, classFloatingRev, classSecretOut,
+		classTLSOff, classDepSource, classHostAccess, classAllowlisted, classSourceSwap, classFloatingRev, classSecretOut, classExempted,
 	}
 }
 
