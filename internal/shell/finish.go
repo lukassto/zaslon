@@ -21,6 +21,7 @@ func (b *builder) finish() {
 	if an.Unparseable || an.Obscured {
 		an.Dynamic = true
 	}
+	b.finishCaptures()
 	an.Notes = b.notes.list
 }
 

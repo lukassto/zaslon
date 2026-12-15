@@ -120,7 +120,13 @@ func commandHits(u *unit) []credHit {
 	if u.an != nil && u.data.countsOnly(u.an, u.index) {
 		return nil
 	}
-	if m, ok := u.creds.Command(u.cmd.Name, u.cmd.Args); ok {
+	name, args := u.cmd.Name, u.cmd.Args
+	if u.an != nil {
+		if v, ok := u.data.filteredVariable(u.an, u.index); ok {
+			name, args = "printenv", []string{v}
+		}
+	}
+	if m, ok := u.creds.Command(name, args); ok {
 		return []credHit{{path: u.cmd.Name, m: m}}
 	}
 	return nil
@@ -128,7 +134,7 @@ func commandHits(u *unit) []credHit {
 
 // credentialOf checks the path as written and in its resolved forms.
 func credentialOf(p string, u *unit) (CredentialMatch, bool) {
-	if strings.ContainsAny(p, "*?[") && anyWild(u.data.f.HarmlessGlobs, p) {
+	if strings.ContainsAny(p, "*?[") && harmlessGlob(u.data.f.HarmlessGlobs, p) {
 		return CredentialMatch{}, false
 	}
 	if m, ok := u.creds.Path(p, u.env.home); ok {
@@ -183,4 +189,27 @@ func dynamicTail(p string) (string, bool) {
 // categories or rule ids.
 func inCategories(categories []string, m CredentialMatch) bool {
 	return slices.Contains(categories, m.Category) || slices.Contains(categories, m.Rule)
+}
+
+// harmlessGlob reports a glob that names only ordinary source or build files.
+// A brace group at the end ("*.{ts,tsx}") is harmless when each of its
+// alternatives is.
+func harmlessGlob(harmless []string, p string) bool {
+	if anyWild(harmless, p) {
+		return true
+	}
+	open := strings.LastIndexByte(p, '{')
+	if open < 0 || !strings.HasSuffix(p, "}") || strings.Contains(p[open:], "{{") {
+		return false
+	}
+	alts := strings.Split(p[open+1:len(p)-1], ",")
+	if len(alts) < 2 {
+		return false
+	}
+	for _, a := range alts {
+		if strings.ContainsAny(a, "{}/") || !anyWild(harmless, p[:open]+a) {
+			return false
+		}
+	}
+	return true
 }

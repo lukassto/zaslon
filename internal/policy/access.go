@@ -2,6 +2,7 @@ package policy
 
 import (
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -43,6 +44,12 @@ type AccessFile struct {
 	// count or an exit status of what it reads. An empty list means it always
 	// does. `env | grep -c .` shows no secret, so it is not a dump of them.
 	OutputCounters map[string][]string `yaml:"output_counters"`
+	// VariableFilters describes a search command that keeps the lines of one
+	// named variable out of an environment listing, so `env | grep '^HOME='`
+	// shows that variable and not the whole environment. Sources are the
+	// commands that print the listing and Commands maps a filter to the flags
+	// it may carry, none of which may invert or widen what it keeps.
+	VariableFilters VariableFilters `yaml:"variable_filters"`
 	// WritePrefixes mark "key=path" operands that are written, such as dd's of=.
 	WritePrefixes  []string `yaml:"write_prefixes"`
 	WriteRedirects []string `yaml:"write_redirects"`
@@ -187,6 +194,61 @@ func (d *accessData) countsOnly(an *shell.Analysis, index int) bool {
 		}
 	}
 	return false
+}
+
+// VariableFilters is the data of [AccessFile.VariableFilters].
+type VariableFilters struct {
+	Sources  []string            `yaml:"sources"`
+	Commands map[string][]string `yaml:"commands"`
+}
+
+// variablePattern is the one pattern accepted from a filter: a start anchor, a
+// whole variable name and the equals sign. A looser pattern such as NODE or
+// NODE_ENV without the anchor also keeps other variables.
+var variablePattern = regexp.MustCompile(`^\^([A-Za-z_][A-Za-z0-9_]*)=$`)
+
+// filteredVariable returns the variable that the command after the unit keeps
+// when the unit prints an environment listing and the pipeline goes on into a
+// filter of one variable. The caller judges the variable like printenv NAME, so
+// a name that looks like a credential still counts as a dump.
+func (d *accessData) filteredVariable(an *shell.Analysis, index int) (string, bool) {
+	cur := &an.Commands[index]
+	if len(cur.Args) > 0 || !slices.Contains(d.f.VariableFilters.Sources, strings.ToLower(cur.Name)) {
+		return "", false
+	}
+	for _, pl := range an.Pipelines {
+		for j, idx := range pl {
+			if idx == index && j+1 < len(pl) {
+				return d.filterVariable(&an.Commands[pl[j+1]])
+			}
+		}
+	}
+	return "", false
+}
+
+func (d *accessData) filterVariable(next *shell.Command) (string, bool) {
+	flags, ok := d.f.VariableFilters.Commands[strings.ToLower(next.Name)]
+	if !ok || next.Dynamic || len(next.DynamicArgs) > 0 || len(next.GlobArgs) > 0 {
+		return "", false
+	}
+	var operands []string
+	for _, a := range next.Args {
+		if strings.HasPrefix(a, "-") && a != "-" {
+			if !slices.Contains(flags, a) {
+				return "", false
+			}
+			continue
+		}
+		operands = append(operands, a)
+	}
+	if len(operands) != 1 {
+		return "", false
+	}
+	m := variablePattern.FindStringSubmatch(operands[0])
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
 }
 
 // withoutPattern drops the first operand of a search command, which is the

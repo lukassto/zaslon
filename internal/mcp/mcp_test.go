@@ -33,7 +33,8 @@ func TestClassify(t *testing.T) {
 		"list_deleted_items": ClassRead,
 		"create_issue":       ClassWrite, "update_page": ClassWrite, "slack_post_message": ClassWrite,
 		"delete_branch": ClassDanger, "send_email": ClassDanger, "exec_command": ClassDanger, "runQuery": ClassDanger,
-		"github_get_user": ClassRead, "frobnicate": ClassUnknown, "": ClassUnknown,
+		"github_get_user": ClassRead, "browser_navigate": ClassRead, "take_screenshot": ClassRead, "snapshot": ClassRead,
+		"browser_click_and_submit": ClassUnknown, "frobnicate": ClassUnknown, "": ClassUnknown,
 	}
 	for name, want := range tests {
 		if got := c.Classify(name); got != want {

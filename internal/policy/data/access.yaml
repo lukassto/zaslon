@@ -42,6 +42,15 @@ pathspec_commands:
 output_counters:
   wc: []
   grep: [-c, --count, -q, --quiet, --silent]
+# A filter that keeps the lines of one named variable: `env | grep '^NODE_ENV='`
+# prints that variable and is judged like `printenv NODE_ENV`. Only these flags
+# are allowed, -v and the context flags would print other lines.
+variable_filters:
+  sources: [env, printenv]
+  commands:
+    grep: [-i, -w, -x, -F, -E, -s, -h, -q, --ignore-case, --no-messages]
+    egrep: [-i, -w, -x, -s, -h, -q]
+    fgrep: [-i, -w, -x, -s, -h, -q]
 write_prefixes: ["of="]
 text_flags:
   git: ["-m", "--message", "-F", "-C", "--author", "--grep", "-S", "-G", "-e", "--format", "--pretty"]
@@ -59,4 +68,4 @@ code_write_words: ["'w'", '"w"', "'a'", '"a"', "'wb'", '"wb"', "'ab'", '"ab"', "
 code_file_calls: [open, Path, PurePath, read_text, read_bytes, write_text, write_bytes, expanduser, expandvars, copyfile, copy, copy2, copytree, move, read_csv, read_json, read_excel, read_table, read_parquet, load_dotenv, dotenv_values, readFileSync, readFile, createReadStream, createWriteStream, copyFileSync, copyFile, cpSync, readlines, read, load, file_get_contents, fopen, readfile, sqlite3.connect, fs.promises.readFile, FileReader, Open, ReadFile, OpenFile]
 # Calls that run a command line or an argument list: every word is checked.
 code_exec_calls: [subprocess.run, subprocess.call, subprocess.check_output, subprocess.check_call, subprocess.Popen, run, call, check_output, Popen, system, popen, exec, execSync, execFileSync, execFile, spawn, spawnSync, shell_exec, passthru, proc_open, Command, exec.Command, qx]
-harmless_globs: ["*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto"]
+harmless_globs: ["*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto", "*Dockerfile*", "*Makefile*"]

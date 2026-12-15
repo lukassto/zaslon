@@ -11,6 +11,9 @@ import (
 type pathEnv struct {
 	home, cwd, project string
 	temps              []string
+	// scratchVars are the variables that hold a fresh mktemp result at the
+	// command this environment belongs to, see scratchNames.
+	scratchVars []string
 	fs                 FileSystem
 	fold               bool
 	maxPath            int
