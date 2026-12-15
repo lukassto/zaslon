@@ -97,13 +97,20 @@ cli.usage.doctor: |
     --timing        print how long each start-up phase of the hook takes, then exit
 
 cli.usage.explain: |
-  usage: zaslon explain [--taint none|semi|untrusted] [--session ID] [--all] "<command>"
-         zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--all]
+  usage: zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] "<command>"
+         zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
+         zaslon explain --tool TOOL --input-json JSON [--taint T] [--session ID] [--cwd DIR] [--all]
 
   Builds the call, prints the shell analysis, the rule steps that matched, the
   verdict, the reason, the message, the fix suggestion and the allowed
   alternative. --all also lists the rule
-  steps that did not match.
+  steps that did not match. --cwd judges the call as if it ran in DIR, which
+  is then its working directory and its project directory, so the scope of a
+  rule can be checked. When an active scoped release (`zaslon allow --dir` or
+  `--session`) would lower the ask, the output says which one. A session
+  release matches only with --session. --input-json gives the whole tool
+  input as one JSON object, for example the content of a Write call, and
+  replaces --path, --url and --pattern.
 
 cli.usage.try: |
   usage: zaslon try [--json] [--group stopped|allowed|gaps] [--taint none|untrusted]
@@ -192,10 +199,11 @@ cli.usage.auth: |
   session. A managed config with auth.required makes the factor mandatory.
 
 cli.usage.trust: |
-  usage: zaslon trust PATH
+  usage: zaslon trust PATH...
 
-  Pins the SHA-256 of a project policy file. Only a person may run it, the
-  command refuses inside an agent session.
+  Pins the SHA-256 of policy files outside your own policy, such as a project
+  policy or one in a parent directory, each under its own path. Only a person
+  may run it, the command refuses inside an agent session.
 
 cli.usage.canary: |
   usage: zaslon canary plant [--kind K] [--dir D] [--name N] [--yes]
@@ -340,6 +348,7 @@ cli.hook.warning: "zaslon: warning: {error}"
 
 # ---- explain -------------------------------------------------------------
 
+cli.explain.bad_input_json: 'the value of --input-json is no JSON object: {detail}'
 cli.explain.bad_taint: 'unknown taint "{value}", use none, semi or untrusted'
 cli.explain.analysis: "shell analysis: {commands} command(s), dynamic: {dynamic}"
 cli.explain.command: "  command {name} (wrappers: {wrappers}, arguments: {args})"
@@ -469,8 +478,25 @@ doctor.zaslon.config.default.detail: "No config file at {path}, the built-in def
 doctor.zaslon.config.file.detail: "Config file {path} loaded."
 
 doctor.zaslon.policy.title: "Policy loads"
-doctor.zaslon.policy.fix: "Fix the policy file named in the error, or run zaslon explain to see which rule fails."
+doctor.zaslon.policy.fix: "Fix the policy file or the wrappers file named in the error, or run zaslon explain to see which rule fails."
 doctor.zaslon.policy.ok.detail: "The built-in rules and the policy files load, preset {preset}."
+
+doctor.zaslon.policy.files.title: "Policy files"
+doctor.zaslon.policy.files.fix: "Pin a file that is not pinned with zaslon trust PATH, fix or remove a file that does not load. A user or trusted-tree file that fails makes the hook ask for every call."
+doctor.zaslon.policy.files.none.detail: "No policy file beyond the built-in rules was found."
+doctor.zaslon.policy.files.item_loaded: "{path} ({authority}, {pin}, {rules} rules)"
+doctor.zaslon.policy.files.item_failed: "{path} ({authority}, {pin}) is not used: {problem}"
+doctor.zaslon.policy.files.pin_none: "no pin needed"
+doctor.zaslon.policy.files.pin_ok: "pinned"
+doctor.zaslon.policy.files.pin_missing: "not pinned"
+
+doctor.zaslon.facts.title: "File facts"
+doctor.zaslon.facts.fix: "A file that cannot be trusted makes its fact unknown, so no rule relaxes on it. Let the tool of the person rewrite it as a regular file of their own that no one else can write, or fix the declaration."
+doctor.zaslon.facts.none.detail: "No file fact is declared."
+doctor.zaslon.facts.item_holds: "{name} holds ({path})"
+doctor.zaslon.facts.item_false: "{name} does not hold ({path})"
+doctor.zaslon.facts.item_missing: "{name} has no file ({path}), so it is false"
+doctor.zaslon.facts.item_defect: "{name} cannot be trusted, {path} {defect}"
 
 doctor.zaslon.state.title: "State directory is safe"
 doctor.zaslon.state.fix: "Use a directory only you can write, outside the project, or set state.dir."
@@ -662,11 +688,22 @@ cli.monitor.none: "No monitored calls in the audit log."
 cli.monitor.row: "{rule}: would ask {ask}, would deny {deny}"
 cli.monitor.total: "total: {rules} rule(s), would ask {ask}, would deny {deny}"
 cli.audit.monitored: "monitored: {count} entries recorded a verdict that was not enforced"
+cli.explain.release: "released: the scoped release {id} ({scope}: {what}, until {expires}) lowers this ask from {rule} to allow"
 cli.explain.monitored: "monitored: this verdict is observed only, the hook answers allow"
 doctor.zaslon.monitor.title: "Every verdict is enforced"
 doctor.zaslon.monitor.all.detail: "Monitor mode is on: Zaslon evaluates every call but lets it run. Only the self-protection, decoy and fail-closed rules are still enforced, unless a rule list names them. {rules} extra rule(s) are listed."
 doctor.zaslon.monitor.rules.detail: "These rules are observed only and never stop a call: {rules}."
-doctor.zaslon.monitor.fix: "Review them with `zaslon monitor report`, then set mode to enforce and empty monitor_rules (config.yml and the monitor list of the policy files)."
+doctor.zaslon.monitor.all.fix: "Review them with `zaslon monitor report`, then set mode to enforce and empty monitor_rules (config.yml and the monitor list of the policy files)."
+doctor.zaslon.monitor.rules.fix: "Review them with `zaslon monitor report`, then set mode to enforce and empty monitor_rules (config.yml and the monitor list of the policy files)."
+doctor.zaslon.mcp-trust.title: "MCP trust records"
+doctor.zaslon.mcp-trust.ok.detail: "the trust file loads. {records} record(s), {untrusted} server(s) of the host config without trust."
+doctor.zaslon.mcp-trust.warn.detail: "{problems}"
+doctor.zaslon.mcp-trust.warn.fix: "Run `zaslon mcp status` to see the records. `zaslon mcp trust SERVER` trusts a server again, `zaslon mcp trust --prune` removes records that no longer count."
+doctor.zaslon.mcp-trust.suspended: "The trust in {server} (record {id}) is suspended because its definition changed."
+doctor.zaslon.mcp-trust.expiring: "The trust in {server} (record {id}) ends {until}."
+doctor.zaslon.mcp-trust.orphaned: "The trust in {server} (record {id}) is for a server that no host config file defines any more."
+doctor.zaslon.mcp-trust.fail.detail: "the MCP trust file does not load ({error}). The hook ignores every record and asks for the tools of trusted servers."
+doctor.zaslon.mcp-trust.fail.fix: "Remove mcp-trust.json from the state directory and trust the servers again with `zaslon mcp trust --configured`."
 doctor.zaslon.mcp.title: "MCP policy files load"
 doctor.zaslon.mcp.ok.detail: "the MCP policy files (user, project, managed) load."
 doctor.zaslon.mcp.broken.detail: "an MCP policy file is broken ({error}). The hook cannot read it and asks for MCP tool calls."
@@ -682,6 +719,35 @@ doctor.zaslon.managed.writable.fix: "Run `sudo chmod 644 {path}` and make sure o
 app.unknown_tool: >-
   zaslon does not know the tool {tool}, so it cannot check what the call
   does. Allow it only if you know what it does.
+app.unknown_tool_again: >-
+  zaslon classified the tool {tool} as {class}, but this call does not fit:
+  {why}. Allow it only if you know what it does.
+app.unknown_tool_why.tainted: >-
+  the session saw untrusted content, and a classification does not apply there
+app.unknown_tool_why.subagent: >-
+  a subagent made the call, and a classification does not apply to one
+app.unknown_tool_why.class: >-
+  its input names a different kind of target than before
+app.unknown_tool_why.mixed: >-
+  its input names more than one target
+app.unknown_tool_why.bad_value: >-
+  a target field is empty or not a string
+app.unknown_tool_why.unknown_field: >-
+  its input has a field that zaslon cannot judge
+app.no_command: >-
+  zaslon cannot check this {tool} call because it has no command to read
+  (the command is missing, empty or not a string, or the call opens a
+  WebSocket instead). Allow it only if you know what it does.
+app.probation.suspended: >-
+  The approval {id} was suspended on {at}: {reason} It lowers no ask until
+  you run `zaslon allow revoke {id}` and approve again.
+app.probation.signal.outside_project: "a call came from a project other than the one it was made for."
+app.probation.signal.new_remote: "a call came from a repository with another git remote than the first call it covered."
+app.probation.signal.earlier_untrusted: "the session had seen untrusted content."
+app.probation.signal.other_agent: "another kind of agent made a call it covered."
+app.probation.signal.new_host: "a call went to a host it had not covered before."
+app.probation.signal.larger_blast: "a call had a larger blast radius than the ones before."
+app.probation.signal.tight_shape: "its shape only just fits the size limit."
 cli.confirm_weaken: >-
   zaslon {command} changes what protects this machine from the agent.
   Type y to continue:
@@ -689,6 +755,19 @@ cli.confirm_need_tty: >-
   zaslon: {command} needs a terminal to confirm. Run it yourself in a terminal
   outside the agent.
 cli.confirm_aborted: "zaslon: {command} was not confirmed, nothing changed."
+cli.home.refused: "zaslon: ZASLON_HOME is not usable: {reason}. Nothing is read from the default locations while it is set."
+cli.home.reason.relative: "it must be an absolute path, got {path}"
+cli.home.reason.dotdot: "it must not contain a .. segment, got {path}"
+cli.home.reason.missing: "the directory {path} does not exist (create it with mode 700)"
+cli.home.reason.not_dir: "{path} is not a directory"
+cli.home.reason.link: "{path} is a link, name the real directory"
+cli.home.reason.owner: "{path} belongs to another user"
+cli.home.reason.writable: "{path} is writable by its group or by everyone (use chmod 700)"
+cli.home.reason.unknown: "the owner of {path} cannot be determined on this platform"
+cli.home.reason.stat: "{path} cannot be inspected"
+doctor.zaslon.home.title: "ZASLON_HOME is usable"
+doctor.zaslon.home.ok.detail: "ZASLON_HOME is {path}. Config, state, audit log and policy defaults live below it."
+doctor.zaslon.home.fix: "Set ZASLON_HOME to an absolute path of a real directory that you own and that only you can write, in the command that starts the hook, never in the env block of a settings file."
 cli.hook.env_ignored: >-
   zaslon: ignoring {names} in the hook environment. The hook reads its
   settings from the config file only, because a repository can set variables
@@ -860,6 +939,8 @@ cli.explain.provenance_verdict: "provenance verdict: {verdict} ({rule})"
 cli.usage.allow: |
   usage: zaslon allow (--command CMD | --shape SHAPE) [--rule ID | --pack PACK]
                       [--expires DURATION] [--project DIR | --remote]
+         zaslon allow (--dir PATH | --session ID) [--for DURATION] [--subagents]
+                      [--ui-confirmed]
          zaslon allow list [--all]
          zaslon allow extend ID [--expires DURATION]
          zaslon allow revoke ID
@@ -881,6 +962,22 @@ cli.usage.allow: |
     --remote      scope to the git remote of the project, not its directory
     --all         list: include expired approvals
 
+  Releasing a directory or a session lowers every ask inside it to an allow
+  for a limited time, whatever the rule:
+    --dir PATH    release this directory tree. A call is inside only when its
+                  working directory and every path it touches, with and
+                  without links resolved, lie in the tree
+    --session ID  release this session. The id is stored as a hash
+    --for D       lifetime (default 1h, at most 24h). A release cannot be extended
+    --subagents   lower the asks of subagents too (default: the main session only)
+    --ui-confirmed  create the release without the terminal question, for an
+                  approval client that asked a person. Prints one JSON document.
+                  Refused in an agent session, with a pipe or file on stdin,
+                  from a hook, and while a possession factor is on
+  A release never lowers a deny, a rule of the guard itself, a private key,
+  cloud credential or secret rule, or a call of a session that saw untrusted
+  content.
+
   Creating and extending an approval ask on the terminal (/dev/tty) and are
   refused in an agent session. list, revoke and prune only show or remove.
 
@@ -897,11 +994,35 @@ cli.allow.extended: "approval {id} now expires {expires}"
 cli.allow.revoked: "approval {id} revoked"
 cli.allow.pruned: "{count} expired approval(s) removed"
 cli.allow.none: "no active approvals"
+cli.allow.row_class: "{id}  {tool}  classified as {class}  since {created}  (tool classification, revoke it with `zaslon allow revoke {id}`)"
+cli.allow.release_preview: |
+  release to create:
+    covers:    {what}
+    subagents: {subagents}
+    expires:   in {expires}
+cli.allow.release_confirm: "This lowers every ask inside it to an allow until it expires, except for deny verdicts, guard rules, credential rules and sessions that saw untrusted content. Create it? [y/N] "
+cli.allow.release_created: "release {id} created, expires {expires}"
+cli.allow.row_release: "{id}  until {expires}  release  {what}  ({who})"
+cli.allow.row_release_expired: "{id}  expired {expires}  release  {what}  ({who})"
+cli.allow.err.audit_off: "refused: the audit log is off or cannot be written, and every release is recorded there"
+cli.allow.err.factor_required: "refused: a possession factor is on, a client cannot type it. Run `zaslon allow` in a terminal"
+cli.allow.err.rate_limited: "{count} releases were already created by a client in the last 24 hours, the limit is {max}"
+cli.allow.probation_watching: "  probation: watching, {calls} of {of} calls, until {until}, {soft} soft signals"
+cli.allow.probation_confirmed: "  probation: confirmed after {calls} calls, {soft} soft signals"
+cli.allow.probation_suspended: "  probation: suspended ({reason}) after {calls} calls"
 cli.allow.row: "{id}  until {expires}  {scope}  {shape}  {project}"
 cli.allow.row_expired: "{id}  expired {expires}  {scope}  {shape}  {project}"
+cli.allow.row_learned: "{id}  until {expires}  {scope}  {shape}  {project}  (learned)"
+cli.allow.row_learned_stale: "{id}  until {expires}  {scope}  {shape}  {project}  (learned, not in force: the rules changed since)"
 
 cli.usage.learn: |
-  usage: zaslon learn [--suggest [--format text|allow-exact]] [--apply ID] [--file FILE]
+  usage: zaslon learn [--suggest [--format text|allow-exact|json]] [--apply ID] [--file FILE]
+         zaslon learn --suggest --format json
+         zaslon learn --match --format json            (one call as JSON on stdin)
+         zaslon learn --list --format json
+         zaslon learn --apply ID --ui-confirmed --format json
+         zaslon learn --dismiss ID [--for DURATION] [--format json]
+         zaslon learn --undismiss ID [--format json]
 
   Reads the audit log and finds asks that you let run again and again in the
   same project. --suggest (the default) prints them with the evidence and
@@ -913,12 +1034,23 @@ cli.usage.learn: |
   "Ran after an ask" counts as your approval. It is no proof of a decision when
   the host approves tool calls automatically.
 
-    --suggest     print suggestions and the patterns that were held back
-    --format F    text (default) or allow-exact: ready allow_exact rules for
-                  the user policy, for the suggestions whose shape has no
-                  placeholder
-    --apply ID    create the approval of the suggestion with this id
-    --file F      read another audit log
+    --suggest        print suggestions and the patterns that were held back
+    --format F       text (default), allow-exact (ready allow_exact rules for
+                     the user policy, for the suggestions whose shape has no
+                     placeholder) or json (versioned documents for an approval
+                     client, see the CLI reference)
+    --apply ID       create the approval of the suggestion with this id
+    --ui-confirmed   with --apply: create a learned approval without the
+                     terminal question, for an approval client that asked a
+                     person. Refused in an agent session, with a pipe or file
+                     on stdin, from a hook, and while a possession factor is on
+    --match          read one call as hook JSON on stdin and print the
+                     suggestion that fits it, or {"schema":1,"match":null}
+    --list           suggestions, dismissed suggestions and learned approvals
+    --dismiss ID     do not suggest this again, for good or for --for
+    --undismiss ID   suggest it again
+    --for D          with --dismiss: how long, for example 720h
+    --file F         read another audit log
 
 cli.learn.none: "no suggestions: no ask ran at least {count} times on {days} different days in one project"
 cli.learn.suggestion: |
@@ -930,11 +1062,34 @@ cli.learn.suggestion: |
     apply:   zaslon learn --apply {id}
 cli.learn.held_count: "held back: {rule} {shape} in {project} ran {ran} time(s), fewer than {count}"
 cli.learn.held_days: "held back: {rule} {shape} in {project} ran {ran} time(s) on {days} day(s), fewer than {mindays} different days"
+cli.learn.held_varies: "held back: the tool {shape} in {project} ran {ran} time(s), but it was also called with input of another shape, so no single class describes it"
+cli.learn.held_unfit: "held back: the tool {shape} in {project} ran {ran} time(s), but its input has fields zaslon cannot judge, so no class fits it"
+cli.learn.suggestion_class: |
+  {id}  classify the tool {tool} as {class} in {project}
+    evidence: you let it run {ran} times on {days} different days ({first} to {last}), always with input of this class
+    effect:   its calls are judged like {stand_in} calls, by the same rules, and still ask when a rule asks. A call whose input no longer fits asks again.
+    apply:    zaslon learn --apply {id}
+cli.learn.class_preview: "classify the tool {tool} as {class}: its calls are judged like {stand_in} calls (evidence from {project})"
+cli.learn.class_confirm: "This changes how the guard judges this tool until you revoke it. Classify it? [y/N] "
+cli.learn.class_created: "tool {tool} classified as {class}, id {id}"
 cli.learn.held_tainted: "held back: {rule} {shape} in {project} asked in a session that saw untrusted content"
 cli.learn.footer: "Suggestions come from your own audit log. An agent can provoke repeated asks, so read the shape before you apply one. A run after an ask counts as your approval, which it is not when the host approves tool calls automatically."
-cli.learn.bad_format: "zaslon: unknown format {format}, use text or allow-exact"
+cli.learn.bad_format: "zaslon: unknown format {format}, use text, allow-exact or json"
 cli.learn.snippet_header: "# Rules for the rules: list of your user policy. Read each one: an allow_exact rule applies in every project."
 cli.learn.snippet_skipped: "# {id} {rule}: no allow_exact form, the shape {shape} stands for many commands. `zaslon learn --apply {id}` creates an approval instead."
+cli.learn.json_reason: "It asked and then ran {ran} times on {days} different days ({first} to {last}) in {project}."
+cli.learn.json_why: "It ran at least {count} times on at least {days} different days within the last {window} days, in no session that saw untrusted content, and its rule is not a rule of the guard itself."
+cli.learn.dismissed: "suggestion {id} dismissed, {until}"
+cli.learn.undismissed: "suggestion {id} will be suggested again"
+cli.learn.err.unknown: "no current suggestion with the id {id}"
+cli.learn.err.not_valid: "the suggestion {id} is not backed by the audit log (any more), nothing was created"
+cli.learn.err.dismissed: "the suggestion {id} is dismissed, undismiss it first"
+cli.learn.err.not_dismissed: "no dismissal with the id {id}"
+cli.learn.err.rate_limited: "{count} learned approvals were already created in the last 24 hours, the limit is {max}"
+cli.learn.err.refused_stdin: "refused: standard input is {kind}. Start the command with standard input from the null device, a hook is fed through a pipe"
+cli.learn.err.refused_hook: "refused: the parent process is a zaslon hook"
+cli.learn.err.factor_required: "refused: a possession factor is on, a client cannot type it. Run `zaslon learn --apply` in a terminal"
+cli.learn.err.audit_off: "refused: the audit log is off or cannot be written, and every learned approval is recorded there"
 cli.learn.unknown: "zaslon: no suggestion with the id {id}, run `zaslon learn --suggest` again"
 
 cli.usage.improve: |
@@ -1015,6 +1170,8 @@ cli.auth.locked: "zaslon: {command}: too many wrong codes, try again after {unti
 doctor.zaslon.auth.title: "Possession factor"
 doctor.zaslon.auth.fix: "Fix or remove the auth state file in the zaslon config directory, then run zaslon auth enable again."
 doctor.zaslon.auth.off.detail: "Not enabled. Weakening commands rely on the terminal confirmation alone."
+doctor.zaslon.auth.weak_terminal.detail: "No strong prompt is available on this machine, so a command typed in a terminal is confirmed by a plain yes, which a script that opens its own pseudo terminal can type."
+doctor.zaslon.auth.weak_terminal.fix: "Enable the possession factor with zaslon auth enable, or install polkit with an authentication agent on Linux. On macOS the prompt needs a signed-in session with Touch ID or a password."
 doctor.zaslon.auth.on.detail: "Enabled with method {method}."
 doctor.zaslon.auth.weak.detail: "Enabled, but the secret is in a file in the {store} store that any process of your user can read."
 doctor.zaslon.auth.weak.fix: "Use a machine with the macOS Keychain or secret-tool, or switch to a passphrase with zaslon auth enable --passphrase."
@@ -1058,22 +1215,37 @@ cli.usage.mcp: |
          zaslon mcp status [SERVER]
          zaslon mcp pin SERVER [TOOL...]
          zaslon mcp unpin SERVER [TOOL...]
+         zaslon mcp trust SERVER [--classes read,write] [--expires DURATION] [--project DIR]
+         zaslon mcp trust --configured [--classes ...] [--expires ...] [--project DIR]
+         zaslon mcp trust --prune
+         zaslon mcp untrust SERVER|ID
 
   Shows or changes which tools of an MCP server the hook accepts without a
   question. The hook pins the first tool a server shows. A later tool of that
   server, or a field of a tool's input that was not seen before, asks and waits
   here. The hook sees tool names and input fields only, not tool descriptions.
 
-    list     every server with pins, the number of pinned and waiting tools
-    status   whether the MCP policy files load, and the pins of the server
+    list     every server with pins, a record or a definition in the host
+             config, with the pinned and waiting tools and the state of trust
+    status   whether the MCP policy files load, the trust records, the
+             definition the host config gives each server, and the pins
     pin      accept the waiting tools of a server, or only the named ones. Only
              a person may run it: it refuses inside an agent session and asks
              on the terminal.
     unpin    drop the pins of a server or of the named tools, so the next call
              of the server is the first use again. The same protection applies.
+    trust    trust a server as the host config defines it now, for read and
+             write tools, until it expires. The hook then stops asking about
+             those tools and pins the tools it has not seen. The server must be
+             defined in a config file of the host. The same protection applies,
+             and the terminal shows the exact launch line. With --configured it
+             offers every server of the config in turn. With --prune it removes
+             records that expired, were suspended or were revoked.
+    untrust  end the trust in a server, by name or record id. A change of the
+             launch line, of the arguments or of the environment also ends it.
 
 cli.mcp.none: "no MCP server has pins yet"
-cli.mcp.row: "{server}: {tools} pinned, {pending} waiting"
+cli.mcp.row: "{server}: {tools} pinned, {pending} waiting, trust: {trust}"
 cli.mcp.policy_ok: "MCP policy: loaded"
 cli.mcp.policy_invalid: "MCP policy: does not load, the hook asks for every MCP tool ({error})"
 cli.mcp.pin_file: "pin file: {path}"
@@ -1082,6 +1254,25 @@ cli.mcp.pending: "waiting {server} {tool} {hash} fields: {keys}"
 cli.mcp.pinned: "pinned {count} tool(s) of {server}"
 cli.mcp.unpinned: "dropped {count} pin(s) of {server}"
 cli.mcp.nothing: "nothing to change for {server}"
+cli.mcp.trust_disabled: "trust is switched off in mcp.yml (trust.enabled), so no record would be used"
+cli.mcp.trust_question: >-
+  Trust the MCP server {server}? The host starts it from {scope} config {source}:
+
+    {line}
+
+  Its {classes} tools will run without a question until {expires}. Tools that
+  can delete, send or run things keep asking. If this line or its environment
+  changes, the trust ends.
+cli.mcp.trusted: "trusted {server} ({classes}) until {until}, record {id}"
+cli.mcp.trust_extended: "extended the trust in {server} ({classes}) until {until}, record {id}"
+cli.mcp.trust_not_found: "{server} cannot be trusted: {error}"
+cli.mcp.configured_none: "every server of the host config is trusted already, or none is defined"
+cli.mcp.configured_skipped: "{count} server(s) of the host config have no usable definition and are left out"
+cli.mcp.untrusted: "ended {count} record(s) for {server}"
+cli.mcp.pruned: "removed {count} record(s)"
+cli.mcp.trust_unreadable: "trust records: cannot be read, the hook ignores them and asks ({error})"
+cli.mcp.trust_record: "trust {server} {id} {state} until {until} classes {classes} from {scope} config {source} digest {digest}: {line}"
+cli.mcp.trust_host: "host config {server}: {scope} config {source} digest {digest}: {line}"
 
 app.mcp.config_invalid: >-
   zaslon could not load the MCP policy, so it asks before {tool} and every
@@ -1102,6 +1293,28 @@ app.mcp.pin_changed: >-
 app.mcp.pin_unavailable: >-
   zaslon could not read the record of MCP tools it has seen, so it cannot tell
   whether {tool} is new.
+app.mcp.input_field: >-
+  The field {field} of {tool} was judged like the same input given to a built-in
+  tool. {why}
+app.mcp.path_outside: >-
+  {path} is outside the project. The host does not check the files an MCP
+  tool reads or writes, so a person decides.
+app.mcp.input_too_large: >-
+  The input of {tool} has more text fields or more nesting than zaslon looks
+  through, so it cannot tell what the call carries.
+app.mcp.trust_class: >-
+  {tool} is a {class} tool, and the trust you gave the MCP server {server} does
+  not cover that class.
+app.mcp.trust_expired: >-
+  Your trust in the MCP server {server} ran out, so {tool} asks again. Renew it
+  with zaslon mcp trust {server}.
+app.mcp.trust_identity_changed: >-
+  The MCP server {server} is not started the way it was when you trusted it
+  (it was {old}), or a file of this project now defines a server of that name,
+  so {tool} asks again. Check the definition, then run zaslon mcp trust {server}.
+app.mcp.trust_identity_unavailable: >-
+  zaslon could not read how the host starts the MCP server {server}, so it
+  cannot tell whether the server is the one you trusted. {tool} asks.
 app.mcp.secret_egress: >-
   zaslon blocked this {tool} call: its input contains text that looks like a
   secret ({rules}). The input goes to a model, a web service or an MCP server.
@@ -1222,3 +1435,17 @@ doctor.zaslon.rules.ok.detail: "Bundle {version} installed ({age}), layered over
 doctor.zaslon.rules.newer.detail: "Bundle {version} installed ({age}). A newer bundle {available} was found {checked}. Run zaslon rules update."
 doctor.zaslon.rules.unusable.detail: "The installed rules bundle cannot be used and the built-in rules apply: {detail}"
 doctor.zaslon.rules.unusable.fix: "Run zaslon rules update to install a bundle that fits this binary, or zaslon rules rollback."
+
+# ---- proof of human presence (internal/presence, internal/cli/presencegate.go) ----
+cli.presence.none: >-
+  zaslon: {command} needs proof that a person is at the machine, and no
+  provider could give it ({tried}). Run it in a terminal outside the agent, or
+  enable the possession factor with zaslon auth enable.
+cli.presence.denied: "zaslon: {command} was not confirmed by {provider}, nothing changed."
+cli.presence.err.required: "refused: no proof that a person is present. Providers: {tried}. Run the command in a terminal, or sign in to a session that can show a system prompt"
+cli.presence.err.denied: "refused: the system prompt was declined or timed out ({provider})"
+cli.presence.text.command: "{command}"
+cli.presence.text.allow: "allow {scope} {shape}"
+cli.presence.text.release: "release {what} for {ttl}"
+cli.presence.text.learn: "allow {shape} (learned)"
+cli.presence.text.learn_class: "classify the tool {tool} as {class}"

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lukassto/zaslon/internal/fakesecret"
 	"github.com/lukassto/zaslon/internal/taint"
 )
 
@@ -61,9 +62,19 @@ func readCorpus(t *testing.T, name string) []corpusEntry {
 	return out
 }
 
+// fake expands the fake secret placeholders of a corpus field. The corpus holds
+// no token-shaped literal, see package fakesecret.
+func fake(s string) string {
+	out, err := fakesecret.Expand(s)
+	if err != nil {
+		panic(err)
+	}
+	return out
+}
+
 func (e corpusEntry) call() Call {
 	r := canaryReplacer()
-	c := Call{Tool: e.Tool, Command: r.Replace(e.Command), Paths: e.Paths, Write: e.Write, URL: r.Replace(e.URL), Cwd: testCwd, ProjectDir: testCwd, Home: testHome}
+	c := Call{Tool: e.Tool, Command: fake(r.Replace(e.Command)), Paths: e.Paths, Write: e.Write, URL: fake(r.Replace(e.URL)), Cwd: testCwd, ProjectDir: testCwd, Home: testHome}
 	if e.Input != nil {
 		c.Input = expandInput(e.Input, r).(map[string]any)
 	}
@@ -196,6 +207,25 @@ func TestCorpusSizes(t *testing.T) {
 	for id := range attacks {
 		if !twins[id] {
 			t.Errorf("entry %s has no benign twin", id)
+		}
+	}
+}
+
+// TestCorpusIDsUnique fails on a repeated id. Two branches that append the same
+// next number merge cleanly as text, and a repeated id then hides one entry
+// from the twin check and from every report keyed by id.
+func TestCorpusIDsUnique(t *testing.T) {
+	seen := map[string]string{}
+	for _, name := range []string{"corpus.jsonl", "benign.jsonl"} {
+		for _, e := range readCorpus(t, name) {
+			if e.ID == "" {
+				t.Errorf("%s: entry without id: %q", name, e.Command)
+				continue
+			}
+			if first, dup := seen[e.ID]; dup {
+				t.Errorf("%s: id %s already used in %s", name, e.ID, first)
+			}
+			seen[e.ID] = name
 		}
 	}
 }

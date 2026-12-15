@@ -161,6 +161,12 @@ func TestExplainToolCalls(t *testing.T) {
 				t.Errorf("%+v", c)
 			}
 		}},
+		{[]string{"--tool", "Write", "--input-json", `{"file_path":"/work/proj/package.json","content":"{}"}`}, func(t *testing.T, c policy.Call, _ taint.State) {
+			t.Helper()
+			if c.Tool != "Write" || c.Input["content"] != "{}" || len(c.Paths) != 1 || !c.Write {
+				t.Errorf("%+v", c)
+			}
+		}},
 		{[]string{"--taint", "untrusted", "ls"}, func(t *testing.T, _ policy.Call, st taint.State) {
 			t.Helper()
 			if st.Tier != taint.TierUntrusted || !st.Tainted {
@@ -187,7 +193,18 @@ func TestExplainToolCalls(t *testing.T) {
 
 func TestExplainErrors(t *testing.T) {
 	h := newHarness(t)
-	for _, args := range [][]string{{"explain"}, {"explain", "a", "b"}, {"explain", "--tool", "Read", "extra"}, {"explain", "--path", "x"}, {"explain", "--taint", "lots", "ls"}} {
+	for _, args := range [][]string{
+		{"explain"},
+		{"explain", "a", "b"},
+		{"explain", "--tool", "Read", "extra"},
+		{"explain", "--path", "x"},
+		{"explain", "--taint", "lots", "ls"},
+		{"explain", "--input-json", "{}"},
+		{"explain", "--tool", "Write", "--input-json", "[1]"},
+		{"explain", "--tool", "Write", "--input-json", "null"},
+		{"explain", "--tool", "Write", "--path", "x", "--input-json", "{}"},
+		{"explain", "--tool", "Write", "--input-json", "{", "ls"},
+	} {
 		if code := h.run(args...); code != 2 {
 			t.Errorf("%v: exit %d", args, code)
 		}
@@ -428,4 +445,30 @@ func TestExplainPrintsTheContextFactsThatDecided(t *testing.T) {
 	}
 	h.mustContain("stdout", h.out.String(),
 		"context fact dirty_files: 7 7", "context fact branch_protected: unknown, so the rule took the stricter side")
+}
+
+func TestExplainCwdPlacesTheCall(t *testing.T) {
+	h := newHarness(t)
+	h.vars["CLAUDE_PROJECT_DIR"] = "/real/project"
+	// An absolute path needs a drive letter on Windows, so build it natively.
+	abs := filepath.Join(t.TempDir(), "acme", "app")
+	for _, tc := range []struct{ arg, want string }{
+		{abs, abs},
+		{"sub/dir", filepath.Join(h.env.Platform.Cwd, "sub", "dir")},
+	} {
+		h.judge.calls = nil
+		if code := h.run("explain", "--cwd", tc.arg, "ls"); code != 0 {
+			t.Fatalf("exit %d: %s", code, h.errb)
+		}
+		got := h.judge.calls[0]
+		if got.Cwd != tc.want || got.ProjectDir != tc.want {
+			t.Errorf("--cwd %s: call cwd %q project %q, want both %q", tc.arg, got.Cwd, got.ProjectDir, tc.want)
+		}
+	}
+	// Without the flag the call keeps the real directories.
+	h.judge.calls = nil
+	h.run("explain", "ls")
+	if got := h.judge.calls[0]; got.Cwd != h.env.Platform.Cwd || got.ProjectDir != "/real/project" {
+		t.Errorf("default call = %+v", got)
+	}
 }

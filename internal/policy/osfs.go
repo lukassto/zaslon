@@ -36,6 +36,27 @@ func (OSFS) ReadFile(path string) ([]byte, error) {
 	return b, nil
 }
 
+// ReadDir implements [FileSystem].
+func (OSFS) ReadDir(path string) ([]string, error) {
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return nil, fmt.Errorf("policy: read directory %q: %w", path, err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		if e.Type()&os.ModeSymlink != 0 {
+			if fi, err := os.Stat(filepath.Join(path, e.Name())); err != nil || fi.IsDir() {
+				continue // a link to a directory or to nothing is no policy file
+			}
+		}
+		names = append(names, e.Name())
+	}
+	return names, nil
+}
+
 // CaseInsensitive implements [FileSystem]. It is a guess by operating system
 // because the file system of a mounted volume can differ, which is why the
 // guard globs also match the resolved and the lower-cased path.

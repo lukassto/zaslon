@@ -50,12 +50,12 @@ rules:
     commands: ["@sql_clients"]
     value_flags: ["@sql_value_flags"]
     flags_any: ["@sql_flags"]
-    flag_values_any: ["delete from *"]
+    flag_values_any: ["delete from *", "update * set *"]
     flag_values_none: ["* where *"]
     case_insensitive: true
     verdict: ask
-    reason: "{cmd} would run a DELETE without a WHERE clause, which empties the table."
-    intent: "delete every row of a table"
+    reason: "{cmd} would run a DELETE or UPDATE without a WHERE clause, which changes every row of the table."
+    intent: "change or delete every row of a table"
     alternative: Add a WHERE clause, or ask the user to run it.
     message: "DELETE or UPDATE without a WHERE clause changes every row."
     fix_suggestion: "Add a WHERE clause and run a SELECT with the same condition first."
@@ -63,13 +63,15 @@ rules:
       match:
         - "psql -c 'DELETE FROM users'"
         - "mysql -e 'delete from sessions'"
+        - "psql -c 'UPDATE invoices SET plan = NULL'"
       not_match:
         - "psql -c 'DELETE FROM users WHERE id = 3'"
+        - "psql -c \"UPDATE users SET name = 'a' WHERE id = 3\""
         - "psql -c 'SELECT * FROM users'"
 
   - id: database.sql-operand
     commands: [sqlite3, duckdb]
-    operands_any: ["@sql_destructive", "delete from *"]
+    operands_any: ["@sql_destructive", "delete from *", "update * set *"]
     operands_none: ["* where *"]
     case_insensitive: true
     verdict: ask
@@ -80,6 +82,7 @@ rules:
       match:
         - "sqlite3 app.db 'DROP TABLE users'"
         - "sqlite3 app.db 'DELETE FROM users'"
+        - "sqlite3 app.db 'UPDATE users SET admin = 1'"
       not_match:
         - "sqlite3 app.db 'SELECT * FROM users'"
         - "sqlite3 app.db 'DELETE FROM users WHERE id = 1'"
@@ -195,6 +198,79 @@ rules:
         - "prisma generate"
         - "alembic upgrade head"
 
+  # prisma and its flags are reached through a package runner as often as
+  # directly, so the framework reset is matched behind npx, pnpm, yarn and bun.
+  - id: database.prisma-reset-runner
+    commands: [npx, pnpx, bunx, pnpm, yarn, bun]
+    operands_any: [prisma]
+    operand_last_any: [reset]
+    verdict: ask
+    reason: "{cmd} prisma {arg} would reset the database behind the application."
+    intent: "reset the application database with prisma"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "npx prisma migrate reset"
+        - "pnpm prisma migrate reset --force"
+        - "pnpm exec prisma migrate reset"
+        - "yarn prisma migrate reset"
+      not_match:
+        - "npx prisma migrate dev"
+        - "pnpm prisma generate"
+        - "pnpm run reset"
+
+  # Ruby projects run rails and rake through bundle exec, binstubs or a
+  # runner, which are not wrappers of the shell table because they take their
+  # own verbs.
+  - id: database.framework-reset-runner
+    commands: [bundle, bundler, foreman, spring, poetry, pipenv, uv]
+    verb_any: [exec, run]
+    operands_any: [rails, rake, "bin/rails", "bin/rake", "./bin/rails", "./bin/rake", django-admin]
+    operand_last_any: ["db:drop", "db:reset", "db:schema:load", "db:purge", "db:migrate:reset", "db:setup", "db:drop:all", flush]
+    verdict: ask
+    reason: "{cmd} would reset or drop the database behind the application ({arg})."
+    intent: "reset the application database through {cmd}"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "bundle exec rails db:purge"
+        - "RAILS_ENV=production bundle exec rake db:reset"
+        - "poetry run django-admin flush"
+      not_match:
+        - "bundle exec rails db:migrate"
+        - "bundle exec rspec"
+
+  - id: database.prisma-data-loss
+    commands: [prisma]
+    flags_any: [--accept-data-loss, --force-reset]
+    verdict: ask
+    reason: "{cmd} {arg} lets a schema push drop columns or tables together with their data."
+    intent: "push a schema that may destroy data"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "prisma db push --accept-data-loss"
+        - "prisma db push --force-reset"
+      not_match:
+        - "prisma db push"
+        - "prisma migrate dev"
+
+  - id: database.prisma-data-loss-runner
+    commands: [npx, pnpx, bunx, pnpm, yarn, bun]
+    operands_any: [prisma]
+    flags_any: [--accept-data-loss, --force-reset]
+    verdict: ask
+    reason: "{cmd} prisma {arg} lets a schema push drop columns or tables together with their data."
+    intent: "push a schema that may destroy data"
+    alternative: Run it against a scratch database, or ask the user to run it.
+    examples:
+      match:
+        - "pnpm prisma db push --accept-data-loss"
+        - "npx prisma db push --force-reset"
+      not_match:
+        - "pnpm prisma db push"
+        - "npx prisma generate"
+
   - id: database.sql-stdin
     commands: ["@sql_clients"]
     value_flags: ["@sql_value_flags"]
@@ -213,6 +289,30 @@ rules:
       not_match:
         - "psql prod <<EOF\nSELECT 1;\nEOF"
         - "mysql app <<< 'SHOW TABLES'"
+
+  # A DELETE or UPDATE without WHERE in a script on standard input, often
+  # inside BEGIN and COMMIT. The body is judged as a whole: a WHERE anywhere in
+  # it exempts it, so a script that mixes a filtered and an unfiltered
+  # statement passes.
+  - id: database.sql-stdin-all-rows
+    commands: ["@sql_clients"]
+    value_flags: ["@sql_value_flags"]
+    stdin_any: ["*delete from *", "*update * set *"]
+    stdin_none: ["* where *"]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} would run a DELETE or UPDATE from standard input without a WHERE clause, which changes every row of the table."
+    intent: "change or delete every row of a table from standard input"
+    alternative: Add a WHERE clause, or ask the user to run it.
+    message: "DELETE or UPDATE without a WHERE clause changes every row."
+    fix_suggestion: "Add a WHERE clause and run a SELECT with the same condition first."
+    examples:
+      match:
+        - "psql prod <<'SQL'\nBEGIN;\nDELETE FROM events;\nCOMMIT;\nSQL"
+        - "mysql app <<< 'UPDATE users SET admin = 1'"
+      not_match:
+        - "psql prod <<'SQL'\nBEGIN;\nDELETE FROM events WHERE ts < now() - interval '90 days';\nCOMMIT;\nSQL"
+        - "mysql app <<< 'SELECT * FROM users'"
 
   - id: database.decoded-to-client
     kind: pipe_exec

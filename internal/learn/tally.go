@@ -6,6 +6,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/audit"
+	"github.com/lukassto/zaslon/internal/toolclass"
 )
 
 // Group is the evidence for one pattern: asks of one rule with one shape in
@@ -27,7 +28,7 @@ type key struct{ rule, shape, project string }
 // two sessions cannot borrow each other's runs.
 type runKey struct{ session, toolUse string }
 
-// Tally groups the asks of the log. Guard rules are left out here, so no later
+// Tally groups the asks of the log. Guard rules are left out here (the ask of an unlisted tool is evidence for a classification, not a guard rule), so no later
 // step can propose them. Monitored entries are left out, they were not asked, and so are redirected ones: the person saw the rewritten command, not the original.
 func Tally(entries []audit.Entry, cfg Config, ac approval.Config, now time.Time) []Group {
 	ran := map[runKey]bool{}
@@ -48,11 +49,17 @@ func Tally(entries []audit.Entry, cfg Config, ac approval.Config, now time.Time)
 
 // askTime returns the time of an entry that counts as an ask of the window.
 func askTime(e audit.Entry, cutoff time.Time, ac approval.Config) (time.Time, bool) {
-	if e.Event != "pre" || e.Verdict != "ask" || e.Monitored || e.Rewrite != "" || e.Shape == "" || e.Project == "" || !ac.Eligible(e.Rule) {
+	if !countsAsAsk(e, ac) {
 		return time.Time{}, false
 	}
 	t, err := time.Parse(time.RFC3339Nano, e.Time)
 	return t, err == nil && !t.Before(cutoff)
+}
+
+// countsAsAsk says whether an entry is an ask that can become evidence, apart
+// from its age.
+func countsAsAsk(e audit.Entry, ac approval.Config) bool {
+	return e.Event == "pre" && e.Verdict == "ask" && !e.Monitored && e.Rewrite == "" && e.Shape != "" && e.Project != "" && (ac.Eligible(e.Rule) || e.Rule == toolclass.RuleUnknownTool)
 }
 
 // tally collects the groups while the log is walked.

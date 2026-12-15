@@ -16,12 +16,13 @@ type interpretersFile struct {
 
 // interpreterEntry is the data form of one interpreter.
 type interpreterEntry struct {
-	Flags        []string `yaml:"flags"`
-	Last         string   `yaml:"last"`
-	WithArg      []string `yaml:"with_arg"`
-	Accumulate   bool     `yaml:"accumulate"`
-	FirstOperand bool     `yaml:"first_operand"`
-	FileFlag     string   `yaml:"file_flag"`
+	Flags        []string   `yaml:"flags"`
+	Last         string     `yaml:"last"`
+	WithArg      []string   `yaml:"with_arg"`
+	Accumulate   bool       `yaml:"accumulate"`
+	FirstOperand bool       `yaml:"first_operand"`
+	FileFlag     string     `yaml:"file_flag"`
+	Mask         *maskEntry `yaml:"mask"`
 }
 
 // interpreterSpec says how an interpreter takes code on the command line.
@@ -40,6 +41,8 @@ type interpreterSpec struct {
 	firstOperand bool
 	// fileFlag names the program in a file, which is not visible.
 	fileFlag string
+	// mask tokenizes the code, off for a language whose code is not masked.
+	mask maskLang
 }
 
 // interpreters is the compiled interpreter table.
@@ -98,6 +101,9 @@ func compileInterpreter(name string, e interpreterEntry) (interpreterSpec, error
 		lang: name, last: e.Last, accumulate: e.Accumulate, firstOperand: e.FirstOperand, fileFlag: e.FileFlag,
 	}
 	var err error
+	if spec.mask, err = compileMask(what, e.Mask); err != nil {
+		return spec, err
+	}
 	if spec.flags, err = flagSet(what+" flags", e.Flags); err != nil {
 		return spec, err
 	}

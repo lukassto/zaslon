@@ -30,6 +30,10 @@ type Input struct {
 	HookEventName  string `json:"hook_event_name"`
 	SessionID      string `json:"session_id"`
 	TranscriptPath string `json:"transcript_path"`
+	// ScratchpadDir is the scratchpad directory of the session. Hosts before
+	// Claude Code 2.1.257 do not send it, and it is also absent for a session
+	// without a scratchpad.
+	ScratchpadDir  string `json:"scratchpad_dir"`
 	Cwd            string `json:"cwd"`
 	PermissionMode string `json:"permission_mode"`
 	ToolName       string `json:"tool_name"`
@@ -48,8 +52,8 @@ type Input struct {
 	// DurationMS is the optional tool run time of PostToolUse.
 	DurationMS *float64 `json:"duration_ms"`
 
-	// Extra holds all fields that are not typed above, such as prompt_id,
-	// effort or scratchpad_dir.
+	// Extra holds all fields that are not typed above, such as prompt_id
+	// or effort.
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
@@ -139,6 +143,7 @@ func (in *Input) setters() map[string]func(json.RawMessage) error {
 		"hook_event_name": str(&in.HookEventName),
 		"session_id":      str(&in.SessionID),
 		"transcript_path": str(&in.TranscriptPath),
+		"scratchpad_dir":  str(&in.ScratchpadDir),
 		"cwd":             str(&in.Cwd),
 		"permission_mode": str(&in.PermissionMode),
 		"tool_name":       str(&in.ToolName),

@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -17,16 +18,17 @@ import (
 // Environment variable names that are part of the protocol with the host or
 // that locate the config file itself, so they cannot live in the config file.
 const (
-	envConfigFile   = "ZASLON_CONFIG"
-	envClaudeConfig = "CLAUDE_CONFIG_DIR"
-	envProjectDir   = "CLAUDE_PROJECT_DIR"
-	envNoColor      = "NO_COLOR"
-	configFolder    = "zaslon"
-	configFileName  = "config.yml"
-	policyFileName  = "policy.yml"
-	trustFileName   = "trust.json"
-	auditFileName   = "audit.jsonl"
-	privateFileMode = 0o600
+	envConfigFile    = "ZASLON_CONFIG"
+	envClaudeConfig  = "CLAUDE_CONFIG_DIR"
+	envProjectDir    = "CLAUDE_PROJECT_DIR"
+	envNoColor       = "NO_COLOR"
+	configFolder     = "zaslon"
+	configFileName   = "config.yml"
+	policyFileName   = "policy.yml"
+	wrappersFileName = "wrappers.yml"
+	trustFileName    = "trust.json"
+	auditFileName    = "audit.jsonl"
+	privateFileMode  = 0o600
 )
 
 // shared is the base of every command: the environment and the helpers that
@@ -68,11 +70,32 @@ func (s shared) configPath() string {
 	if p := s.Getenv(envConfigFile); p != "" {
 		return p
 	}
-	return filepath.Join(s.Platform.ConfigDir, configFolder, configFileName)
+	return filepath.Join(s.configRoot(), configFileName)
+}
+
+// configRoot is the directory of the user's Zaslon files (config.yml,
+// policy.yml, wrappers.yml, the audit key): ZASLON_HOME when it is set, the
+// zaslon folder of the platform config directory otherwise.
+func (s shared) configRoot() string {
+	if s.Platform.ZaslonHome != "" {
+		return s.Platform.ZaslonHome
+	}
+	return filepath.Join(s.Platform.ConfigDir, configFolder)
+}
+
+// homeError is the refusal of a ZASLON_HOME that did not pass validation.
+func (s shared) homeError() error {
+	if s.Platform.ZaslonHomeErr == nil {
+		return nil
+	}
+	return &homeRefused{msg: s.Msg, err: s.Platform.ZaslonHomeErr}
 }
 
 // resolve loads the configuration. flags maps keys to command line values.
 func (s shared) resolve(flags map[string]string) (config.Resolved, error) {
+	if err := s.homeError(); err != nil {
+		return config.Resolved{}, err
+	}
 	return config.Resolve(config.Sources{FS: s.FS, Path: s.configPath(), ManagedPath: s.Platform.ManagedConfig, Getenv: s.Getenv, Flags: flags})
 }
 
@@ -114,7 +137,32 @@ func (s shared) userPolicy(c config.Config) string {
 	if c.Policy.UserFile != "" {
 		return c.Policy.UserFile
 	}
-	return filepath.Join(s.Platform.ConfigDir, configFolder, policyFileName)
+	return filepath.Join(s.configRoot(), policyFileName)
+}
+
+// wrappersFile is the user's wrapper table: shell.wrappers_file, or
+// wrappers.yml next to config.yml.
+func (s shared) wrappersFile(c config.Config) (path string, explicit bool) {
+	if c.Shell.WrappersFile != "" {
+		return c.Shell.WrappersFile, true
+	}
+	return filepath.Join(s.configRoot(), wrappersFileName), false
+}
+
+// wrappers reads the user's wrapper table. A missing default file means there
+// is none. A file that the config names and that is missing, or one that
+// cannot be read, is an error: the engine does not build and the hook asks,
+// because a wrapper that is not followed hides the command behind it.
+func (s shared) wrappers(c config.Config) ([]byte, error) {
+	path, explicit := s.wrappersFile(c)
+	raw, err := s.FS.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) && !explicit {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("wrappers file: %w", err)
+	}
+	return raw, nil
 }
 
 func (s shared) projectDir() string {

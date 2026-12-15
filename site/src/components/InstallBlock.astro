@@ -1,0 +1,52 @@
+---
+import { INSTALL_LINES, INSTALL_NOTE, LINKS } from '../data/landing.ts';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** Distinguishes several instances on one page. */
+  id: string;
+}
+
+const { id } = Astro.props;
+const text = INSTALL_LINES.join('\n');
+---
+
+<div class="install" data-testid="install" id={id}>
+  <div class="bar">
+    <span>Install: download, verify, read, run</span>
+    <button type="button" class="icon-button" aria-label="Copy the four install lines" data-copy-install data-text={text}>
+      <Icon name="copy" class="icon-copy" />
+      <Icon name="check" class="icon-check" />
+    </button>
+  </div>
+  <pre><code>{INSTALL_LINES.map((line) => <span class="line">{line}{'\n'}</span>)}</code></pre>
+</div>
+<p class="note">{INSTALL_NOTE} <a class="text-link" href={LINKS.otherWays}>Other ways</a></p>
+
+<style>
+  .install { width: 100%; max-width: 44rem; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--code-bg); overflow: hidden; text-align: start; }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0.5rem 0.25rem 1rem; border-bottom: 1px solid var(--border-subtle); font: 500 var(--text-xs) var(--font-mono); color: var(--text-tertiary); }
+  pre { margin: 0; padding: 1rem 1.125rem; overflow-x: auto; font: 400 var(--text-sm) / 1.7 var(--font-mono); color: var(--text-primary); }
+  .line::before { content: '$ '; color: var(--accent-text); user-select: none; }
+  .note { margin: var(--space-3) 0 0; max-width: 44rem; font-size: var(--text-sm); line-height: 1.55; color: var(--text-tertiary); }
+  .icon-button :global(.icon-check) { display: none; color: var(--success); }
+  .icon-button[data-copied] :global(.icon-copy) { display: none; }
+  .icon-button[data-copied] :global(.icon-check) { display: block; }
+</style>
+
+<script>
+  import { copyText } from '../lib/toast.ts';
+
+  const COPIED_MS = 1600;
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-install]').forEach((button) => {
+    button.addEventListener('click', () => {
+      void copyText(button.dataset['text'] ?? '', 'Install lines').then((ok) => {
+        if (!ok) return;
+        button.toggleAttribute('data-copied', true);
+        window.setTimeout(() => {
+          button.removeAttribute('data-copied');
+        }, COPIED_MS);
+      });
+    });
+  });
+</script>

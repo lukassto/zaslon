@@ -54,3 +54,28 @@ func TestReadDir(t *testing.T) {
 		t.Fatal("corrupt result must be an error")
 	}
 }
+
+func TestProfileAndDevelopmentNames(t *testing.T) {
+	for got, want := range map[string]string{
+		ProfileFileName("h", "zaslon", ""):               "h-zaslon.json",
+		ProfileFileName("h", "zaslon", "default"):        "h-zaslon.json",
+		ProfileFileName("h", "zaslon", "configured"):     "h-zaslon-configured.json",
+		DevelopmentFileName("h", "zaslon", "configured"): "h-zaslon-configured.development.json",
+		DevelopmentFileName("h", "tool-a", ""):           "h-tool-a.development.json",
+	} {
+		if got != want {
+			t.Errorf("%q, want %q", got, want)
+		}
+	}
+}
+
+func TestReadDirSkipsDevelopmentRunsOfHeldOutCorpora(t *testing.T) {
+	scored, dev := sample("ho", "a"), sample("ho", "b")
+	scored.HeldOut, dev.HeldOut = &HeldOutInfo{Status: StatusScored}, &HeldOutInfo{Status: StatusDevelopment}
+	a, _ := Marshal(scored)
+	b, _ := Marshal(dev)
+	fs, err := ReadDir(fstest.MapFS{"r/ho-a.json": {Data: a}, "r/ho-b.json": {Data: b}}, "r")
+	if err != nil || len(fs) != 1 || fs[0].Guard.ID != "a" {
+		t.Fatalf("%v %+v", err, fs)
+	}
+}

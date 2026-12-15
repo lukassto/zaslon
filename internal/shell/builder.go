@@ -16,7 +16,10 @@ type builder struct {
 	src      string
 	// visited makes sure a substitution is analysed once even when brace
 	// expansion shares its syntax nodes between words.
-	visited  map[syntax.Node]bool
+	visited map[syntax.Node]bool
+	// found holds, per pipeline element, the files a find there selects, so
+	// that xargs in the next element gets them as its arguments.
+	found    map[[2]int][]field
 	strDepth int
 	depth    int
 }
@@ -33,6 +36,13 @@ type state struct {
 	// namerefSeen is set once the line declares a nameref. A later assignment
 	// may then write to any variable, so assignments stop being tracked.
 	namerefSeen bool
+	// unrolled counts the loop iterations that were analysed one by one, over
+	// the whole analysis including nested strings.
+	unrolled int
+	// log counts the writes to variables and captures lists the variables that
+	// hold the output of one command, see Capture.
+	log      *writeLog
+	captures []pendingCapture
 }
 
 // ctx is the position of the code being analysed.
@@ -43,6 +53,8 @@ type ctx struct {
 	// chain is the wrapper chain handed down by time, eval, bash -c and the
 	// like.
 	chain []string
+	// wopts are the options of the wrappers in chain, handed down with it.
+	wopts []WrapperOption
 	// sub is "cmdsubst" or "procsubst" inside such a substitution.
 	sub string
 	// cond is non-zero when the code runs only on some paths.
@@ -52,13 +64,14 @@ type ctx struct {
 
 func newBuilder(az *Analyzer, an *Analysis, src string) *builder {
 	return &builder{
-		state:    &state{notes: newNotebook(az.cfg.limits.MaxNotes)},
+		state:    &state{notes: newNotebook(az.cfg.limits.MaxNotes), log: newWriteLog()},
 		cfg:      az.cfg,
 		lim:      &az.cfg.limits,
 		handlers: az.handlers,
 		a:        an,
 		src:      src,
 		visited:  map[syntax.Node]bool{},
+		found:    map[[2]int][]field{},
 	}
 }
 

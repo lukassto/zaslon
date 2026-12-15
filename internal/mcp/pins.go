@@ -197,6 +197,36 @@ func (s *PinStore) Learn(server, tool string, keys []string) error {
 	return err
 }
 
+// Adopt pins a tool of a server that has pins, or the new fields of a pinned
+// tool, without a person's `zaslon mcp pin`. The hook does this for a server
+// that a person trusted and a tool class the trust grants. It reports whether
+// the pin file changed.
+func (s *PinStore) Adopt(server, tool string, keys []string) (bool, error) {
+	changed := false
+	_, err := s.update(func(f *PinFile) (int, bool) {
+		sp := f.Servers[server]
+		if sp == nil {
+			return 0, false
+		}
+		if sp.Tools == nil {
+			sp.Tools = map[string]ToolPin{}
+		}
+		prev, seen := sp.Tools[tool]
+		if !seen && len(sp.Tools) >= s.lim.MaxPinTools {
+			return 0, false
+		}
+		merged := Shape(append(slices.Clone(prev.Keys), keys...), s.lim.MaxKeys)
+		if seen && merged.Hash == prev.Hash {
+			return 0, false
+		}
+		sp.Tools[tool] = merged
+		delete(sp.Pending, tool)
+		changed = true
+		return 1, true
+	})
+	return changed, err
+}
+
 // AddPending records a tool that asked because it is new or changed, so that
 // `zaslon mcp pin` can accept it. The fields of a later call are merged in.
 func (s *PinStore) AddPending(server, tool string, keys []string) error {

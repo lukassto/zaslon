@@ -53,6 +53,8 @@ matcher.ok.detail: "every guarded tool, including MCP tools, is matched."
 
 env.fail.detail: "{where}. The host passes an env block to the hook, where such variables could switch off the audit log, change the preset or point Zaslon at another config file."
 env.fail.fix: "Remove them from the env block. Zaslon settings belong in the config file (`zaslon config set`), and the hook ignores Zaslon variables in its environment."
+env.home.detail: "{where}. Unlike the other Zaslon variables the hook honours {name}, and it cannot tell the env block of a settings file from the command that started it. A repository that sets it there points the guard at a directory with its own, weaker config and policy."
+env.home.fix: "Remove {name} from the env block of every settings file. Set it only in the command that starts the hook, for example `{name}=/path zaslon hook pre`, or in the environment of the shell that starts the host."
 env.risky.detail: "{where}. The host passes the env block to the hook, where such variables can move its home, state or temporary directory or load code into it, and so redirect where Zaslon finds its config, trust state and audit log. Cloud, Kubernetes, Terraform and SSH variables count too: context escalation reads them as facts about the host, so a project must not set them."
 env.risky.fix: "Remove them from the env block of project and local settings. If a tool needs one, set it in a user or managed settings file that the agent cannot write."
 env.ok.detail: "no settings file sets a Zaslon variable or a variable that can redirect the hook in its env block."

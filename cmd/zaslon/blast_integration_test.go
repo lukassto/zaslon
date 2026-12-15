@@ -68,6 +68,16 @@ func TestBlastRadiusOfGitDiscard(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
+	// The measurement runs git, which under the race detector on a busy CI
+	// runner can take longer than the default 40ms budget. Running out of
+	// budget drops the line by design, so the budget is lifted to its largest
+	// value here and the test checks the line, not the runner's speed.
+	if err := os.MkdirAll(filepath.Dir(s.configFile()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(s.configFile(), []byte(slowRunnerConfig+"blast:\n  budget: 1s\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	git := func(args ...string) {
 		t.Helper()
 		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-c", "user.name=t", "-c", "user.email=t@example.org"}, args...)...)

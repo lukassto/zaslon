@@ -1,0 +1,30 @@
+---
+interface Props {
+  title: string;
+  lead: string;
+}
+
+const { title, lead } = Astro.props;
+---
+
+<header class="page-intro wrap">
+  <h1>{title}</h1>
+  <p class="section-lead">{lead}</p>
+</header>
+
+<style>
+  .page-intro {
+    display: grid;
+    gap: var(--space-3);
+    padding-block: clamp(2rem, 5vw, 3.5rem) var(--space-6);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    font-weight: 620;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    color: var(--text-primary);
+  }
+</style>

@@ -1,0 +1,16 @@
+---
+import { href } from '../../config/site.ts';
+import { LINKS } from '../../data/landing.ts';
+import AskRateChart from './AskRateChart.astro';
+import Section from './Section.astro';
+---
+
+<Section id="why" eyebrow="Why asking less protects more" title="A reviewer who is asked all day stops reading." lead="After the tenth prompt in a row most people answer yes without looking, so a guard that asks about everything ends up asking a tired person about the one dangerous call too. Zaslon asks only on calls that are hard to undo or touch a secret." layout="stack">
+  <a slot="aside" class="text-link" href={href(`${LINKS.evidence}#why-asking-less-can-protect-more`)}>The model and where it stops holding</a>
+  <AskRateChart />
+  <p class="caption">The chart comes from a simulation with assumed parameters, not from measurements. The assumptions and where the effect disappears are on <a class="text-link" href={href(`${LINKS.evidence}#why-asking-less-can-protect-more`)}>the evidence page</a>.</p>
+</Section>
+
+<style>
+  .caption { margin: var(--space-4) 0 0; max-width: 46rem; font-size: var(--text-sm); line-height: 1.55; color: var(--text-tertiary); }
+</style>

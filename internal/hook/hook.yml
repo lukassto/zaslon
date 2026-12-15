@@ -16,6 +16,12 @@ timeout:
 denial:
   max_runes: 600
   min_fix_runes: 60
+  # The command line of an ask is shown whole up to this length. It is the one
+  # line a person needs in order to decide, so it is not part of max_runes.
+  max_command_runes: 2000
+  # An ask of these rules leaves the command out: it holds the value that a
+  # tool output planted, and the answer must not carry that value back.
+  no_command_rules: [zaslon.provenance]
 
 # The hook subcommand on the command line and the host event it serves.
 events:

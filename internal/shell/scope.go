@@ -11,6 +11,11 @@ const (
 	kindKnown
 	// kindUnset means the line unset the variable explicitly.
 	kindUnset
+	// kindGlob means the variable holds one of the files a glob pattern
+	// matches, as the variable of a for loop over a glob does. The value is the
+	// pattern: an operand built from it is judged like the glob itself, and a
+	// command word built from it stays unknown.
+	kindGlob
 )
 
 // value is what a scope remembers about one variable.
@@ -29,10 +34,17 @@ type scope struct {
 	parent *scope
 	vars   map[string]value
 	opaque bool
+	// log is shared by a scope and its children and is nil in a scope of
+	// another process, whose writes never reach this one.
+	log *writeLog
 }
 
 func newScope(parent *scope, opaque bool) *scope {
-	return &scope{parent: parent, vars: map[string]value{}, opaque: opaque}
+	sc := &scope{parent: parent, vars: map[string]value{}, opaque: opaque}
+	if parent != nil {
+		sc.log = parent.log
+	}
+	return sc
 }
 
 // lookup returns what is known about name. A variable that no scope on the
@@ -56,11 +68,17 @@ func (s *scope) set(name string, v value, conditional bool) {
 	if conditional {
 		v = value{}
 	}
+	if s.log != nil {
+		s.log.writes[name]++
+	}
 	s.vars[name] = v
 }
 
 // forget makes every variable unknown. eval and source can assign anything.
 func (s *scope) forget() {
+	if s.log != nil {
+		s.log.forgot = true
+	}
 	clear(s.vars)
 	s.opaque = true
 }

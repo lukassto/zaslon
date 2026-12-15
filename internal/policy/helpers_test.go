@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"io/fs"
 	"path"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -48,6 +49,25 @@ func (f *fakeFS) ReadFile(p string) ([]byte, error) {
 	return nil, fs.ErrNotExist
 }
 
+// ReadDir lists the files directly below dir, like a real directory listing.
+func (f *fakeFS) ReadDir(dir string) ([]string, error) {
+	dir = path.Clean(dir)
+	var names []string
+	found := dir == "/"
+	for p := range f.files {
+		if path.Dir(p) == dir {
+			names = append(names, path.Base(p))
+		}
+		if strings.HasPrefix(p, dir+"/") {
+			found = true
+		}
+	}
+	if !found {
+		return nil, fs.ErrNotExist
+	}
+	return names, nil
+}
+
 func (f *fakeFS) CaseInsensitive() bool { return f.fold }
 
 // testEnv is the call environment of the tests.
@@ -56,21 +76,21 @@ const (
 	testHome = "/home/u"
 )
 
-func newEngine(t *testing.T, opts Options) *Engine {
-	t.Helper()
+func newEngine(tb testing.TB, opts Options) *Engine {
+	tb.Helper()
 	if opts.FS == nil {
 		opts.FS = &fakeFS{}
 	}
 	opts.CheckBuiltinExamples = true
 	if opts.Shell == nil {
-		opts.Shell = testShell(t)
+		opts.Shell = testShell(tb)
 	}
 	if opts.Credentials == nil {
-		opts.Credentials = testCreds(t)
+		opts.Credentials = testCreds(tb)
 	}
 	e, err := New(opts)
 	if err != nil {
-		t.Fatalf("New: %v", err)
+		tb.Fatalf("New: %v", err)
 	}
 	return e
 }

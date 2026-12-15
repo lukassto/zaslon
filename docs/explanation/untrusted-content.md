@@ -53,6 +53,14 @@ A value is not new when:
 
 Content you copy into a file (the `content` of a `Write`) is not scanned, and neither is a shell command without a network or install verb, so mentioning a link in a commit message does not trigger it.
 
+A heredoc body follows the same idea. It is left out of the scan unless the line that opens it runs it (an interpreter, a shell or `ssh`) and the body itself calls the network or starts a process (`urllib`, `requests`, `subprocess`, `curl` and the like). So `python3 - <<'PY'` that patches a notes file, `cat > run.sh <<'EOF'` and `git commit -F - <<EOF` are not looked at, while `bash <<'EOF'` with a `curl` line is. A marker inside quotes, or a heredoc with no end line, is not treated as one, so it cannot hide the lines after it. Writing a start-up path from such code is not caught here; the `selfprotect` pack guards those files.
+
+### Research sessions
+
+A session that searches the web and then fetches what the search returned would ask for every page, because the URLs of a search result are values from untrusted output. A `WebFetch` passes without a question when its URL is exactly a URL that the session's own `WebSearch` returned, once per origin (scheme and host). The second fetch of the same origin, a URL with anything appended, any other host and any other tool (a `curl` of the same URL) go through the normal check. A link that only appeared inside a fetched page is not a search result: it keeps asking, because that is how an injected page sends the agent to a host of its choosing, and a URL that was first seen in a page keeps that origin even if a later search lists it. The other values of the same call are still checked, and the stance never lowers a deny or an ask that another rule raised. It acts only on the provenance step, and a tainted session still gets the stricter step for risky calls.
+
+`provenance.research_fetch` (default `true`) switches it off. The tools, sources and the count per origin are in `internal/taint/provenance/data/provenance.yaml`.
+
 ### Your own prompt
 
 The host offers the `UserPromptSubmit` event. Register `zaslon hook prompt` for it in your Claude Code settings and Zaslon learns the values you type:
@@ -62,6 +70,8 @@ The host offers the `UserPromptSubmit` event. Register `zaslon hook prompt` for 
 ```
 
 `zaslon init` does not add it. Without it the guard cannot see your prompt, so a URL you typed that a page then repeats counts as new and costs one extra confirmation. A failure of this hook never blocks anything.
+
+Subagents share these values. The state is keyed by the session id, and the hook input of a subagent call carries the session id of its parent (next to its own `agent_id`), so a URL you typed is known to every subagent of that session. The gap is the other direction: the prompt that the main agent writes for a subagent is not yours, so a URL that only the main agent put there counts as new when a page repeats it.
 
 ### Limits
 
@@ -87,7 +97,7 @@ Kinds and exit codes: [CLI](../reference/cli.md#scan-text).
 
 ## How this repository uses it
 
-This repository scans new issues, comments and pull request text with `zaslon scan-text`. The scanner is always built from the default branch, so a pull request cannot change the scanner that checks it. Text reaches the scan only through environment variables, never a shell command line. Any finding labels the thread `needs-human-review`. For high severity findings the workflow also comments once, generically and without quoting the text. The run summary lists kinds and lines. Do not let an agent act on a labelled thread before a human has read it.
+This repository scans new issues, comments and pull request text with `zaslon scan-text`. The scanner is always built from the default branch, so a pull request cannot change the scanner that checks it. Text reaches the scan only through environment variables, never a shell command line. A high severity finding, or a scanner error, labels the thread `needs-human-review`, and for a high severity finding the workflow also comments once, generically and without quoting the text. Low severity findings appear only in the run summary, because prose about security rules often reads like an instruction. The run summary lists kinds and lines. Do not let an agent act on a labelled thread before a human has read it.
 
 The workflow is `.github/workflows/triage-scan.yml`.
 

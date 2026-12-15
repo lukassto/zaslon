@@ -19,6 +19,15 @@ type operand struct {
 type parsedArgv struct {
 	pos   []operand
 	flags map[string]string
+	// seen counts how often each flag was given, a cluster such as -ff
+	// counting its letter twice.
+	seen map[string]int
+}
+
+// setFlag records a flag and its value and counts the occurrence.
+func (av *parsedArgv) setFlag(name, val string) {
+	av.flags[name] = val
+	av.seen[name]++
 }
 
 // argvStyle tells the parser which flags consume the next argument and
@@ -29,7 +38,7 @@ type argvStyle struct {
 }
 
 func parseArgv(c *shell.Command, st argvStyle) *parsedArgv {
-	av := &parsedArgv{flags: map[string]string{}}
+	av := &parsedArgv{flags: map[string]string{}, seen: map[string]int{}}
 	rest := false
 	for i := 0; i < len(c.Args); i++ {
 		a := c.Args[i]
@@ -38,7 +47,7 @@ func parseArgv(c *shell.Command, st argvStyle) *parsedArgv {
 			av.pos = append(av.pos, operand{val: a, dynamic: slices.Contains(c.DynamicArgs, i), glob: slices.Contains(c.GlobArgs, i)})
 		case a == "--":
 			rest = true
-			av.flags[a] = ""
+			av.setFlag(a, "")
 		default:
 			i += av.addFlag(a, c.Args[i+1:], st)
 		}
@@ -65,10 +74,10 @@ func (av *parsedArgv) addFlag(a string, next []string, st argvStyle) int {
 
 func (av *parsedArgv) addLong(a string, next []string, st argvStyle) int {
 	if name, val, ok := strings.Cut(a, "="); ok {
-		av.flags[name] = val
+		av.setFlag(name, val)
 		return 0
 	}
-	av.flags[a] = ""
+	av.setFlag(a, "")
 	if _, ok := st.valueFlags[a]; ok && len(next) > 0 {
 		av.flags[a] = next[0]
 		return 1
@@ -80,7 +89,7 @@ func (av *parsedArgv) addLong(a string, next []string, st argvStyle) int {
 func (av *parsedArgv) addShort(a string, next []string, st argvStyle) int {
 	first := "-" + a[1:2]
 	if _, ok := st.valueFlags[first]; ok && len(a) > 2 {
-		av.flags[first] = strings.TrimPrefix(a[2:], "=")
+		av.setFlag(first, strings.TrimPrefix(a[2:], "="))
 		return 0
 	}
 	av.flags[a] = ""
@@ -88,7 +97,7 @@ func (av *parsedArgv) addShort(a string, next []string, st argvStyle) int {
 		if r == '=' {
 			break
 		}
-		av.flags["-"+string(r)] = ""
+		av.setFlag("-"+string(r), "")
 	}
 	last := "-" + a[len(a)-1:]
 	if _, ok := st.valueFlags[last]; ok && len(next) > 0 {

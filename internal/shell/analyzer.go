@@ -11,6 +11,11 @@ import (
 type Options struct {
 	// Limits overrides single limits. A zero field keeps the default.
 	Limits Limits
+	// Wrappers is the user's table of extra wrapper programs, in the format of
+	// data/wrappers.yml with the keys subcommand and separator added. It is
+	// merged with the built-in table and may not redefine a built-in name. Nil
+	// means none. A malformed table is an error from New, never ignored.
+	Wrappers []byte
 }
 
 // Analyzer turns command strings into an Analysis. It holds the loaded and
@@ -33,7 +38,7 @@ func New(opts Options) (*Analyzer, error) {
 
 // newFromFS is New with the data files taken from fsys.
 func newFromFS(fsys fs.FS, opts Options) (*Analyzer, error) {
-	cfg, err := loadConfig(fsys, opts.Limits)
+	cfg, err := loadConfig(fsys, opts.Limits, opts.Wrappers)
 	if err != nil {
 		return nil, fmt.Errorf("shell: load data: %w", err)
 	}

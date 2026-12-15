@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"path/filepath"
 	"runtime"
 	"testing"
 
@@ -71,5 +72,25 @@ func TestRulesUsageErrors(t *testing.T) {
 		if code := h.run(args...); code != ExitUsage {
 			t.Errorf("%s: exit %d, want 2", name, code)
 		}
+	}
+}
+
+// The examples run with the user wrapper table, like the hook, so a rule for
+// the command behind a wrapper can be checked with `zaslon test --rules`.
+func TestRulesCheckerGetsTheWrapperTable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
+	h := newHarness(t)
+	var got []byte
+	h.env.Rules = func(in RuleCheckInput) ([]policy.RuleReport, error) {
+		got = in.Wrappers
+		return nil, nil
+	}
+	h.fs.files[filepath.Join(h.env.Platform.ConfigDir, "zaslon", "wrappers.yml")] = []byte(wrappersTable)
+	h.fs.files["/packs/a.yml"] = []byte("x")
+	h.run("test", "--rules", "/packs")
+	if string(got) != wrappersTable {
+		t.Errorf("the checker got %q, want the wrapper table", got)
 	}
 }

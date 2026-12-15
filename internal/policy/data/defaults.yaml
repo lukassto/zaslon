@@ -25,6 +25,10 @@ packs:
   - canary
 
 shell_tools: [Bash, bash, Shell, shell, run_shell_command, exec_command, execute_bash, terminal]
+# A host tool that follows the rules of another: the Monitor tool runs its
+# command like Bash (https://code.claude.com/docs/en/tools-reference#monitor-tool).
+tool_aliases:
+  Monitor: Bash
 url_tools: [WebFetch, fetch, web_fetch]
 pattern_tools: [Glob]
 policy_kinds: [argv, allow_exact]
@@ -36,9 +40,11 @@ limits:
   max_path_bytes: 1024
   max_code_bytes: 600
   max_policy_bytes: 262144
+  # Policy files of the user directories and of the project lookup together.
+  max_policy_files: 64
   max_rules_per_policy: 500
   max_placeholder_bytes: 300
-  max_trace_steps: 600
+  max_trace_steps: 1000
   max_list_depth: 4
   max_examples_per_rule: 24
   max_redirect_operands: 64
@@ -53,6 +59,10 @@ example_env:
   cwd: /work/proj
   project_dir: /work/proj
   home: /home/u
+  # The session of an example call. Its scratchpad has the layout of the host:
+  # <temp>/claude-<uid>/<project>/<session id>/scratchpad.
+  session: example-session
+  scratchpad: /tmp/claude-1000/-work-proj/example-session/scratchpad
   # The example registry: one decoy file and one marker. The marker is no
   # secret, it only has to be a string the examples can mention.
   canary_paths: [/home/u/decoy/credentials.bak]
@@ -62,17 +72,195 @@ example_env:
   context_count: 3
   context_name: example
 
+# What moves a command to another directory. Scopes (applies_in, not_applies_in)
+# and relative paths are judged where the command works, so a line that changes
+# directory is followed: a literal directory is resolved, anything else makes the
+# location unknown, which counts for the strict side. Flags that also mean
+# something else (git commit -C) only widen the answer.
+dir_change:
+  commands: [cd, pushd, popd, chdir]
+  flags:
+    git: [-C]
+    make: [-C, --directory]
+    gmake: [-C, --directory]
+    ninja: [-C]
+    go: [-C]
+    tar: [-C, --directory]
+    npm: [--prefix]
+    pnpm: [-C, --dir, --prefix]
+    yarn: [--cwd]
+    bun: [--cwd]
+    uv: [--directory, --project]
+    just: [--working-directory, -d]
+    gradle: [-p, --project-dir]
+    terraform: [-chdir]
+    tofu: [-chdir]
+    docker: [--project-directory]
+    ansible-playbook: [--playbook-dir]
+
+# What a call writes into manifests and registry files is read by one analyser
+# per format, see content.go. A format names its analyser and the files, by base
+# name, whose new text the analyser reads.
+content:
+  # Text over this size is not analysed and asks, because a guard that parses
+  # without a bound can be made slow.
+  max_bytes: 262144
+  max_findings: 16
+  # The input fields of the file tools: Write sends the whole file, Edit a
+  # fragment with the text it replaces, MultiEdit a list of fragments.
+  fields: {whole: content, new: new_string, old: old_string, edits: edits}
+  formats:
+    - analyzer: lifecycle_script
+      files: [package.json]
+    - analyzer: registry_file
+      files:
+        - .npmrc
+        - ".yarnrc*"
+        - pip.conf
+        - uv.toml
+        - bunfig.toml
+        - .pypirc
+        - ".cargo/config*"
+        - "requirements*.txt"
+        - "constraints*.txt"
+        - package-lock.json
+        - npm-shrinkwrap.json
+        - yarn.lock
+        - pnpm-lock.yaml
+        - Cargo.lock
+        - poetry.lock
+        - uv.lock
+    - analyzer: build_script
+      files: [setup.py, conftest.py, noxfile.py, build.rs, Rakefile]
+    - analyzer: workflow
+      files: [".github/workflows/*", .gitlab-ci.yml]
+    - analyzer: scanner_config
+      files: [.pre-commit-config.yaml, .gitleaks.toml, .gitleaksignore, "lefthook*.yml", "lefthook*.yaml"]
+    - analyzer: scanner_weakening
+      files: [.pre-commit-config.yaml, .gitleaks.toml, "lefthook*.yml", "lefthook*.yaml"]
+    - analyzer: dependency_source
+      files: [package.json]
+    - analyzer: compose_file
+      files: ["docker-compose*.yml", "docker-compose*.yaml", "compose.yml", "compose.yaml", "compose.*.yml", "compose.*.yaml"]
+    - analyzer: makefile
+      files: [Makefile, GNUmakefile, "*.mk"]
+  # Scripts that run on install or publish, as patterns.
+  lifecycle:
+    scripts: [preinstall, install, postinstall, prepare, "prepublish*"]
+  registry:
+    # Keys whose value names a registry or an index, compared without case, with
+    # "_" read as "-" and without a leading "@scope:". A quoted "@scope" key
+    # (bun) counts as well.
+    keys: [registry, index-url, extra-index-url, find-links, trusted-host, repository, npmRegistryServer, npmPublishRegistry, url, index, default-index, i, git, source, resolved, tarball]
+    accepted_hosts: ["@registry_hosts"]
+    accepted_urls: ["@known_js_registries", "@known_python_indexes", "@known_rust_registries"]
+    loopback_hosts: ["@loopback_hosts"]
+    insecure_schemes: [http, ftp, ws]
+    # Lines that turn off the certificate check of a package manager: npm and
+    # yarn, pip, cargo and the setting of other tools of the same shape.
+    tls_off:
+      - '(?i)^\s*"?(strict-ssl|check-revoke|ssl-verify|verify-ssl|enableStrictSsl|npmStrictSsl|sslverify)"?\s*[=:]\s*["'']?(false|0|no|off)\b'
+  # Ways to start a process or fetch code, in new lines of a build script. The
+  # files are Python, Rust and Ruby.
+  build_script:
+    primitives:
+      - {name: subprocess, pattern: '\bsubprocess\b'}
+      - {name: os process call, pattern: '\bos\.(system|popen|exec[lv]p?e?|spawn[lv]p?e?)\b'}
+      - {name: Popen, pattern: '\bPopen\b'}
+      - {name: dynamic code, pattern: '\b(exec|eval)\s*\('}
+      - {name: dynamic import, pattern: '__import__\s*\('}
+      - {name: pty spawn, pattern: '\bpty\.spawn\b'}
+      - {name: download, pattern: '\burl(open|retrieve)\b'}
+      - {name: Rust process, pattern: '\bCommand::new\b|\bstd::process\b'}
+      - {name: Ruby shell, pattern: '`[^`]+`|%x[({\[]|\bsystem\s*\(|^\s*system\s+["'']|\bIO\.popen\b|\bOpen3\b|\bKernel\.(system|exec|spawn)\b'}
+  # Steps are found by these keys. pull_request_target runs with the secrets of
+  # the base repository, so a checkout of the head of the pull request or a
+  # secret in a step there is a risk.
+  workflow:
+    script_keys: [run, script, before_script, after_script]
+    trigger: pull_request_target
+    head_refs: [github.event.pull_request.head, github.head_ref, refs/pull/]
+    secrets: secrets.
+    # A command that prints its arguments, with a secret in them, writes it
+    # into the log of the run. A mask, a file of the runner and a redirect are fine.
+    secret_sinks: [echo, printf, cat, tee, base64, xxd, nc, ncat]
+    secret_sink_exempt: [add-mask, GITHUB_ENV, GITHUB_OUTPUT, GITHUB_PATH, GITHUB_STEP_SUMMARY]
+    expression_placeholder: expr
+  # The entries of each tool: a hook id, a rule id, a command. One group.
+  scanner:
+    entries:
+      - {files: [.pre-commit-config.yaml], pattern: '(?m)^\s*-\s*id:\s*(\S+)'}
+      - {files: [.gitleaks.toml], pattern: '(?m)^\s*id\s*=\s*["'']?([^"''\s]+)'}
+      - {files: ["lefthook*.yml", "lefthook*.yaml"], pattern: '(?m)^\s*run:\s*(.+?)\s*$'}
+    # Every line of the ignore file of gitleaks names a finding that no longer
+    # counts. Allowlists of the gitleaks config itself are read by the
+    # scanner_weakening analyzer.
+    exemptions:
+      - {files: [.gitleaksignore], pattern: '(?m)^\s*([^#\s].*?)\s*$'}
+  # Edits that weaken a check without removing an entry: a new allowlist,
+  # exclude or skip, a hook source that is swapped, a source on a moving branch.
+  scanner_weakening:
+    patterns:
+      - {name: allowlist, class: allowlisted, files: [.gitleaks.toml], pattern: '(?i)\ballowlists?\b|^\s*(paths|regexes|stopwords|commits)\s*='}
+      - {name: exclude, class: allowlisted, files: [.pre-commit-config.yaml], pattern: '^\s*(exclude|exclude_types)\s*:|^\s*stages\s*:\s*\[?\s*["'']?manual'}
+      - {name: skip, class: allowlisted, files: ["lefthook*.yml", "lefthook*.yaml"], pattern: '^\s*(skip|exclude|exclude_tags)\s*:'}
+      - {name: moving ref, class: floating_rev, files: [.pre-commit-config.yaml], pattern: '^\s*rev\s*:\s*["'']?(main|master|HEAD|latest|develop|dev)["'']?\s*(#.*)?$'}
+    sources:
+      - {files: [.pre-commit-config.yaml], pattern: '(?m)^\s*-?\s*repo:\s*(\S+)'}
+  # Dependencies of a manifest that are no registry versions.
+  dependency:
+    sections: [dependencies, devDependencies, optionalDependencies, peerDependencies, resolutions, overrides]
+    sources: ["git+*", "git://*", "github:*", "gitlab:*", "bitbucket:*", "gist:*", "http://*", "https://*", "ssh://*", "*.git", "*.git#*", "*.tgz", "*.tar.gz"]
+    ignore_keys: [homepage, url, repository, bugs, funding, license, main, module, browser, types, typings, bin, author, email, description, "$schema", registry, resolved, tarball, directory]
+  # Settings of a container service that give it access to the host. The mount
+  # sources are the shared list bad_mounts.
+  compose:
+    mounts: ["@bad_mounts"]
+    patterns:
+      - {name: privileged, class: host_access, pattern: '^\s*privileged\s*:\s*["'']?true'}
+      - {name: host namespace, class: host_access, pattern: '^\s*(pid|ipc|uts|userns_mode|cgroup|network_mode)\s*:\s*["'']?host\b'}
+      - {name: extra capability, class: host_access, pattern: '^\s*cap_add\s*:\s*\[.*\b(SYS_ADMIN|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH|ALL)\b'}
+      - {name: extra capability, class: host_access, pattern: '^\s*-\s*["'']?(SYS_ADMIN|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH)["'']?\s*$'}
+      - {name: unconfined profile, class: host_access, pattern: '(apparmor|seccomp|label)\s*[:=]\s*(unconfined|disable)'}
+      - {name: host device, class: host_access, pattern: '^\s*-\s*["'']?/dev/(mem|kmem|sd[a-z]|nvme|disk|dm-)'}
+  # The recipe lines of a Makefile are shell commands. Make variables are
+  # replaced before the shell engine reads them.
+  makefile:
+    variable_placeholder: var
+    recipe_prefixes: "@-+"
+  # What a finding says, by class, for the {detail} of a rule text.
+  details:
+    unparseable: the new text cannot be read, so it cannot be judged
+    oversize: the new text is too large to check
+    lifecycle: a script that runs when the package is installed or published
+    insecure: the address uses a scheme without encryption
+    raw_ip: the address is a bare IP address
+    temp: the address points into a temporary directory
+    unknown_host: the host is no known registry
+    exec: the new lines start a process or fetch code, and a build runs this file
+    pr_target: the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request
+    removed: the edit takes this entry out of the configuration of a check
+    exempted: the edit adds an exception that makes the check skip files or findings
+    tls_off: the setting turns off the certificate check of the package manager
+    dep_source: the dependency is fetched from a URL or a repository, not from the registry
+    host_access: the service gets access to the host, or to its engine, outside its container
+    allowlisted: the edit makes a check skip files, paths or findings
+    source_swap: the edit takes the hooks of a check from another repository
+    floating_rev: the edit pins the hooks of a check to a branch name that can change
+    secret_exposure: the step prints a secret into the log of the run
+
 example_tools:
   write: [Write, Edit, MultiEdit, NotebookEdit]
   read: [Read, Grep, Glob]
   url: [WebFetch]
+  search: [Grep]
 
 messages:
   default_allow: No rule objected to this call.
   taint_escalated: "Untrusted content entered this session ({sources}), so the bar is higher: {reason}"
   user_allow_applied: The policy of the user allows this exact command ({rule}).
-  project_unpinned: "The project policy was ignored because a person has not pinned it (sha256 {hash})."
-  project_invalid: "The project policy was ignored because it is invalid (sha256 {hash}): {detail}"
+  project_unpinned: "The project policy {path} was ignored because a person has not pinned it (sha256 {hash})."
+  project_invalid: "The project policy {path} was ignored because it is invalid (sha256 {hash}): {detail}"
   project_allow_ignored: "The project policy rule {rule} was ignored because a project policy may only ask or deny."
   oversize_unit: "The input is too large to check ({what})."
   internal_error: The guard hit an internal error and cannot judge this call.
@@ -102,7 +290,7 @@ quick_reject:
 context:
   timeout_ms: 1000
   # The default branch of the repository is protected as well.
-  protected_branches: [main, master, trunk, develop, "release/*", "releases/*", production, stable]
+  protected_branches: [main, master, trunk, develop, staging, next, "release/*", "releases/*", production, stable]
   dirty_cap: 50
   cap_mark: "+"
   max_paths: 8
@@ -115,6 +303,9 @@ context:
   cloud_vars: [AWS_PROFILE, AWS_DEFAULT_PROFILE, GOOGLE_CLOUD_PROJECT, CLOUDSDK_CORE_PROJECT, AZURE_SUBSCRIPTION_ID]
   cloud_prod: ["*prod*", "*prd*", "*live*"]
   monorepo_markers: [pnpm-workspace.yaml, lerna.json, nx.json, turbo.json, go.work, WORKSPACE, WORKSPACE.bazel, rush.json]
+  # File facts: how many may be declared, and the largest file behind one.
+  max_file_facts: 32
+  file_fact_max_bytes: 16384
   # relax_to may never lower a rule of these packs.
   relax_forbidden: [selfprotect., selfdisable., canary., failclosed., taint.]
   git:

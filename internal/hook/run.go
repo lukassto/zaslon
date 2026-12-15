@@ -251,7 +251,7 @@ func (c *Config) preResponse(ctx context.Context, ev Evaluator, in Input, opts O
 			return Response{}, nil
 		}
 	case VerdictAsk, VerdictDeny:
-		reason = c.FormatReason(d, ClaimedReason(in))
+		reason = c.FormatAsk(d, AskContextOf(in))
 	default:
 		return Response{}, &failure{failEvaluator, c.Text("fail.verdict", "verdict", quote(d.Verdict))}
 	}
@@ -269,7 +269,12 @@ func (c *Config) preResponse(ctx context.Context, ev Evaluator, in Input, opts O
 func (c *Config) rewriteResponse(d Decision, in Input) (Response, *failure) {
 	var reason string
 	if d.Verdict == VerdictAsk {
-		reason = c.FormatReason(d, ClaimedReason(in))
+		ac := AskContextOf(in)
+		// The host runs the rewritten input, so that is the command to show.
+		if cmd, ok := d.UpdatedInput.Fields["command"].(string); ok {
+			ac.Command = cmd
+		}
+		reason = c.FormatAsk(d, ac)
 	}
 	resp, err := PreToolUseRewrite(d.Verdict, reason, Sanitize(d.Notice, maxNoticeRunes), d.UpdatedInput.Fields)
 	if err != nil {

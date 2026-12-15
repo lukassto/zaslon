@@ -1,0 +1,57 @@
+---
+/**
+ * One tool call through the hook, drawn in HTML and CSS so it follows the site theme and wraps on
+ * a phone. Every statement is from README.md "How it works" and assets/how-it-works.svg (CLAIMS.md).
+ * Orchid marks the part a human decides, Acid the one state "a human is needed".
+ */
+const outcomes = [
+  { verdict: 'allow', text: 'The tool runs.' },
+  { verdict: 'ask', text: 'You decide. Yes runs the tool.' },
+  { verdict: 'deny', text: 'The tool does not run. The agent gets the reason.' },
+] as const;
+---
+
+<figure class="flow" aria-label="One tool call: before the tool runs, Zaslon parses the call and checks it against rules and session state. The verdict is allow, ask or deny. After the tool ran, the redactor masks secrets in the output before the agent sees it. Every error or unparseable input ends at ask.">
+  <div class="stage">
+    <p class="when">Before the tool runs</p>
+    <ol class="steps">
+      <li class="step"><b>Agent</b><span>wants to run a tool</span></li>
+      <li class="step hook"><b>Zaslon hook</b><span>parses the call, checks rules and session state</span></li>
+      <li class="step"><b>Verdict</b><span>allow, ask or deny</span></li>
+    </ol>
+    <ul class="outcomes">
+      {outcomes.map((o) => (
+        <li class="outcome" data-verdict={o.verdict}><span class="chip">{o.verdict}</span><span>{o.text}</span></li>
+      ))}
+    </ul>
+  </div>
+  <div class="stage">
+    <p class="when">After the tool ran</p>
+    <ol class="steps">
+      <li class="step"><b>Tool output</b><span>may hold secrets</span></li>
+      <li class="step hook"><b>Redactor</b><span>masks secrets, for example [REDACTED:aws-access-key]</span></li>
+      <li class="step"><b>Agent</b><span>sees the masked output</span></li>
+    </ol>
+  </div>
+  <p class="fail"><span class="chip" data-verdict="ask">ask</span> Every error or unparseable input on the way ends at ask.</p>
+</figure>
+
+<style>
+  .flow { margin: 0; display: grid; gap: var(--space-5); padding: var(--space-5); border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
+  .stage { display: grid; gap: var(--space-3); }
+  .when { margin: 0; font: 500 var(--text-xs) var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-tertiary); }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+  .step { position: relative; display: grid; gap: 0.25rem; align-content: start; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--bg-raised); font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); }
+  .step b { font-size: var(--text-base); color: var(--text-primary); }
+  .step.hook { border-color: var(--accent-solid); background: var(--accent-subtle); }
+  .step + .step::before { content: ''; position: absolute; inset-inline-start: calc(-1 * var(--space-4)); top: 50%; width: var(--space-4); border-top: 1px solid var(--border-strong); }
+  .outcomes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+  .outcome { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); }
+  .chip { flex: none; padding: 0.0625rem 0.5rem; border-radius: 999px; border: 1px solid var(--border-strong); font: 600 var(--text-xs) var(--font-mono); color: var(--text-primary); }
+  .chip[data-verdict='ask'], [data-verdict='ask'] > .chip { background: var(--human); border-color: var(--human); color: var(--on-human); }
+  .fail { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); font-size: var(--text-sm); color: var(--text-secondary); }
+  @media (max-width: 48rem) {
+    .steps, .outcomes { grid-template-columns: minmax(0, 1fr); }
+    .step + .step::before { display: none; }
+  }
+</style>

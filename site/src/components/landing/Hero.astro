@@ -1,0 +1,30 @@
+---
+import { href } from '../../config/site.ts';
+import { LANDING } from '../../data/landing.ts';
+import Icon from '../Icon.astro';
+import InstallBlock from '../InstallBlock.astro';
+---
+
+<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="copy">
+    <h1 id="hero-title">
+      {LANDING.headline.map((line) => <span>{line}</span>)}
+    </h1>
+    <p class="section-lead">{LANDING.lead}</p>
+    <InstallBlock id="install-hero" />
+    <div class="button-row">
+      <a class="button" data-variant="primary" href={href(LANDING.primaryAction.path)}>
+        {LANDING.primaryAction.label}<Icon name="arrow" />
+      </a>
+      <a class="button" href={href(LANDING.secondaryAction.path)}>{LANDING.secondaryAction.label}</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero { display: grid; padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(2rem, 4vw, 3rem); }
+  .copy { display: grid; justify-items: start; gap: var(--space-5); min-width: 0; }
+  h1 { display: grid; gap: 0.1em; margin: 0; font-size: clamp(2.25rem, 1rem + 4.2vw, 4rem); font-weight: 650; letter-spacing: -0.045em; line-height: 1.04; color: var(--text-primary); text-wrap: balance; }
+  h1 span:last-child { color: var(--accent-text); }
+  .section-lead { margin: 0; max-width: 40rem; }
+</style>

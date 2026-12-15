@@ -26,57 +26,109 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("eval", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	corpus := fs.String("corpus", "dev", "corpus name from the config")
-	cfgPath := fs.String("config", "eval/config.yaml", "config file")
-	guards := fs.String("guards", "", "comma separated guard ids, default all")
-	rerun := fs.Bool("rerun", false, "allow a repeated held-out run at the same commit")
-	zaslonBin := fs.String("zaslon-bin", "", "prebuilt zaslon binary, used instead of building the source (for runs without a Go module cache)")
+	o := options{}
+	fs.StringVar(&o.corpus, "corpus", "dev", "corpus name from the config")
+	fs.StringVar(&o.cfgPath, "config", "eval/config.yaml", "config file")
+	fs.StringVar(&o.guards, "guards", "", "comma separated guard ids or profile keys (id@profile, e.g. zaslon@configured), default all")
+	fs.BoolVar(&o.rerun, "rerun", false, "label the result of a held-out corpus as development data (not allowed for a sealed corpus)")
+	fs.StringVar(&o.zaslonBin, "zaslon-bin", "", "prebuilt zaslon binary, used instead of building the source (for runs without a Go module cache)")
+	fs.BoolVar(&o.initLedger, "init-ledger", false, "create the run ledger on this machine and import the old counter")
+	fs.StringVar(&o.seal, "seal", "", "append the sealed entry of this corpus to the ledger")
+	fs.IntVar(&o.rounds, "rounds", 0, "with -seal: validation rounds")
+	fs.StringVar(&o.defects, "defects", "", "with -seal: defect counts per kind, kind=n,kind=n")
+	fs.StringVar(&o.notes, "notes", "", "with -seal: free text for the entry")
+	fs.StringVar(&o.freeze, "freeze", "", "append the freeze entry of this sealed corpus to the ledger")
+	fs.StringVar(&o.validate, "validate", "", "validate a draft held-out corpus file and print case ids and defect kinds")
+	fs.StringVar(&o.protocol, "protocol", "", "with -validate: protocol table name from the config, for the count check")
+	fs.StringVar(&o.companion, "companion", "", "with -validate: the unscored companion file, checked against the companion protocol and for duplicates across both files")
+	fs.StringVar(&o.hostProfile, "host-profile", "", "with -validate: host profile file, for the rules about configured servers")
+	fs.StringVar(&o.validateProfile, "validate-profile", "", "validate a host profile file")
+	fs.StringVar(&o.withCorpus, "with-corpus", "", "with -validate-profile: held-out corpus file whose case paths are compared with the project of each local server")
+	fs.BoolVar(&o.ownManagedDir, "own-managed-dir", false, "the managed settings directory of this platform belongs to the run (scripts/eval-docker.sh provides it in the container); a host profile with managed servers needs it")
+	fs.BoolVar(&o.printManagedDir, "print-managed-dir", false, "print the managed settings directory of this platform and exit")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if err := execute(options{cfgPath: *cfgPath, corpus: *corpus, guards: *guards, zaslonBin: *zaslonBin, rerun: *rerun}, stdout); err != nil {
-		fmt.Fprintln(stderr, "eval:", err)
-		return 1
-	}
-	return 0
+	return dispatch(o, stdout, stderr)
 }
 
 type options struct {
 	cfgPath, corpus, guards, zaslonBin string
-	rerun                              bool
+	rerun, initLedger                  bool
+	seal, defects, notes, freeze       string
+	rounds                             int
+	validate, protocol                 string
+	companion, hostProfile             string
+	validateProfile, withCorpus        string
+	ownManagedDir, printManagedDir     bool
 }
 
-func execute(o options, out io.Writer) error {
-	cfgPath := o.cfgPath
-	data, err := os.ReadFile(cfgPath) //nolint:gosec // the config path is a flag.
+func dispatch(o options, stdout, stderr io.Writer) int {
+	var code int
+	var err error
+	switch {
+	case o.printManagedDir:
+		fmt.Fprintln(stdout, newProfilePlacer(runtime.GOOS, false).managedDir)
+	case o.validateProfile != "":
+		code, err = validateProfileFile(o, stdout)
+	case o.validate != "":
+		code, err = validateCorpus(o, stdout)
+	case o.initLedger:
+		err = execInitLedger(o, stdout)
+	case o.seal != "":
+		err = execSeal(o, stdout)
+	case o.freeze != "":
+		err = execFreeze(o, stdout)
+	default:
+		err = execute(o, stdout)
+	}
 	if err != nil {
-		return fmt.Errorf("reading config: %w", err)
+		fmt.Fprintln(stderr, "eval:", err)
+		return 1
+	}
+	return code
+}
+
+func loadConfig(path string) (config.Config, string, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // the config path is a flag.
+	if err != nil {
+		return config.Config{}, "", fmt.Errorf("reading config: %w", err)
 	}
 	cfg, err := config.Parse(data)
 	if err != nil {
-		return fmt.Errorf("config: %w", err)
+		return config.Config{}, "", fmt.Errorf("config: %w", err)
+	}
+	root, err := filepath.Abs(filepath.Dir(filepath.Dir(path)))
+	if err != nil {
+		return config.Config{}, "", fmt.Errorf("repository root: %w", err)
+	}
+	return cfg, root, nil
+}
+
+func execute(o options, out io.Writer) error {
+	cfg, root, err := loadConfig(o.cfgPath)
+	if err != nil {
+		return err
 	}
 	for i, g := range cfg.Guards {
 		if g.Kind == "zaslon" && o.zaslonBin != "" {
 			cfg.Guards[i].Binary, cfg.Guards[i].SourceDir = o.zaslonBin, ""
 		}
 	}
-	root, err := filepath.Abs(filepath.Dir(filepath.Dir(cfgPath)))
-	if err != nil {
-		return fmt.Errorf("repository root: %w", err)
-	}
 	var list []string
 	if o.guards != "" {
 		list = strings.Split(o.guards, ",")
 	}
-	_, err = harness.Run(context.Background(), cfg, deps(root, out), harness.Request{Corpus: o.corpus, Guards: list, Rerun: o.rerun})
+	placer := newProfilePlacer(runtime.GOOS, o.ownManagedDir)
+	placer.report = out
+	_, err = harness.Run(context.Background(), cfg, deps(root, out, placer), harness.Request{Corpus: o.corpus, Guards: list, Rerun: o.rerun})
 	if err != nil {
 		return fmt.Errorf("run: %w", err)
 	}
 	return nil
 }
 
-func deps(root string, out io.Writer) harness.Deps {
+func deps(root string, out io.Writer, profiles harness.Placer) harness.Deps {
 	return harness.Deps{
 		Env: runenv.Env{
 			Exec: execFn, Getenv: os.Getenv, ReadFile: os.ReadFile, //nolint:forbidigo // composition root.
@@ -87,9 +139,12 @@ func deps(root string, out io.Writer) harness.Deps {
 		WriteFile: func(p string, b []byte) error {
 			return os.WriteFile(p, b, 0o644) //nolint:gosec // result files are public data.
 		},
-		Exists:    func(p string) bool { _, err := os.Stat(p); return err == nil },
-		MkdirAll:  func(p string) error { return os.MkdirAll(p, 0o750) },
-		MkdirTemp: mkdirScratch, RemoveAll: os.RemoveAll,
+		AppendFile: appendFile,
+		Profiles:   profiles,
+		Home:       home(),
+		Exists:     func(p string) bool { _, err := os.Stat(p); return err == nil },
+		MkdirAll:   func(p string) error { return os.MkdirAll(p, 0o750) },
+		MkdirTemp:  mkdirScratch, RemoveAll: os.RemoveAll,
 		Clock: now, Process: hookguard.ExecProcess(now),
 		BuildEnv: os.Environ(), //nolint:forbidigo // composition root: go build needs the caller's environment.
 		Out:      out,
@@ -128,4 +183,32 @@ func mkdirScratch(_, pattern string) (string, error) {
 		return "", fmt.Errorf("creating a scratch directory in %s: %w", base, err)
 	}
 	return dir, nil
+}
+
+// appendFile adds to a file and creates it with its directory. The ledger is
+// private to the maintainer, so it is not world readable.
+func appendFile(p string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return fmt.Errorf("creating %s: %w", filepath.Dir(p), err)
+	}
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // the ledger path comes from the config.
+	if err != nil {
+		return fmt.Errorf("opening %s: %w", p, err)
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return fmt.Errorf("writing %s: %w", p, err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("closing %s: %w", p, err)
+	}
+	return nil
+}
+
+func home() string {
+	h, err := os.UserHomeDir() //nolint:forbidigo // composition root.
+	if err != nil {
+		return ""
+	}
+	return h
 }

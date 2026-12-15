@@ -1,0 +1,48 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { href } from '../../../../config/site.ts';
+import { schemaEntries } from '../../../../lib/docs-index.ts';
+
+const entries = schemaEntries();
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'JSON Schemas',
+    description: 'JSON Schemas for editor support of Zaslon policy and config files.',
+    tableOfContents: false,
+    prev: false,
+    next: false,
+  }}
+>
+  <p>
+    JSON Schemas for editor support. Point the YAML language server of your editor at one of them. They are generated from the Go types, and a test validates every shipped pack and default file against them. How the files work is described in the
+    <a href={href('/docs/reference/policy/#schemas-and-checks-at-load')}>policy format</a>.
+  </p>
+  <div class="not-content">
+    <ul class="schemas">
+      {
+        entries.map((entry) => (
+          <li class="schema">
+            <a class="schema-link" href={href(`/docs/reference/schema/${entry.file}`)}>
+              <span class="schema-file">{entry.file}</span>
+              <span class="schema-title">{entry.title}</span>
+              <span class="schema-purpose">{entry.purpose}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</StarlightPage>
+
+<style>
+  .schemas { margin: var(--space-5) 0 0; padding: 0; list-style: none; }
+  .schema { border-bottom: 1px solid var(--border-subtle); }
+  .schema:first-child { border-top: 1px solid var(--border-subtle); }
+  .schema-link { display: grid; gap: 0.125rem; padding-block: 0.875rem; text-decoration: none; background: none; }
+  .schema-file { font: 500 var(--text-base) var(--font-mono); color: var(--text-primary); overflow-wrap: anywhere; }
+  .schema-title { font-size: var(--text-md); color: var(--text-secondary); }
+  .schema-purpose { font-size: var(--text-sm); color: var(--text-tertiary); }
+  .schema-link:hover .schema-file { color: var(--accent-text); }
+</style>

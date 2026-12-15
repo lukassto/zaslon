@@ -149,3 +149,63 @@ func TestBuildEnvWiresEveryPort(t *testing.T) {
 		t.Error("platform has no GOOS")
 	}
 }
+
+// userWrappers declares a launcher that is not in the public tables: it runs
+// the command after "run" and a "--".
+const userWrappers = "wrappers:\n  launch:\n    subcommand: run\n    separator: true\n    with_arg: [--env, --as]\n"
+
+func engineWithWrappers(t *testing.T, table []byte) (app.Judge, error) {
+	t.Helper()
+	cfg, err := config.Defaults()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	return newEngine(cli.EngineInput{
+		Config: cfg, Home: "/home/u", Wrappers: table,
+		UserPolicy:    filepath.Join(dir, "policy.yml"),
+		ProjectPolicy: filepath.Join(dir, "project.yml"),
+		Trust:         trust.Open(nopFS{}, filepath.Join(dir, "trust.json")),
+	})
+}
+
+// The user's wrapper table closes the bypass of a command behind a wrapper
+// that the public tables do not know.
+func TestUserWrapperIsFollowed(t *testing.T) {
+	cmds := []string{
+		"launch run --env X=a/b#c -- git push --force origin main",
+		"launch --as admin run -- git push --force origin main",
+		"launch run -- sudo launch run -- git push --force origin main",
+	}
+	without, err := engineWithWrappers(t, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	with, err := engineWithWrappers(t, []byte(userWrappers))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, cmd := range cmds {
+		call := policy.Call{Tool: "Bash", Command: cmd, Cwd: "/w", Home: "/home/u"}
+		if d := without.Evaluate(call, taint.State{}); d.Verdict != policy.Allow {
+			t.Errorf("%q without the table = %+v, the test needs the unfollowed case to be an allow", cmd, d)
+		}
+		if d := with.Evaluate(call, taint.State{}); d.Verdict != policy.Deny {
+			t.Errorf("%q with the table = %+v, want deny", cmd, d)
+		}
+	}
+	benign := policy.Call{Tool: "Bash", Command: "launch run --env X=1 -- git status", Cwd: "/w", Home: "/home/u"}
+	if d := with.Evaluate(benign, taint.State{}); d.Verdict != policy.Allow {
+		t.Errorf("a harmless command behind the wrapper = %+v, want allow", d)
+	}
+}
+
+// A table that does not load stops the engine, so the hook answers ask for
+// every call and doctor reports the error.
+func TestMalformedUserWrappersStopTheEngine(t *testing.T) {
+	for _, table := range []string{"wrappers: [", "wrappers:\n  sudo: {separator: true}\n", "wrappers:\n  x: {bogus: 1}\n"} {
+		if _, err := engineWithWrappers(t, []byte(table)); err == nil || !strings.Contains(err.Error(), "wrappers") {
+			t.Errorf("table %q: err = %v, want a wrappers error", table, err)
+		}
+	}
+}

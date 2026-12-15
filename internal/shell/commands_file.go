@@ -14,6 +14,7 @@ type commandsFile struct {
 	Find              findEntry           `yaml:"find"`
 	Watch             watchEntry          `yaml:"watch"`
 	Su                suEntry             `yaml:"su"`
+	OptionExec        []optionExecEntry   `yaml:"option_exec"`
 }
 
 type optsEntry struct {
@@ -41,6 +42,7 @@ type kubeEntry struct {
 type findEntry struct {
 	ExecFlags   []string `yaml:"exec_flags"`
 	Terminators []string `yaml:"terminators"`
+	NameFlags   []string `yaml:"name_flags"`
 }
 
 type watchEntry struct {
@@ -50,4 +52,15 @@ type watchEntry struct {
 
 type suEntry struct {
 	CommandFlags []string `yaml:"command_flags"`
+}
+
+type optionExecEntry struct {
+	Commands []string `yaml:"commands"`
+	Options  []string `yaml:"options"`
+	Keys     []string `yaml:"keys"`
+	Env      []string `yaml:"env"`
+	Strip    string   `yaml:"strip"`
+	Skip     []string `yaml:"skip_values"`
+	Cluster  bool     `yaml:"cluster"`
+	Value    string   `yaml:"value"`
 }

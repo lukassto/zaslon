@@ -15,6 +15,9 @@ type FileSystem interface {
 	EvalSymlinks(path string) (string, error)
 	// ReadFile reads a whole file, used for policy files.
 	ReadFile(path string) ([]byte, error)
+	// ReadDir lists the names of the files in a directory, without
+	// subdirectories. A link to a file counts as a file.
+	ReadDir(path string) ([]string, error)
 	// CaseInsensitive reports whether file names compare without case, as on
 	// macOS and Windows. Guard paths are compared lower-cased then.
 	CaseInsensitive() bool
@@ -26,21 +29,30 @@ type ShellAnalyzer interface {
 	Analyze(src string) shell.Analysis
 }
 
-// TrustStore says which project policy files a person has pinned.
+// TrustStore says which policy files a person has pinned.
 type TrustStore interface {
-	// Pinned reports whether the lower-case hex SHA-256 of a project policy
-	// file was pinned by a person.
+	// PinnedAt reports whether a person pinned the file at path with the given
+	// lower-case hex SHA-256. A pin of the same content at another path does
+	// not count.
+	PinnedAt(path, sha256Hex string) bool
+	// Pinned reports whether any file was pinned with the hash, whatever its
+	// path. Pins of earlier versions were made this way, so the project policy
+	// of the project directory still honours them, see [Lookup].
 	Pinned(sha256Hex string) bool
 }
 
 // HashSet is a [TrustStore] backed by a set of lower-case hex SHA-256 values.
+// It ignores the path, which suits tests and library users with one file.
 type HashSet map[string]struct{}
 
-// Pinned implements [TrustStore].
+// Pinned reports whether the hash is in the set.
 func (h HashSet) Pinned(sha256Hex string) bool {
 	_, ok := h[sha256Hex]
 	return ok
 }
+
+// PinnedAt implements [TrustStore].
+func (h HashSet) PinnedAt(_, sha256Hex string) bool { return h.Pinned(sha256Hex) }
 
 // Options configures [New]. Every field is optional.
 type Options struct {
@@ -51,16 +63,26 @@ type Options struct {
 	// Now is the clock used for the expiry of user allow rules. Nil means no
 	// clock: a rule with an expiry then never applies.
 	Now func() time.Time
-	// Trust holds the pinned project policy hashes. Nil pins nothing.
+	// Trust holds the pins of the project policy files. Nil pins nothing.
 	Trust TrustStore
 	// UserPolicy and ProjectPolicy are absolute policy file paths, read through
 	// FS. A missing file is not an error. Empty means no such layer.
 	UserPolicy, ProjectPolicy string
+	// Lookup finds more policy files: user directories, and the project policy
+	// of the project directory and of the directories above it. A project
+	// directory in it replaces ProjectPolicy.
+	Lookup Lookup
+	// Home is the user's home directory. The engine writes the paths it guards
+	// below it as "~/..." and stops the guard of their parent directories there.
+	// Empty means a path below home is guarded as an absolute path.
+	Home string
 	// ConfigOverlay is an optional YAML document that overrides fields of the
 	// embedded defaults. Unknown keys are an error.
 	ConfigOverlay []byte
-	// ProtectedPaths adds guard path globs (same syntax as in the packs) that
-	// agents must not write, for example the exact config path of this install.
+	// ProtectedPaths adds files that agents must not write, for example the
+	// exact config path of this install, or a directory as "dir/**". The engine
+	// guards each entry and the directories above it, see guardGlobs; an entry
+	// with another pattern is a guard glob as in the packs.
 	ProtectedPaths []string
 	// CheckBuiltinExamples runs the match and not_match examples of the
 	// built-in rules during New. User and project rules are always checked.
@@ -98,6 +120,9 @@ type Options struct {
 	// caller owns the clock: the engine reads none.
 	Timing func(phase string)
 
+	// tolerant makes the policy files report their problems instead of
+	// stopping the build, for [InspectPolicyFiles].
+	tolerant bool
 	// tables are the built-in data. Nil means the generated tables, a test sets
 	// the YAML sources here to prove both give the same engine.
 	tables *Tables

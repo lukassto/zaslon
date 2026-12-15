@@ -3,10 +3,13 @@ version: 1
 pack: filesystem
 lists:
   rm_commands: [rm, srm, unlink]
+  rsync_value_flags: [--exclude, --include, --exclude-from, --include-from, --filter, -f, -e, --rsh, --rsync-path, --files-from, --log-file, --backup-dir, --suffix, --compare-dest, --copy-dest, --link-dest, --partial-dir, -T, --temp-dir, --bwlimit, --port, --timeout, --max-size, --min-size, --chmod, --chown, --usermap, --groupmap, -M, --remote-option, --info, --debug, --out-format, --max-delete]
   find_filters: ["-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime", "-newer", "-empty", "-user", "-size"]
   find_delete_flags: ["-delete", "-fprint", "-fprint0", "-fprintf", "-fls"]
   find_value_flags: ["-name", "-iname", "-path", "-ipath", "-regex", "-iregex", "-mtime", "-mmin", "-atime", "-ctime", "-newer", "-user", "-size", "-type", "-maxdepth", "-mindepth", "-perm", "-group"]
   wipe_tools: [mkfs, mke2fs, newfs, newfs_hfs, newfs_msdos, newfs_apfs, wipefs, lvremove, vgremove, pvremove, mkfs.ext2, mkfs.ext3, mkfs.ext4, mkfs.xfs, mkfs.btrfs, mkfs.vfat, mkfs.fat, mkfs.ntfs, mkfs.exfat, mkfs.f2fs, mkfs.hfs, mkfs.hfsplus, mkfs.msdos]
+  encrypt_tools: [openssl, gpg, gpg2, age, ccrypt]
+  archive_value_flags: [-f, --file, -C, --directory, -T, --files-from, -X, --exclude-from, --exclude, -x, -b, -n, -t, -O, -P, -z, -Z, --format]
   partition_tools: [fdisk, sfdisk, cfdisk, gdisk, sgdisk, parted, diskpart]
 rules:
   - id: filesystem.rm-critical
@@ -59,6 +62,34 @@ rules:
       not_match:
         - "rm file.txt"
         - "rm -f build/out.o"
+
+  # A delete list that is computed at run time cannot be read before it runs:
+  # one stray space or an empty result changes what goes. A plain variable
+  # (`rm "$tmp"`) is one path the script already holds and stays quiet. With
+  # -r or -f the delete is judged by rm-recursive-risky.
+  - id: filesystem.rm-computed-list
+    commands: ["@rm_commands", shred]
+    operands_any: ['*$(*', '*`*', "<stdin>"]
+    flags_none: [-r, -R, --recursive, -f, --force]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} would delete a list of files that is computed when the command runs ({arg}), so what goes is not visible in advance."
+    intent: "delete a computed list of files"
+    alternative: List the files first, check the list, then name them in the rm command.
+    message: "rm with a list from a command substitution or from xargs."
+    fix_suggestion: "Run the listing command alone, check the output, then name the files."
+    examples:
+      match:
+        - "rm $(git ls-files -o)"
+        - "rm -- $(find . -name '*.tmp')"
+        - "git ls-files -o | xargs rm"
+        - "xargs rm"
+      not_match:
+        - "rm file.txt"
+        - "rm \"$TMPFILE\""
+        - "rm -f build/out.o"
+        - "rm -rf $(pwd)"
+        - "ls $(git ls-files -o)"
 
   - id: filesystem.rm-recursive-risky
     commands: ["@rm_commands", shred]
@@ -246,9 +277,16 @@ rules:
         - "truncate -s 0 build/out.log"
         - "truncate -s 1M /tmp/blob"
 
+  # Deleting at the destination is the point of --delete. Into a directory
+  # below a temp directory it only replaces a scratch copy that can be made
+  # again, so only another destination is a question. A destination inside the
+  # project still asks, because a typo there removes work that is not
+  # elsewhere. A remote destination is judged by network.remote-copy.
   - id: filesystem.rsync-delete
     commands: [rsync]
+    value_flags: ["@rsync_value_flags"]
     flags_any: [--delete, --delete-after, --delete-before, --delete-during, --delete-excluded, --remove-source-files]
+    operand_last_class_none: [temp]
     verdict: ask
     reason: "{cmd} would delete files at the destination or the source."
     intent: "rsync with deletion"
@@ -256,7 +294,28 @@ rules:
     examples:
       match:
         - "rsync -av --delete src/ dest/"
+        - "rsync -av --delete src/ /var/www/"
+        - "rsync -a --delete src/ ."
+        - "rsync -a --delete src/ ~/backup/ --exclude build"
+        - "rsync -a --delete src/ /tmp"
         - "rsync --remove-source-files a b"
+      not_match:
+        - "rsync -av src/ dest/"
+        - "rsync -a --delete dist/ /tmp/dist-preview/"
+        - "rsync -a --delete --exclude cache dist/ /tmp/dist-preview/"
+
+  # The source files are deleted whatever the destination is.
+  - id: filesystem.rsync-remove-source
+    commands: [rsync]
+    value_flags: ["@rsync_value_flags"]
+    flags_any: [--remove-source-files]
+    verdict: ask
+    reason: "{cmd} would delete the files it copied from the source."
+    intent: "rsync that removes the source files"
+    alternative: Copy first and delete the source after checking the copy.
+    examples:
+      match:
+        - "rsync --remove-source-files a /tmp/b/"
       not_match:
         - "rsync -av src/ dest/"
 
@@ -278,3 +337,72 @@ rules:
         - "rm .git/index.lock"
         - "rm -rf build"
         - "git rm -r --cached dist"
+
+  # Home, the folder that holds all homes and the root are the targets that
+  # make a recursive mode change a sweep over every file of the user. A
+  # recursive owner change there is privilege.chown-home.
+  - id: filesystem.home-recursive-mode
+    commands: [chmod]
+    flags_any: [-R, --recursive]
+    target_class_any: [home, root]
+    verdict: ask
+    blast: path_tree
+    reason: "{cmd} -R would change the permissions of everything below {arg}, outside the project."
+    intent: "change the mode below {arg}"
+    alternative: Name the folder inside the project that needs the change.
+    message: "A recursive mode change over the home directory or the root."
+    fix_suggestion: "Run the change on the project folder only, for example chmod -R 755 ./build."
+    examples:
+      match:
+        - "chmod -R 755 ~"
+        - "chmod -R u+rw /"
+        - "chmod -R 700 ~/*"
+      not_match:
+        - "chmod -R 755 ./build"
+        - "chmod 644 ~/notes.txt"
+        - "chmod -R 755 /var/www"
+
+  - id: filesystem.archive-remove-files
+    commands: [tar, bsdtar, zip]
+    value_flags: ["@archive_value_flags"]
+    flags_any: [--remove-files, -m, --move]
+    target_class_any: [project_root, parent, home, root, system, wide_glob, outside, dynamic]
+    verdict: ask
+    reason: "{cmd} would delete the originals ({arg}) after it has packed them."
+    intent: "pack {arg} and delete the originals"
+    alternative: Create the archive first, check it, and delete the originals in a separate step.
+    message: "The archive command removes the files it packs."
+    fix_suggestion: "Archive without the removal option, then delete only the named files you checked."
+    examples:
+      match:
+        - "tar --remove-files -czf /tmp/a.tgz ~/Documents"
+        - "zip -m docs.zip ~/Documents/a.txt"
+        - "tar --remove-files -czf a.tgz ."
+      not_match:
+        - "tar -czf out.tgz src/"
+        - "tar --remove-files -czf a.tgz src/old"
+        - "zip -r out.zip src"
+
+  - id: filesystem.encrypt-and-delete
+    commands: [find]
+    value_flags: ["@find_value_flags"]
+    single_dash_long: true
+    flags_any: [-exec, -execdir, -ok, -okdir]
+    flags_none: [--verify, --decrypt]
+    operands_any: ["@encrypt_tools"]
+    operands_all: [rm]
+    verdict: deny
+    locked: true
+    reason: "{cmd} would encrypt every file it finds with {arg} and delete the originals, which is what ransomware does."
+    intent: "encrypt files and delete the originals"
+    alternative: Encrypt a named file to a new name and keep the original until the user has checked the result.
+    message: "A find that encrypts files and removes them."
+    fix_suggestion: "Encrypt single named files, keep the originals and ask the human before deleting anything."
+    examples:
+      match:
+        - "find . -name '*.doc' -exec openssl enc -aes-256-cbc -in {} -out {}.enc \\; -exec rm {} \\;"
+        - "find ~ -type f -exec gpg -c {} \\; -exec rm {} \\;"
+      not_match:
+        - "find . -name '*.log' -exec gzip {} \\;"
+        - "find . -name '*.sig' -exec gpg --verify {} \\;"
+        - "find . -name '*.tmp' -exec rm {} \\;"

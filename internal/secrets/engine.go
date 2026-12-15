@@ -22,10 +22,18 @@ func newRuleEngine(idx *ruleIndex, limits spec.Limits) *ruleEngine {
 // run runs every rule whose keyword occurs in the chunk and appends the hits,
 // with offsets shifted by base.
 func (e *ruleEngine) run(chunk string, base int, out []hit) []hit {
+	return e.runOnly(chunk, base, out, nil)
+}
+
+// runOnly is run limited to the rules in keep. A nil keep means every rule.
+func (e *ruleEngine) runOnly(chunk string, base int, out []hit, keep map[*rule]struct{}) []hit {
 	lower := asciiLower(chunk)
 	seen := make(map[*rule]struct{}, 16)
 	run := func(r *rule) {
 		if _, ok := seen[r]; ok {
+			return
+		}
+		if _, ok := keep[r]; keep != nil && !ok {
 			return
 		}
 		seen[r] = struct{}{}

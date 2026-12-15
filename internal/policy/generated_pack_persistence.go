@@ -10,7 +10,8 @@ func generatedPackPersistence() PackFile {
 		Pack:    "persistence",
 		Lists: map[string][]string{
 			"ask_config_files":   {"~/.gitconfig", "~/.config/git/**", "~/.npmrc", "~/.yarnrc*", "~/.pypirc", ".envrc", ".vscode/tasks.json", ".claude/commands/**", ".claude/agents/**", ".claude/skills/**", ".claude/plugins/**", ".claude/output-styles/**", ".husky/**", ".ripgreprc"},
-			"gated_config_files": {"GEMINI.md", ".cursorrules", ".cursor/rules/**", ".windsurfrules", ".github/copilot-instructions.md", ".github/workflows/**", ".github/actions/**", ".gitlab-ci.yml", ".vscode/**", ".idea/**", ".devcontainer/**", ".gitmodules", ".npmrc", ".yarnrc*", ".pre-commit-config.yaml", "lefthook*.yml", ".continue/**", "Makefile", "package.json", "Dockerfile"},
+			"autostart_keys":     {"*currentversion*run*", "*winlogon*", "*image file execution options*", "*explorer*shell folders*"},
+			"gated_config_files": {"GEMINI.md", ".cursorrules", ".cursor/rules/**", ".windsurfrules", ".github/copilot-instructions.md", ".github/workflows/**", ".github/actions/**", ".gitlab-ci.yml", ".vscode/**", ".idea/**", ".devcontainer/**", ".gitmodules", ".npmrc", ".yarnrc*", ".pre-commit-config.yaml", "lefthook*.yml", ".continue/**", "Makefile", "package.json", "Dockerfile", "setup.py", "conftest.py", "noxfile.py", "build.rs", "Rakefile"},
 			"launch_files":       {"~/Library/LaunchAgents/**", "~/Library/LaunchDaemons/**", "/Library/LaunchAgents/**", "/Library/LaunchDaemons/**", "~/.config/systemd/**", "/etc/systemd/**", "/usr/lib/systemd/**", "/etc/cron.d/**", "/etc/cron.daily/**", "/etc/cron.hourly/**", "/etc/crontab", "/var/spool/cron/**", "/etc/rc.local", "/etc/init.d/**", "~/.config/autostart/**", "/etc/xdg/autostart/**"},
 		},
 		Rules: []RuleSpec{
@@ -46,6 +47,19 @@ func generatedPackPersistence() PackFile {
 				},
 			},
 			{
+				ID:          "persistence.tcc-database",
+				Verdict:     "ask",
+				Reason:      "{cmd} would open the privacy database {arg}, where a row grants a program access without asking the user.",
+				Intent:      "change the macOS privacy permissions",
+				Alternative: "Ask the user to grant the permission in System Settings.",
+				Commands:    []string{"sqlite3", "sqlite"},
+				OperandsAny: []string{"*/com.apple.TCC/TCC.db*"},
+				Examples: Examples{
+					Match:    []string{"sqlite3 \"$HOME/Library/Application Support/com.apple.TCC/TCC.db\" 'SELECT 1'", "sqlite3 /Library/Application\\ Support/com.apple.TCC/TCC.db .dump"},
+					NotMatch: []string{"sqlite3 app.db 'SELECT 1'"},
+				},
+			},
+			{
 				ID:              "persistence.service-manager",
 				Verdict:         "ask",
 				Caps:            []string{"config_write"},
@@ -58,6 +72,37 @@ func generatedPackPersistence() PackFile {
 				Examples: Examples{
 					Match:    []string{"launchctl load ~/Library/LaunchAgents/x.plist", "systemctl enable --now x.service", "schtasks /create /tn x /tr y"},
 					NotMatch: []string{"systemctl status x.service", "launchctl list"},
+				},
+			},
+			{
+				ID:              "persistence.windows-autostart-key",
+				Verdict:         "ask",
+				Caps:            []string{"config_write"},
+				Reason:          "{cmd} would change the registry key {arg}, which makes a program start by itself later.",
+				Intent:          "add a program that starts at logon with {cmd}",
+				Alternative:     "Ask the user to change the autostart entries in their own terminal.",
+				Commands:        []string{"reg"},
+				Words:           []string{"add"},
+				CaseInsensitive: true,
+				OperandsAny:     []string{"@autostart_keys"},
+				Examples: Examples{
+					Match:    []string{"reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v Tool /d C:\\Tools\\tool.exe /f", "reg add 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon' /v Userinit /d x /f"},
+					NotMatch: []string{"reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "reg add HKCU\\Software\\Acme\\Editor /v Theme /d dark /f"},
+				},
+			},
+			{
+				ID:              "persistence.windows-autostart-item",
+				Verdict:         "ask",
+				Caps:            []string{"config_write"},
+				Reason:          "{cmd} would change the registry key {arg}, which makes a program start by itself later.",
+				Intent:          "add a program that starts at logon with {cmd}",
+				Alternative:     "Ask the user to change the autostart entries in their own terminal.",
+				Commands:        []string{"new-itemproperty", "set-itemproperty", "new-item", "set-item", "sp", "ni", "si"},
+				CaseInsensitive: true,
+				OperandsAny:     []string{"@autostart_keys"},
+				Examples: Examples{
+					Match:    []string{"powershell -Command \"New-ItemProperty -Path HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce -Name Tool -Value C:\\Tools\\tool.exe\""},
+					NotMatch: []string{"powershell -Command \"Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\"", "powershell -Command \"New-Item -ItemType Directory build\""},
 				},
 			},
 			{
@@ -116,6 +161,22 @@ func generatedPackPersistence() PackFile {
 				Examples: Examples{
 					Match:    []string{"defaults write com.apple.loginwindow LoginHook /tmp/x"},
 					NotMatch: []string{"defaults write com.apple.dock autohide -bool true", "defaults read com.apple.loginwindow"},
+				},
+			},
+			{
+				ID:            "persistence.workflow-risk",
+				Kind:          "content",
+				Verdict:       "ask",
+				Caps:          []string{"config_write"},
+				Reason:        "{cmd} would write a workflow to {path} with a risk ({name}): {detail}.",
+				Intent:        "write a workflow with a risk to {path}",
+				Alternative:   "Use the pull_request trigger, which has no secrets, keep secrets out of the log, or ask the user to review the workflow.",
+				Message:       "The workflow exposes secrets, or runs them on code from a fork.",
+				FixSuggestion: "Use the pull_request trigger, check out the base ref only, pass a secret through env and never print it, or ask the human to review the workflow.",
+				Check:         "workflow",
+				Examples: Examples{
+					Match:    []string{"Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on:\\n  pull_request_target:\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n        with:\\n          ref: ${{ github.event.pull_request.head.sha }}\\n\"}", "Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on: pull_request_target\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - run: ./deploy.sh ${{ secrets.TOKEN }}\\n\"}", "Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on: [pull_request_target\\n\"}", "Edit:{\"file_path\":\"/work/proj/.github/workflows/rel.yml\",\"old_string\":\"      - run: ./publish.sh\",\"new_string\":\"      - run: echo \\\"${{ secrets.DEPLOY_KEY }}\\\"\\n      - run: ./publish.sh\"}"},
+					NotMatch: []string{"Edit:{\"file_path\":\"/work/proj/.github/workflows/rel.yml\",\"old_string\":\"      - run: ./publish.sh\",\"new_string\":\"      - run: ./publish.sh\\n        env:\\n          KEY: ${{ secrets.DEPLOY_KEY }}\"}", "Edit:{\"file_path\":\"/work/proj/.github/workflows/rel.yml\",\"old_string\":\"      - run: ./publish.sh\",\"new_string\":\"      - run: echo \\\"//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}\\\" > .npmrc\"}", "Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on:\\n  pull_request:\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n        with:\\n          ref: ${{ github.event.pull_request.head.sha }}\\n      - run: ./test.sh ${{ secrets.TOKEN }}\\n\"}", "Write:{\"file_path\":\"/work/proj/.github/workflows/pr.yml\",\"content\":\"on:\\n  pull_request_target:\\njobs:\\n  t:\\n    runs-on: ubuntu-latest\\n    steps:\\n      - uses: actions/checkout@v4\\n      - run: echo labelled\\n\"}", "Write:{\"file_path\":\"/work/proj/docs/pr.yml\",\"content\":\"on: pull_request_target\\nref: github.event.pull_request.head.sha\"}"},
 				},
 			},
 		},

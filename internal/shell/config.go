@@ -14,11 +14,12 @@ type config struct {
 	wrappers map[string]wrapperSpec
 	interps  *interpreters
 	cmds     *commands
+	win      *winTables
 }
 
 // loadConfig reads all data files from fsys, applies the limit overrides and
 // validates everything. Nothing is returned for a half-valid data set.
-func loadConfig(fsys fs.FS, over Limits) (*config, error) {
+func loadConfig(fsys fs.FS, over Limits, overlay []byte) (*config, error) {
 	defaults, err := decodeStrict[Limits](fsys, fileLimits)
 	if err != nil {
 		return nil, err
@@ -34,10 +35,16 @@ func loadConfig(fsys fs.FS, over Limits) (*config, error) {
 	if cfg.wrappers, err = loadWrappers(fsys, cfg.notes); err != nil {
 		return nil, err
 	}
+	if err = addOverlay(cfg.wrappers, overlay, cfg.notes, lim.MaxInput); err != nil {
+		return nil, err
+	}
 	if cfg.interps, err = loadInterpreters(fsys); err != nil {
 		return nil, err
 	}
 	if cfg.cmds, err = loadCommands(fsys); err != nil {
+		return nil, err
+	}
+	if cfg.win, err = loadWindows(fsys); err != nil {
 		return nil, err
 	}
 	return cfg, nil

@@ -47,6 +47,11 @@ type RedirectSpec struct {
 	Steps [][]string `yaml:"steps"`
 	// Note names what the rewrite does, for the notice and for explain.
 	Note string `yaml:"note"`
+
+	// commands are the command names of the rule that owns the spec, set when
+	// the rule is registered. A rewrite is built only for one of them, so a spec
+	// never rewrites a command the rule does not describe.
+	commands []string
 }
 
 // IsSet reports whether the rule has a redirect.
@@ -103,6 +108,8 @@ func (e *Engine) registerRedirect(spec *RuleSpec) error {
 	if spec.Verdict == Deny || spec.Locked {
 		return fmt.Errorf("policy: rule %s: a deny or locked rule cannot have a redirect", spec.ID)
 	}
-	e.redirects[spec.ID] = spec.Redirect
+	r := spec.Redirect
+	r.commands = spec.Commands
+	e.redirects[spec.ID] = r
 	return nil
 }

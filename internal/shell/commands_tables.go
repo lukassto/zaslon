@@ -44,6 +44,10 @@ type commands struct {
 	watch     watchTable
 	// suFlags introduce the command string of su.
 	suFlags nameSet
+	// optionExec lists, per command name, what its options and environment
+	// variables execute. A command can have several entries and also a
+	// follower of its own.
+	optionExec map[string][]optionSpec
 }
 
 type containerTable struct {
@@ -67,6 +71,7 @@ type kubeTable struct {
 type findTable struct {
 	execFlags   nameSet
 	terminators nameSet
+	nameFlags   nameSet
 }
 
 type watchTable struct {

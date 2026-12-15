@@ -40,6 +40,9 @@ func (SyntheticFS) EvalSymlinks(string) (string, error) { return "", fs.ErrNotEx
 // ReadFile implements the policy file system: no file exists.
 func (SyntheticFS) ReadFile(string) ([]byte, error) { return nil, fs.ErrNotExist }
 
+// ReadDir implements the policy file system: no directory exists.
+func (SyntheticFS) ReadDir(string) ([]string, error) { return nil, fs.ErrNotExist }
+
 // CaseInsensitive implements the policy file system.
 func (SyntheticFS) CaseInsensitive() bool { return false }
 

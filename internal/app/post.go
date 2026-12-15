@@ -37,7 +37,7 @@ func (e *Evaluator) PostToolUse(ctx context.Context, in hook.Input) (any, bool) 
 // Post marks untrusted content in the session and removes secrets from the
 // tool output. A failure to record taint is turned into a warning, because
 // losing the mark would silently lower the guard for the rest of the session.
-func (e *Evaluator) Post(_ context.Context, in hook.Input) PostResult {
+func (e *Evaluator) Post(ctx context.Context, in hook.Input) PostResult {
 	var res PostResult
 	if in.ToolUseID != "" {
 		// A tool that ran has a post entry. Together with a "pre" ask of the
@@ -66,6 +66,7 @@ func (e *Evaluator) Post(_ context.Context, in hook.Input) PostResult {
 		res.Replacement, res.Changed = replacement, true
 		if len(counts) > 0 {
 			e.recordRedaction(in, reasonRedacted, counts)
+			e.noticeRedaction(ctx, in, counts)
 		}
 	case outUnsupported:
 		if len(counts) == 0 {
@@ -73,6 +74,7 @@ func (e *Evaluator) Post(_ context.Context, in hook.Input) PostResult {
 		}
 		res.Warning = joinWarnings(res.Warning, e.d.Msg.Text("app.post.redaction_unsupported", "tool", in.ToolName, "rules", summarize(counts)))
 		e.recordRedaction(in, reasonUnsupported, counts)
+		e.noticeRedaction(ctx, in, counts)
 	case outNone:
 	}
 	return res
@@ -98,10 +100,10 @@ func (e *Evaluator) taintSource(in hook.Input) (taint.Source, bool) {
 	if src, ok := taint.ClassifyTool(in.ToolName); ok {
 		return src, true
 	}
-	switch in.ToolName {
-	case toolBash:
+	if e.tools.shell(in.ToolName) {
 		return e.bashSource(str(in.ToolInput, "command"))
-	case toolRead:
+	}
+	if in.ToolName == toolRead {
 		return e.readSource(in)
 	}
 	return taint.Source{}, false

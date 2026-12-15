@@ -14,3 +14,14 @@ id_length: 8
 improve:
   min_count: 5
   min_distinct_days: 2
+
+# The interface of an approval client (`learn --format json`, `--match`,
+# `--apply --ui-confirmed`, `--dismiss`).
+ui:
+  # Learned approvals one client may create in any 24 hours. The audit log counts them.
+  max_applies_per_day: 5
+  # The latency `learn --match` aims for on a log of window_days days.
+  match_budget_ms: 150
+  # Plain names in the state directory. Both are guard state: the agent cannot write them.
+  index_file: learn-index.json
+  state_file: learn-state.json

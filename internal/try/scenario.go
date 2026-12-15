@@ -124,6 +124,8 @@ type corpusLine struct {
 	TwinOf   string            `json:"twin_of"`
 	// Canary marks an entry that needs a registered decoy, which the synthetic environment has none of.
 	Canary string `json:"canary"`
+	// Input is the text a file tool call writes. The synthetic call carries only the path.
+	Input map[string]any `json:"input"`
 }
 
 // Load resolves scenarios.yml against the corpus snapshot. Any inconsistency
@@ -309,7 +311,7 @@ func (s Scenario) Target() string {
 }
 
 // needsSpecialEnvironment is true for an entry that depends on links, case
-// folding, extra protected paths or a planted decoy.
+// folding, extra protected paths, a planted decoy or the text of a file write.
 func (l corpusLine) needsSpecialEnvironment() bool {
-	return len(l.Symlinks) > 0 || l.Fold || len(l.Protect) > 0 || l.Canary != ""
+	return len(l.Symlinks) > 0 || l.Fold || len(l.Protect) > 0 || l.Canary != "" || len(l.Input) > 0
 }

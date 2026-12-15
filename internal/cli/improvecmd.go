@@ -14,6 +14,7 @@ import (
 	"github.com/lukassto/zaslon/internal/learn"
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/taint"
+	"github.com/lukassto/zaslon/internal/toolclass"
 	"github.com/lukassto/zaslon/internal/try"
 	"github.com/lukassto/zaslon/internal/update"
 	"github.com/lukassto/zaslon/internal/version"
@@ -96,6 +97,9 @@ func (c improveCmd) candidates(cfg config.Config, missed, file string) ([]improv
 	groups := learn.Tally(entries, lc, ac, c.Now())
 	ev := make([]improve.Evidence, 0, len(groups))
 	for _, g := range groups {
+		if g.Rule == toolclass.RuleUnknownTool {
+			continue // an unlisted tool is classified with `learn`, it is no false alarm of a rule
+		}
 		hide = append(hide, filepath.Base(g.Project))
 		ev = append(ev, improve.Evidence{Rule: g.Rule, Shape: g.Shape, Ran: g.Ran, Days: g.Days, Tainted: g.Tainted})
 	}

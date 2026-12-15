@@ -1,0 +1,170 @@
+/* Documentation prose: headings, links, tables, inline code, asides. */
+.sl-markdown-content {
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.sl-markdown-content p,
+.sl-markdown-content li {
+  text-wrap: pretty;
+}
+
+.sl-markdown-content :is(h2, h3, h4, h5):not(:where(.not-content *)) {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.sl-markdown-content h2:not(:where(.not-content *)) {
+  font-size: var(--sl-text-h2);
+  letter-spacing: -0.025em;
+}
+
+.sl-markdown-content h3:not(:where(.not-content *)) {
+  font-size: var(--sl-text-h3);
+  letter-spacing: -0.015em;
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+  margin-top: 3rem;
+  padding-top: 0;
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h3 {
+  margin-top: 2.25rem;
+}
+
+.sl-markdown-content strong:not(:where(.not-content *)) {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--text-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-subtle-border);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.sl-markdown-content a:hover:not(:where(.not-content *)) {
+  color: var(--accent-text);
+  text-decoration-color: currentColor;
+}
+
+.sl-markdown-content code:not(:where(.not-content *, pre *)) {
+  padding: 0.125rem 0.3125rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  background: var(--bg-sunken);
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.sl-markdown-content :is(ul, ol):not(:where(.not-content *)) > li::marker {
+  color: var(--text-tertiary);
+}
+
+.sl-markdown-content hr:not(:where(.not-content *)) {
+  border-color: var(--border-subtle);
+}
+
+.sl-markdown-content blockquote:not(:where(.not-content *)) {
+  border-inline-start: 2px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+/* Tables: hairline rows, no zebra, scroll inside their own region on narrow screens. */
+.sl-markdown-content table:not(:where(.not-content *)) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+  line-height: 1.55;
+}
+
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.6875rem 1rem 0.6875rem 0;
+  vertical-align: top;
+  text-align: start;
+}
+
+.sl-markdown-content th:not(:where(.not-content *)) {
+  font-size: var(--text-xs);
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  border-bottom-color: var(--border-default);
+}
+
+.sl-markdown-content td:first-child:not(:where(.not-content *)) {
+  color: var(--text-primary);
+}
+
+.sl-markdown-content td:first-child code:not(:where(.not-content *)) {
+  white-space: nowrap;
+}
+
+/* On phones a table keeps readable columns and scrolls sideways inside its own box. */
+@media (max-width: 40rem) {
+  .sl-markdown-content td:not(:first-child):not(:where(.not-content *)) {
+    min-width: 11rem;
+  }
+}
+
+.sl-markdown-content tr:nth-child(2n):not(:where(.not-content *)) {
+  background: transparent;
+}
+
+.sl-markdown-content td code:not(:where(.not-content *)) {
+  font-size: 0.78125rem;
+}
+
+/* Heading anchor links */
+.sl-anchor-link {
+  color: var(--text-tertiary);
+}
+
+/* Asides */
+.starlight-aside {
+  border: 1px solid var(--border-subtle);
+  border-inline-start-width: 1px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+/* Code blocks from Expressive Code */
+.expressive-code {
+  margin-block: 1.5rem;
+}
+
+.expressive-code .frame {
+  --header-border-radius: 12px;
+}
+
+.expressive-code pre {
+  scrollbar-width: thin;
+}
+
+.expressive-code .copy button {
+  width: 2rem !important;
+  height: 2rem !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+/* Figures with a light and a dark version: the site's theme decides, not the system. */
+.sl-markdown-content .theme-pic { display: block; }
+.sl-markdown-content .theme-pic img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.sl-markdown-content .pic-dark { display: none !important; }
+:root[data-theme='dark'] .sl-markdown-content .pic-light { display: none !important; }
+:root[data-theme='dark'] .sl-markdown-content .pic-dark { display: block !important; }

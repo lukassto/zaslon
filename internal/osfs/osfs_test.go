@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+	"time"
 )
 
 func TestWriteReadRoundTrip(t *testing.T) {
@@ -237,5 +238,37 @@ func TestOpenStreamsFile(t *testing.T) {
 	}
 	if _, err := (FS{}).Open(p + ".missing"); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("want not exist, got %v", err)
+	}
+}
+
+func TestStatTokenChangesWithTheFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "f")
+	if _, _, err := (FS{}).StatToken(p); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("missing file: got %v", err)
+	}
+	if err := (FS{}).WriteFile(p, []byte("one"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	size, tok1, err := FS{}.StatToken(p)
+	if err != nil || size != 3 {
+		t.Fatalf("got %d, %v", size, err)
+	}
+	if _, again, _ := (FS{}).StatToken(p); again != tok1 {
+		t.Error("an unchanged file must keep its token")
+	}
+	// Same size, mtime set back: the inode of the atomic replace still differs.
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(p, old, old); err != nil {
+		t.Fatal(err)
+	}
+	_, tok2, _ := FS{}.StatToken(p)
+	if err := (FS{}).WriteFile(p, []byte("two"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(p, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, tok3, _ := (FS{}).StatToken(p); tok3 == tok2 && runtime.GOOS != "windows" {
+		t.Error("a rewritten file with the same size and mtime must get another token")
 	}
 }

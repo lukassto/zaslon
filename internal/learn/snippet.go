@@ -20,7 +20,7 @@ const idPrefix = "user.allow-learned-"
 // The rule expires with the lifetime of the suggestion.
 func Snippet(s Suggestion, now time.Time) (string, bool) {
 	words, ok := exactWords(s.Shape)
-	if !ok {
+	if !ok || s.Class != "" {
 		return "", false
 	}
 	quoted := make([]string, len(words))

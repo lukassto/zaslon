@@ -38,6 +38,9 @@ type targetModel struct {
 // classify returns the class of an operand for one call. When symbolic links
 // change the class, the more severe one wins.
 func (m *targetModel) classify(op operand, env *pathEnv) string {
+	if op.dynamic && env.isScratchVar(op.val) {
+		return classTemp
+	}
 	val := env.expandHome(op.val)
 	if op.dynamic {
 		if c, ok := m.dynamicClass(op.val, val); ok {

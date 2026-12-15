@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -61,11 +62,15 @@ func isPort(s string) bool {
 }
 
 // normalizeHost lower-cases a host and turns the numeric spellings of an
-// IPv4 address (decimal, hexadecimal, octal, mixed parts, IPv4-mapped IPv6)
-// into dotted decimal, so a metadata address cannot hide behind them.
+// IPv4 address (decimal, hexadecimal, octal, mixed parts, IPv4-mapped IPv6 in
+// the dotted and in the hexadecimal group spelling) into dotted decimal, so a
+// metadata address or a public address cannot hide behind them.
 func normalizeHost(h string) string {
 	h = strings.TrimSuffix(strings.ToLower(h), ".")
-	h = strings.TrimPrefix(h, "::ffff:")
+	if a, err := netip.ParseAddr(h); err == nil && a.Is4In6() {
+		// ::ffff:203.0.113.5 and ::ffff:cb00:7105 are the IPv4 address.
+		h = a.Unmap().String()
+	}
 	if v4, ok := parseLooseIPv4(h); ok {
 		return v4
 	}

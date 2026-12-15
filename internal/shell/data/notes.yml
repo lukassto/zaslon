@@ -30,6 +30,8 @@ notes:
   ssh_dynamic: a remote command cannot be resolved statically
   watch_dynamic: a command run by watch cannot be resolved statically
   su_dynamic: a command run by su cannot be resolved statically
+  option_exec_dynamic: an option or variable that runs a program has a value that cannot be resolved statically
+  sed_script_unreadable: a sed script cannot be read, or it runs the pattern space as a command
   interpreter_dynamic: interpreter code cannot be resolved statically
   tree_depth: syntax tree is nested too deeply
   unsupported_construct: an unsupported shell construct was found
@@ -39,3 +41,7 @@ notes:
   too_many_fields: a word expands to too many fields
   too_many_parts: a word has too many parts to follow
   value_too_long: a value is too long to follow
+  windows_dynamic: the command string of PowerShell or cmd.exe cannot be resolved statically
+  windows_option: a PowerShell or cmd.exe option is not known, so what runs cannot be told
+  windows_encoded: an encoded PowerShell command does not decode to text
+  windows_construct: a cmd.exe string uses a block, if, for or goto, which is not followed

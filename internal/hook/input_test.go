@@ -176,3 +176,19 @@ func FuzzParseInput(f *testing.F) {
 		}
 	})
 }
+
+func TestParseInputScratchpad(t *testing.T) {
+	in, err := ParseInput(strings.NewReader(`{"hook_event_name":"PreToolUse","session_id":"abc","scratchpad_dir":"/tmp/claude-1000/-p/abc/scratchpad"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.ScratchpadDir != "/tmp/claude-1000/-p/abc/scratchpad" || in.SessionID != "abc" {
+		t.Errorf("session %q scratchpad %q", in.SessionID, in.ScratchpadDir)
+	}
+	if _, kept := in.Extra["scratchpad_dir"]; kept {
+		t.Error("a typed field also landed in Extra")
+	}
+	if _, err := ParseInput(strings.NewReader(`{"hook_event_name":"PreToolUse","scratchpad_dir":7}`)); err == nil {
+		t.Error("a scratchpad of the wrong type must fail closed")
+	}
+}

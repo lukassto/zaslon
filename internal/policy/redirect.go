@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lukassto/zaslon/internal/shell"
+	"github.com/lukassto/zaslon/internal/taint"
 )
 
 // Refusal codes of [Engine.Rewrite]. The caller maps each to a message.
@@ -65,6 +66,9 @@ func (e *Engine) Rewrite(ruleID string, c Call, env RedirectEnv) (Rewrite, error
 	if err != nil {
 		return Rewrite{}, err
 	}
+	if len(spec.commands) > 0 && !slices.Contains(spec.commands, cmd.Name) {
+		return Rewrite{}, refuse(RefuseShape)
+	}
 	p, err := e.parseRedirect(spec, cmd, env)
 	if err != nil {
 		return Rewrite{}, err
@@ -81,7 +85,21 @@ func (e *Engine) Rewrite(ruleID string, c Call, env RedirectEnv) (Rewrite, error
 	if err := e.verifyRewrite(text, steps); err != nil {
 		return Rewrite{}, err
 	}
+	if e.deniedByPolicy(c, text) {
+		return Rewrite{}, refuse(RefuseUnsafe)
+	}
 	return Rewrite{Command: text, Original: p.originalShape(cmd.Name), Rewritten: stepShape(spec, cmd.Name, p)}, nil
+}
+
+// deniedByPolicy reports whether the engine would deny the rewritten text in
+// the context of the original call. An operand can trip another rule (a mixed
+// script word is an evasion signal on any command), and a reversible form that
+// the hook then blocks helps nobody. Judging the finished text covers every
+// present and future rule without a list of operand checks here. Redirects are
+// rare, so the second evaluation costs nothing that matters.
+func (e *Engine) deniedByPolicy(c Call, text string) bool {
+	c.Command = text
+	return e.Evaluate(c, taint.State{}).Verdict == Deny
 }
 
 // singleCommand returns the one plain command of src: no pipeline, list,

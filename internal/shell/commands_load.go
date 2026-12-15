@@ -14,7 +14,7 @@ func loadCommands(fsys fs.FS) (*commands, error) {
 	}
 	out := &commands{}
 	steps := []func(*commandsFile, *commands) error{
-		compileFollowers, compileSimple, compileContainer, compileDocker, compileKube, compileFind, compileWatch,
+		compileFollowers, compileSimple, compileContainer, compileDocker, compileKube, compileFind, compileWatch, compileOptionExec,
 	}
 	for _, step := range steps {
 		if err := step(&f, out); err != nil {
@@ -113,6 +113,9 @@ func compileKube(f *commandsFile, out *commands) error {
 func compileFind(f *commandsFile, out *commands) error {
 	var err error
 	if out.find.execFlags, err = nonEmptyFlags("find exec_flags", f.Find.ExecFlags); err != nil {
+		return err
+	}
+	if out.find.nameFlags, err = nonEmptyFlags("find name_flags", f.Find.NameFlags); err != nil {
 		return err
 	}
 	out.find.terminators, err = wordSet("find terminators", f.Find.Terminators)

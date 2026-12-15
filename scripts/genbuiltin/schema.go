@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/lukassto/zaslon/internal/config"
+	"github.com/lukassto/zaslon/internal/learn"
 	"github.com/lukassto/zaslon/internal/policy"
 )
 
@@ -26,6 +28,7 @@ func schemaSpecs() []schemaSpec {
 		{"policy-file.schema.json", "Zaslon user, project or managed policy file", reflect.TypeFor[policy.File]()},
 		{"engine-config.schema.json", "Zaslon policy engine defaults and overlay", reflect.TypeFor[policy.Config]()},
 		{"config.schema.json", "Zaslon config.yml", reflect.TypeFor[config.Config]()},
+		{"learn-output.schema.json", "Output of zaslon learn --format json", reflect.TypeFor[learn.Document]()},
 	}
 }
 
@@ -89,23 +92,42 @@ type schemaGen struct {
 
 func (g *schemaGen) object(t reflect.Type) map[string]any {
 	props := map[string]any{}
+	need := append([]string(nil), g.required[t.Name()]...)
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
-		name, _, _ := strings.Cut(f.Tag.Get("yaml"), ",")
+		name := fieldName(f)
 		if name == "" || name == "-" {
 			continue
 		}
 		node := g.node(f.Type)
+		flags := strings.Split(f.Tag.Get("schema"), ",")
+		if slices.Contains(flags, "nullable") {
+			node = map[string]any{"anyOf": []any{node, map[string]any{"type": "null"}}}
+		}
+		if slices.Contains(flags, "required") {
+			need = append(need, name)
+		}
 		if e, ok := g.enums[t.Name()+"."+f.Name]; ok {
 			node["enum"] = e
 		}
 		props[name] = node
 	}
 	o := map[string]any{"type": "object", "additionalProperties": false, "properties": props}
-	if r := g.required[t.Name()]; len(r) > 0 {
-		o["required"] = r
+	if len(need) > 0 {
+		o["required"] = need
 	}
 	return o
+}
+
+// fieldName is the key of a field in the file the schema describes: its yaml
+// name, or its json name for the types of JSON documents.
+func fieldName(f reflect.StructField) string {
+	for _, tag := range []string{"yaml", "json"} {
+		if name, _, _ := strings.Cut(f.Tag.Get(tag), ","); name != "" {
+			return name
+		}
+	}
+	return ""
 }
 
 func (g *schemaGen) node(t reflect.Type) map[string]any {

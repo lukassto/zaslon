@@ -20,7 +20,14 @@ func (h *hostChecks) guardEnv() Result {
 		return strings.HasPrefix(strings.ToUpper(name), strings.ToUpper(h.cfg.Host.GuardedEnvPrefix))
 	})
 	risky := h.envFindings(h.risky)
+	homeSet := h.envFindings(func(name string) bool { return strings.EqualFold(name, h.cfg.Host.HomeEnv) })
 	switch {
+	case len(homeSet) > 0:
+		return Result{
+			Status: Fail,
+			Detail: h.text("env.home.detail", "where", strings.Join(homeSet, "; "), "name", h.cfg.Host.HomeEnv),
+			Fix:    h.text("env.home.fix", "name", h.cfg.Host.HomeEnv),
+		}
 	case len(guarded) > 0:
 		return Result{
 			Status: Fail,

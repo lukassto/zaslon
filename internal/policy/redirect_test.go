@@ -35,6 +35,55 @@ func rewriteOf(e *Engine, rule, cmd string) (Rewrite, error) {
 	return e.Rewrite(rule, bash(cmd), RedirectEnv{ProjectDir: testCwd, Cwd: testCwd, TrashDir: trashTest})
 }
 
+func TestRewriteRefusesOtherCommandNames(t *testing.T) {
+	e := redirectEngine(t)
+	tests := []struct{ name, rule, cmd string }{
+		{"chmod rule, other command", ruleChmod, "0 'A\u0544'"},
+		{"chmod rule, similar name", ruleChmod, "chmodx 777 f"},
+		{"chmod rule, mixed-script operand", ruleChmod, "foo 777 \u0555x"},
+		{"rm rule, other command", ruleRm, "mv -rf build"},
+		{"reset rule, other command", ruleReset, "hg reset --hard"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := rewriteOf(e, tt.rule, tt.cmd)
+			var re *RedirectError
+			if !errors.As(err, &re) {
+				t.Fatalf("rewrite of %q: err %v, want a refusal", tt.cmd, err)
+			}
+		})
+	}
+}
+
+// A rewrite the policy would deny is never offered: the operand trips an
+// evasion rule that judges the rewritten command as it judged the original.
+func TestRewriteRefusesWhatThePolicyDenies(t *testing.T) {
+	e := redirectEngine(t)
+	tests := []struct {
+		name, rule, cmd string
+		mustRefuse      bool
+	}{
+		{"mixed-script operand", ruleChmod, "chmod A\u0401", true},
+		{"mixed-script operand, rm", ruleRm, "rm -rf A\u0401", false},
+		{"bidi operand", ruleRm, "rm -rf 'a\u202eb'", false},
+		{"homoglyph host", ruleChmod, "chmod 777 \u0430pple.com", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rw, err := rewriteOf(e, tt.rule, tt.cmd)
+			if err != nil {
+				return
+			}
+			if tt.mustRefuse {
+				t.Fatalf("offered %q, want a refusal", rw.Command)
+			}
+			if d := e.Evaluate(bash(rw.Command), taint.State{}); d.Verdict == Deny {
+				t.Fatalf("offered %q which is denied by %s", rw.Command, d.RuleID)
+			}
+		})
+	}
+}
+
 func TestRewriteTable(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the redirect rewrite builds POSIX shell commands for POSIX paths")

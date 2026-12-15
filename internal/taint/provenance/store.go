@@ -34,6 +34,9 @@ type file struct {
 	Seq     int      `json:"seq"`
 	Entries []entry  `json:"entries"`
 	User    []string `json:"user"`
+	// Fetched has one fingerprint per fetch of an origin, repeated per fetch.
+	// A version that does not know the field ignores it and applies no stance.
+	Fetched []string `json:"fetched,omitempty"`
 }
 
 // Deps is the outside world of a [Store]. It reuses the ports of the taint
@@ -162,6 +165,37 @@ func (s *Store) NoteUser(session string, vals []Value) error {
 			f.User = slices.Clone(f.User[over:])
 		}
 	})
+}
+
+// NoteFetched counts one fetch of an origin. A session that has no state yet
+// has no search result to match, so it gets no file from this: a fetch alone
+// must not create state.
+func (s *Store) NoteFetched(session, origin string) error {
+	if _, err := s.deps.FS.ReadLimited(s.path(session), 1); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return s.update(session, func(f *file, key []byte) {
+		f.Fetched = append(f.Fetched, s.fingerprint(key, KindURL, origin))
+		if over := len(f.Fetched) - s.cfg.Limits.MaxUser; over > 0 {
+			f.Fetched = slices.Clone(f.Fetched[over:])
+		}
+	})
+}
+
+// Fetched returns how often an origin was fetched in the session.
+func (s *Store) Fetched(session, origin string) (int, error) {
+	f, key, err := s.load(session)
+	if err != nil || key == nil {
+		return 0, err
+	}
+	fp := s.fingerprint(key, KindURL, origin)
+	n := 0
+	for _, e := range f.Fetched {
+		if e == fp {
+			n++
+		}
+	}
+	return n, nil
 }
 
 // Match returns the values of vals that were recorded from untrusted output and

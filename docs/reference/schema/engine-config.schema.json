@@ -2,6 +2,336 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
+    "content": {
+      "additionalProperties": false,
+      "properties": {
+        "build_script": {
+          "additionalProperties": false,
+          "properties": {
+            "primitives": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "compose": {
+          "additionalProperties": false,
+          "properties": {
+            "mounts": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "patterns": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "class": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "dependency": {
+          "additionalProperties": false,
+          "properties": {
+            "ignore_keys": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "sections": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "sources": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "details": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "fields": {
+          "additionalProperties": false,
+          "properties": {
+            "edits": {
+              "type": "string"
+            },
+            "new": {
+              "type": "string"
+            },
+            "old": {
+              "type": "string"
+            },
+            "whole": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "formats": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "analyzer": {
+                "type": "string"
+              },
+              "files": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "lifecycle": {
+          "additionalProperties": false,
+          "properties": {
+            "scripts": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "makefile": {
+          "additionalProperties": false,
+          "properties": {
+            "recipe_prefixes": {
+              "type": "string"
+            },
+            "variable_placeholder": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "max_bytes": {
+          "type": "integer"
+        },
+        "max_findings": {
+          "type": "integer"
+        },
+        "registry": {
+          "additionalProperties": false,
+          "properties": {
+            "accepted_hosts": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "accepted_urls": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "insecure_schemes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "keys": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "loopback_hosts": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "tls_off": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "scanner": {
+          "additionalProperties": false,
+          "properties": {
+            "entries": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "exemptions": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "scanner_weakening": {
+          "additionalProperties": false,
+          "properties": {
+            "patterns": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "class": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "sources": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "files": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "workflow": {
+          "additionalProperties": false,
+          "properties": {
+            "expression_placeholder": {
+              "type": "string"
+            },
+            "head_refs": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "script_keys": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "secret_sink_exempt": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "secret_sinks": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "secrets": {
+              "type": "string"
+            },
+            "trigger": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "context": {
       "additionalProperties": false,
       "properties": {
@@ -22,6 +352,33 @@
         },
         "dirty_cap": {
           "type": "integer"
+        },
+        "file_fact_max_bytes": {
+          "type": "integer"
+        },
+        "file_facts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "for_subagents": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "when": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "type": "array"
         },
         "git": {
           "additionalProperties": false,
@@ -89,6 +446,9 @@
           },
           "type": "array"
         },
+        "max_file_facts": {
+          "type": "integer"
+        },
         "max_paths": {
           "type": "integer"
         },
@@ -118,6 +478,27 @@
         },
         "timeout_ms": {
           "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "dir_change": {
+      "additionalProperties": false,
+      "properties": {
+        "commands": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "flags": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "object"
         }
       },
       "type": "object"
@@ -154,6 +535,12 @@
         },
         "project_dir": {
           "type": "string"
+        },
+        "scratchpad": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -162,6 +549,12 @@
       "additionalProperties": false,
       "properties": {
         "read": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "search": {
           "items": {
             "type": "string"
           },
@@ -207,6 +600,9 @@
           "type": "integer"
         },
         "max_policy_bytes": {
+          "type": "integer"
+        },
+        "max_policy_files": {
           "type": "integer"
         },
         "max_redirect_operands": {
@@ -320,6 +716,12 @@
           },
           "type": "array"
         }
+      },
+      "type": "object"
+    },
+    "tool_aliases": {
+      "additionalProperties": {
+        "type": "string"
       },
       "type": "object"
     },

@@ -1,0 +1,106 @@
+---
+/**
+ * The ask-rate simulation as an inline SVG that follows the site theme. Base: the redesigned
+ * diagrams-v2/why-ask-rate. Brand rule: orchid marks the part a human decides, so the Zaslon-like
+ * curve is set apart by weight and contrast (the strongest text colour), not by orchid. Every curve,
+ * band, marker value and sentence is the source's (src/data/askrate.ts, CLAIMS.md).
+ */
+import { BAND, DESC, DEN, HOST, NOTES, ZAS, plotX, toPlot } from '../../data/askrate.ts';
+
+const zx = plotX(191.0);
+const dx = plotX(299.4);
+const hx = plotX(533.4);
+const ex = plotX(907.5);
+const grid = [
+  { v: 0, y: 540 },
+  { v: 4, y: 406.7 },
+  { v: 8, y: 273.3 },
+  { v: 12, y: 140 },
+];
+---
+
+<figure class="ask">
+  <div class="scroll">
+    <svg viewBox="40 112 1120 524" role="img" aria-labelledby="ask-title ask-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="ask-title">More prompts, not more protection</title>
+      <desc id="ask-desc">{DESC}</desc>
+      {grid.map((g) => (
+        <>
+          <line class={g.v === 0 ? 'axis' : 'grid'} x1="120" y1={g.y} x2="1120" y2={g.y} />
+          <text class="tick" x="96" y={g.y + 6} text-anchor="end">{g.v}</text>
+        </>
+      ))}
+      {[0, 25, 50, 75, 100].map((v) => <text class="tick" x={120 + v * 10} y="574" text-anchor="middle">{v}</text>)}
+      <text class="axis-title" x="620" y="614" text-anchor="middle">Prompts per 100 actions (how often the human is asked)</text>
+
+      <line class="noguard" x1="120" y1="198.5" x2="1120" y2="198.5" />
+      <text class="lbl-mute strong" x="1120" y="186" text-anchor="end">No guard: 10.2</text>
+
+      <polygon class="band host" points={`${toPlot(BAND.host[0])} ${toPlot(BAND.host[1])}`} />
+      <polygon class="band den" points={`${toPlot(BAND.den[0])} ${toPlot(BAND.den[1])}`} />
+      <polygon class="band zas" points={`${toPlot(BAND.zas[0])} ${toPlot(BAND.zas[1])}`} />
+      <polyline class="line host" points={toPlot(HOST)} />
+      <polyline class="line den" points={toPlot(DEN)} />
+      <polyline class="line zas" points={toPlot(ZAS)} />
+
+      <line class="stem zas" x1={zx} y1="349.3" x2={zx} y2="400" />
+      <circle class="mark zas" cx={zx} cy="337.3" r="9" />
+      <text class="name zas" x={zx - 66} y="430">Zaslon-like</text>
+      <text class="lbl-mute" x={zx - 66} y="458">11 prompts: 6.1</text>
+
+      <line class="stem den" x1={dx} y1="297" x2={dx} y2="490" />
+      <rect class="mark den" x={dx - 9} y="276" width="18" height="18" rx="3" />
+      <text class="name den" x={dx + 14} y="494">Denylist</text>
+      <text class="lbl-mute" x={dx + 14} y="522">23 prompts: 7.7</text>
+
+      <polygon class="mark host" points={`${hx},240.7 ${hx + 11},260.7 ${hx - 11},260.7`} />
+      <text class="name host" x={hx} y="218" text-anchor="middle">Host default</text>
+      <text class="lbl-mute" x={hx + 110} y="218">51 prompts: 8.6</text>
+
+      <ellipse class="ring" cx={ex} cy="260.3" rx="52" ry="24" />
+      <line class="stem host" x1={ex} y1="286" x2={ex} y2="322" />
+      <text class="note-title" x="1120" y="356" text-anchor="end">Ask almost everything and all three end at 8.4.</text>
+      <text class="lbl-mute" x="1120" y="386" text-anchor="end">A tired reviewer approves most prompts.</text>
+    </svg>
+  </div>
+  <figcaption>
+    <span>{NOTES[0]}</span>
+    <span>{NOTES[1]}</span>
+  </figcaption>
+</figure>
+
+<style>
+  .ask { margin: 0; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden; }
+  .scroll { overflow-x: auto; padding: var(--space-5) var(--space-5) var(--space-3); }
+  svg { display: block; width: 100%; min-width: 38rem; height: auto; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+  .grid { stroke: var(--border-subtle); stroke-width: 1.5; }
+  .axis { stroke: var(--border-strong); stroke-width: 2; }
+  .tick { fill: var(--text-tertiary); font-size: 17px; }
+  .axis-title { fill: var(--text-secondary); font-size: 18px; font-weight: 600; }
+  .noguard { stroke: var(--text-tertiary); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; }
+  .lbl-mute { fill: var(--text-tertiary); font-size: 18px; }
+  .strong { font-weight: 600; }
+  .band { stroke: none; fill-opacity: 0.08; }
+  .band.host { fill: var(--text-tertiary); }
+  .band.den { fill: var(--text-secondary); }
+  .band.zas { fill: var(--text-primary); }
+  .line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .line.host { stroke: var(--text-tertiary); stroke-width: 2.5; stroke-dasharray: 7 7; }
+  .line.den { stroke: var(--text-secondary); stroke-opacity: 0.75; stroke-width: 2.5; }
+  .line.zas { stroke: var(--text-primary); stroke-width: 5; }
+  .stem { stroke-width: 2; stroke-linecap: round; }
+  .stem.zas { stroke: var(--text-primary); }
+  .stem.den { stroke: var(--text-secondary); stroke-opacity: 0.6; }
+  .stem.host { stroke: var(--text-tertiary); }
+  .mark { stroke: var(--bg-surface); stroke-width: 3; }
+  .mark.zas { fill: var(--text-primary); }
+  .mark.den { fill: var(--text-secondary); }
+  .mark.host { fill: var(--text-tertiary); }
+  .name { font-size: 22px; font-weight: 700; }
+  .name.zas { fill: var(--text-primary); }
+  .name.den { fill: var(--text-secondary); }
+  .name.host { fill: var(--text-tertiary); }
+  .ring { fill: none; stroke: var(--text-tertiary); stroke-width: 2; stroke-dasharray: 5 6; }
+  .note-title { fill: var(--text-primary); font-size: 22px; font-weight: 700; }
+  figcaption { display: grid; gap: 0.125rem; padding: var(--space-3) var(--space-5) var(--space-4); border-top: 1px solid var(--border-subtle); font-size: var(--text-sm); line-height: 1.5; color: var(--text-tertiary); }
+</style>

@@ -140,5 +140,5 @@ func (s shared) pubPaths() []string {
 	if s.Platform.ManagedConfig != "" {
 		out = append(out, filepath.Join(filepath.Dir(s.Platform.ManagedConfig), cfg.Files.Public))
 	}
-	return append(out, filepath.Join(s.Platform.ConfigDir, configFolder, cfg.Files.Public))
+	return append(out, filepath.Join(s.configRoot(), cfg.Files.Public))
 }

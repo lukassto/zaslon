@@ -28,9 +28,13 @@ type Engine struct {
 	context ctxfacts.Provider
 	fold    bool
 	taintAt taint.Tier
+	// content reads what a call writes into manifests and registry files.
+	content *contentSet
 	gated   map[string]struct{}
 	// notes explain layers that were not applied, for every Trace.
 	notes []string
+	// files are the policy files that were looked at, in load order.
+	files []FileInfo
 	// monitor collects the "monitor" lists of the policy files that were applied.
 	monitor []string
 	// templates of the engine-level messages

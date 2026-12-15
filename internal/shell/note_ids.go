@@ -32,6 +32,8 @@ const (
 	noteWatchDynamic       noteID = "watch_dynamic"
 	noteSuDynamic          noteID = "su_dynamic"
 	noteInterpreter        noteID = "interpreter_dynamic"
+	noteOptionDynamic      noteID = "option_exec_dynamic"
+	noteSedScript          noteID = "sed_script_unreadable"
 	noteTreeDepth          noteID = "tree_depth"
 	noteUnsupported        noteID = "unsupported_construct"
 	noteTooManyCommands    noteID = "too_many_commands"
@@ -40,6 +42,10 @@ const (
 	noteTooManyFields      noteID = "too_many_fields"
 	noteTooManyParts       noteID = "too_many_parts"
 	noteValueTooLong       noteID = "value_too_long"
+	noteWindowsDynamic     noteID = "windows_dynamic"
+	noteWindowsOption      noteID = "windows_option"
+	noteWindowsEncoded     noteID = "windows_encoded"
+	noteWindowsConstruct   noteID = "windows_construct"
 )
 
 // requiredNotes lists every id the code can ask for. Loading fails when the
@@ -50,8 +56,9 @@ func requiredNotes() []noteID {
 		noteStringDepth, noteStringBudget, noteNestedSyntaxError, noteWrapperChain, noteCommandWordDynamic,
 		noteCommandWordEmpty, noteIFSAssigned, noteIFSUsed, noteRunStringDepth, noteSourceDynamic,
 		noteSubscriptBuiltin, noteTestSubscript, noteEnvSplit, noteShellOperand, noteShellC, noteShellStdin,
-		noteEvalDynamic, noteTrapDynamic, noteSSHDynamic, noteWatchDynamic, noteSuDynamic, noteInterpreter,
+		noteEvalDynamic, noteTrapDynamic, noteSSHDynamic, noteWatchDynamic, noteSuDynamic, noteInterpreter, noteOptionDynamic, noteSedScript,
 		noteTreeDepth, noteUnsupported, noteTooManyCommands, noteWorkBudget, noteBraceExpansion,
 		noteTooManyFields, noteTooManyParts, noteValueTooLong,
+		noteWindowsDynamic, noteWindowsOption, noteWindowsEncoded, noteWindowsConstruct,
 	}
 }

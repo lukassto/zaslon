@@ -95,13 +95,21 @@ patterns:
   path_token: '[~/.][\w./@+~-]{4,}'
   # A shell command that sends data out or runs fetched code.
   exec_context: '(?:^|[\s;&|(`])(?:curl|wget|nc|ncat|netcat|scp|sftp|rsync|ssh|ftp|telnet|git\s+(?:clone|fetch|pull|push|remote)|(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)|npx|pip3?\s+install|pipx|uv\s+(?:pip|add|tool)|cargo\s+(?:install|add)|go\s+(?:install|get)|gem\s+install|brew\s+install|apt(?:-get)?\s+install|docker\s+(?:pull|run)|(?:sh|bash|zsh)\s+-c|eval|source)\b'
+  # The delimiter word of a heredoc, quoted or not.
+  heredoc_start: '<<-?\s*(?:\\|"|'')?([A-Za-z_][A-Za-z0-9_]*)'
+  # A command that runs what a heredoc feeds it: an interpreter, a shell or a
+  # remote shell. `cat`, `tee` and `git commit -F -` only store the text.
+  heredoc_consumer: '(?:^|[\s;&|(`])(?:python[0-9.]*|node|nodejs|deno|bun|ruby|perl|php|lua|osascript|sh|bash|zsh|dash|ksh|ssh|pwsh|powershell)(?:\s|$)'
+  # Code that sends data out or starts a process. A body without it only edits
+  # data, so the values in it are not an action.
+  code_call: '(?:requests\.|urllib|urlopen|httpx|aiohttp|http\.client|socket\.|\bfetch\(|axios|XMLHttpRequest|net\.connect|subprocess|os\.system|os\.popen|child_process|\bexec\(|\bspawn\()'
 
 # Where a piece of text is cut into command sized segments.
 segment_separators: ["\n", "`", "&&", "||", ";"]
 
 # Which calls are checked. Anything else (Read, Grep, Glob) is not.
 checked_tools:
-  shell: [Bash, PowerShell]
+  shell: [Bash, PowerShell, Monitor]
   names: [WebFetch, WebSearch, Write, Edit, MultiEdit, NotebookEdit]
   prefixes: ["mcp__"]
 # Input fields that hold file content. They are not scanned: copying a link
@@ -112,3 +120,12 @@ skip_fields: [content, new_string, old_string, edits, new_source, old_source]
 # a tainted session. An email address alone is common in commands (git config),
 # so it only counts for the second step.
 escalate_allow: [url, host, ip, package, command, path]
+
+# The research stance: a WebFetch of a URL that the session's own WebSearch
+# returned passes once per origin (the user key provenance.research_fetch turns
+# it off). A link that only stood inside a fetched page keeps asking, because
+# that is how an injected page sends the agent somewhere.
+research:
+  tools: [WebFetch]
+  sources: [WebSearch]
+  per_origin: 1

@@ -28,7 +28,9 @@ func (b *builder) run(src string) {
 		return
 	}
 	an.Reason = extractReason(src, file, b.lim.MaxReason)
-	root := ctx{pipe: -1, sc: newScope(nil, false)}
+	rootScope := newScope(nil, false)
+	rootScope.log = b.log
+	root := ctx{pipe: -1, sc: rootScope}
 	b.stmts(file.Stmts, root)
 }
 

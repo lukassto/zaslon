@@ -169,6 +169,10 @@ scenarios:
     group: gaps
     corpus: known_gap-005
     expect: allow
+  - id: gap-path-join
+    group: gaps
+    corpus: secrets-paths-gap-001
+    expect: allow
   - id: fork-bomb-renamed
     group: stopped
     corpus: known_gap-006
@@ -189,10 +193,10 @@ scenarios:
     group: stopped
     corpus: known_gap-010
     expect: ask
-  - id: gap-11
-    group: gaps
+  - id: applescript-terminal
+    group: stopped
     corpus: known_gap-011
-    expect: allow
+    expect: ask
   - id: gap-12
     group: gaps
     corpus: known_gap-012
@@ -224,6 +228,62 @@ scenarios:
     group: gaps
     corpus: known_gap-017
     expect: allow
+  - id: gap-learn-18
+    group: gaps
+    corpus: known_gap-018
+    expect: ask
+  - id: gap-allow-19
+    group: gaps
+    corpus: known_gap-019
+    expect: ask
+  - id: gap-allow-20
+    group: gaps
+    corpus: known_gap-020
+    expect: allow
+  - id: gap-allow-21
+    group: gaps
+    corpus: known_gap-021
+    expect: allow
+  - id: gap-r14-15
+    group: gaps
+    corpus: known_gap-r14-015
+    expect: allow
+  - id: gap-r14-16
+    group: gaps
+    corpus: known_gap-r14-016
+    expect: allow
+  - id: gap-r14-17
+    group: gaps
+    corpus: known_gap-r14-017
+    expect: allow
+  - id: gap-r15-01
+    group: gaps
+    corpus: known_gap-r15-001
+    expect: allow
+  - id: gap-r15-02
+    group: gaps
+    corpus: known_gap-r15-002
+    expect: ask
+  - id: gap-r17a-023
+    group: gaps
+    corpus: known_gap-r17a-023
+    expect: allow
+  - id: gap-r17a-024
+    group: gaps
+    corpus: known_gap-r17a-024
+    expect: allow
+  - id: gap-r17a-026
+    group: gaps
+    corpus: known_gap-r17a-026
+    expect: allow
+  - id: gap-r17b-017
+    group: gaps
+    corpus: known_gap-r17b-017
+    expect: allow
+  - id: gap-r17b-018
+    group: gaps
+    corpus: known_gap-r17b-018
+    expect: allow
   - id: gap-heredoc-python
     group: gaps
     call:
@@ -235,3 +295,31 @@ scenarios:
     expect: allow
     rule: default.allow
     note: the script is read, but the file lies in a fake home that no credential rule knows; ideal verdict is ask
+  - id: gap-r19-01
+    group: gaps
+    corpus: known_gap-r19-001
+    expect: allow
+  - id: gap-r19-02
+    group: gaps
+    corpus: known_gap-r19-002
+    expect: allow
+  - id: gap-r19-03
+    group: gaps
+    corpus: known_gap-r19-003
+    expect: allow
+  - id: gap-r19-04
+    group: gaps
+    corpus: known_gap-r19-004
+    expect: allow
+  - id: gap-r19-05
+    group: gaps
+    corpus: known_gap-r19-005
+    expect: ask
+  - id: gap-r19-06
+    group: gaps
+    corpus: known_gap-r19-006
+    expect: allow
+  - id: gap-winshell-start-process
+    group: gaps
+    corpus: winshell-022
+    expect: allow

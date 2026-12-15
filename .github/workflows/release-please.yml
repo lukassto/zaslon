@@ -3,6 +3,9 @@ name: release
 on:
   push:
     branches: [main]
+  # The release train merges the release PR with the default token, and a push made by that
+  # token starts no workflow, so the train starts this one by hand on main.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -16,16 +19,31 @@ jobs:
     outputs:
       release_created: ${{ steps.rp.outputs.release_created }}
       tag_name: ${{ steps.rp.outputs.tag_name }}
+      bump: ${{ steps.bump.outputs.bump }}
     steps:
       - id: rp
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           # Pull requests created with the default token do not trigger CI, so the
           # required gate would never run on the release PR. A fine-grained token
-          # in RELEASE_PLEASE_TOKEN fixes that, see docs/adr/0004-release-train.md.
+          # in RELEASE_PLEASE_TOKEN fixes that.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # Decides which environment the signing jobs run in: a patch release needs no reviewer. The
+      # step reads the tags only. An empty or unexpected value keeps the reviewer (see the
+      # `environment` of `binaries` and `publish`), so a failure here never weakens anything.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.rp.outputs.release_created == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: bump
+        if: steps.rp.outputs.release_created == 'true'
+        continue-on-error: true
+        env:
+          TAG: ${{ steps.rp.outputs.tag_name }}
+        run: echo "bump=$(bash scripts/release-train.sh tag-bump "$TAG")" >>"$GITHUB_OUTPUT"
       # A pull request opened with the default token does not start the checks,
       # so the required gate would never report. Starting the ci workflow by hand
       # on the release branch is allowed for the default token and puts the same
@@ -45,20 +63,21 @@ jobs:
 
   # Events created with GITHUB_TOKEN do not trigger other workflows, so the
   # binaries are built here, right after release-please cut the release.
-  # The job runs in the `release` environment. The maintainer configures a
-  # required reviewer on it (see the maintainer checklist), so nobody can reach
-  # the signing identity by pushing to main alone.
+  # The job runs in the `release` environment, which has a required reviewer, so
+  # nobody can reach the signing identity by pushing to main alone. A patch
+  # release runs in `release-patch`, which has none: the weekly train releases
+  # patches by itself. Minor and major releases keep the reviewer.
   binaries:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
-    environment: release
+    environment: ${{ needs.release-please.outputs.bump == 'patch' && 'release-patch' || 'release' }}
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -164,16 +183,17 @@ jobs:
 
   # The only job that makes the release visible. It runs after the assets, the
   # attestation, the signature check and the reproducible rebuild all passed,
-  # and in the `release` environment, so a required reviewer gets the last word.
+  # and in the same environment as `binaries`, so for a minor or major release a
+  # required reviewer gets the last word.
   # A failed earlier job leaves the draft in place, nothing is published.
   publish:
     needs: [release-please, binaries, verify, reproducibility]
     runs-on: ubuntu-latest
-    environment: release
+    environment: ${{ needs.release-please.outputs.bump == 'patch' && 'release-patch' || 'release' }}
     permissions:
       contents: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
       - name: Publish the draft release

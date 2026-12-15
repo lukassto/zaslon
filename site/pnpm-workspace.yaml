@@ -1,0 +1,7 @@
+# Settings of the standalone site project (same supply chain rules as pnyx).
+packages: []
+minimumReleaseAge: 10080 # 7 days
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+strictDepBuilds: true
+saveExact: true

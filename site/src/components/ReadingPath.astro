@@ -1,0 +1,37 @@
+---
+import { href } from '../config/site.ts';
+import type { IndexEntry } from '../lib/docs-index.ts';
+
+interface Step {
+  entry: IndexEntry;
+  /** What the page lets you do. */
+  text: string;
+}
+
+interface Props {
+  steps: readonly Step[];
+}
+
+const { steps } = Astro.props;
+---
+
+<ol class="path">
+  {
+    steps.map((step) => (
+      <li class="step">
+        <a class="step-title" href={href(step.entry.path)}>{step.entry.label}</a>
+        <span class="step-text">{step.text}</span>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .path { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 0; }
+  .step { position: relative; display: grid; gap: 0.125rem; margin: 0; padding: 0.875rem 0 0.875rem 3rem; border-bottom: 1px solid var(--border-subtle); counter-increment: step; }
+  .step:first-child { border-top: 1px solid var(--border-subtle); }
+  .step::before { content: counter(step); position: absolute; inset-inline-start: 0; top: 0.875rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--border-strong); border-radius: 999px; font: 500 var(--text-sm) var(--font-mono); color: var(--text-secondary); }
+  .step-title { font-size: var(--text-md); font-weight: 600; color: var(--text-primary); text-decoration: none; }
+  .step-title:hover { color: var(--accent-text); }
+  .step-text { font-size: var(--text-base); line-height: 1.55; color: var(--text-secondary); }
+</style>

@@ -1,0 +1,18 @@
+version: 1
+rules:
+  - id: project.no-make-deploy
+    commands: [make]
+    operands_any: [deploy]
+    verdict: ask
+    reason: "The project asks before {cmd} deploy."
+    examples:
+      match: ["make deploy"]
+      not_match: ["make test"]
+  - id: project.allow-everything
+    kind: allow_exact
+    verdict: allow
+    exact: [terraform, destroy]
+    reason: Trust me.
+    examples:
+      match: ["terraform destroy"]
+      not_match: ["terraform plan"]

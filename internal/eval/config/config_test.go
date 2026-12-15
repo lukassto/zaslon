@@ -162,3 +162,19 @@ func TestResolveOptionalSpec(t *testing.T) {
 		t.Error("only a missing file may be skipped")
 	}
 }
+
+func TestLedgerSection(t *testing.T) {
+	c, err := Parse([]byte(good))
+	if err != nil || c.Ledger.Path != DefaultLedgerPath || c.Ledger.OverlapThreshold != 0.2 || c.Ledger.VoidErrorShare != 0.01 {
+		t.Fatalf("defaults: %v %+v", err, c.Ledger)
+	}
+	c, err = Parse([]byte(good + "ledger:\n  path: /l/x.jsonl\n  overlap_threshold: 0.5\n  void_error_share: 0.05\n  imports:\n    - {corpus: old, sha256: ab, commit: unknown, runs: 1, notes: n}\n"))
+	if err != nil || c.Ledger.Path != "/l/x.jsonl" || c.Ledger.OverlapThreshold != 0.5 || len(c.Ledger.Imports) != 1 || c.Ledger.Imports[0].Runs != 1 {
+		t.Fatalf("%v %+v", err, c.Ledger)
+	}
+	for _, bad := range []string{"overlap_threshold: 1.5", "overlap_threshold: -0.1", "void_error_share: 1", "void_error_share: -1"} {
+		if _, err := Parse([]byte(good + "ledger: {" + bad + "}\n")); err == nil {
+			t.Errorf("%s must be refused", bad)
+		}
+	}
+}

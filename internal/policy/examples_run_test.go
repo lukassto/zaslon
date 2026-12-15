@@ -118,3 +118,45 @@ func TestMessageAndFixReachTheDecision(t *testing.T) {
 		t.Errorf("decision lacks message or fix: %+v", d)
 	}
 }
+
+const fakeSecretPack = `version: 1
+rules:
+  - id: user.deploy
+    commands: [deploy]
+    verdict: ask
+    reason: "deploy changes real systems."
+    message: "deploy changes systems."
+    fix_suggestion: "Read the secret from a variable."
+    examples:
+      match: ["deploy --token {{fake:gitlab_pat}}", "VAULT_TOKEN={{fake:vault_token}} deploy"]
+      not_match: ["status --token $TOKEN", "echo {{fake:gitlab_pat_placeholder}}"]
+`
+
+func TestExampleCallExpandsFakeSecrets(t *testing.T) {
+	e := newEngine(t, Options{})
+	got := e.exampleCall("VAULT_TOKEN={{fake:vault_token}} deploy").Command
+	if strings.Contains(got, "{{") || !strings.HasPrefix(got, "VAULT_TOKEN=hv"+"s.") {
+		t.Fatalf("placeholder not expanded: %d bytes", len(got))
+	}
+}
+
+func TestExamplesReportThePlaceholderForm(t *testing.T) {
+	for _, r := range checkOne(t, fakeSecretPack) {
+		if !r.Passed() {
+			t.Fatalf("rule %s: %v %+v", r.ID, r.Err, r.Examples)
+		}
+		for _, x := range r.Examples {
+			if strings.Contains(x.Input, "hv"+"s.") || strings.Contains(x.Input, "glp"+"at-") {
+				t.Errorf("result input holds an expanded value")
+			}
+		}
+	}
+}
+
+func TestExamplesRejectAnUnknownFakeSecret(t *testing.T) {
+	bad := strings.Replace(fakeSecretPack, "{{fake:gitlab_pat}}", "{{fake:gitlab_typo}}", 1)
+	reports := checkOne(t, bad)
+	if len(reports) != 1 || reports[0].Err == nil || !strings.Contains(reports[0].Err.Error(), "gitlab_typo") {
+		t.Fatalf("want a load error naming the placeholder, got %+v", reports)
+	}
+}

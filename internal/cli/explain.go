@@ -2,6 +2,10 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -19,8 +23,8 @@ import (
 type explainCmd struct{ shared }
 
 type explainFlags struct {
-	tool, path, url, pattern, taint, session string
-	all                                      bool
+	tool, path, url, pattern, inputJSON, taint, session, cwd string
+	all                                                      bool
 }
 
 func (c explainCmd) Run(ctx context.Context, args []string) int {
@@ -30,8 +34,10 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	fs.StringVar(&f.path, "path", "", "")
 	fs.StringVar(&f.url, "url", "", "")
 	fs.StringVar(&f.pattern, "pattern", "", "")
+	fs.StringVar(&f.inputJSON, "input-json", "", "")
 	fs.StringVar(&f.taint, "taint", "none", "")
 	fs.StringVar(&f.session, "session", "", "")
+	fs.StringVar(&f.cwd, "cwd", "", "")
 	fs.BoolVar(&f.all, "all", false, "")
 	if done, code := c.parse(fs, args, "cli.usage.explain"); done {
 		return code
@@ -39,6 +45,12 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	input, tool, ok := c.explainInput(f, fs.Args())
 	if !ok {
 		return c.usageError("cli.usage.explain", "")
+	}
+	if f.inputJSON != "" {
+		var err error
+		if input, err = parseInputJSON(f.inputJSON); err != nil {
+			return c.usageError("cli.usage.explain", c.Msg.Text("cli.explain.bad_input_json", "detail", err.Error()))
+		}
 	}
 	st, ok := taintState(f.taint)
 	if !ok {
@@ -52,11 +64,21 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	call := app.BuildCall(hook.Input{HookEventName: hook.EventPreToolUse, ToolName: tool, ToolInput: input, Cwd: c.Platform.Cwd, SessionID: explainSession(f.session)},
-		app.CallContext{Home: c.Platform.Home, ProjectDir: c.projectDir()})
+	cwd, project := c.Platform.Cwd, c.projectDir()
+	if f.cwd != "" {
+		// The call is placed in the directory: it is the working directory and
+		// the project directory, the two places a rule scope looks at.
+		if cwd = f.cwd; !filepath.IsAbs(cwd) {
+			cwd = filepath.Join(c.Platform.Cwd, cwd)
+		}
+		project = filepath.Clean(cwd)
+	}
+	call := app.BuildCall(hook.Input{HookEventName: hook.EventPreToolUse, ToolName: tool, ToolInput: input, Cwd: cwd, SessionID: explainSession(f.session)},
+		app.CallContext{Home: c.Platform.Home, ProjectDir: project})
 	an := c.analyse(call)
 	d := judge.Explain(call, st)
 	c.printDecision(d, f.all)
+	c.explainRelease(res.Config, judge, call, d, st)
 	c.explainRedirect(judge, res.Config, call, d, st)
 	c.printBlast(ctx, res.Config, d, call, an)
 	if f.session != "" {
@@ -71,10 +93,13 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 // explainInput builds the tool input from the flags or the positional command.
 func (c explainCmd) explainInput(f explainFlags, rest []string) (map[string]any, string, bool) {
 	switch {
-	case f.tool == "" && len(rest) == 1 && f.path == "" && f.url == "":
+	case f.tool == "" && len(rest) == 1 && f.path == "" && f.url == "" && f.inputJSON == "":
 		return map[string]any{"command": rest[0]}, "Bash", true
 	case f.tool == "" || len(rest) > 0:
 		return nil, "", false
+	case f.inputJSON != "":
+		// The JSON is the whole input: another input flag would say it twice.
+		return nil, f.tool, f.path == "" && f.url == "" && f.pattern == ""
 	}
 	in := map[string]any{}
 	set := func(k, v string) {
@@ -86,6 +111,18 @@ func (c explainCmd) explainInput(f explainFlags, rest []string) (map[string]any,
 	set("url", f.url)
 	set("pattern", f.pattern)
 	return in, f.tool, true
+}
+
+// parseInputJSON reads the whole tool input from the value of --input-json.
+func parseInputJSON(raw string) (map[string]any, error) {
+	var in map[string]any
+	if err := json.Unmarshal([]byte(raw), &in); err != nil {
+		return nil, fmt.Errorf("parse: %w", err)
+	}
+	if in == nil {
+		return nil, errors.New("null is no object")
+	}
+	return in, nil
 }
 
 // pathField names the input field that holds the path of a tool.

@@ -33,7 +33,7 @@ func (d Diff) Changed() bool { return d.Weakening+d.Tightening > 0 }
 // examples of next run as a check too, so a bundle whose own examples fail is an
 // error. opts must not name policy files.
 func CompareBundles(opts Options, oldB, next *Bundle) (Diff, error) {
-	opts.UserPolicy, opts.ProjectPolicy, opts.Bundle = "", "", nil
+	opts.UserPolicy, opts.ProjectPolicy, opts.Lookup, opts.Bundle = "", "", Lookup{}, nil
 	base, err := withDefaults(opts)
 	if err != nil {
 		return Diff{}, err
@@ -135,7 +135,7 @@ func exampleInputsOf(tb *Tables, packs, skip []string) []string {
 // rule, the self test that follows an install. Unlike the hook, it never falls
 // back to the built-in rules: a bundle that does not build is an error.
 func CheckBundle(opts Options, b *Bundle) error {
-	opts.UserPolicy, opts.ProjectPolicy, opts.Bundle, opts.CheckBuiltinExamples = "", "", b, true
+	opts.UserPolicy, opts.ProjectPolicy, opts.Lookup, opts.Bundle, opts.CheckBuiltinExamples = "", "", Lookup{}, b, true
 	_, err := New(opts)
 	return err
 }

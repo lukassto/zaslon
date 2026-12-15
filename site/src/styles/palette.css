@@ -1,0 +1,94 @@
+/*
+ * The Zaslon palette (docs/brand.md). Dark first: Void is the page, Paper the text, Slate the
+ * structure. Orchid UV is the hero colour and always marks the part a human decides. Acid is the
+ * one state colour for "a human is needed", always with Ink text on top (--human, --on-human).
+ * Every colour on the site is one of these tokens.
+ */
+:root,
+::backdrop {
+  --shadow-ink: 0 0 0;
+  --shadow-halo: 1 0 0;
+  --overlay-ink: 0.2 0.01 286;
+  --human: #ccff00; /* Acid */
+  --on-human: #14181f; /* Ink */
+}
+
+/* Dark: Void */
+:root[data-theme='dark'],
+:root[data-theme='dark'] ::backdrop {
+  color-scheme: dark;
+  --bg-page: #0d1117; /* Void */
+  --bg-surface: #131a23;
+  --bg-raised: #19212c;
+  --bg-overlay: #202936;
+  --bg-sunken: #0a0e13;
+  --border-subtle: #1c2430;
+  --border-default: #29323f;
+  --border-strong: #3c4758;
+  --text-primary: #f4f3f8; /* Paper */
+  --text-secondary: #c4c7d6;
+  --text-tertiary: #959cb5; /* Slate, lifted for contrast on Void */
+  --text-disabled: #596175;
+  --chip-bg: #1d2530;
+  --chip-bg-hover: #27313f;
+  --chip-fg: #e6e8ef;
+  --row-hover: #1a222d;
+  --code-bg: #10161e;
+  --success: #61da92;
+  --warning: #f4be4f;
+  --danger: #ff7b72;
+  --success-bg: #0c2b19;
+  --warning-bg: #332305;
+  --danger-bg: #401314;
+  --accent-solid: #b923ff; /* Orchid UV */
+  --accent-hover: #c65bff;
+  --accent-subtle: #26123a;
+  --accent-subtle-border: #4a2272;
+  --accent-text: #c65bff; /* Orchid glow */
+  --on-accent: #ffffff;
+  --focus-ring: #c65bff;
+  --chip-selected-bg: #2c1646;
+  --chip-selected-fg: #ecd2ff;
+  --row-selected: #241238;
+  --selection: #5a2590;
+}
+
+/* Light: Paper */
+:root[data-theme='light'],
+:root[data-theme='light'] ::backdrop {
+  color-scheme: light;
+  --bg-page: #f4f3f8; /* Paper */
+  --bg-surface: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-overlay: #ffffff;
+  --bg-sunken: #eceaf3;
+  --border-subtle: #e3e1ec;
+  --border-default: #d3d1df;
+  --border-strong: #b3b1c4;
+  --text-primary: #14181f; /* Ink */
+  --text-secondary: #3d4452;
+  --text-tertiary: #596078; /* Slate, darkened for contrast on Paper */
+  --text-disabled: #9a9db0;
+  --chip-bg: #ebe9f2;
+  --chip-bg-hover: #e0deea;
+  --chip-fg: #232833;
+  --row-hover: #ebe9f3;
+  --code-bg: #eeecf5;
+  --success: #05773b;
+  --warning: #995600;
+  --danger: #c51e21;
+  --success-bg: #e0f9e8;
+  --warning-bg: #fff3d2;
+  --danger-bg: #ffedec;
+  --accent-solid: #b923ff; /* Orchid UV */
+  --accent-hover: #a10fe6;
+  --accent-subtle: #f3e3ff;
+  --accent-subtle-border: #deb4fa;
+  --accent-text: #8f0fd0;
+  --on-accent: #ffffff;
+  --focus-ring: #a10fe6;
+  --chip-selected-bg: #ead2fb;
+  --chip-selected-fg: #5e0a8c;
+  --row-selected: #f0dcfc;
+  --selection: #deb4fa;
+}

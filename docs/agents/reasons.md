@@ -11,7 +11,7 @@ psql "$STAGING_URL" -c "DROP TABLE tmp_import" # reason: remove the scratch tabl
 ```
 
 - Zaslon shows it to the human next to the parsed intent and the rule id, labelled as claimed by the agent and unverified ([how it works](../explanation/how-it-works.md#stages)).
-- It never changes the verdict. A good reason does not turn ask into allow, and a missing one does not turn allow into ask.
+- It never changes the verdict. A good reason does not turn ask into allow, and a missing one does not turn allow into ask. An ask of a command without a reason says `Reason: (no reason given)`, which makes it harder for the human to say yes.
 - Zaslon cannot check it. The human decides on the parsed command, so the reason must match what the command really does.
 
 ## What makes it useful

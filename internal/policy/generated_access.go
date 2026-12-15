@@ -34,16 +34,37 @@ func generatedAccess() AccessFile {
 			"rg":    {"-A", "-B", "-C", "-m", "-g", "-t", "-T", "-j", "--glob", "--type", "--type-not", "--max-count", "--context", "--after-context", "--before-context", "--max-depth", "--threads"},
 		},
 		PatternFlags: []string{"-e", "--regexp", "-f", "--file"},
+		PatternValueFlags: map[string][]string{
+			"ack":   {"--type", "--ignore-dir"},
+			"ag":    {"-G", "-g", "--ignore"},
+			"egrep": {"--include", "--exclude", "--exclude-dir"},
+			"fgrep": {"--include", "--exclude", "--exclude-dir"},
+			"find":  {"-name", "-iname", "-path", "-ipath", "-wholename", "-iwholename", "-regex", "-iregex", "-lname", "-ilname"},
+			"grep":  {"--include", "--exclude", "--exclude-dir"},
+			"rg":    {"-g", "--glob", "--iglob", "-t", "-T", "--type", "--type-not"},
+		},
+		PathspecCommands: map[string][]string{
+			"git": {"ls-files"},
+		},
 		OutputCounters: map[string][]string{
 			"grep": {"-c", "--count", "-q", "--quiet", "--silent"},
 			"wc":   {},
+		},
+		VariableFilters: VariableFilters{
+			Sources: []string{"env", "printenv"},
+			Commands: map[string][]string{
+				"egrep": {"-i", "-w", "-x", "-s", "-h", "-q"},
+				"fgrep": {"-i", "-w", "-x", "-s", "-h", "-q"},
+				"grep":  {"-i", "-w", "-x", "-F", "-E", "-s", "-h", "-q", "--ignore-case", "--no-messages"},
+			},
 		},
 		WritePrefixes:  []string{"of="},
 		WriteRedirects: []string{">", ">>", ">|", "&>", "&>>", "<>", ">&"},
 		ReadRedirects:  []string{"<"},
 		CodeWriteWords: []string{"'w'", "\"w\"", "'a'", "\"a\"", "'wb'", "\"wb\"", "'ab'", "\"ab\"", ".write(", "writeFile", "appendFile", "createWriteStream", "shutil.", "os.rename", "os.remove", "os.unlink", "rmtree", "unlink", "File.write", "fs.rm", "fs.unlink", "fs.rename", ">>", "sed -i"},
-		CodeDelimiters: "\"'`()[]{},;=|&<>",
+		CodeFileCalls:  []string{"open", "Path", "PurePath", "read_text", "read_bytes", "write_text", "write_bytes", "expanduser", "expandvars", "copyfile", "copy", "copy2", "copytree", "move", "read_csv", "read_json", "read_excel", "read_table", "read_parquet", "load_dotenv", "dotenv_values", "readFileSync", "readFile", "createReadStream", "createWriteStream", "copyFileSync", "copyFile", "cpSync", "readlines", "read", "load", "file_get_contents", "fopen", "readfile", "sqlite3.connect", "fs.promises.readFile", "FileReader", "Open", "ReadFile", "OpenFile"},
+		CodeExecCalls:  []string{"subprocess.run", "subprocess.call", "subprocess.check_output", "subprocess.check_call", "subprocess.Popen", "run", "call", "check_output", "Popen", "system", "popen", "exec", "execSync", "execFileSync", "execFile", "spawn", "spawnSync", "shell_exec", "passthru", "proc_open", "Command", "exec.Command", "qx"},
 		HarmlessPaths:  []string{"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/stdin", "/dev/tty", "/dev/zero", "/dev/urandom", "/dev/fd/1", "/dev/fd/2"},
-		HarmlessGlobs:  []string{"*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto"},
+		HarmlessGlobs:  []string{"*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto", "*Dockerfile*", "*Makefile*"},
 	}
 }
