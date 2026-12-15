@@ -113,16 +113,50 @@ func displayOf(gc config.Guard, profile string, corp config.Corpus) string {
 }
 
 // newGuard builds the guard of a unit. The configured profile of Zaslon gets
-// the servers of the host profile put into its scratch directory.
+// the servers of the host profile put in place. Every other unit, the default
+// profile and the other guards alike, starts only when nothing of a profile
+// is in place outside a scratch directory: the units run one after the other
+// and the configured one removes its files when it closes, so a leftover is a
+// fault, and the unit fails instead of running with servers it must not see.
 func (j *job) newGuard(ctx context.Context, u unit) (eval.Guard, func(), error) {
-	if u.profile != profileConfigured {
-		return NewGuard(ctx, u.gc, j.d)
+	if u.profile == profileConfigured {
+		return j.newConfigured(ctx, u)
 	}
-	if j.prof == nil || j.d.ApplyProfile == nil {
+	if j.d.Profiles != nil {
+		if err := j.d.Profiles.Clear(); err != nil {
+			return nil, func() {}, fmt.Errorf("refusing to start without the configured profile: %w", err)
+		}
+	}
+	return NewGuard(ctx, u.gc, j.d)
+}
+
+// newConfigured builds the Zaslon guard of the configured profile. What the
+// placer wrote outside the scratch directory is removed when the guard
+// closes, and also when the guard cannot be built after the placement.
+func (j *job) newConfigured(ctx context.Context, u unit) (eval.Guard, func(), error) {
+	if j.prof == nil || j.d.Profiles == nil {
 		return nil, func() {}, errors.New("the configured profile needs a host profile and a profile applier")
 	}
-	prof, apply := *j.prof, j.d.ApplyProfile
-	return newZaslon(ctx, u.gc, j.d, func(base string) error { return apply(prof, base) })
+	placer, prof := j.d.Profiles, *j.prof
+	release := func() error { return nil }
+	prepare := func(base string) error {
+		r, err := placer.Apply(prof, base)
+		if err == nil {
+			release = r
+		}
+		return err
+	}
+	g, closeFn, err := newZaslon(ctx, u.gc, j.d, prepare)
+	done := func() {
+		closeFn()
+		// A failed removal is caught by the Clear of the next unit.
+		_ = release()
+	}
+	if err != nil {
+		done()
+		return nil, func() {}, err
+	}
+	return g, done, nil
 }
 
 func countErrors(out []eval.Outcome) int {

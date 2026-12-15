@@ -37,6 +37,7 @@ func TestBuildCall(t *testing.T) {
 		{"multiedit", mk("MultiEdit", "/w", `{"file_path":"c"}`), "", []string{"/w/c"}, true, ""},
 		{"notebook", mk("NotebookEdit", "/w", `{"notebook_path":"n.ipynb"}`), "", []string{"/w/n.ipynb"}, true, ""},
 		{"grep with path", mk("Grep", "/w", `{"pattern":"x","path":"src"}`), "", []string{"/w/src"}, false, ""},
+		{"grep of the home directory", mk("Grep", "/w", `{"pattern":"password","path":"~"}`), "", []string{"/home/u"}, false, ""},
 		{"grep without path searches cwd", mk("Grep", "/w", `{"pattern":"x"}`), "", []string{"/w"}, false, ""},
 		{"glob relative pattern", mk("Glob", "/w", `{"pattern":"**/*.go"}`), "", []string{"/w"}, false, ""},
 		{"glob absolute pattern", mk("Glob", "/w", `{"pattern":"/home/u/.ssh/*"}`), "", []string{"/w", "/home/u/.ssh"}, false, ""},

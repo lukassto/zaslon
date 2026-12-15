@@ -14,8 +14,9 @@ func matcherBuilders() []matcherBuilder {
 	return []matcherBuilder{
 		buildToolsMatcher, buildCommandsMatcher, buildWrappersMatcher, buildCommandsNone, buildArgsNotExact, buildWordsMatcher,
 		buildVerbMatcher, buildFlagsAny, buildFlagsAll, buildFlagsNone, buildFlagsRepeated,
-		buildOperandsAny, buildOperandsNone, buildOperandsMax, buildOperandLast, buildStdinAny, buildAssignsAny, buildAssignsNone, buildWrapperOpts, buildTargetMatcher,
+		buildOperandsAny, buildOperandsNone, buildOperandsAll, buildOperandsMax, buildOperandLast, buildOperandFirst, buildStdinAny, buildAssignsAny, buildAssignsNone, buildWrapperOpts, buildTargetMatcher, buildLastClassNone,
 		buildHostsAny, buildHostsOther, buildHostClass, buildURLPiece, buildPathsAny, buildPathsNone,
+		buildPathClass, buildInputPattern,
 	}
 }
 
@@ -135,6 +136,14 @@ func buildOperandsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
 	return one(operandsAnyMatcher{pats: lowerIf(ci, p), dynamic: spec.DynamicOperand, ci: ci}, err)
 }
 
+func buildOperandsAll(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.OperandsAll) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.OperandsAll)
+	return one(operandsAllMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+}
+
 func buildOperandLast(spec *RuleSpec, d *deps) ([]matcher, error) {
 	if len(spec.OperandLastAny) == 0 {
 		return nil, nil
@@ -143,12 +152,35 @@ func buildOperandLast(spec *RuleSpec, d *deps) ([]matcher, error) {
 	return one(operandLastMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
 }
 
+func buildOperandFirst(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.OperandFirstAny) == 0 && len(spec.OperandFirstNone) == 0 {
+		return nil, nil
+	}
+	pats, err := d.expand(spec.OperandFirstAny)
+	if err != nil {
+		return nil, err
+	}
+	exempt, err2 := d.expand(spec.OperandFirstNone)
+	if err2 != nil {
+		return nil, err2
+	}
+	return one(operandFirstMatcher{pats: lowerIf(spec.CaseInsensitive, pats), exempt: lowerIf(spec.CaseInsensitive, exempt), ci: spec.CaseInsensitive}, err)
+}
+
 func buildStdinAny(spec *RuleSpec, d *deps) ([]matcher, error) {
 	if len(spec.StdinAny) == 0 {
+		if len(spec.StdinNone) > 0 {
+			return nil, errors.New("stdin_none needs stdin_any")
+		}
 		return nil, nil
 	}
 	p, err := d.expand(spec.StdinAny)
-	return one(stdinAnyMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+	if err != nil {
+		return nil, err
+	}
+	none, err := d.expand(spec.StdinNone)
+	ci := spec.CaseInsensitive
+	return one(stdinAnyMatcher{pats: lowerIf(ci, p), none: lowerIf(ci, none), ci: ci}, err)
 }
 
 func buildAssignsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
@@ -224,6 +256,22 @@ func buildTargetMatcher(spec *RuleSpec, d *deps) ([]matcher, error) {
 		}
 	}
 	return one(targetMatcher{classes: set, model: d.targets}, nil)
+}
+
+func buildLastClassNone(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.OperandLastClassNone) == 0 {
+		return nil, nil
+	}
+	set, err := d.expandSet(spec.OperandLastClassNone, false)
+	if err != nil {
+		return nil, err
+	}
+	for c := range set {
+		if severity(c) >= len(targetClassNames()) {
+			return nil, fmt.Errorf("unknown target class %q", c)
+		}
+	}
+	return one(lastClassNoneMatcher{inner: targetMatcher{classes: set, model: d.targets}}, nil)
 }
 
 func buildHostsAny(spec *RuleSpec, d *deps) ([]matcher, error) {

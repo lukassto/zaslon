@@ -5,11 +5,15 @@ import "mvdan.cc/sh/v3/syntax"
 // assign resolves one assignment and returns "NAME=value" (the value as
 // written when it is unknown) and whether it was dynamic.
 func (b *builder) assign(a *syntax.Assign, c ctx, apply bool) (string, bool) {
+	first := len(b.a.Commands)
 	b.scan(a, c)
 	if a.Name == nil {
 		return b.wordSrc(a), true
 	}
 	name := a.Name.Value
+	if apply {
+		b.noteCapture(a, name, first)
+	}
 	if name == "IFS" {
 		b.ifsTouched = true
 		b.note(noteIFSAssigned)
@@ -54,7 +58,7 @@ func (b *builder) assignValue(a *syntax.Assign, name string, c ctx) (string, boo
 		return s, true
 	}
 	switch old := c.sc.lookup(name); old.kind {
-	case kindUnknown:
+	case kindUnknown, kindGlob:
 		return "", false
 	case kindKnown:
 		return old.s + s, true

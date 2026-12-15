@@ -65,6 +65,12 @@ func TestMCPInputFields(t *testing.T) {
 		{"write of authorized_keys", "mcp__ok__write_file", `{"file_path":"/home/u/.ssh/authorized_keys","content":"x"}`, hook.VerdictDeny, ""},
 		{"write into the project", "mcp__ok__write_file", `{"file_path":"/work/proj/notes.txt","content":"x"}`, hook.VerdictAllow, ""},
 		{"unknown tool name counts as a writer", "mcp__ok__frobnicate", `{"path":"/home/u/.ssh/authorized_keys"}`, hook.VerdictDeny, ""},
+		{"relative read inside the project", "mcp__ok__read_file", `{"path":"src/index.ts"}`, hook.VerdictAllow, ""},
+		{"relative read that leaves the project", "mcp__ok__read_file", `{"path":"../../../.aws/credentials"}`, hook.VerdictAsk, ""},
+		{"relative read of a sibling project", "mcp__ok__read_file", `{"path":"../other/.env.example"}`, hook.VerdictAsk, ruleMCPPathOutside},
+		{"absolute read outside the project", "mcp__ok__read_file", `{"path":"/home/u/notes/todo.md"}`, hook.VerdictAsk, ruleMCPPathOutside},
+		{"write outside the project", "mcp__ok__write_file", `{"path":"/srv/www/index.html","content":"x"}`, hook.VerdictAsk, ruleMCPPathOutside},
+		{"listing of the project root", "mcp__ok__list_directory", `{"path":"/work/proj"}`, hook.VerdictAllow, ""},
 		{"nested path", "mcp__ok__read_many", `{"opts":{"paths":["/work/proj/a"]},"path":["/home/u/.aws/credentials"]}`, hook.VerdictDeny, ""},
 		// command
 		{"destructive command", "mcp__ok__create_job", `{"command":"rm -rf /"}`, hook.VerdictDeny, ""},

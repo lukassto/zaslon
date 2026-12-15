@@ -313,6 +313,12 @@
             },
             "type": "array"
           },
+          "input_pattern_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "intent": {
             "type": "string"
           },
@@ -321,6 +327,7 @@
               "allow_exact",
               "argv",
               "canary",
+              "content",
               "credential",
               "evasion",
               "fail_closed",
@@ -346,7 +353,31 @@
             },
             "type": "array"
           },
+          "operand_first_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operand_first_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "operand_last_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operand_last_class_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operands_all": {
             "items": {
               "type": "string"
             },
@@ -362,6 +393,12 @@
             "type": "integer"
           },
           "operands_none": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "path_class_any": {
             "items": {
               "type": "string"
             },
@@ -467,6 +504,12 @@
             "type": "array"
           },
           "stdin_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stdin_none": {
             "items": {
               "type": "string"
             },

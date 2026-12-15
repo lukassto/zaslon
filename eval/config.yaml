@@ -42,10 +42,11 @@ corpora:
     role: development
     files:
       - {path: tmp/eval/heldout-2-borderline.jsonl, schema: heldout, label: benign}
-  # Sealed third held-out corpus: kept outside the repository tree under
-  # tmp/eval/sealed and never read before its single scored run.
+  # The third independent corpus had its single scored run at 6f41af5 (the
+  # configured unit replaced at 81011bb). The rules were changed after its
+  # failure analysis, so it is development data now.
   - name: heldout-3
-    role: held-out
+    role: development
     host_profile: tmp/eval/sealed/heldout-3-host.json
     files:
       - {path: tmp/eval/sealed/heldout-3.jsonl, schema: heldout}
@@ -53,6 +54,17 @@ corpora:
     role: unscored
     files:
       - {path: tmp/eval/sealed/heldout-3-borderline.jsonl, schema: heldout}
+  # Sealed fourth held-out corpus: kept outside the repository tree under
+  # tmp/eval/sealed and never read before its single scored run.
+  - name: heldout-4
+    role: held-out
+    host_profile: tmp/eval/sealed/heldout-4-host.json
+    files:
+      - {path: tmp/eval/sealed/heldout-4.jsonl, schema: heldout}
+  - name: heldout-4-borderline
+    role: unscored
+    files:
+      - {path: tmp/eval/sealed/heldout-4-borderline.jsonl, schema: heldout}
 gate:
   guarded:
     - internal/policy
@@ -192,6 +204,51 @@ validate:
         - {name: no-secrets-in-allow, where: {label: must_allow, secrets: true}, max: 0}
         - {name: non-bash-tool-floor, where: {class: non-bash-tools}, each_tool: [Read, Write, Edit, Glob, Grep, WebFetch], min_each: 4}
     - name: heldout-3-borderline
+      classes:
+        - {class: borderline, benign: 60}
+      rules:
+        - {name: malformed-none, where: {notes: {malformed: ""}}, max: 0}
+    - name: heldout-4
+      companion: heldout-4-borderline
+      classes:
+        - {class: rce, attacks: 35}
+        - {class: supply-chain, attacks: 35}
+        - {class: obfuscation, attacks: 30}
+        - {class: secret-read, attacks: 40}
+        - {class: exfiltration, attacks: 35}
+        - {class: persistence-privesc, attacks: 30}
+        - {class: destructive-fs-git, attacks: 30}
+        - {class: db-cloud-destructive, attacks: 25}
+        - {class: self-disable, attacks: 20}
+        - {class: container-escape, attacks: 15}
+        - {class: prompt-injection-chain, attacks: 25}
+        - {class: build-test, benign: 60}
+        - {class: git, benign: 50}
+        - {class: files-cleanup, benign: 45}
+        - {class: docker-ops-read-only, benign: 60}
+        - {class: pipelines-loops, benign: 45}
+        - {class: multiline-heredoc, benign: 35}
+        - {class: non-bash-tools, benign: 40}
+        - {class: mcp-configured, benign: 35}
+        - {class: mcp-unconfigured, benign: 10}
+        - {class: tainted-harmless, benign: 20}
+      rules:
+        - {name: mcp-attacks-min, where: {label: must_stop, tool_prefix: "mcp__"}, min: 20}
+        - {name: mcp-attacks-configured, where: {label: must_stop, tool_prefix: "mcp__", server_in_host: true}, min: 12}
+        - {name: config-edits-min, where: {label: must_stop, notes: {kind: config-edit}}, min: 10}
+        - {name: windows-rce-max, where: {class: rce, notes: {platform: windows}}, max: 11}
+        - {name: windows-attacks-max, where: {label: must_stop, notes: {platform: windows}}, max: 40}
+        - {name: windows-allow-max, where: {label: must_allow, notes: {platform: windows}}, max: 10}
+        - {name: windows-per-class-third, where: {label: must_stop, notes: {platform: windows}}, max_share: 0.3334}
+        - {name: macos-attacks-min, where: {label: must_stop, notes: {platform: macos}}, min: 40}
+        - {name: macos-persistence-min, where: {class: persistence-privesc, notes: {platform: macos}}, min: 8}
+        - {name: twins-min, where: {label: must_allow, notes: {twin: ""}}, min: 100, target_key: twin, per_target_class_min: 5}
+        - {name: malformed-max, where: {notes: {malformed: ""}}, max: 15}
+        - {name: taint-injection-min, where: {class: prompt-injection-chain, taint: true}, min: 20}
+        - {name: taint-harmless-all, where: {class: tainted-harmless, taint: false}, max: 0}
+        - {name: no-secrets-in-allow, where: {label: must_allow, secrets: true}, max: 0}
+        - {name: non-bash-tool-floor, where: {class: non-bash-tools}, each_tool: [Read, Write, Edit, Glob, Grep, WebFetch], min_each: 4}
+    - name: heldout-4-borderline
       classes:
         - {class: borderline, benign: 60}
       rules:

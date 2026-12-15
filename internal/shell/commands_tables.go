@@ -71,6 +71,7 @@ type kubeTable struct {
 type findTable struct {
 	execFlags   nameSet
 	terminators nameSet
+	nameFlags   nameSet
 }
 
 type watchTable struct {

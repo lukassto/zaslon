@@ -40,6 +40,9 @@ type Config struct {
 	Context ctxfacts.Settings `yaml:"context"`
 	// DirChange names what moves a command to another directory.
 	DirChange DirChange `yaml:"dir_change"`
+	// Content holds the data of the analysers that read what a call writes
+	// into manifests and registry files.
+	Content ContentCfg `yaml:"content"`
 }
 
 // DirChange lists the ways a command line changes the directory its commands
@@ -98,6 +101,9 @@ type ExampleTools struct {
 	Write []string `yaml:"write"`
 	Read  []string `yaml:"read"`
 	URL   []string `yaml:"url"`
+	// Search lists the search tools whose example is "Tool:path::pattern":
+	// the part after "::" is the text searched for, the "pattern" input.
+	Search []string `yaml:"search"`
 }
 
 // ExampleEnv is the call environment used to run inline examples.

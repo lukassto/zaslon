@@ -27,12 +27,22 @@ func (d Disk) Lock(name string) (func(), error) {
 			_ = f.Close()
 			return func() { _ = os.Remove(name) }, nil
 		}
-		if !errors.Is(err, fs.ErrExist) {
+		if !lockBusy(err) {
 			return nil, fmt.Errorf("lock %s: %w", name, err)
 		}
 		time.Sleep(backoff)
 	}
 	return nil, fmt.Errorf("lock %s: timed out", name)
+}
+
+// lockBusy says whether a failed create means another holder has the lock.
+// On Windows, creating the file while a holder is deleting it (the delete is
+// pending until the last handle closes) fails with "Access is denied", which
+// Go reports as fs.ErrPermission. That is a transient busy state like
+// fs.ErrExist, so it is retried within the same budget. A lock directory that
+// is really unwritable then ends as "timed out" after the budget.
+func lockBusy(err error) bool {
+	return errors.Is(err, fs.ErrExist) || errors.Is(err, fs.ErrPermission)
 }
 
 // ownedByUs is not checked where ownership has no portable meaning.

@@ -34,6 +34,7 @@ func DefaultRegistry() Registry {
 		"secret_literal": {Build: buildSecretLiteralRule, Placeholders: literalPlaceholders()},
 		"evasion":        {Build: buildEvasionRule, Placeholders: evasionPlaceholders()},
 		"allow_exact":    {Build: buildAllowRule, Placeholders: argvPlaceholders()},
+		"content":        {Build: buildContentRule, Placeholders: contentPlaceholders()},
 	}
 }
 

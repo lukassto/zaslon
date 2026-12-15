@@ -11,7 +11,6 @@ import (
 	"github.com/lukassto/zaslon/internal/eval/config"
 	"github.com/lukassto/zaslon/internal/eval/corpus"
 	"github.com/lukassto/zaslon/internal/eval/hookguard"
-	"github.com/lukassto/zaslon/internal/eval/hostprofile"
 	"github.com/lukassto/zaslon/internal/eval/ledger"
 	"github.com/lukassto/zaslon/internal/eval/results"
 )
@@ -281,19 +280,13 @@ func TestZaslonRunsInBothProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var applied []hostprofile.Profile
-	d.ApplyProfile = func(p hostprofile.Profile, base string) error {
-		if base == "" {
-			t.Error("the applier needs the scratch directory")
-		}
-		applied = append(applied, p)
-		return nil
-	}
+	placer := &fakePlacer{t: t}
+	d.Profiles = placer
 	files, err := Run(context.Background(), c, d, Request{Corpus: "dev"})
 	if err != nil || len(files) != 2 {
 		t.Fatalf("%v %d", err, len(files))
 	}
-	if len(applied) != 1 || applied[0].Servers[0].Name != "files" {
+	if applied := placer.applied; len(applied) != 1 || applied[0].Servers[0].Name != "files" {
 		t.Fatalf("the profile is applied once, to the configured run: %+v", applied)
 	}
 	if files[0].Guard.Display != "Zaslon (default)" || files[0].Guard.Profile != "" || files[1].Guard.Display != "Zaslon (configured)" || files[1].Guard.Profile != "configured" {

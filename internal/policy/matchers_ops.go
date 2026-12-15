@@ -19,6 +19,30 @@ func (o operandsAnyMatcher) match(m *matchCtx) bool {
 	return false
 }
 
+// operandsAllMatcher requires every pattern to match at least one operand.
+type operandsAllMatcher struct {
+	pats []string
+	ci   bool
+}
+
+func (o operandsAllMatcher) match(m *matchCtx) bool {
+	ops := m.operands()
+	for _, p := range o.pats {
+		hit := false
+		for _, op := range ops {
+			if wild(o.ci, p, op.val) {
+				m.factArg = op.val
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			return false
+		}
+	}
+	return true
+}
+
 // operandLastMatcher requires the last positional argument to match a pattern.
 type operandLastMatcher struct {
 	pats []string
@@ -38,10 +62,36 @@ func (o operandLastMatcher) match(m *matchCtx) bool {
 	return true
 }
 
+// operandFirstMatcher judges the first positional argument alone: it must match
+// one of the patterns (when given) and none of the exempt ones. A call
+// without operands never matches.
+type operandFirstMatcher struct {
+	pats, exempt []string
+	ci           bool
+}
+
+func (o operandFirstMatcher) match(m *matchCtx) bool {
+	ops := m.operands()
+	if len(ops) == 0 {
+		return false
+	}
+	first := ops[0]
+	if len(o.pats) > 0 && !anyWildCI(o.ci, o.pats, first.val) {
+		return false
+	}
+	if anyWildCI(o.ci, o.exempt, first.val) {
+		return false
+	}
+	m.factArg = first.val
+	return true
+}
+
 // stdinAnyMatcher requires the body of a heredoc or here-string of the command
-// to match a pattern. A command without such a body never matches.
+// to match a pattern, and to match none of the exempting patterns. A command
+// without such a body never matches.
 type stdinAnyMatcher struct {
 	pats []string
+	none []string
 	ci   bool
 }
 
@@ -50,7 +100,7 @@ func (s stdinAnyMatcher) match(m *matchCtx) bool {
 		return false
 	}
 	for _, r := range m.u.cmd.Redirects {
-		if (r.Op == "<<" || r.Op == "<<-" || r.Op == "<<<") && anyWildCI(s.ci, s.pats, r.Body) {
+		if (r.Op == "<<" || r.Op == "<<-" || r.Op == "<<<") && anyWildCI(s.ci, s.pats, r.Body) && !anyWildCI(s.ci, s.none, r.Body) {
 			m.factArg = "standard input"
 			return true
 		}
@@ -132,6 +182,19 @@ func (t targetMatcher) hits(op operand, env *pathEnv) bool {
 		}
 	}
 	return false
+}
+
+// lastClassNoneMatcher requires that the last operand does not point to one of
+// the listed classes. Only the last operand counts, so a value that follows a
+// key is judged and the key itself is not.
+type lastClassNoneMatcher struct{ inner targetMatcher }
+
+func (l lastClassNoneMatcher) match(m *matchCtx) bool {
+	ops := m.operands()
+	if len(ops) == 0 {
+		return true
+	}
+	return !l.inner.hits(ops[len(ops)-1], m.u.env)
 }
 
 // hostsAnyMatcher requires a host that matches a pattern.

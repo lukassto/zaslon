@@ -2,6 +2,9 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -20,8 +23,8 @@ import (
 type explainCmd struct{ shared }
 
 type explainFlags struct {
-	tool, path, url, pattern, taint, session, cwd string
-	all, json                                     bool
+	tool, path, url, pattern, inputJSON, taint, session, cwd string
+	all, json                                                bool
 }
 
 func (c explainCmd) Run(ctx context.Context, args []string) int {
@@ -31,6 +34,7 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	fs.StringVar(&f.path, "path", "", "")
 	fs.StringVar(&f.url, "url", "", "")
 	fs.StringVar(&f.pattern, "pattern", "", "")
+	fs.StringVar(&f.inputJSON, "input-json", "", "")
 	fs.StringVar(&f.taint, "taint", "none", "")
 	fs.StringVar(&f.session, "session", "", "")
 	fs.StringVar(&f.cwd, "cwd", "", "")
@@ -42,6 +46,12 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	input, tool, ok := c.explainInput(f, fs.Args())
 	if !ok {
 		return c.usageError("cli.usage.explain", "")
+	}
+	if f.inputJSON != "" {
+		var err error
+		if input, err = parseInputJSON(f.inputJSON); err != nil {
+			return c.usageError("cli.usage.explain", c.Msg.Text("cli.explain.bad_input_json", "detail", err.Error()))
+		}
 	}
 	st, ok := taintState(f.taint)
 	if !ok {
@@ -97,10 +107,13 @@ type explainOut struct {
 // explainInput builds the tool input from the flags or the positional command.
 func (c explainCmd) explainInput(f explainFlags, rest []string) (map[string]any, string, bool) {
 	switch {
-	case f.tool == "" && len(rest) == 1 && f.path == "" && f.url == "":
+	case f.tool == "" && len(rest) == 1 && f.path == "" && f.url == "" && f.inputJSON == "":
 		return map[string]any{"command": rest[0]}, "Bash", true
 	case f.tool == "" || len(rest) > 0:
 		return nil, "", false
+	case f.inputJSON != "":
+		// The JSON is the whole input: another input flag would say it twice.
+		return nil, f.tool, f.path == "" && f.url == "" && f.pattern == ""
 	}
 	in := map[string]any{}
 	set := func(k, v string) {
@@ -112,6 +125,18 @@ func (c explainCmd) explainInput(f explainFlags, rest []string) (map[string]any,
 	set("url", f.url)
 	set("pattern", f.pattern)
 	return in, f.tool, true
+}
+
+// parseInputJSON reads the whole tool input from the value of --input-json.
+func parseInputJSON(raw string) (map[string]any, error) {
+	var in map[string]any
+	if err := json.Unmarshal([]byte(raw), &in); err != nil {
+		return nil, fmt.Errorf("parse: %w", err)
+	}
+	if in == nil {
+		return nil, errors.New("null is no object")
+	}
+	return in, nil
 }
 
 // pathField names the input field that holds the path of a tool.

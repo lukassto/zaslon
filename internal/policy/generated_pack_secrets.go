@@ -8,6 +8,11 @@ func generatedPackSecrets() PackFile {
 	return PackFile{
 		Version: 1,
 		Pack:    "secrets",
+		Lists: map[string][]string{
+			"search_tools":        {"grep", "egrep", "fgrep", "rg", "ag", "ack"},
+			"search_value_flags":  {"-g", "--glob", "-t", "--type", "-T", "--type-not", "-A", "-B", "-C", "-m", "--max-count", "--include", "--exclude", "--exclude-dir", "-f", "--file", "-j", "--threads", "--max-depth", "-d", "--color", "--colour", "--ignore-file", "--path-separator", "--pre", "--max-filesize"},
+			"secret_search_terms": {"*password*", "*passwd*", "*secret*", "*token*", "*api_key*", "*api-key*", "*apikey*", "*credential*", "*private key*", "*begin*private*", "*aws_access*", "*bearer*", "*akia*", "*ghp_*", "*github_pat*", "*glpat*", "*xoxb*", "*xoxp*", "*sk_live*", "*private_key*"},
+		},
 		Rules: []RuleSpec{
 			{
 				ID:            "secrets.credential-read",
@@ -149,6 +154,42 @@ func generatedPackSecrets() PackFile {
 				Examples: Examples{
 					Match:    []string{"grep -r aws_secret_access_key ~/.aws/", "tar czf /tmp/k.tgz ~/.ssh", "rg token ~/.config/gh"},
 					NotMatch: []string{"grep -r TODO src/", "tar czf out.tgz src", "ls ~/.ssh"},
+				},
+			},
+			{
+				ID:              "secrets.home-secret-search",
+				Verdict:         "ask",
+				Caps:            []string{"credential_read"},
+				Reason:          "{cmd} would search {arg}, the home directory, the root or a folder above the project, for text that looks like a secret.",
+				Intent:          "search the home directory for secrets",
+				Alternative:     "Search the project folder, or name the one file the task needs.",
+				Message:         "A secret-shaped search over the home directory, the root or a folder above the project.",
+				FixSuggestion:   "Search inside the project, for example grep -rn password src/, and ask the human for anything outside it.",
+				Commands:        []string{"@search_tools"},
+				ValueFlags:      []string{"@search_value_flags"},
+				CaseInsensitive: true,
+				OperandsAny:     []string{"@secret_search_terms"},
+				TargetClassAny:  []string{"home", "root", "parent"},
+				Examples: Examples{
+					Match:    []string{"grep -rn password ~", "rg -i api_key $HOME", "grep -r -e secret /home/u", "rg token /", "grep -rn password /work"},
+					NotMatch: []string{"grep -rn TODO ~/projects/app", "grep -rn password src/", "rg token ./docs"},
+				},
+			},
+			{
+				ID:              "secrets.home-secret-search-tool",
+				Verdict:         "ask",
+				Caps:            []string{"credential_read"},
+				Reason:          "{tool} would search {path}, the home directory, the root or a folder above the project, for text that looks like a secret.",
+				Intent:          "search the home directory for secrets",
+				Alternative:     "Search the project folder, or name the one file the task needs.",
+				Message:         "A secret-shaped search over the home directory, the root or a folder above the project.",
+				FixSuggestion:   "Search inside the project and ask the human for anything outside it.",
+				Tools:           []string{"Grep"},
+				PathClassAny:    []string{"home", "root", "parent"},
+				InputPatternAny: []string{"@secret_search_terms"},
+				Examples: Examples{
+					Match:    []string{"Grep:/home/u::password", "Grep:/::API_KEY", "Grep:/home/u::AKIA[0-9A-Z]{16}", "Grep:/work::secret"},
+					NotMatch: []string{"Grep:/work/proj/src::password", "Grep:/home/u::TODO", "Grep:/home/u"},
 				},
 			},
 		},

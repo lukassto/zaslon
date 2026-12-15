@@ -76,21 +76,21 @@ const (
 	testHome = "/home/u"
 )
 
-func newEngine(t *testing.T, opts Options) *Engine {
-	t.Helper()
+func newEngine(tb testing.TB, opts Options) *Engine {
+	tb.Helper()
 	if opts.FS == nil {
 		opts.FS = &fakeFS{}
 	}
 	opts.CheckBuiltinExamples = true
 	if opts.Shell == nil {
-		opts.Shell = testShell(t)
+		opts.Shell = testShell(tb)
 	}
 	if opts.Credentials == nil {
-		opts.Credentials = testCreds(t)
+		opts.Credentials = testCreds(tb)
 	}
 	e, err := New(opts)
 	if err != nil {
-		t.Fatalf("New: %v", err)
+		tb.Fatalf("New: %v", err)
 	}
 	return e
 }

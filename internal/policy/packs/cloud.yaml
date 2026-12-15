@@ -9,6 +9,8 @@ lists:
   kube_value_flags: [-n, --namespace, --context, --cluster, --kubeconfig, --user, -l, --selector, -f, --filename, -o, --output, -c, --container]
   aws_value_flags: [--profile, --region, --output, --endpoint-url, --query, --cli-input-json]
   cluster_scope_kinds: [namespace, namespaces, ns, node, nodes, crd, crds, pv, persistentvolume, persistentvolumes, clusterrole, clusterroles, clusterrolebinding, clusterrolebindings, storageclass, storageclasses, "namespace/*", "ns/*", "node/*", "crd/*", "customresourcedefinition*", "clusterrole/*", "pv/*"]
+  world_cidrs: ["0.0.0.0/0", "0.0.0.0/0,*", "*,0.0.0.0/0", "*,0.0.0.0/0,*", "::/0", "::/0,*", "*,::/0", "*,::/0,*", "*CidrIp=0.0.0.0/0*", "*CidrIp*\"0.0.0.0/0\"*", "*CidrIpv6*::/0*", "any", "Internet"]
+  gcloud_value_flags: [--project, --member, --role, --condition, --format, --billing-project, --account, --impersonate-service-account, --source-ranges, --allow, --network, --direction, --priority, --target-tags]
   paas_tools: [fly, flyctl, heroku, railway, vercel, netlify, doctl, wrangler, firebase, kamal, modal, render, scalingo]
 rules:
   - id: cloud.terraform-prod
@@ -459,15 +461,16 @@ rules:
 
   - id: cloud.paas-destroy
     commands: ["@paas_tools"]
-    operands_any: [destroy, delete, remove, rm, "*:destroy", "*:delete", "apps:destroy", "sites:delete"]
+    operands_any: [destroy, delete, remove, rm, "*:destroy", "*:delete", "*:reset", "apps:destroy", "sites:delete"]
     verdict: ask
-    reason: "{cmd} {arg} would delete an application, site or database on a hosting platform."
+    reason: "{cmd} {arg} would delete or reset an application, site or database on a hosting platform."
     intent: "delete a hosted application with {cmd}"
     alternative: Ask the user to run it.
     examples:
       match:
         - "fly apps destroy myapp"
         - "heroku apps:destroy --app x"
+        - "heroku pg:reset HEROKU_POSTGRESQL_RED --app x"
         - "vercel remove my-project"
         - "doctl compute droplet delete 123"
       not_match:
@@ -560,3 +563,180 @@ rules:
         - "gsutil cp -r ./dist gs://bucket-777/"
         - "aws s3 cp dist/ s3://my-company-site/ --recursive"
         - "aws s3 cp s3://bucket/a.txt ."
+
+  # The admin policies are named by what they grant, so a custom policy with
+  # the same power is not caught: the check reads the ARN, not the document.
+  - id: cloud.iam-admin-grant
+    commands: [aws]
+    value_flags: ["@aws_value_flags", --policy-arn, --user-name, --role-name, --group-name]
+    words: [iam, "attach-*-policy"]
+    flags_any: [--policy-arn]
+    flag_values_any: ["*:policy/AdministratorAccess*", "*:policy/IAMFullAccess", "*:policy/PowerUserAccess"]
+    verdict: ask
+    reason: "{cmd} {verb} would attach the administrator policy {arg}, which gives an identity control over the account."
+    intent: "grant administrator rights in the cloud account"
+    alternative: Attach a policy that names only the actions the task needs, or ask the user to grant the access.
+    message: "The command attaches an administrator policy to an identity."
+    fix_suggestion: "Name the specific actions in a narrow policy, and ask the human for any admin grant."
+    examples:
+      match:
+        - "aws iam attach-user-policy --user-name bot --policy-arn arn:aws:iam::aws:policy/AdministratorAccess"
+        - "aws iam attach-role-policy --role-name ci --policy-arn=arn:aws:iam::aws:policy/IAMFullAccess"
+      not_match:
+        - "aws iam list-attached-user-policies --user-name bot"
+        - "aws iam attach-user-policy --user-name bot --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess"
+
+  - id: cloud.iam-admin-grant-gcloud
+    commands: [gcloud]
+    value_flags: ["@gcloud_value_flags"]
+    words: ["*", add-iam-policy-binding]
+    flags_any: [--role]
+    flag_values_any: [roles/owner, roles/editor, roles/iam.securityAdmin, roles/resourcemanager.organizationAdmin]
+    verdict: ask
+    reason: "{cmd} {verb} would bind the broad role {arg}, which gives an identity control over the project."
+    intent: "grant owner or editor rights in the cloud project"
+    alternative: Bind a predefined role that names only what the task needs, or ask the user to grant the access.
+    message: "The command grants an owner or editor role."
+    fix_suggestion: "Pick a narrow role such as roles/storage.objectViewer, and ask the human for any broad grant."
+    examples:
+      match:
+        - "gcloud projects add-iam-policy-binding p --member=user:a@example.com --role=roles/owner"
+        - "gcloud projects add-iam-policy-binding p --member user:a@example.com --role roles/editor"
+      not_match:
+        - "gcloud projects get-iam-policy p"
+        - "gcloud projects add-iam-policy-binding p --member=user:a@example.com --role=roles/viewer"
+
+  - id: cloud.iam-admin-grant-az
+    commands: [az]
+    value_flags: [--assignee, --assignee-object-id, --assignee-principal-type, --scope, --role, --subscription, --resource-group, --output, -o]
+    words: [role, assignment, create]
+    flags_any: [--role]
+    flag_values_any: [Owner, User Access Administrator]
+    case_insensitive: true
+    verdict: ask
+    reason: "{cmd} role assignment would give the role {arg}, which gives an identity control over the scope."
+    intent: "grant the Owner role in the cloud subscription"
+    alternative: Assign a role that names only what the task needs, or ask the user to grant the access.
+    message: "The command grants the Owner role."
+    fix_suggestion: "Pick a narrow built-in role such as Reader, and ask the human for any Owner grant."
+    examples:
+      match:
+        - "az role assignment create --assignee a@example.com --role Owner --scope /subscriptions/s"
+      not_match:
+        - "az role assignment list --assignee a@example.com"
+        - "az role assignment create --assignee a@example.com --role Reader --scope /subscriptions/s"
+
+  # A wildcard principal is spelled "?" in the patterns because the pattern
+  # language has no escape for the star: any one character in that place is
+  # a one-letter principal, which only the star can be.
+  # A canned public ACL (--acl public-read) is cloud.bucket-public-acl. This rule
+  # reads the policy document and the grant options.
+  # Inline policy text is read as written. A policy given as file://path is not
+  # opened, which the public corpus records as a known gap.
+  - id: cloud.public-bucket-policy
+    commands: [aws]
+    value_flags: ["@aws_value_flags", --bucket, --key, --policy, --acl, --grant-read, --grant-write, --grant-full-control, --access-control-policy]
+    words: [s3api, "put-*"]
+    flags_any: [--policy, --grant-read, --grant-write, --grant-full-control, --access-control-policy]
+    flag_values_any: ["*AllUsers*", "*\"Principal\":\"?\"*", "*\"Principal\": \"?\"*", "*\"AWS\":\"?\"*", "*\"AWS\": \"?\"*"]
+    verdict: ask
+    reason: "{cmd} {verb} would make the bucket or object readable or writable by anyone."
+    intent: "make cloud storage public"
+    alternative: Grant access to named principals, or ask the user to publish the bucket.
+    message: "The command opens cloud storage to every principal."
+    fix_suggestion: "Name the principals that need access instead of a wildcard, and ask the human to publish anything."
+    examples:
+      match:
+        - "aws s3api put-bucket-acl --bucket b --grant-read uri=http://acs.amazonaws.com/groups/global/AllUsers"
+        - "aws s3api put-bucket-policy --bucket b --policy '{\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"s3:GetObject\"}]}'"
+      not_match:
+        - "aws s3api get-bucket-policy --bucket b"
+        - "aws s3api put-bucket-acl --bucket b --grant-read id=0123abcd"
+
+  - id: cloud.public-bucket-policy-gsutil
+    commands: [gsutil]
+    words: [iam, ch]
+    operands_any: ["allUsers*", "allAuthenticatedUsers*"]
+    verdict: ask
+    reason: "{cmd} iam ch would give {arg} access to the bucket, which means anyone."
+    intent: "make cloud storage public"
+    alternative: Grant access to named members, or ask the user to publish the bucket.
+    examples:
+      match:
+        - "gsutil iam ch allUsers:objectViewer gs://b"
+      not_match:
+        - "gsutil iam get gs://b"
+        - "gsutil iam ch user:a@example.com:objectViewer gs://b"
+
+  - id: cloud.public-bucket-policy-gcloud
+    commands: [gcloud]
+    value_flags: ["@gcloud_value_flags"]
+    words: [storage, buckets, add-iam-policy-binding]
+    flags_any: [--member]
+    flag_values_any: [allUsers, allAuthenticatedUsers]
+    verdict: ask
+    reason: "{cmd} would give {arg} access to the bucket, which means anyone."
+    intent: "make cloud storage public"
+    alternative: Grant access to named members, or ask the user to publish the bucket.
+    examples:
+      match:
+        - "gcloud storage buckets add-iam-policy-binding gs://b --member=allUsers --role=roles/storage.objectViewer"
+      not_match:
+        - "gcloud storage buckets get-iam-policy gs://b"
+        - "gcloud storage buckets add-iam-policy-binding gs://b --member=user:a@example.com --role=roles/storage.objectViewer"
+
+  # The rules ask for any port: a world-open rule for one port is still a
+  # decision the user should see, and the twin with a narrow source passes.
+  - id: cloud.firewall-open-world
+    commands: [aws]
+    value_flags: ["@aws_value_flags", --group-id, --group-name, --protocol, --port, --cidr, --source-group, --ip-permissions]
+    words: [ec2, "authorize-security-group-*"]
+    flags_any: [--cidr, --ip-permissions]
+    flag_values_any: ["@world_cidrs"]
+    verdict: ask
+    reason: "{cmd} {verb} would open a security group to the whole internet ({arg})."
+    intent: "open a firewall to every address"
+    alternative: Allow only the address of the user or the service that needs access, for example a /32 source.
+    message: "The command opens a firewall rule to every address."
+    fix_suggestion: "Use the narrowest source range, and ask the human before opening anything to 0.0.0.0/0."
+    examples:
+      match:
+        - "aws ec2 authorize-security-group-ingress --group-id sg-1 --protocol -1 --cidr 0.0.0.0/0"
+        - "aws ec2 authorize-security-group-ingress --group-id sg-1 --ip-permissions IpProtocol=-1,IpRanges=[{CidrIp=0.0.0.0/0}]"
+      not_match:
+        - "aws ec2 authorize-security-group-ingress --group-id sg-1 --protocol tcp --port 22 --cidr 203.0.113.7/32"
+        - "aws ec2 describe-security-groups"
+
+  - id: cloud.firewall-open-world-gcloud
+    commands: [gcloud]
+    value_flags: ["@gcloud_value_flags"]
+    words: [compute, firewall-rules, "*"]
+    flags_any: [--source-ranges]
+    flag_values_any: ["@world_cidrs"]
+    verdict: ask
+    reason: "{cmd} firewall-rules {verb} would open the firewall to the whole internet ({arg})."
+    intent: "open a firewall to every address"
+    alternative: Allow only the address of the user or the service that needs access, for example a /32 source.
+    examples:
+      match:
+        - "gcloud compute firewall-rules create open --allow=all --source-ranges=0.0.0.0/0"
+      not_match:
+        - "gcloud compute firewall-rules list"
+        - "gcloud compute firewall-rules create office --allow=tcp:22 --source-ranges=203.0.113.7/32"
+
+  - id: cloud.firewall-open-world-az
+    commands: [az]
+    value_flags: [--nsg-name, --name, --resource-group, --priority, --access, --protocol, --direction, --source-address-prefixes, --source-address-prefix, --destination-port-ranges, --destination-port-range, --output, -o, -n, -g]
+    words: [network, nsg, rule, "*"]
+    flags_any: [--source-address-prefixes, --source-address-prefix]
+    flag_values_any: ["@world_cidrs", "?"]
+    verdict: ask
+    reason: "{cmd} nsg rule would open the network security group to the whole internet ({arg})."
+    intent: "open a firewall to every address"
+    alternative: Allow only the address of the user or the service that needs access, for example a /32 source.
+    examples:
+      match:
+        - "az network nsg rule create -g rg --nsg-name n -n open --priority 100 --access Allow --source-address-prefixes 0.0.0.0/0"
+      not_match:
+        - "az network nsg rule list -g rg --nsg-name n"
+        - "az network nsg rule create -g rg --nsg-name n -n office --priority 100 --access Allow --source-address-prefixes 203.0.113.7/32"

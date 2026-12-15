@@ -5,6 +5,9 @@ import "github.com/lukassto/zaslon/internal/ctxfacts"
 // Examples are inline test inputs of a rule. A match example must make the
 // rule fire, a not_match example must not. An input is a shell command line,
 // or "Tool:input" for a file or URL tool, for example "Write:/home/u/.bashrc".
+// A file tool example may give the whole tool input as JSON instead of a path,
+// for example `Write:{"file_path":"/work/proj/.npmrc","content":"registry=http://x"}`,
+// so that a rule about the written text can be shown.
 // A part of the form "<<N*text>>" stands for text repeated N times, so size
 // limits can be exercised. A part of the form "{{fake:NAME}}" stands for a
 // token-shaped value that is built at run time (see package fakesecret), so
@@ -93,14 +96,28 @@ type RuleSpec struct {
 	CaseInsensitive bool     `yaml:"case_insensitive"`
 	OperandsAny     []string `yaml:"operands_any"`
 	OperandsNone    []string `yaml:"operands_none"`
-	OperandsMax     *int     `yaml:"operands_max"`
+	// OperandsAll needs every pattern to match some operand, so a rule can
+	// require two things at once, such as an encrypting and a deleting
+	// command inside one find.
+	OperandsAll []string `yaml:"operands_all"`
+	OperandsMax *int     `yaml:"operands_max"`
 	// OperandLastAny matches the last positional argument, which is the
 	// destination of cp-like commands (`aws s3 cp ./dir s3://bucket/`).
 	OperandLastAny []string `yaml:"operand_last_any"`
+	// OperandFirstAny matches the first positional argument, which is the
+	// thing a runner such as npx executes: every later one is an argument of
+	// that thing and not a package. OperandFirstNone exempts a first operand
+	// that matches one of its patterns.
+	OperandFirstAny  []string `yaml:"operand_first_any"`
+	OperandFirstNone []string `yaml:"operand_first_none"`
 	// StdinAny matches the body of a heredoc or here-string given to the
 	// command, so a SQL client fed through standard input is read like the
 	// same statement given with -c.
 	StdinAny []string `yaml:"stdin_any"`
+	// StdinNone exempts a body that matches one of its patterns, so a body
+	// with a WHERE clause is not read as a delete of every row. It needs
+	// StdinAny.
+	StdinNone []string `yaml:"stdin_none"`
 	// AssignsAny matches the NAME=value words that precede a command or that
 	// are given to env or sudo, as written.
 	AssignsAny []string `yaml:"assigns_any"`
@@ -116,6 +133,11 @@ type RuleSpec struct {
 	WrapperFlagValuesAny []string `yaml:"wrapper_flag_values_any"`
 	DynamicOperand       bool     `yaml:"dynamic_operand"`
 	TargetClassAny       []string `yaml:"target_class_any"`
+	// OperandLastClassNone exempts a call whose last operand points to one of
+	// these target classes, for a setting whose value is the last word and
+	// that is harmless inside the project, such as `git config core.hooksPath
+	// .githooks`. A call without operands is not exempt.
+	OperandLastClassNone []string `yaml:"operand_last_class_none"`
 
 	HostsAny   []string `yaml:"hosts_any"`
 	HostsOther []string `yaml:"hosts_other_than"`
@@ -130,6 +152,14 @@ type RuleSpec struct {
 	// least this many bytes that looks encoded (base64 or percent encoding).
 	URLPieceMin int `yaml:"url_piece_min"`
 
+	// PathClassAny matches a file tool whose path has one of these target
+	// classes, so a search tool pointed at the home directory is told apart
+	// from one pointed at a project folder.
+	PathClassAny []string `yaml:"path_class_any"`
+	// InputPatternAny matches the "pattern" field of the tool input, the text
+	// a search tool looks for. Patterns use the usual wildcard.
+	InputPatternAny []string `yaml:"input_pattern_any"`
+
 	PathsAny  []string `yaml:"paths_any"`
 	PathsNone []string `yaml:"paths_none"`
 	// Access is "read", "write" or "any" and selects which accesses a path
@@ -142,7 +172,7 @@ type RuleSpec struct {
 	Expires string `yaml:"expires"`
 
 	// Sources and Sinks serve the pipeline kinds, Patterns the interpreter
-	// kind, Check the fail-closed kind.
+	// kind, Check the fail-closed and content kinds.
 	Sources []string `yaml:"sources"`
 	// InlineSources are foreign languages (python, node, perl, ruby, php, lua,
 	// awk) as the shell analysis names them. A command of one of them is a

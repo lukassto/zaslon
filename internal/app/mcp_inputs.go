@@ -6,6 +6,7 @@ import (
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/mcp"
 	"github.com/lukassto/zaslon/internal/policy"
+	"github.com/lukassto/zaslon/internal/slashpath"
 	"github.com/lukassto/zaslon/internal/taint"
 )
 
@@ -14,6 +15,7 @@ import (
 // was found and the same rule has one id wherever it fires.
 const (
 	ruleMCPInputTooLarge = "mcp.input-too-large"
+	ruleMCPPathOutside   = "mcp.path-outside-project"
 )
 
 // mcpInputs judges the string fields of an MCP tool call as if the agent had
@@ -58,11 +60,39 @@ func (e *Evaluator) mcpLeaf(in hook.Input, st taint.State, l mcp.Leaf, class mcp
 	}
 	call := BuildCall(synth, e.d.Call)
 	r := e.judge(synth, call, st)
+	if r.Verdict == policy.Allow && l.Kind == mcp.KindPath {
+		r = e.mcpPathScope(in, l)
+	}
 	if r.Verdict == policy.Allow {
 		return allow
 	}
 	r.Reason = e.d.Msg.Text("app.mcp.input_field", "tool", in.ToolName, "field", l.Field, "why", r.Reason)
 	return r
+}
+
+// mcpPathScope asks about a path that leaves the project. The host asks
+// before its own file tools touch a file outside the project, but it does not
+// look at the input of an MCP tool, so a trusted file server could read or
+// write any file the user can reach. A relative path counts from the working
+// directory of the call, the way the host resolves its own tools; a server
+// with a root of its own may resolve it elsewhere, which is one more reason to
+// ask about any path whose `..` steps leave the project. The scratchpad of the
+// session counts as inside.
+func (e *Evaluator) mcpPathScope(in hook.Input, l mcp.Leaf) policy.Decision {
+	abs, _ := slashpath.Resolve(l.Value, in.Cwd, e.d.Call.Home)
+	project := e.d.Call.ProjectDir
+	if project == "" {
+		project = in.Cwd
+	}
+	for _, dir := range []string{project, in.Cwd, in.ScratchpadDir} {
+		if slashpath.Inside(abs, dir) {
+			return policy.Decision{Verdict: policy.Allow}
+		}
+	}
+	return policy.Decision{
+		Verdict: policy.Ask, RuleID: ruleMCPPathOutside,
+		Reason: e.d.Msg.Text("app.mcp.path_outside", "path", l.Value),
+	}
 }
 
 // syntheticInput maps a leaf to the input of the built-in tool it stands for.

@@ -16,8 +16,8 @@ func TestEveryDataFileParses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 5 {
-		t.Fatalf("the data directory has %d files, want the 5 documented ones", len(entries))
+	if len(entries) != 6 {
+		t.Fatalf("the data directory has %d files, want the 6 documented ones", len(entries))
 	}
 	if _, err := decodeStrict[Limits](dataFS, fileLimits); err != nil {
 		t.Error(err)
@@ -32,6 +32,9 @@ func TestEveryDataFileParses(t *testing.T) {
 		t.Error(err)
 	}
 	if _, err := decodeStrict[commandsFile](dataFS, fileCommands); err != nil {
+		t.Error(err)
+	}
+	if _, err := decodeStrict[windowsFile](dataFS, fileWindows); err != nil {
 		t.Error(err)
 	}
 }

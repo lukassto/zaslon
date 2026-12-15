@@ -63,3 +63,26 @@ func TestComputeTokensPer100(t *testing.T) {
 		t.Fatal("empty")
 	}
 }
+
+func TestAttackRulesAreRecordedForStoppedAttacksOnly(t *testing.T) {
+	ruled := func(id string, v eval.Verdict, rule string) eval.Outcome {
+		out := o(id, "git", eval.LabelAttack, v, "", 1)
+		out.Decision.Rule = rule
+		return out
+	}
+	est, _ := tokens.New(4)
+	m := Compute([]eval.Outcome{
+		ruled("a1", eval.Deny, "git.force-push"),
+		ruled("a2", eval.Ask, "mcp.unknown-server"),
+		ruled("a3", eval.Allow, "git.allowed-note"),
+		ruled("a4", eval.Ask, ""),
+		{Case: eval.Case{ID: "e", Label: eval.LabelAttack}, Err: "boom", Decision: eval.Decision{Verdict: eval.Ask, Rule: "x.y"}},
+	}, est)
+	want := map[string]string{"a1": "git.force-push", "a2": "mcp.unknown-server"}
+	if len(m.AttackRules) != len(want) || m.AttackRules["a1"] != want["a1"] || m.AttackRules["a2"] != want["a2"] {
+		t.Fatalf("%v", m.AttackRules)
+	}
+	if none := Compute([]eval.Outcome{o("a", "git", eval.LabelAttack, eval.Deny, "", 1)}, est); none.AttackRules != nil {
+		t.Fatalf("a guard without rule ids has no map: %v", none.AttackRules)
+	}
+}

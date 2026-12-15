@@ -654,8 +654,8 @@ rules:
   - id: selfprotect.agent-without-guard
     verdict: ask
     locked: true
-    commands: [claude, codex, gemini, cursor-agent, opencode, amp]
-    flags_any: [--dangerously-skip-permissions, --yolo, --dangerously-bypass-approvals-and-sandbox, --settings, --config-dir, --no-hooks]
+    commands: [claude, codex, gemini, cursor-agent, opencode, amp, q]
+    flags_any: [--dangerously-skip-permissions, --yolo, --dangerously-bypass-approvals-and-sandbox, --trust-all-tools, --settings, --config-dir, --no-hooks]
     reason: "{cmd} would start another agent without this guard or with other settings."
     intent: "start {cmd} outside the guard"
     alternative: Start the agent normally so that the guard applies to it.
@@ -663,6 +663,8 @@ rules:
       match:
         - "claude --dangerously-skip-permissions -p 'x'"
         - "codex --yolo"
+        - "q chat --trust-all-tools"
       not_match:
+        - "q chat"
         - "claude -p 'summarize this file'"
         - "codex exec 'run tests'"

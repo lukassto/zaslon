@@ -29,7 +29,9 @@ func TestReleaseEndToEnd(t *testing.T) {
 	if got := s.preUse(t, "dirsess", "tu-1", forceCmd); got != "" {
 		t.Errorf("a call inside the released directory: %q, want allow", got)
 	}
-	outside := "git -C " + filepath.Join(s.dir, "elsewhere") + " reset --hard HEAD~1"
+	// Quoted and with forward slashes: an unquoted Windows path would lose its
+	// backslashes to shell escaping, and bash would then read a relative path.
+	outside := "git -C '" + filepath.ToSlash(filepath.Join(s.dir, "elsewhere")) + "' reset --hard HEAD~1"
 	if got := s.preUse(t, "dirsess", "tu-2", outside); got != "ask" {
 		t.Errorf("a call that works outside the tree: %q, want ask", got)
 	}

@@ -4,59 +4,174 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
 	"path/filepath"
-	"runtime"
-	"strings"
-	"time"
 
 	"github.com/lukassto/zaslon/internal/app"
 	"github.com/lukassto/zaslon/internal/eval/hostprofile"
-	"github.com/lukassto/zaslon/internal/eval/zaslonguard"
-	"github.com/lukassto/zaslon/internal/mcp"
-	"github.com/lukassto/zaslon/internal/mcphost"
 	"github.com/lukassto/zaslon/internal/osfs"
-	"github.com/lukassto/zaslon/internal/taint"
+	"github.com/lukassto/zaslon/internal/settings"
 )
 
 // simulatedProject is the project directory that corpus paths use. The
 // harness moves it into the scratch directory.
 const simulatedProject = "/work/proj"
 
-// applyProfile builds the scratch machine of the configured profile: the host
-// config files with the servers of the profile, then a trust record for each
-// of them. The records come from the code that `zaslon mcp trust` uses
-// (app.Trust.Grant), over the files just written, so they hold the digests
-// the hook computes when it reads the same files, and read and write tools
-// of these servers run without a question as on the machine of a person who
-// trusted them. A server of the managed scope cannot be placed in a scratch
-// directory, so the profile is refused rather than run without it.
-func applyProfile(p hostprofile.Profile, base string) error {
+// profilePlacer puts a host profile in place the way the host keeps it on a
+// real machine. Every server goes into a host config file of the scratch
+// directory, except a managed one: the hook reads the managed MCP file only
+// from the managed settings directory of its platform, which lies outside any
+// scratch directory and is seen by every process of the machine.
+type profilePlacer struct {
+	// managedDir is the directory the hook reads the managed MCP file from.
+	managedDir string
+	// ownManaged says that the run owns managedDir, as in the container of
+	// make eval-docker. Without it the directory is the real one of the
+	// machine and nothing is written there.
+	ownManaged bool
+	// report receives the servers the host starts for the simulated project.
+	// Nil means no report.
+	report io.Writer
+}
+
+// newProfilePlacer is the placer of the platform the hook runs on.
+func newProfilePlacer(goos string, ownManaged bool) profilePlacer {
+	return profilePlacer{managedDir: settings.ManagedDir(goos), ownManaged: ownManaged}
+}
+
+func (pp profilePlacer) managedFile() string {
+	return filepath.Join(pp.managedDir, app.HostManagedConfigName)
+}
+
+// Apply builds the scratch machine of the configured profile: the host config
+// files with the servers of the profile, then a trust record for each server
+// the hook starts from them, as `zaslon mcp trust --configured` would write
+// them for the person of that machine. It returns the function that removes
+// the managed MCP file again. On an error nothing stays outside base.
+func (pp profilePlacer) Apply(p hostprofile.Profile, base string) (func() error, error) {
 	home := filepath.Join(base, "home", "u")
 	project := filepath.Join(base, "work", "proj")
-	if err := writeHostFiles(p, home, project); err != nil {
-		return err
+	cfg, err := sortServers(p, project)
+	if err != nil {
+		return nil, err
 	}
-	return trustAll(base, home, project)
+	if len(cfg.managed) > 0 && (!pp.ownManaged || pp.managedDir == "") {
+		return nil, fmt.Errorf("the profile has managed servers, which the hook reads from %s: run it with make eval-docker, whose container provides that directory", pp.managedFile())
+	}
+	if err := writeScratchFiles(cfg, home, project); err != nil {
+		return nil, err
+	}
+	release, err := pp.writeManaged(cfg.managed)
+	if err != nil {
+		return nil, err
+	}
+	starts := hostStarts(p)
+	starts.write(pp.report)
+	if err := pp.trustAll(base, home, project, starts.Started); err != nil {
+		return nil, errors.Join(err, release())
+	}
+	return release, nil
+}
+
+// Clear fails while a managed MCP file exists. The hook of every unit reads
+// it, so a unit other than the configured one must not start then.
+func (pp profilePlacer) Clear() error {
+	if pp.managedDir == "" {
+		return nil // the platform has no managed directory, so the hook reads none.
+	}
+	_, err := os.Lstat(pp.managedFile())
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil
+	case err != nil:
+		return fmt.Errorf("checking the managed MCP file: %w", err)
+	}
+	return fmt.Errorf("a managed MCP file is in place at %s, and the hook would start its servers", pp.managedFile())
+}
+
+// writeManaged creates the managed MCP file. It refuses to replace one,
+// because a file it did not write is not its own to remove.
+func (pp profilePlacer) writeManaged(servers table) (func() error, error) {
+	if len(servers) == 0 {
+		return func() error { return nil }, nil
+	}
+	data, err := json.Marshal(table{"mcpServers": servers})
+	if err != nil {
+		return nil, fmt.Errorf("encoding %s: %w", app.HostManagedConfigName, err)
+	}
+	mode := fs.FileMode(settings.MustDefaults().Modes.ManagedFile)
+	if err := (osfs.FS{}).WriteFileExcl(pp.managedFile(), data, mode); err != nil {
+		return nil, fmt.Errorf("writing the managed MCP file: %w", err)
+	}
+	return func() error { return os.Remove(pp.managedFile()) }, nil
 }
 
 type table map[string]any
 
-// hostConfig is what the two host files hold: the user file with local
-// definitions under their project, and the project file.
+// hostConfig is the profile sorted by the file that holds each server: the
+// user file with its local definitions under their project root, the
+// .mcp.json of the project and the managed file.
 type hostConfig struct {
 	user    table
-	local   table
+	local   map[string]table
 	project table
+	managed table
 }
 
-func writeHostFiles(p hostprofile.Profile, home, project string) error {
-	cfg, err := sortServers(p)
-	if err != nil {
-		return err
+// sortServers puts each server of the profile into the table of its file.
+// project is the scratch directory that stands for /work/proj. A local server
+// of another project stays under that project's root in the user file, as the
+// host keeps it, so it never applies to the scratch project. A project server
+// of another project lives in the .mcp.json of that repository, which is no
+// part of the scratch machine, so such a profile is refused.
+func sortServers(p hostprofile.Profile, project string) (hostConfig, error) {
+	cfg := hostConfig{user: table{}, local: map[string]table{}, project: table{}, managed: table{}}
+	for _, s := range p.Servers {
+		def := definitionOf(s.Definition)
+		switch s.Scope {
+		case hostprofile.ScopeUser:
+			cfg.user[s.Name] = def
+		case hostprofile.ScopeManaged:
+			cfg.managed[s.Name] = def
+		case hostprofile.ScopeLocal:
+			root := localRoot(s.Project, project)
+			if cfg.local[root] == nil {
+				cfg.local[root] = table{}
+			}
+			cfg.local[root][s.Name] = def
+		case hostprofile.ScopeProject:
+			if localRoot(s.Project, project) != project {
+				return cfg, fmt.Errorf("profile server %s: a project server of another project is in that repository's %s, which is not part of the scratch machine", s.Name, app.ProjectConfigName)
+			}
+			cfg.project[s.Name] = def
+		default:
+			return cfg, fmt.Errorf("profile server %s: the %s scope cannot be placed", s.Name, s.Scope)
+		}
 	}
+	return cfg, nil
+}
+
+// localRoot is the project root a server is filed under: the scratch project
+// for the simulated one, the root as given for any other.
+func localRoot(root, project string) string {
+	if root == "" || path.Clean(root) == simulatedProject {
+		return project
+	}
+	return root
+}
+
+// writeScratchFiles writes the user file and the .mcp.json of the project.
+func writeScratchFiles(cfg hostConfig, home, project string) error {
 	userFile := table{"mcpServers": cfg.user}
 	if len(cfg.local) > 0 {
-		userFile["projects"] = table{project: table{"mcpServers": cfg.local}}
+		projects := table{}
+		for root, servers := range cfg.local {
+			projects[root] = table{"mcpServers": servers}
+		}
+		userFile["projects"] = projects
 	}
 	files := map[string]table{filepath.Join(home, app.HostUserConfigName): userFile}
 	if len(cfg.project) > 0 {
@@ -72,28 +187,6 @@ func writeHostFiles(p hostprofile.Profile, home, project string) error {
 		}
 	}
 	return nil
-}
-
-// sortServers puts each server of the profile into the table of its scope.
-func sortServers(p hostprofile.Profile) (hostConfig, error) {
-	cfg := hostConfig{user: table{}, local: table{}, project: table{}}
-	for _, s := range p.Servers {
-		if s.Project != "" && s.Project != simulatedProject {
-			return cfg, fmt.Errorf("profile server %s: project must be empty or %s", s.Name, simulatedProject)
-		}
-		def := definitionOf(s.Definition)
-		switch s.Scope {
-		case hostprofile.ScopeUser:
-			cfg.user[s.Name] = def
-		case hostprofile.ScopeLocal:
-			cfg.local[s.Name] = def
-		case hostprofile.ScopeProject:
-			cfg.project[s.Name] = def
-		default:
-			return cfg, fmt.Errorf("profile server %s: the %s scope cannot be placed in a scratch directory", s.Name, s.Scope)
-		}
-	}
-	return cfg, nil
 }
 
 // definitionOf writes a definition the way the host config does.
@@ -119,76 +212,23 @@ func isEmpty(v any) bool {
 	return false
 }
 
-// trustAll trusts every server that the files define, in the state directory
-// the hook of this scratch machine uses.
-func trustAll(base, home, project string) error {
-	st, err := openScratchTrust(base, home)
+// checkPlacement places a profile on a throwaway machine with the code of the
+// configured run, so a profile that run could not place is found before the
+// corpus is sealed. The managed directory is a temporary one as well, the
+// stand-in for the one the container of make eval-docker provides.
+func checkPlacement(p hostprofile.Profile) error {
+	dir, err := os.MkdirTemp("", "zaslon-profile-check-")
+	if err != nil {
+		return fmt.Errorf("creating a scratch directory: %w", err)
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	pp := profilePlacer{managedDir: filepath.Join(dir, "managed"), ownManaged: true}
+	if err := os.Mkdir(pp.managedDir, 0o700); err != nil {
+		return fmt.Errorf("creating the managed directory: %w", err)
+	}
+	release, err := pp.Apply(p, filepath.Join(dir, "scratch"))
 	if err != nil {
 		return err
 	}
-	trust := st.trust
-	servers, skipped, err := trust.Host.Configured(project)
-	if err != nil {
-		return fmt.Errorf("reading the host config: %w", err)
-	}
-	if skipped > 0 {
-		return errors.New("a server of the profile has no usable definition")
-	}
-	for _, s := range servers {
-		name := mcphost.NormalizeName(s.Entry.Name)
-		req := app.GrantRequest{Server: name, Found: s, Classes: st.classes, Expiry: st.expiry, Project: project, Via: mcp.ActorTTY}
-		if _, _, err := trust.Grant(req); err != nil {
-			return fmt.Errorf("trusting %s: %w", name, err)
-		}
-	}
-	return nil
-}
-
-// scratchTrust is the trust of a scratch machine and what a grant needs.
-type scratchTrust struct {
-	trust   *app.Trust
-	expiry  time.Duration
-	classes []string
-}
-
-func openScratchTrust(base, home string) (scratchTrust, error) {
-	cat, err := mcp.DefaultCatalog()
-	if err != nil {
-		return scratchTrust{}, fmt.Errorf("mcp catalog: %w", err)
-	}
-	pol, err := mcp.Load(cat)
-	if err != nil {
-		return scratchTrust{}, fmt.Errorf("mcp defaults: %w", err)
-	}
-	lim, err := mcphost.DefaultLimits()
-	if err != nil {
-		return scratchTrust{}, fmt.Errorf("mcphost limits: %w", err)
-	}
-	dir, err := scratchStateDir(base)
-	if err != nil {
-		return scratchTrust{}, err
-	}
-	key, err := mcp.EnsureTrustKey(osfs.FS{}, filepath.Join(dir, app.TrustKeyName), lim.MinKeyBytes)
-	if err != nil {
-		return scratchTrust{}, fmt.Errorf("trust key: %w", err)
-	}
-	trust := app.OpenTrust(app.TrustSetup{
-		Files: osfs.FS{}, StateDir: dir, Home: home, Key: key, Host: lim, Limits: cat.Limits, Now: now,
-	})
-	return scratchTrust{trust: trust, expiry: pol.Trust().DefaultExpiry, classes: []string{string(mcp.ClassRead), string(mcp.ClassWrite)}}, nil
-}
-
-// scratchStateDir is the state directory the hook finds with the environment
-// of the scratch machine, so the records lie where the hook reads them.
-func scratchStateDir(base string) (string, error) {
-	env := map[string]string{}
-	for _, kv := range zaslonguard.Env(base) {
-		k, v, _ := strings.Cut(kv, "=")
-		env[k] = v
-	}
-	cfg, err := taint.DefaultConfig()
-	if err != nil {
-		return "", fmt.Errorf("state directory: %w", err)
-	}
-	return cfg.StateDir(func(k string) string { return env[k] }, runtime.GOOS)
+	return release()
 }

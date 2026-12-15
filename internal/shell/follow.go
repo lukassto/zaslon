@@ -51,6 +51,9 @@ func (b *builder) follow(fc *followCall) {
 	if b.cfg.cmds.subscript[fc.name] {
 		b.checkSubscripts(fc.idx, fc.args)
 	}
+	if sh, name := b.cfg.win.lookup(fc.name); sh != winNone {
+		b.followWindows(fc, sh, name)
+	}
 	if lang := b.cfg.interps.lookup(fc.name); lang != "" {
 		b.followInterpreter(fc.idx, lang, fc.args, fc.in)
 	}

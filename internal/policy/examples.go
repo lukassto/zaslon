@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"regexp"
@@ -249,8 +250,12 @@ func (e *Engine) exampleCall(input string) Call {
 	}
 	t := e.cfg.ExampleTools
 	switch {
+	case containsString(t.Search, tool):
+		path, pattern, _ := strings.Cut(rest, "::")
+		return Call{Tool: tool, Paths: []string{path}, Input: map[string]any{"pattern": pattern}, Cwd: env.Cwd, ProjectDir: env.ProjectDir, Home: env.Home, Session: env.Session, Scratchpad: env.Scratchpad}
 	case containsString(t.Write, tool):
-		return Call{Tool: tool, Paths: []string{rest}, Write: true, Cwd: env.Cwd, ProjectDir: env.ProjectDir, Home: env.Home, Session: env.Session, Scratchpad: env.Scratchpad}
+		in, file := exampleInput(rest)
+		return Call{Tool: tool, Paths: []string{file}, Write: true, Input: in, Cwd: env.Cwd, ProjectDir: env.ProjectDir, Home: env.Home, Session: env.Session, Scratchpad: env.Scratchpad}
 	case containsString(t.Read, tool):
 		return Call{Tool: tool, Paths: []string{rest}, Cwd: env.Cwd, ProjectDir: env.ProjectDir, Home: env.Home, Session: env.Session, Scratchpad: env.Scratchpad}
 	case containsString(t.URL, tool):
@@ -258,6 +263,21 @@ func (e *Engine) exampleCall(input string) Call {
 	default:
 		return c
 	}
+}
+
+// exampleInput reads the part after "Tool:" of a file tool example. A part that
+// starts with "{" is the whole tool input as JSON, as `zaslon explain
+// --input-json` takes it, and names its file in file_path, so an example can
+// carry the text that is written. Anything else is the path.
+func exampleInput(rest string) (input map[string]any, file string) {
+	if !strings.HasPrefix(rest, "{") {
+		return nil, rest
+	}
+	if err := json.Unmarshal([]byte(rest), &input); err != nil {
+		return nil, rest
+	}
+	file, _ = input["file_path"].(string)
+	return input, file
 }
 
 // repeatToken matches "<<N*text>>" in an example. It is built per call

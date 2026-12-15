@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -19,6 +20,9 @@ func (f fakeFS) Lstat(p string) (Info, error) {
 func (fakeFS) EvalSymlinks(p string) (string, error) { return p, nil }
 
 func TestValidate(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Validate refuses every directory on Windows by design, see os_other.go")
+	}
 	good := Info{Dir: true, Perm: 0o700, Owner: 501}
 	tests := []struct {
 		name, value, code string

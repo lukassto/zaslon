@@ -306,6 +306,7 @@ func TestTrustAuditEntryHoldsNoLaunchLine(t *testing.T) {
 }
 
 func TestHostUserFileFollowsClaudeConfigDir(t *testing.T) {
+	skipOnWindows(t, "the cases are literal Unix absolute paths (/srv/work-account), which HostUserFile rightly refuses as relative on Windows")
 	tests := []struct {
 		name, home, dir, want string
 		wantErr               bool
@@ -327,6 +328,7 @@ func TestHostUserFileFollowsClaudeConfigDir(t *testing.T) {
 }
 
 func TestTrustReadsTheFileOfTheConfigDirAndNotTheHome(t *testing.T) {
+	skipOnWindows(t, "the config dir /srv/acct is a literal Unix path, which HostUserFile refuses as relative on Windows")
 	files := newHostFS()
 	files.put("/home/u/.claude.json", `{"mcpServers":{"gh":{"command":"home-version"}}}`)
 	files.put("/srv/acct/.claude.json", `{"mcpServers":{"gh":{"command":"account-version"}}}`)

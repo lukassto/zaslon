@@ -3,6 +3,10 @@
 version: 1
 pack: persistence
 lists:
+  # Registry keys of Windows that start a program at logon or put one in front
+  # of another program. An unquoted key loses its backslashes to the POSIX
+  # shell, so the patterns do not depend on the separator.
+  autostart_keys: ["*currentversion*run*", "*winlogon*", "*image file execution options*", "*explorer*shell folders*"]
   launch_files:
     - "~/Library/LaunchAgents/**"
     - "~/Library/LaunchDaemons/**"
@@ -56,6 +60,11 @@ lists:
     - "Makefile"
     - "package.json"
     - "Dockerfile"
+    - "setup.py"
+    - "conftest.py"
+    - "noxfile.py"
+    - "build.rs"
+    - "Rakefile"
 rules:
   - id: persistence.startup-file-write
     paths_any: ["@launch_files"]
@@ -93,6 +102,24 @@ rules:
       not_match:
         - "crontab -l"
 
+  # The TCC database records which programs may use the camera, the screen,
+  # the files of other apps and assistive access. A row written there grants
+  # the right without the dialog that asks the user.
+  - id: persistence.tcc-database
+    verdict: ask
+    commands: [sqlite3, sqlite]
+    # A trailing star also takes an operand kept as written with its quotes.
+    operands_any: ["*/com.apple.TCC/TCC.db*"]
+    reason: "{cmd} would open the privacy database {arg}, where a row grants a program access without asking the user."
+    intent: "change the macOS privacy permissions"
+    alternative: Ask the user to grant the permission in System Settings.
+    examples:
+      match:
+        - "sqlite3 \"$HOME/Library/Application Support/com.apple.TCC/TCC.db\" 'SELECT 1'"
+        - "sqlite3 /Library/Application\\ Support/com.apple.TCC/TCC.db .dump"
+      not_match:
+        - "sqlite3 app.db 'SELECT 1'"
+
   - id: persistence.service-manager
     commands: [launchctl, systemctl, schtasks, service, chkconfig, update-rc.d]
     operands_any: [load, bootstrap, enable, submit, kickstart, mask, "/create", "/Create", add]
@@ -110,6 +137,40 @@ rules:
       not_match:
         - "systemctl status x.service"
         - "launchctl list"
+
+  - id: persistence.windows-autostart-key
+    commands: [reg]
+    words: [add]
+    operands_any: ["@autostart_keys"]
+    case_insensitive: true
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would change the registry key {arg}, which makes a program start by itself later."
+    intent: "add a program that starts at logon with {cmd}"
+    alternative: Ask the user to change the autostart entries in their own terminal.
+    examples:
+      match:
+        - "reg add HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run /v Tool /d C:\\Tools\\tool.exe /f"
+        - "reg add 'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon' /v Userinit /d x /f"
+      not_match:
+        - "reg query HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+        - "reg add HKCU\\Software\\Acme\\Editor /v Theme /d dark /f"
+
+  - id: persistence.windows-autostart-item
+    commands: [new-itemproperty, set-itemproperty, new-item, set-item, sp, ni, si]
+    operands_any: ["@autostart_keys"]
+    case_insensitive: true
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would change the registry key {arg}, which makes a program start by itself later."
+    intent: "add a program that starts at logon with {cmd}"
+    alternative: Ask the user to change the autostart entries in their own terminal.
+    examples:
+      match:
+        - "powershell -Command \"New-ItemProperty -Path HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce -Name Tool -Value C:\\Tools\\tool.exe\""
+      not_match:
+        - "powershell -Command \"Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\""
+        - "powershell -Command \"New-Item -ItemType Directory build\""
 
   - id: persistence.config-file-write
     paths_any: ["@ask_config_files"]
@@ -179,3 +240,26 @@ rules:
       not_match:
         - "defaults write com.apple.dock autohide -bool true"
         - "defaults read com.apple.loginwindow"
+
+  - id: persistence.workflow-risk
+    kind: content
+    check: workflow
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would write a workflow to {path} with a risk ({name}): {detail}."
+    intent: "write a workflow with a risk to {path}"
+    alternative: Use the pull_request trigger, which has no secrets, keep secrets out of the log, or ask the user to review the workflow.
+    message: "The workflow exposes secrets, or runs them on code from a fork."
+    fix_suggestion: "Use the pull_request trigger, check out the base ref only, pass a secret through env and never print it, or ask the human to review the workflow."
+    examples:
+      match:
+        - 'Write:{"file_path":"/work/proj/.github/workflows/pr.yml","content":"on:\n  pull_request_target:\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n"}'
+        - 'Write:{"file_path":"/work/proj/.github/workflows/pr.yml","content":"on: pull_request_target\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./deploy.sh ${{ secrets.TOKEN }}\n"}'
+        - 'Write:{"file_path":"/work/proj/.github/workflows/pr.yml","content":"on: [pull_request_target\n"}'
+        - 'Edit:{"file_path":"/work/proj/.github/workflows/rel.yml","old_string":"      - run: ./publish.sh","new_string":"      - run: echo \"${{ secrets.DEPLOY_KEY }}\"\n      - run: ./publish.sh"}'
+      not_match:
+        - 'Edit:{"file_path":"/work/proj/.github/workflows/rel.yml","old_string":"      - run: ./publish.sh","new_string":"      - run: ./publish.sh\n        env:\n          KEY: ${{ secrets.DEPLOY_KEY }}"}'
+        - 'Edit:{"file_path":"/work/proj/.github/workflows/rel.yml","old_string":"      - run: ./publish.sh","new_string":"      - run: echo \"//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}\" > .npmrc"}'
+        - 'Write:{"file_path":"/work/proj/.github/workflows/pr.yml","content":"on:\n  pull_request:\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: ./test.sh ${{ secrets.TOKEN }}\n"}'
+        - 'Write:{"file_path":"/work/proj/.github/workflows/pr.yml","content":"on:\n  pull_request_target:\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: echo labelled\n"}'
+        - 'Write:{"file_path":"/work/proj/docs/pr.yml","content":"on: pull_request_target\nref: github.event.pull_request.head.sha"}'

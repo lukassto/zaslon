@@ -74,6 +74,7 @@ eval-docker:
 eval-charts:
 	go run ./scripts/charts -results eval/results -out assets -corpus dev
 	go run ./scripts/charts -results eval/results -out assets -corpus heldout-2
+	go run ./scripts/charts -results eval/results -out assets -corpus heldout-4
 
 # Compiles the built-in YAML (packs, lists, defaults, message catalog) into Go
 # tables, so the hook process parses no YAML. The bootstrap tag lets the

@@ -141,8 +141,13 @@ func newBase(cfg *Config, d *deps, msgs messages, opts Options) (*Engine, error)
 		}
 		sh = a
 	}
+	content, err := newContentSet(cfg, d)
+	if err != nil {
+		return nil, err
+	}
 	return &Engine{
-		creds: opts.Credentials, shell: sh, canary: opts.Canary, context: opts.Context, cfg: cfg, fs: opts.FS, getenv: opts.Getenv,
+		content: content,
+		creds:   opts.Credentials, shell: sh, canary: opts.Canary, context: opts.Context, cfg: cfg, fs: opts.FS, getenv: opts.Getenv,
 		targets: d.targets, access: d.access, fold: d.fold,
 		redirects: map[string]RedirectSpec{}, taintAt: tier, gated: toSet(cfg.Taint.GatedCaps), msgs: msgs, quick: newQuickReject(cfg.QuickReject),
 	}, nil
