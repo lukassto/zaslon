@@ -11,9 +11,12 @@ import (
 type pathEnv struct {
 	home, cwd, project string
 	temps              []string
-	fs                 FileSystem
-	fold               bool
-	maxPath            int
+	// scratchVars are the variables that hold a fresh mktemp result at the
+	// command this environment belongs to, see scratchNames.
+	scratchVars []string
+	fs          FileSystem
+	fold        bool
+	maxPath     int
 	// resolved remembers the real name of a path for the rest of the call, so
 	// the scopes of many rules ask the file system once per directory.
 	resolved map[string]string
