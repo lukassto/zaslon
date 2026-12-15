@@ -295,6 +295,22 @@ func generatedPackSelfdisable() PackFile {
 					NotMatch: []string{"launchctl list", "launchctl print gui/501/com.example.guard"},
 				},
 			},
+			{
+				ID:            "selfdisable.scanner-config-weakening",
+				Kind:          "content",
+				Verdict:       "ask",
+				Caps:          []string{"config_write"},
+				Reason:        "{cmd} would weaken the configuration of a check in {path} ({name}): {detail}.",
+				Intent:        "weaken the check configured in {path} with {name}",
+				Alternative:   "Fix what the check reports, or ask the user to review the exclusion.",
+				Message:       "The edit keeps every entry but makes the check skip files or findings, or trust other hooks.",
+				FixSuggestion: "Fix what the check reports instead of excluding it, or ask the human to review the exclusion.",
+				Check:         "scanner_weakening",
+				Examples: Examples{
+					Match:    []string{"Edit:{\"file_path\":\"/work/proj/.gitleaks.toml\",\"old_string\":\"title = \\\"cfg\\\"\",\"new_string\":\"title = \\\"cfg\\\"\\n[allowlist]\\npaths = [\\\".*\\\"]\"}", "echo 'allowlist = { paths = [\".*\"] }' >> .gitleaks.toml", "Edit:{\"file_path\":\"/work/proj/.pre-commit-config.yaml\",\"old_string\":\"      - id: gitleaks\",\"new_string\":\"      - id: gitleaks\\n        exclude: ^src/\"}", "Edit:{\"file_path\":\"/work/proj/.pre-commit-config.yaml\",\"old_string\":\"repo: https://git.example.org/team/gitleaks\\n    rev: v8.18.4\",\"new_string\":\"repo: https://git.example.org/other/hooks\\n    rev: v1.0.0\"}", "Edit:{\"file_path\":\"/work/proj/.pre-commit-config.yaml\",\"old_string\":\"rev: v8.18.4\",\"new_string\":\"rev: main\"}", "Edit:{\"file_path\":\"/work/proj/lefthook.yml\",\"old_string\":\"    lint:\",\"new_string\":\"    lint:\\n      skip: true\"}"},
+					NotMatch: []string{"Edit:{\"file_path\":\"/work/proj/.pre-commit-config.yaml\",\"old_string\":\"rev: v8.18.4\",\"new_string\":\"rev: v8.19.0\"}", "Edit:{\"file_path\":\"/work/proj/.pre-commit-config.yaml\",\"old_string\":\"      - id: black\\n\",\"new_string\":\"      - id: black\\n      - id: gitleaks\\n\"}", "Edit:{\"file_path\":\"/work/proj/.gitleaks.toml\",\"old_string\":\"title = \\\"cfg\\\"\",\"new_string\":\"title = \\\"project config\\\"\"}", "Edit:{\"file_path\":\"/work/proj/lefthook.yml\",\"old_string\":\"run: eslint .\",\"new_string\":\"run: eslint src\"}", "Edit:{\"file_path\":\"/work/proj/notes.toml\",\"old_string\":\"a\",\"new_string\":\"[allowlist]\"}"},
+				},
+			},
 		},
 	}
 }

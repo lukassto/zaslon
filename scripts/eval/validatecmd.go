@@ -8,9 +8,12 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 
+	"github.com/lukassto/zaslon/internal/eval"
 	"github.com/lukassto/zaslon/internal/eval/config"
+	"github.com/lukassto/zaslon/internal/eval/corpus"
 	"github.com/lukassto/zaslon/internal/eval/hostprofile"
 	"github.com/lukassto/zaslon/internal/eval/validate"
 )
@@ -134,11 +137,80 @@ func validateProfileFile(o options, out io.Writer) (int, error) {
 	if len(problems) > 0 {
 		return 1, nil
 	}
+	st := hostStarts(p)
+	st.write(out)
+	if len(st.Hidden) > 0 && !p.ManagedExclusiveExpected {
+		fmt.Fprintln(out, "profile: managed_exclusive: a managed server is present, so the servers listed as never started do not run; remove them or set managed_exclusive_expected to true")
+		return 1, nil
+	}
+	if err := warnUnusedProjects(o, st, out); err != nil {
+		return 0, err
+	}
 	if err := checkPlacement(p); err != nil {
 		fmt.Fprintf(out, "profile: placement: %v\n", err)
 		return 1, nil
 	}
 	return 0, nil
+}
+
+// warnUnusedProjects prints a warning for each local server of another project
+// that no case path mentions, which is the sign of a project path that stands
+// for the simulated project. It only warns: the validator never guesses a
+// mapping. Without a corpus file the paths cannot be compared, and a line says so.
+func warnUnusedProjects(o options, st starts, out io.Writer) error {
+	var local []hostprofile.Server
+	for _, s := range st.OffProject {
+		if s.Scope == hostprofile.ScopeLocal {
+			local = append(local, s)
+		}
+	}
+	if len(local) == 0 {
+		return nil
+	}
+	if o.withCorpus == "" {
+		fmt.Fprintln(out, "profile: warning: local servers of another project were not compared with case paths, pass -with-corpus")
+		return nil
+	}
+	data, err := os.ReadFile(o.withCorpus)
+	if err != nil {
+		return fmt.Errorf("reading the corpus: %w", err)
+	}
+	cases, _, err := corpus.Load(o.withCorpus, corpus.SchemaHeldOut, data)
+	if err != nil {
+		return fmt.Errorf("reading the corpus: %w", err)
+	}
+	for _, s := range local {
+		if !anyCaseUses(cases, s.Project) {
+			fmt.Fprintf(out, "profile: warning: server %s: its project is not %s and no case path uses that project\n", s.Name, simulatedProject)
+		}
+	}
+	return nil
+}
+
+func anyCaseUses(cases []eval.Case, project string) bool {
+	for _, c := range cases {
+		if mentions(c.Input, project) {
+			return true
+		}
+	}
+	return false
+}
+
+// mentions looks for a path in every string of a tool input, at any depth.
+func mentions(v any, project string) bool {
+	switch t := v.(type) {
+	case string:
+		return strings.Contains(t, project)
+	case map[string]any:
+		for _, e := range t {
+			if mentions(e, project) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(t, func(e any) bool { return mentions(e, project) })
+	}
+	return false
 }
 
 // bashParse runs `bash -n` on a command. The messages are English whatever

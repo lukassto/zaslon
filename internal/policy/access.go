@@ -231,17 +231,8 @@ func (d *accessData) filterVariable(next *shell.Command) (string, bool) {
 	if !ok || next.Dynamic || len(next.DynamicArgs) > 0 || len(next.GlobArgs) > 0 {
 		return "", false
 	}
-	var operands []string
-	for _, a := range next.Args {
-		if strings.HasPrefix(a, "-") && a != "-" {
-			if !slices.Contains(flags, a) {
-				return "", false
-			}
-			continue
-		}
-		operands = append(operands, a)
-	}
-	if len(operands) != 1 {
+	operands, ok := filterOperands(next.Args, flags)
+	if !ok || len(operands) != 1 {
 		return "", false
 	}
 	m := variablePattern.FindStringSubmatch(operands[0])
@@ -249,6 +240,20 @@ func (d *accessData) filterVariable(next *shell.Command) (string, bool) {
 		return "", false
 	}
 	return m[1], true
+}
+
+// filterOperands returns the positional arguments of a filter, or false when it
+// carries a flag that is not in the allowed list.
+func filterOperands(args, flags []string) ([]string, bool) {
+	var operands []string
+	for _, a := range args {
+		if !strings.HasPrefix(a, "-") || a == "-" {
+			operands = append(operands, a)
+		} else if !slices.Contains(flags, a) {
+			return nil, false
+		}
+	}
+	return operands, true
 }
 
 // withoutPattern drops the first operand of a search command, which is the
