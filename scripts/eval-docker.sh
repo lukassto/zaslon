@@ -4,8 +4,8 @@
 # Zaslon and the baseline in the same environment.
 #
 #   bash scripts/eval-docker.sh            # or: make eval-docker
-#   EVAL_CORPUS=heldout-3 make eval-docker                              # full run, every guard
-#   EVAL_CORPUS=heldout-3 EVAL_GUARDS=zaslon@configured make eval-docker  # replacement of one void unit
+#   EVAL_CORPUS=heldout-4 make eval-docker                              # full run, every guard
+#   EVAL_CORPUS=heldout-4 EVAL_GUARDS=zaslon@configured make eval-docker  # replacement of one void unit
 #
 # Needs: docker, go. Cross-builds the harness and the zaslon binary for the
 # container architecture, mounts the repository, and runs the harness as one
