@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"io/fs"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -22,12 +23,16 @@ func newHostFS() *hostFS {
 	return &hostFS{files: map[string][]byte{}, version: map[string]int{}}
 }
 
+// The fixtures are written with slashes while the resolver joins with the
+// native separator, so every key is normalised to slashes.
 func (h *hostFS) put(name, text string) {
+	name = filepath.ToSlash(name)
 	h.files[name] = []byte(text)
 	h.version[name]++
 }
 
 func (h *hostFS) ReadFile(name string) ([]byte, error) {
+	name = filepath.ToSlash(name)
 	data, ok := h.files[name]
 	if !ok {
 		return nil, fs.ErrNotExist
@@ -45,6 +50,7 @@ func (h *hostFS) WriteFile(name string, data []byte, _ fs.FileMode) error {
 }
 
 func (h *hostFS) StatToken(name string) (int64, string, error) {
+	name = filepath.ToSlash(name)
 	data, ok := h.files[name]
 	if !ok {
 		return 0, "", fs.ErrNotExist

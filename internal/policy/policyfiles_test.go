@@ -55,6 +55,7 @@ func lookupVerdict(e *Engine, cmd string) (Verdict, string) {
 }
 
 func TestUserPolicyDirsLoadInNameOrder(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	files := map[string]string{
 		"/home/u/pol.d/20-b.yml":     askFile("user.b", "bbb"),
 		"/home/u/pol.d/10-a.yml":     askFile("user.a", "aaa"),
@@ -99,6 +100,7 @@ func TestUserPolicyDirsLoadInNameOrder(t *testing.T) {
 }
 
 func TestBrokenDirFileFailsClosedAndDoctorSeesEveryFile(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	files := map[string]string{
 		"/home/u/pol.d/10-a.yml": askFile("user.a", "aaa"),
 		"/home/u/pol.d/20-b.yml": strings.Replace(askFile("user.b", "bbb"), `["bbb list"]`, `["bbb run"]`, 1),
@@ -118,6 +120,7 @@ func TestBrokenDirFileFailsClosedAndDoctorSeesEveryFile(t *testing.T) {
 }
 
 func TestUserPolicyDirProblems(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	tests := []struct {
 		name  string
 		files map[string]string
@@ -140,6 +143,7 @@ func TestUserPolicyDirProblems(t *testing.T) {
 }
 
 func TestPolicyFileLimit(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	files := map[string]string{}
 	for i := range 65 {
 		files["/home/u/pol.d/"+strings.Repeat("a", i+1)+".yml"] = "version: 1\nrules: []\n"
@@ -150,6 +154,7 @@ func TestPolicyFileLimit(t *testing.T) {
 }
 
 func TestDirFilesHaveUserRightsProjectFilesDoNot(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	files := map[string]string{
 		"/home/u/pol.d/a.yml": allowFile("user.allow-destroy"),
 		repoFile:              allowFile("project.allow-destroy"),
@@ -174,6 +179,7 @@ func TestDirFilesHaveUserRightsProjectFilesDoNot(t *testing.T) {
 }
 
 func TestAncestorProjectPolicies(t *testing.T) {
+	skipOnWindows(t, "policy ancestor lookup returns no directories for Windows paths by design (policyfiles.go ancestors), and the fixture paths are Unix paths")
 	files := map[string]string{
 		repoFile:  askFile("project.near", "near"),
 		treeFile:  askFile("project.mid", "mid"),
@@ -204,6 +210,7 @@ func TestAncestorProjectPolicies(t *testing.T) {
 }
 
 func TestAncestorLookupNeedsItsOwnPinPerFile(t *testing.T) {
+	skipOnWindows(t, "policy ancestor lookup returns no directories for Windows paths by design (policyfiles.go ancestors), and the fixture paths are Unix paths")
 	same := askFile("project.same", "same")
 	files := map[string]string{repoFile: same, treeFile: strings.Replace(same, "project.same", "project.other", 1)}
 	lk := Lookup{ProjectDir: repoDir, ProjectRel: projRel, Ceiling: "/home/u"}
@@ -238,6 +245,7 @@ func TestAncestorLookupNeedsItsOwnPinPerFile(t *testing.T) {
 }
 
 func TestAncestorCeiling(t *testing.T) {
+	skipOnWindows(t, "policy ancestor lookup returns no directories for Windows paths by design (policyfiles.go ancestors), and the fixture paths are Unix paths")
 	files := map[string]string{homeFile: askFile("project.home", "homec"), wsFile: askFile("project.ws", "wsc")}
 	pins := pinAll(files, homeFile, wsFile)
 	tests := []struct {
@@ -271,6 +279,7 @@ func TestAncestorCeiling(t *testing.T) {
 // TestAncestorLookupNeverFollowsLinksOut covers the two ways a link could move
 // the lookup: a project directory that is a link, and a policy file that is one.
 func TestAncestorLookupNeverFollowsLinksOut(t *testing.T) {
+	skipOnWindows(t, "policy ancestor lookup returns no directories for Windows paths by design (policyfiles.go ancestors), and the fixture paths are Unix paths")
 	evil := "/tmp/evil/policy.yaml"
 	files := map[string]string{wsFile: askFile("project.evil", "evilc"), evil: askFile("project.evil", "evilc")}
 	links := map[string]string{wsFile: evil}
@@ -302,6 +311,7 @@ func TestAncestorLookupNeverFollowsLinksOut(t *testing.T) {
 }
 
 func TestTrustedTreeFileHasUserRightsAndNeedsItsPin(t *testing.T) {
+	skipOnWindows(t, "the trusted tree and project files are Unix fixture paths (/work/...) that the engine does not treat as absolute on Windows")
 	files := map[string]string{treeFile: allowFile("user.tree-allow"), repoFile: allowFile("project.repo-allow")}
 	lk := Lookup{ProjectDir: repoDir, ProjectRel: projRel, Ceiling: "/home/u", TrustedTrees: []string{treeRoot}}
 	e, err := New(lookupOpts(t, files, nil, lk, pinAll(files, treeFile, repoFile)))
@@ -335,6 +345,7 @@ func TestTrustedTreeFileHasUserRightsAndNeedsItsPin(t *testing.T) {
 }
 
 func TestTrustedTreeMatchesTheRealDirectory(t *testing.T) {
+	skipOnWindows(t, "the trusted tree and project files are Unix fixture paths (/work/...) that the engine does not treat as absolute on Windows")
 	// The config names the tree through a link, the climb meets it by its real name.
 	files := map[string]string{treeFile: askFile("user.tree", "treec")}
 	links := map[string]string{"/mnt/acme": treeRoot}

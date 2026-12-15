@@ -242,7 +242,9 @@ func (h *harness) run(args ...string) int {
 	return Run(context.Background(), h.env, args)
 }
 
-func (h *harness) configFile() string { return h.env.Platform.ConfigDir + "/zaslon/config.yml" }
+func (h *harness) configFile() string {
+	return filepath.Join(h.env.Platform.ConfigDir, "zaslon", "config.yml")
+}
 
 // setManaged places the managed config file where the platform points to. The
 // path is injected through the platform value, never through the environment.

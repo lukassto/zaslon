@@ -450,8 +450,10 @@ func TestExplainPrintsTheContextFactsThatDecided(t *testing.T) {
 func TestExplainCwdPlacesTheCall(t *testing.T) {
 	h := newHarness(t)
 	h.vars["CLAUDE_PROJECT_DIR"] = "/real/project"
+	// An absolute path needs a drive letter on Windows, so build it natively.
+	abs := filepath.Join(t.TempDir(), "acme", "app")
 	for _, tc := range []struct{ arg, want string }{
-		{"/ws/acme/app", "/ws/acme/app"},
+		{abs, abs},
 		{"sub/dir", filepath.Join(h.env.Platform.Cwd, "sub", "dir")},
 	} {
 		h.judge.calls = nil

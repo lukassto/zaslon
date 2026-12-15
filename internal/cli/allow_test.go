@@ -137,7 +137,7 @@ func TestAllowListShowsTheProbation(t *testing.T) {
 	h.asking()
 	h.run("allow", "--command", "git push --force origin main", "--expires", "1h")
 	id := regexp.MustCompile(`approval (\w+) created`).FindStringSubmatch(h.out.String())[1]
-	log := h.root + "/state/probation.jsonl"
+	log := filepath.Join(h.root, "state", "probation.jsonl")
 	line := func(extra string) []byte {
 		return []byte(`{"v":1,"kind":"call","approval":"` + id + `","verdict":"ask"` + extra + "}\n")
 	}

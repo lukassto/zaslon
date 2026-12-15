@@ -148,7 +148,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: read
     strategy:
@@ -170,8 +170,10 @@ jobs:
       - name: Tests
         env:
           RACE: ${{ matrix.race }}
-        # RACE is intentionally unquoted: empty means no flag.
-        run: go test $RACE -count=1 ./...
+        # RACE is intentionally unquoted: empty means no flag. The policy package
+        # takes longer than the default 10 minute test timeout under the race
+        # detector on the macOS runner, so the limit is raised for every package.
+        run: go test $RACE -count=1 -timeout 30m ./...
       # The binary runs the way a user runs it. A runner has no registered
       # hook, so doctor may exit 1 (warnings) or 2 (failures). Only a crash, an
       # exit code above 2 or a Go panic fails the step.
