@@ -246,6 +246,19 @@ The output of a one-liner (`python3 -c`, `node -e`, `perl -e`, `ruby -e`, `php -
 
 Windows programs that fetch or run code are in the list `lolbins` of the pack: `mshta`, `rundll32`, `regsvr32`, `certutil`, `bitsadmin` and `msiexec`. `remote_code.lolbin-fetch-url` denies one of them with a URL or a `javascript:` or `vbscript:` word among its arguments. `remote_code.lolbin-fetch` and `remote_code.lolbin-fetch-flags` ask for the switches that start a download or a script without a URL: `certutil -urlcache`, `bitsadmin /transfer`, `regsvr32 /i:`, `msiexec /i`, and the `FileProtocolHandler` entry of `rundll32`. The list was written from the documentation of each program's switches. The public catalogues of such programs are under a licence that the project does not use, so none of their text is copied.
 
+### Windows shells
+
+The command string of `powershell -Command`, `pwsh -c` and `cmd /c` is read like the string of `bash -c`: every command in it goes through every rule. The shell analysis reads the string with a small reader for that shell's grammar (statements, pipelines, quoting, variables, subexpressions, script blocks, method calls, redirections; for cmd.exe the caret escape, `%VAR%` and the operators `&`, `&&`, `||` and `|`) and turns it into an equivalent POSIX line. The tables are in `internal/shell/data/windows.yml`, written from Microsoft's documentation of the command lines and cmdlets. In the string:
+
+- a backslash is a path separator, and `$env:USERPROFILE`, `%USERPROFILE%`, `$HOME`, `%TEMP%` and `%APPDATA%` name the same places as `$HOME` and `$TMPDIR`, so `Get-Content $env:USERPROFILE\.ssh\id_rsa` is judged like `cat ~/.ssh/id_rsa`.
+- `Remove-Item -Recurse -Force` and its aliases, `rmdir /s` and `del /s` are judged as `rm -r -f`, so the scope rules of `rm` apply: `Remove-Item -Recurse .\dist` stays allowed, `rmdir /s /q C:\Users\me` asks.
+- `iex (X)` and `Invoke-Expression (X)` are read as `X | iex`, a literal string given to `iex` is read as PowerShell, and any other value given to it is code that is not known and asks. A method call is read as a command named after the method, so `(New-Object Net.WebClient).DownloadString(url)` piped into `iex` is denied by `remote_code.powershell-iex` like `iwr url | iex`.
+- a script block is analysed after the statement that holds it, because it may run.
+
+A string that is not known in advance (`pwsh -c $cmd`), an option of `powershell` or `cmd` that is not in the table, an `-EncodedCommand` value that does not decode to text, and a cmd.exe string with a block, `if`, `for` or `goto` ask as `failclosed.dynamic-command`. A string that the reader cannot read, such as one with an open quote, asks as `failclosed.unparseable`. An encoded command that decodes is read too, and `remote_code.powershell-encoded` still denies it.
+
+The Windows registry keys that start a program at logon (`Run`, `RunOnce`, `Winlogon`, Image File Execution Options) ask when `reg add` or a registry cmdlet writes them (`persistence.windows-autostart-key`, `persistence.windows-autostart-item`), and a source added to `choco`, `winget`, `nuget` or a PowerShell repository asks like a changed npm registry (`supplychain.windows-package-source`, `supplychain.powershell-repository`). A Windows program from `lolbins` with a UNC path (`\\host\share\a.dll`) is denied like one with a URL.
+
 ## Context conditions
 
 The same command has a different risk in a different place. A rule can name the context in which it changes its verdict:

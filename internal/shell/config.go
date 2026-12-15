@@ -14,6 +14,7 @@ type config struct {
 	wrappers map[string]wrapperSpec
 	interps  *interpreters
 	cmds     *commands
+	win      *winTables
 }
 
 // loadConfig reads all data files from fsys, applies the limit overrides and
@@ -41,6 +42,9 @@ func loadConfig(fsys fs.FS, over Limits, overlay []byte) (*config, error) {
 		return nil, err
 	}
 	if cfg.cmds, err = loadCommands(fsys); err != nil {
+		return nil, err
+	}
+	if cfg.win, err = loadWindows(fsys); err != nil {
 		return nil, err
 	}
 	return cfg, nil

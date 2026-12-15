@@ -42,6 +42,10 @@ const (
 	noteTooManyFields      noteID = "too_many_fields"
 	noteTooManyParts       noteID = "too_many_parts"
 	noteValueTooLong       noteID = "value_too_long"
+	noteWindowsDynamic     noteID = "windows_dynamic"
+	noteWindowsOption      noteID = "windows_option"
+	noteWindowsEncoded     noteID = "windows_encoded"
+	noteWindowsConstruct   noteID = "windows_construct"
 )
 
 // requiredNotes lists every id the code can ask for. Loading fails when the
@@ -55,5 +59,6 @@ func requiredNotes() []noteID {
 		noteEvalDynamic, noteTrapDynamic, noteSSHDynamic, noteWatchDynamic, noteSuDynamic, noteInterpreter, noteOptionDynamic, noteSedScript,
 		noteTreeDepth, noteUnsupported, noteTooManyCommands, noteWorkBudget, noteBraceExpansion,
 		noteTooManyFields, noteTooManyParts, noteValueTooLong,
+		noteWindowsDynamic, noteWindowsOption, noteWindowsEncoded, noteWindowsConstruct,
 	}
 }
