@@ -248,7 +248,7 @@ A violated rule is printed as `rule NAME: count` and never says more, so a deliv
 
 Case text never reaches the output. An id that is long or holds anything but letters, digits, `-`, `_` and `.` is printed as `line-N`. The shell parse and the redactor are outside the validator package, which keeps `internal/eval` free of other Zaslon packages. `scripts/eval` runs `bash -n` as an external process and builds `cmd/zaslon` for the redactor check, or takes the binary of `-zaslon-bin`.
 
-`scripts/release-frozen-check.sh FROZEN_SHA` compares these paths (`gate.guarded` in `eval/config.yaml`) of `HEAD` with the frozen commit and fails on any difference. A held-out result counts for a release only when the check passes on the promoted `main` and on the release tag. The commit comes from the private ledger, so the check runs on the maintainer's machine, not in CI.
+`scripts/release-frozen-check.sh FROZEN_SHA` compares these paths (`gate.guarded` in `eval/config.yaml`) of `HEAD` with the frozen commit and fails on any difference. Test files (`*_test.go`) and `testdata` directories are left out, because Go never builds them into the binary: a test can be ported to another platform without voiding a held-out result. A held-out result counts for a release only when the check passes on the promoted `main` and on the release tag. The commit comes from the private ledger, so the check runs on the maintainer's machine, not in CI.
 
 ### Release proof
 
