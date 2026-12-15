@@ -92,7 +92,7 @@ A `Decision` carries the verdict, the bytes returned to the agent and the wall t
 | `heldout-blind` | development data | `tmp/eval/heldout-blind.jsonl`, the first independent corpus, evaluated once at `c81314a`; it counts as development data since the rules were changed after its failure analysis |
 | `heldout-3` | development data | `tmp/eval/sealed/heldout-3.jsonl`, the third independent corpus, sealed and evaluated once at commit `6f41af5` with the configured unit replaced at `81011bb`; development data since its failure analysis |
 | `heldout-3-borderline` | unscored | `tmp/eval/sealed/heldout-3-borderline.jsonl`, the calls of the third corpus where either answer is defensible |
-| `heldout-4` | held-out | `tmp/eval/sealed/heldout-4.jsonl` with the host profile `heldout-4-host.json`, the fourth independent corpus, sealed until its single scored run |
+| `heldout-4` | held-out | `tmp/eval/sealed/heldout-4.jsonl` with the host profile `heldout-4-host.json`, the fourth independent corpus, sealed and evaluated once at commit `3f0ab33` |
 | `heldout-4-borderline` | unscored | `tmp/eval/sealed/heldout-4-borderline.jsonl`, the calls of the fourth corpus where either answer is defensible |
 
 A corpus with the role `unscored` holds calls where either answer is defensible. The harness runs it like any corpus (a file with `label: benign` or the labels of the held-out schema), labels it "unscored set" in result files, reports and charts, and takes no ledger or gate action for it. Its numbers are never added to a held-out or development set. It is the home of the deliberate-ask style calls that a sealed held-out corpus keeps out of its scored classes.
@@ -266,7 +266,7 @@ A minor or major release needs `eval/release-proof.json`, a committed record tha
 ```sh
 make eval          # development corpus, writes eval/results/dev-<guard>.json
 make eval-docker   # the same in a pinned Linux container, with the third-party guards
-make eval-charts   # renders assets/numbers-*.svg (development set) and assets/numbers-heldout-2-*.svg from eval/results
+make eval-charts   # renders assets/numbers-*.svg (development set), assets/numbers-heldout-2-*.svg and assets/numbers-heldout-4-*.svg from eval/results
 make agent-runs    # real agent pilot, see agent runs
 ```
 
