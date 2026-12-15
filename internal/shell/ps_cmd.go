@@ -165,28 +165,10 @@ func (p *psParser) arg() (psArg, error) {
 
 // argPart reads one part of a word in argument mode.
 func (p *psParser) argPart(w *bashWord, a *psArg, start int) error {
-	c, next := p.peek(), p.peekAt(1)
-	switch {
-	case c == '\'':
-		p.pos++
-		return p.single(w)
-	case c == '"':
-		p.pos++
-		return p.double(w)
-	case c == '$' && p.startsVariable():
-		return p.dollar(w, false)
-	case c == '@' && p.pos == start:
-		return p.argAt(w, a)
-	case c == '`':
-		p.backtick(w)
-		return nil
-	case c == '*' || c == '?':
-		w.glob(c)
-		p.pos++
-		return nil
-	case c == '~' && p.pos == start && (next == '/' || next == '\\' || isWordEnd(next)):
-		w.tilde()
-		p.pos++
+	if done, err := p.argQuoted(w, a, start); done {
+		return err
+	}
+	if p.argWildcard(w, start) {
 		return nil
 	}
 	s := p.pos
@@ -196,6 +178,42 @@ func (p *psParser) argPart(w *bashWord, a *psArg, start int) error {
 	}
 	w.literal(p.src[s:p.pos])
 	return nil
+}
+
+// argQuoted reads a part that starts with a quote, a variable, @ or an escape.
+func (p *psParser) argQuoted(w *bashWord, a *psArg, start int) (bool, error) {
+	c := p.peek()
+	switch {
+	case c == '\'':
+		p.pos++
+		return true, p.single(w)
+	case c == '"':
+		p.pos++
+		return true, p.double(w)
+	case c == '$' && p.startsVariable():
+		return true, p.dollar(w, false)
+	case c == '@' && p.pos == start:
+		return true, p.argAt(w, a)
+	case c == '`':
+		p.backtick(w)
+		return true, nil
+	}
+	return false, nil
+}
+
+// argWildcard reads a wildcard or a home directory tilde.
+func (p *psParser) argWildcard(w *bashWord, start int) bool {
+	c, next := p.peek(), p.peekAt(1)
+	switch {
+	case c == '*' || c == '?':
+		w.glob(c)
+	case c == '~' && p.pos == start && (next == '/' || next == '\\' || isWordEnd(next)):
+		w.tilde()
+	default:
+		return false
+	}
+	p.pos++
+	return true
 }
 
 // argAt reads a word that starts with @: an array subexpression, a hash

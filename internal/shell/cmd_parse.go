@@ -86,15 +86,22 @@ func (l *cmdLexer) step() error {
 		return l.redirect()
 	case '(', ')':
 		return errCmdUnsupported
-	case '%':
-		l.percent()
-	case '*', '?':
-		l.globChar(c)
+	case '%', '*', '?':
+		l.expansion(c)
 	default:
 		l.char(c)
 		l.pos++
 	}
 	return nil
+}
+
+// expansion reads a variable reference or a wildcard.
+func (l *cmdLexer) expansion(c byte) {
+	if c == '%' {
+		l.percent()
+		return
+	}
+	l.globChar(c)
 }
 
 // caret takes the next character literally.

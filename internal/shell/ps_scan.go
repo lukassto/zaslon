@@ -157,13 +157,11 @@ func (p *psParser) double(w *bashWord) error {
 			p.pos++
 			w.literal(sb.String())
 			return nil
-		case c == '"' || c == '`' && p.pos+1 < len(p.src):
+		case p.escapeAhead():
 			sb.WriteByte(p.src[p.pos+1])
 			p.pos += 2
 		case c == '$' && p.startsVariable():
-			w.literal(sb.String())
-			sb.Reset()
-			if err := p.dollar(w, true); err != nil {
+			if err := p.stringVariable(w, &sb); err != nil {
 				return err
 			}
 		default:
@@ -172,6 +170,19 @@ func (p *psParser) double(w *bashWord) error {
 		}
 	}
 	return errPSSyntax
+}
+
+// escapeAhead reports a doubled quote or a backtick escape in a string.
+func (p *psParser) escapeAhead() bool {
+	c := p.peek()
+	return c == '"' || c == '`' && p.pos+1 < len(p.src)
+}
+
+// stringVariable flushes the text read so far and reads the expansion.
+func (p *psParser) stringVariable(w *bashWord, sb *strings.Builder) error {
+	w.literal(sb.String())
+	sb.Reset()
+	return p.dollar(w, true)
 }
 
 // startsVariable reports whether the dollar sign at pos starts an expansion.

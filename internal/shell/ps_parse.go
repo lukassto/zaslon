@@ -121,15 +121,13 @@ func (p *psParser) statement() (string, []string, error) {
 		return "", nil, err
 	}
 	switch {
-	case p.atStatementEnd() && p.peek() != '&':
-		return "", nil, errPSSyntax
 	case p.callOperatorAhead():
 		p.pos++
 		if err := p.skipBlank(); err != nil {
 			return "", nil, err
 		}
 		return p.command()
-	case p.peek() == '&':
+	case p.atStatementEnd() || p.peek() == '&':
 		return "", nil, errPSSyntax
 	case p.peek() == '$' && p.assignmentAhead():
 		return p.assignment()
