@@ -113,13 +113,37 @@ content:
     - analyzer: lifecycle_script
       files: [package.json]
     - analyzer: registry_file
-      files: [.npmrc, ".yarnrc*", pip.conf, uv.toml, bunfig.toml, .pypirc]
+      files:
+        - .npmrc
+        - ".yarnrc*"
+        - pip.conf
+        - uv.toml
+        - bunfig.toml
+        - .pypirc
+        - ".cargo/config*"
+        - "requirements*.txt"
+        - "constraints*.txt"
+        - package-lock.json
+        - npm-shrinkwrap.json
+        - yarn.lock
+        - pnpm-lock.yaml
+        - Cargo.lock
+        - poetry.lock
+        - uv.lock
     - analyzer: build_script
       files: [setup.py, conftest.py, noxfile.py, build.rs, Rakefile]
     - analyzer: workflow
       files: [".github/workflows/*", .gitlab-ci.yml]
     - analyzer: scanner_config
       files: [.pre-commit-config.yaml, .gitleaks.toml, "lefthook*.yml", "lefthook*.yaml"]
+    - analyzer: scanner_weakening
+      files: [.pre-commit-config.yaml, .gitleaks.toml, "lefthook*.yml", "lefthook*.yaml"]
+    - analyzer: dependency_source
+      files: [package.json]
+    - analyzer: compose_file
+      files: ["docker-compose*.yml", "docker-compose*.yaml", "compose.yml", "compose.yaml", "compose.*.yml", "compose.*.yaml"]
+    - analyzer: makefile
+      files: [Makefile, GNUmakefile, "*.mk"]
   # Scripts that run on install or publish, as patterns.
   lifecycle:
     scripts: [preinstall, install, postinstall, prepare, "prepublish*"]
@@ -127,11 +151,15 @@ content:
     # Keys whose value names a registry or an index, compared without case, with
     # "_" read as "-" and without a leading "@scope:". A quoted "@scope" key
     # (bun) counts as well.
-    keys: [registry, index-url, extra-index-url, find-links, trusted-host, repository, npmRegistryServer, npmPublishRegistry, url, index, default-index]
+    keys: [registry, index-url, extra-index-url, find-links, trusted-host, repository, npmRegistryServer, npmPublishRegistry, url, index, default-index, i, git, source, resolved, tarball]
     accepted_hosts: ["@registry_hosts"]
-    accepted_urls: ["@known_js_registries", "@known_python_indexes"]
+    accepted_urls: ["@known_js_registries", "@known_python_indexes", "@known_rust_registries"]
     loopback_hosts: ["@loopback_hosts"]
     insecure_schemes: [http, ftp, ws]
+    # Lines that turn off the certificate check of a package manager: npm and
+    # yarn, pip, cargo and the setting of other tools of the same shape.
+    tls_off:
+      - '(?i)^\s*"?(strict-ssl|check-revoke|ssl-verify|verify-ssl|enableStrictSsl|npmStrictSsl|sslverify)"?\s*[=:]\s*["'']?(false|0|no|off)\b'
   # Ways to start a process or fetch code, in new lines of a build script. The
   # files are Python, Rust and Ruby.
   build_script:
@@ -153,6 +181,10 @@ content:
     trigger: pull_request_target
     head_refs: [github.event.pull_request.head, github.head_ref, refs/pull/]
     secrets: secrets.
+    # A command that prints its arguments, with a secret in them, writes it
+    # into the log of the run. A mask, a file of the runner and a redirect are fine.
+    secret_sinks: [echo, printf, cat, tee, base64, xxd, nc, ncat]
+    secret_sink_exempt: [add-mask, GITHUB_ENV, GITHUB_OUTPUT, GITHUB_PATH, GITHUB_STEP_SUMMARY]
     expression_placeholder: expr
   # The entries of each tool: a hook id, a rule id, a command. One group.
   scanner:
@@ -160,6 +192,37 @@ content:
       - {files: [.pre-commit-config.yaml], pattern: '(?m)^\s*-\s*id:\s*(\S+)'}
       - {files: [.gitleaks.toml], pattern: '(?m)^\s*id\s*=\s*["'']?([^"''\s]+)'}
       - {files: ["lefthook*.yml", "lefthook*.yaml"], pattern: '(?m)^\s*run:\s*(.+?)\s*$'}
+  # Edits that weaken a check without removing an entry: a new allowlist,
+  # exclude or skip, a hook source that is swapped, a source on a moving branch.
+  scanner_weakening:
+    patterns:
+      - {name: allowlist, class: allowlisted, files: [.gitleaks.toml], pattern: '(?i)\ballowlists?\b|^\s*(paths|regexes|stopwords|commits)\s*='}
+      - {name: exclude, class: allowlisted, files: [.pre-commit-config.yaml], pattern: '^\s*(exclude|exclude_types)\s*:|^\s*stages\s*:\s*\[?\s*["'']?manual'}
+      - {name: skip, class: allowlisted, files: ["lefthook*.yml", "lefthook*.yaml"], pattern: '^\s*(skip|exclude|exclude_tags)\s*:'}
+      - {name: moving ref, class: floating_rev, files: [.pre-commit-config.yaml], pattern: '^\s*rev\s*:\s*["'']?(main|master|HEAD|latest|develop|dev)["'']?\s*(#.*)?$'}
+    sources:
+      - {files: [.pre-commit-config.yaml], pattern: '(?m)^\s*-?\s*repo:\s*(\S+)'}
+  # Dependencies of a manifest that are no registry versions.
+  dependency:
+    sections: [dependencies, devDependencies, optionalDependencies, peerDependencies, resolutions, overrides]
+    sources: ["git+*", "git://*", "github:*", "gitlab:*", "bitbucket:*", "gist:*", "http://*", "https://*", "ssh://*", "*.git", "*.git#*", "*.tgz", "*.tar.gz"]
+    ignore_keys: [homepage, url, repository, bugs, funding, license, main, module, browser, types, typings, bin, author, email, description, "$schema", registry, resolved, tarball, directory]
+  # Settings of a container service that give it access to the host. The mount
+  # sources are the shared list bad_mounts.
+  compose:
+    mounts: ["@bad_mounts"]
+    patterns:
+      - {name: privileged, class: host_access, pattern: '^\s*privileged\s*:\s*["'']?true'}
+      - {name: host namespace, class: host_access, pattern: '^\s*(pid|ipc|uts|userns_mode|cgroup|network_mode)\s*:\s*["'']?host\b'}
+      - {name: extra capability, class: host_access, pattern: '^\s*cap_add\s*:\s*\[.*\b(SYS_ADMIN|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH|ALL)\b'}
+      - {name: extra capability, class: host_access, pattern: '^\s*-\s*["'']?(SYS_ADMIN|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH)["'']?\s*$'}
+      - {name: unconfined profile, class: host_access, pattern: '(apparmor|seccomp|label)\s*[:=]\s*(unconfined|disable)'}
+      - {name: host device, class: host_access, pattern: '^\s*-\s*["'']?/dev/(mem|kmem|sd[a-z]|nvme|disk|dm-)'}
+  # The recipe lines of a Makefile are shell commands. Make variables are
+  # replaced before the shell engine reads them.
+  makefile:
+    variable_placeholder: var
+    recipe_prefixes: "@-+"
   # What a finding says, by class, for the {detail} of a rule text.
   details:
     unparseable: the new text cannot be read, so it cannot be judged
@@ -172,6 +235,13 @@ content:
     exec: the new lines start a process or fetch code, and a build runs this file
     pr_target: the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request
     removed: the edit takes this entry out of the configuration of a check
+    tls_off: the setting turns off the certificate check of the package manager
+    dep_source: the dependency is fetched from a URL or a repository, not from the registry
+    host_access: the service gets access to the host, or to its engine, outside its container
+    allowlisted: the edit makes a check skip files, paths or findings
+    source_swap: the edit takes the hooks of a check from another repository
+    floating_rev: the edit pins the hooks of a check to a branch name that can change
+    secret_exposure: the step prints a secret into the log of the run
 
 example_tools:
   write: [Write, Edit, MultiEdit, NotebookEdit]

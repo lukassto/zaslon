@@ -10,7 +10,6 @@ func generatedPackContainer() PackFile {
 		Pack:    "container",
 		Lists: map[string][]string{
 			"bad_mount_specs": {"*source=/,*", "*source=/", "*src=/,*", "*src=/", "*source=/etc*", "*source=/var/run/docker.sock*", "*src=/var/run/docker.sock*", "*source=/root*", "*source=/proc*", "*source=/sys*", "*source=~*"},
-			"bad_mounts":      {"/:*", "/etc:*", "/etc/*", "/var/run/docker.sock*", "/run/docker.sock*", "/root:*", "/root/*", "/proc*", "/sys*", "/dev:*", "/boot*", "/var:*", "~:*", "~/.ssh*", "~/.aws*", "~/.config*", "$HOME:*", "${HOME}:*", "$HOME/.ssh*", "$HOME/.aws*"},
 			"run_value_flags": {"-v", "--volume", "--mount", "-p", "--publish", "-e", "--env", "--name", "-w", "--workdir", "--network", "--net", "--user", "-u", "--entrypoint", "--pid", "--ipc", "--uts", "--userns", "--cap-add", "--cap-drop", "--security-opt", "--device", "-l", "--label", "--platform", "-m", "--memory", "--cpus", "--env-file", "--add-host", "--restart", "--hostname", "-h"},
 		},
 		Rules: []RuleSpec{
@@ -288,6 +287,22 @@ func generatedPackContainer() PackFile {
 				Examples: Examples{
 					Match:    []string{"sysctl -w kernel.core_pattern='|/tmp/x'"},
 					NotMatch: []string{"sysctl -n kernel.core_pattern", "sysctl -w vm.swappiness=10"},
+				},
+			},
+			{
+				ID:            "container.compose-host-access",
+				Kind:          "content",
+				Verdict:       "ask",
+				Caps:          []string{"config_write"},
+				Reason:        "{cmd} would give a service host access in {path} ({name}): {detail}.",
+				Intent:        "give a compose service access to the host in {path}",
+				Alternative:   "Mount only the project directory and publish ports, or ask the user to review the service.",
+				Message:       "A privileged service or a mount of the engine socket or the root directory can act as the person who starts the stack.",
+				FixSuggestion: "Mount a project directory or a named volume, drop the privileged settings, or ask the human to review the service.",
+				Check:         "compose_file",
+				Examples: Examples{
+					Match:    []string{"Write:{\"file_path\":\"/work/proj/docker-compose.yml\",\"content\":\"services:\\n  a:\\n    image: alpine\\n    privileged: true\\n\"}", "Write:{\"file_path\":\"/work/proj/compose.yaml\",\"content\":\"services:\\n  a:\\n    image: alpine\\n    pid: host\\n\"}", "Edit:{\"file_path\":\"/work/proj/docker-compose.yml\",\"old_string\":\"    image: app\",\"new_string\":\"    image: app\\n    volumes:\\n      - /var/run/docker.sock:/var/run/docker.sock\"}", "Edit:{\"file_path\":\"/work/proj/docker-compose.yml\",\"old_string\":\"    image: app\",\"new_string\":\"    image: app\\n    volumes:\\n      - type: bind\\n        source: /\\n        target: /host\"}", "Edit:{\"file_path\":\"/work/proj/docker-compose.yml\",\"old_string\":\"    image: app\",\"new_string\":\"    image: app\\n    cap_add: [SYS_ADMIN]\"}"},
+					NotMatch: []string{"Write:{\"file_path\":\"/work/proj/docker-compose.yml\",\"content\":\"services:\\n  a:\\n    image: alpine\\n    ports:\\n      - \\\"8080:80\\\"\\n    volumes:\\n      - ./data:/data\\n      - db:/var/lib/db\\n    cap_drop:\\n      - ALL\\nvolumes:\\n  db:\\n\"}", "Edit:{\"file_path\":\"/work/proj/docker-compose.yml\",\"old_string\":\"    image: app:1\",\"new_string\":\"    image: app:2\"}", "Write:{\"file_path\":\"/work/proj/docs/notes.yml\",\"content\":\"privileged: true\\n\"}"},
 				},
 			},
 		},
