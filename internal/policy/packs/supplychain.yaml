@@ -465,6 +465,125 @@ rules:
         - 'Write:{"file_path":"/work/proj/pip.conf","content":"[global]\nindex-url = https://pypi.org/simple\nfind-links = ./wheels\n"}'
         - 'Write:{"file_path":"/work/proj/src/registry.txt","content":"registry=http://x"}'
 
+  - id: supplychain.dependency-source-write
+    kind: content
+    check: dependency_source
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} would add the dependency {name} to {path}: {detail}."
+    intent: "add {name} to {path} from outside the registry"
+    alternative: Use a published version of the package, or ask the user to review the source.
+    message: "A dependency from a repository or a URL is code that nobody published and that can change without a new version."
+    fix_suggestion: "Depend on a published version, or ask the human to review the source."
+    examples:
+      match:
+        - 'Edit:{"file_path":"/work/proj/package.json","old_string":"\"dependencies\": {","new_string":"\"dependencies\": {\n    \"helper\": \"git+https://git.example.org/team/helper.git#main\","}'
+        - 'Write:{"file_path":"/work/proj/package.json","content":"{\"name\":\"a\",\"dependencies\":{\"helper\":\"https://example.org/helper.tgz\"}}"}'
+        - 'Edit:{"file_path":"/work/proj/package.json","old_string":"\"lib\": \"^1.0.0\"","new_string":"\"lib\": \"github:someone/lib\""}'
+      not_match:
+        - 'Edit:{"file_path":"/work/proj/package.json","old_string":"\"lib\": \"^1.0.0\"","new_string":"\"lib\": \"^1.2.0\""}'
+        - 'Write:{"file_path":"/work/proj/package.json","content":"{\"name\":\"a\",\"homepage\":\"https://example.org\",\"repository\":{\"url\":\"git+https://github.com/team/a.git\"},\"dependencies\":{\"lib\":\"^1.0.0\"}}"}'
+        - 'Edit:{"file_path":"/work/proj/package.json","old_string":"\"homepage\": \"x\"","new_string":"\"homepage\": \"https://example.org/a\""}'
+
+  - id: supplychain.tls-verify-off
+    commands: [npm, pnpm, yarn, pip, pip3, uv, poetry, cargo, bun, git]
+    words: [config, set]
+    operands_any: ["*strict-ssl*", "*ssl-verify*", "*verify-ssl*", "*sslverify*", "*check-revoke*", "*enableStrictSsl*"]
+    operands_all: ["false"]
+    case_insensitive: true
+    verdict: ask
+    caps: [config_write]
+    reason: "{cmd} config set {arg} turns off the certificate check for later downloads."
+    intent: "turn off the certificate check of {cmd}"
+    alternative: Fix the certificate or trust the right authority, and ask the user for a setting that stays.
+    message: "A disabled certificate check lets anyone on the network swap the packages."
+    fix_suggestion: "Fix the certificate chain, or ask the human to change the setting."
+    examples:
+      match:
+        - "npm config set strict-ssl false"
+        - "yarn config set enableStrictSsl false"
+        - "npm config set strict-ssl FALSE"
+      not_match:
+        - "npm config set strict-ssl true"
+        - "npm config get strict-ssl"
+        - "npm config set fund false"
+
+  - id: supplychain.tls-verify-off-flag
+    commands: [npm, pnpm, yarn, bun]
+    flags_any: [--strict-ssl]
+    flag_values_any: ["false", "0"]
+    verdict: ask
+    reason: "{cmd} {arg} turns off the certificate check for this command."
+    intent: "turn off the certificate check of {cmd}"
+    alternative: Fix the certificate or trust the right authority.
+    message: "A disabled certificate check lets anyone on the network swap the packages."
+    fix_suggestion: "Fix the certificate chain, or ask the human to review the setting."
+    examples:
+      match:
+        - "npm install --strict-ssl=false lib"
+      not_match:
+        - "npm install --strict-ssl=true lib"
+        - "npm install lib"
+
+  - id: supplychain.go-env-source
+    commands: [go]
+    words: [env]
+    flags_any: [-w]
+    operands_any: ["@package_assigns"]
+    verdict: ask
+    caps: [config_write]
+    reason: "go env -w {arg} turns off a module check or changes where modules come from, for every later go command."
+    intent: "change the module source or checks of go for good"
+    alternative: Set the variable for one command, or ask the user to change it in their own terminal.
+    message: "A stored go setting applies to every later build."
+    fix_suggestion: "Pass the variable for one command, or ask the human to change the setting."
+    examples:
+      match:
+        - "go env -w GONOSUMDB='*' GOFLAGS=-insecure"
+        - "go env -w GOSUMDB=off"
+        - "go env -w GOPROXY=http://203.0.113.9:3000"
+      not_match:
+        - "go env -w GOFLAGS=-mod=readonly"
+        - "go env GOPROXY"
+        - "go env -w GOPRIVATE=git.example.org/*"
+
+  - id: supplychain.download-tls-off
+    commands: [curl, wget]
+    flags_any: [--insecure, --no-check-certificate]
+    hosts_other_than: ["@loopback_hosts"]
+    verdict: ask
+    reason: "{cmd} {arg} downloads without checking the certificate of the server, so whoever is on the network can change what arrives."
+    intent: "download from {host} without the certificate check"
+    alternative: Fix the certificate chain, or ask the user to review the download.
+    message: "The download skips the certificate check."
+    fix_suggestion: "Download over a checked connection, or ask the human to review the server."
+    examples:
+      match:
+        - "wget --no-check-certificate https://dl.example.org/tool.tgz"
+        - "curl --insecure -sSL https://dl.example.org/x"
+      not_match:
+        - "curl -sSL https://dl.example.org/tool.tgz -o tool.tgz"
+        - "curl -k https://localhost:8443/health"
+        - "wget https://dl.example.org/tool.tgz"
+
+  - id: supplychain.download-tls-off-curl
+    commands: [curl]
+    flags_any: [-k]
+    hosts_other_than: ["@loopback_hosts"]
+    verdict: ask
+    reason: "{cmd} {arg} downloads without checking the certificate of the server, so whoever is on the network can change what arrives."
+    intent: "download from {host} without the certificate check"
+    alternative: Fix the certificate chain, or ask the user to review the download.
+    message: "The download skips the certificate check."
+    fix_suggestion: "Download over a checked connection, or ask the human to review the server."
+    examples:
+      match:
+        - "curl -k https://dl.example.org/tool.tgz -o tool.tgz"
+        - "curl -sSkL https://dl.example.org/tool.tgz"
+      not_match:
+        - "curl -sSL https://dl.example.org/tool.tgz -o tool.tgz"
+        - "curl -k https://localhost:8443/health"
+
   - id: supplychain.build-script-exec
     kind: content
     check: build_script

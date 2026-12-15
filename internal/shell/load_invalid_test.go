@@ -67,7 +67,7 @@ func TestIncompleteCommandTablesAreRejected(t *testing.T) {
 		"container": "container: {exec_subcommands: [exec], nested_subcommands: [compose], compose_subcommand: compose}\n",
 		"docker":    "docker: {global_opts: [-H], compose_global_opts: [-f], run_opts: [-e], entrypoint_opt: --entrypoint}\n",
 		"kube":      "kube: {global_opts: [-n], exec_opts: [-c]}\n",
-		"find":      "find: {exec_flags: [-exec], terminators: [\";\"]}\n",
+		"find":      "find: {exec_flags: [-exec], terminators: [\";\"], name_flags: [-name]}\n",
 		"watch":     "watch: {exec_flags: [-x]}\n",
 	}
 	assemble := func(skip string) string {
@@ -95,7 +95,7 @@ func TestMalformedOptionExecIsRejected(t *testing.T) {
 	base := "followers: {eval: [eval]}\nssh: {opts_with_arg: [-p]}\nsu: {command_flags: [-c]}\n" +
 		"container: {exec_subcommands: [exec], nested_subcommands: [compose], compose_subcommand: compose}\n" +
 		"docker: {global_opts: [-H], compose_global_opts: [-f], run_opts: [-e], entrypoint_opt: --entrypoint}\n" +
-		"kube: {global_opts: [-n], exec_opts: [-c]}\nfind: {exec_flags: [-exec], terminators: [\";\"]}\nwatch: {exec_flags: [-x]}\n"
+		"kube: {global_opts: [-n], exec_opts: [-c]}\nfind: {exec_flags: [-exec], terminators: [\";\"], name_flags: [-name]}\nwatch: {exec_flags: [-x]}\n"
 	cases := []struct{ name, entry, want string }{
 		{"unknown kind", "{commands: [x], options: [-o], value: nope}", "unknown value kind"},
 		{"no commands", "{options: [-o], value: shell}", "commands must be"},

@@ -22,6 +22,12 @@ type ContentCfg struct {
 	BuildScript BuildScriptCfg `yaml:"build_script"`
 	Workflow    WorkflowCfg    `yaml:"workflow"`
 	Scanner     ScannerCfg     `yaml:"scanner"`
+	// ScannerWeakening, Dependency, Compose and Makefile are the data of the
+	// analysers that read the settings of tools, see content_config_flow.go.
+	ScannerWeakening ScannerWeakeningCfg `yaml:"scanner_weakening"`
+	Dependency       DependencyCfg       `yaml:"dependency"`
+	Compose          ComposeCfg          `yaml:"compose"`
+	Makefile         MakefileCfg         `yaml:"makefile"`
 	// Details are the sentences for the {detail} of a rule text, by finding class.
 	Details map[string]string `yaml:"details"`
 }
@@ -61,6 +67,9 @@ type RegistryCfg struct {
 	// known, but a scheme without encryption is no worse than on a loopback.
 	LoopbackHosts   []string `yaml:"loopback_hosts"`
 	InsecureSchemes []string `yaml:"insecure_schemes"`
+	// TLSOff are patterns for a line that turns off the certificate check of
+	// a package manager.
+	TLSOff []string `yaml:"tls_off"`
 }
 
 func (c *ContentCfg) validate() error {

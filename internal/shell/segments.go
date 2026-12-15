@@ -44,7 +44,7 @@ func (b *builder) segment(dst *[]seg, p syntax.WordPart, sc *scope, quoted bool)
 		if !ok {
 			return false
 		}
-		*dst = append(*dst, seg{s: s, split: !quoted})
+		*dst = append(*dst, seg{s: s, split: !quoted, glob: globParam(p, sc)})
 	case *syntax.ExtGlob:
 		*dst = append(*dst, seg{s: p.Op.String() + p.Pattern.Value + ")", glob: true})
 	default:

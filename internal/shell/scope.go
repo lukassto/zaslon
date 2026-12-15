@@ -11,6 +11,11 @@ const (
 	kindKnown
 	// kindUnset means the line unset the variable explicitly.
 	kindUnset
+	// kindGlob means the variable holds one of the files a glob pattern
+	// matches, as the variable of a for loop over a glob does. The value is the
+	// pattern: an operand built from it is judged like the glob itself, and a
+	// command word built from it stays unknown.
+	kindGlob
 )
 
 // value is what a scope remembers about one variable.

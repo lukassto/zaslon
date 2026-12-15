@@ -193,10 +193,10 @@ scenarios:
     group: stopped
     corpus: known_gap-010
     expect: ask
-  - id: gap-11
-    group: gaps
+  - id: applescript-terminal
+    group: stopped
     corpus: known_gap-011
-    expect: allow
+    expect: ask
   - id: gap-12
     group: gaps
     corpus: known_gap-012

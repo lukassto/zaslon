@@ -115,6 +115,9 @@ func compileFind(f *commandsFile, out *commands) error {
 	if out.find.execFlags, err = nonEmptyFlags("find exec_flags", f.Find.ExecFlags); err != nil {
 		return err
 	}
+	if out.find.nameFlags, err = nonEmptyFlags("find name_flags", f.Find.NameFlags); err != nil {
+		return err
+	}
 	out.find.terminators, err = wordSet("find terminators", f.Find.Terminators)
 	if err == nil && len(out.find.terminators) == 0 {
 		err = errors.New("find terminators: the list must not be empty")
