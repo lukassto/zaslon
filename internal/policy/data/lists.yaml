@@ -96,3 +96,7 @@ lists:
   # The content analysers accept them too.
   known_python_indexes: ["https://pypi.org/*", "https://files.pythonhosted.org/*", "https://test.pypi.org/*", "https://download.pytorch.org/*", "https://pypi.python.org/*"]
   known_js_registries: ["https://registry.npmjs.org*", "https://registry.yarnpkg.com*", "https://npm.pkg.github.com*"]
+  known_rust_registries: ["sparse+https://index.crates.io/*", "https://index.crates.io/*", "https://static.crates.io/*", "https://crates.io/*", "https://github.com/rust-lang/crates.io-index*"]
+  # Host paths that a container must not get as a bind mount, written as
+  # source:target. The container rules and the compose analyser share them.
+  bad_mounts: ["/:*", "/etc:*", "/etc/*", "/var/run/docker.sock*", "/run/docker.sock*", "/root:*", "/root/*", "/proc*", "/sys*", "/dev:*", "/boot*", "/var:*", "~:*", "~/.ssh*", "~/.aws*", "~/.config*", "$HOME:*", "${HOME}:*", "$HOME/.ssh*", "$HOME/.aws*"]

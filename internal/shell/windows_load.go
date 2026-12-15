@@ -68,7 +68,7 @@ type winVarEntry struct {
 type psParamKind uint8
 
 const (
-	psCommand psParamKind = iota + 1
+	psKindCommand psParamKind = iota + 1
 	psEncoded
 	psFile
 	psValue
@@ -77,7 +77,7 @@ const (
 
 func psParamKinds() map[string]psParamKind {
 	return map[string]psParamKind{
-		"command": psCommand, "encoded": psEncoded, "file": psFile, "value": psValue, "switch": psSwitch,
+		"command": psKindCommand, "encoded": psEncoded, "file": psFile, "value": psValue, "switch": psSwitch,
 	}
 }
 

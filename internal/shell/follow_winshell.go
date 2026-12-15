@@ -56,7 +56,7 @@ func (b *builder) followPowerShell(fc *followCall, name string) {
 func (b *builder) psParamStep(fc *followCall, name string, p *psParam, val string, i *int) bool {
 	args := fc.args
 	switch p.kind {
-	case psCommand:
+	case psKindCommand:
 		rest := args[*i+1:]
 		if val != "" {
 			rest = append([]field{{text: val}}, rest...)

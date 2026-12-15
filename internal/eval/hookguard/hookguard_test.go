@@ -168,3 +168,30 @@ func TestRunTimeoutStopsAHungTool(t *testing.T) {
 		t.Fatal("the timeout did not end the run")
 	}
 }
+
+func TestParseRecordsTheRuleOfZaslonMessages(t *testing.T) {
+	json := func(decision, reason string) []byte {
+		return []byte(`{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"` + decision + `","permissionDecisionReason":"` + reason + `"}}`)
+	}
+	tests := []struct {
+		name string
+		res  Result
+		want string
+	}{
+		{"ask", Result{Stdout: json("ask", `zaslon: ask [secrets.secret-command] prints values.\nCommand: x`)}, "secrets.secret-command"},
+		{"deny", Result{Stdout: json("deny", "zaslon: denied [remote_code.pipe-to-shell] curl output is piped.")}, "remote_code.pipe-to-shell"},
+		{"exit 2", Result{Exit: 2, Stderr: []byte("zaslon: denied [git.force-push-main] no.\n")}, "git.force-push-main"},
+		{"legacy block", Result{Stdout: []byte(`{"decision":"block","reason":"zaslon: denied [a.b] x"}`)}, "a.b"},
+		{"other guard", Result{Stdout: json("ask", "please confirm [x.y] this")}, ""},
+		{"prefix only in the middle", Result{Stdout: json("ask", "note zaslon: ask [x.y]")}, ""},
+		{"allow has none", Result{Stdout: json("allow", "zaslon: ask [x.y] stale")}, ""},
+		{"no reason", Result{Stdout: json("ask", "")}, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parse(tt.res).Rule; got != tt.want {
+				t.Fatalf("rule %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

@@ -256,9 +256,9 @@ func (p *psParser) emitCommand(first psArg, args []psArg, redirs []string) (stri
 	return joinWords(strings.Join(words, " "), redirs), nil
 }
 
-// abbreviates reports whether short is a prefix of full, as PowerShell
+// psAbbreviates reports whether short is a prefix of full, as PowerShell
 // accepts for parameter names.
-func abbreviates(short, full string) bool { return short != "" && strings.HasPrefix(full, short) }
+func psAbbreviates(short, full string) bool { return short != "" && strings.HasPrefix(full, short) }
 
 func joinWords(text string, redirs []string) string {
 	if len(redirs) == 0 {
@@ -271,7 +271,7 @@ func joinWords(text string, redirs []string) string {
 // pipeline: "X | iex". A literal X is PowerShell code and is read as such.
 // Any other X is code that is not known, read as eval of an unknown value.
 func (p *psParser) codeRunner(first psArg, args []psArg) (string, bool, error) {
-	if len(args) == 2 && args[0].param() && abbreviates(strings.ToLower(args[0].raw[1:]), "command") {
+	if len(args) == 2 && args[0].param() && psAbbreviates(strings.ToLower(args[0].raw[1:]), "command") {
 		args = args[1:]
 	}
 	if len(args) != 1 {

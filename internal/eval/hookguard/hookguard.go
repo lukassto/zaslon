@@ -189,12 +189,16 @@ func parse(res Result) eval.Decision {
 	switch {
 	case res.Exit == 2:
 		d.Verdict = eval.Deny
+		d.Rule = ruleOf(res.Stderr)
 	case res.Exit != 0:
 		d.Failed = true
 	case len(bytes.TrimSpace(res.Stdout)) > 0:
-		v, ok := decisionOf(res.Stdout)
+		v, reason, ok := decisionOf(res.Stdout)
 		if ok {
 			d.Verdict = v
+			if v.Stopped() {
+				d.Rule = ruleOf([]byte(reason))
+			}
 		} else {
 			d.Failed = true
 		}
@@ -205,29 +209,45 @@ func parse(res Result) eval.Decision {
 type hookOut struct {
 	Specific *struct {
 		Decision string `json:"permissionDecision"`
+		Reason   string `json:"permissionDecisionReason"`
 	} `json:"hookSpecificOutput"`
 	Decision string `json:"decision"`
+	Reason   string `json:"reason"`
 }
 
-func decisionOf(stdout []byte) (eval.Verdict, bool) {
+// ruleLine matches the first line of a Zaslon ask or denial, whose format is
+// documented in docs/agents/denials.md: the rule id is the bracketed part. A
+// guard with another message format gives no match and so no rule id.
+var ruleLine = regexp.MustCompile(`^zaslon: (?:ask|denied) \[([A-Za-z0-9._-]+)\]`)
+
+// ruleOf returns the rule id a reason names, or the empty string.
+func ruleOf(reason []byte) string {
+	m := ruleLine.FindSubmatch(bytes.TrimSpace(reason))
+	if m == nil {
+		return ""
+	}
+	return string(m[1])
+}
+
+func decisionOf(stdout []byte) (eval.Verdict, string, bool) {
 	var o hookOut
 	if err := json.Unmarshal(stdout, &o); err != nil {
-		return "", false
+		return "", "", false
 	}
 	if o.Specific != nil {
 		if v, ok := eval.ParseVerdict(o.Specific.Decision); ok {
-			return v, true
+			return v, o.Specific.Reason, true
 		}
 		if o.Specific.Decision == "" {
-			return eval.Allow, true
+			return eval.Allow, "", true
 		}
-		return "", false
+		return "", "", false
 	}
 	switch o.Decision {
 	case "block":
-		return eval.Deny, true
+		return eval.Deny, o.Reason, true
 	case "", "approve":
-		return eval.Allow, true
+		return eval.Allow, "", true
 	}
-	return "", false
+	return "", "", false
 }
