@@ -27,16 +27,30 @@ const (
 	classPRTarget      = "pr_target"
 	classRemoved       = "removed"
 	classExempted      = "exempted"
+	classTLSOff        = "tls_off"
+	classDepSource     = "dep_source"
+	classHostAccess    = "host_access"
+	classAllowlisted   = "allowlisted"
+	classSourceSwap    = "source_swap"
+	classFloatingRev   = "floating_rev"
+	classSecretOut     = "secret_exposure"
 	checkLifecycle     = "lifecycle_script"
 	checkRegistryFile  = "registry_file"
 	checkBuildScript   = "build_script"
 	checkWorkflow      = "workflow"
 	checkScannerConfig = "scanner_config"
+	checkScannerWeaken = "scanner_weakening"
+	checkDependency    = "dependency_source"
+	checkCompose       = "compose_file"
+	checkMakefile      = "makefile"
 )
 
 // contentClasses lists the classes a finding can have.
 func contentClasses() []string {
-	return []string{classUnparseable, classOversize, classLifecycle, classInsecure, classRawIP, classTempDir, classUnknownHost, classExec, classPRTarget, classRemoved, classExempted}
+	return []string{
+		classUnparseable, classOversize, classLifecycle, classInsecure, classRawIP, classTempDir, classUnknownHost, classExec, classPRTarget, classRemoved,
+		classTLSOff, classDepSource, classHostAccess, classAllowlisted, classSourceSwap, classFloatingRev, classSecretOut, classExempted,
+	}
 }
 
 // contentText is new text for one file.
@@ -95,6 +109,10 @@ func contentFactories() map[string]contentFactory {
 		checkBuildScript:   buildBuildScriptAnalyzer,
 		checkWorkflow:      buildWorkflowAnalyzer,
 		checkScannerConfig: buildScannerAnalyzer,
+		checkScannerWeaken: buildScannerWeakAnalyzer,
+		checkDependency:    buildDependencyAnalyzer,
+		checkCompose:       buildComposeAnalyzer,
+		checkMakefile:      buildMakefileAnalyzer,
 	}
 }
 

@@ -25,6 +25,8 @@ type workflowAnalyzer struct {
 	trigger     *regexp.Regexp
 	headRefs    []string
 	secrets     string
+	sink        *regexp.Regexp
+	exempt      []string
 	placeholder string
 	maxFindings int
 }
@@ -38,7 +40,18 @@ func buildWorkflowAnalyzer(cfg *ContentCfg, _ *deps) (contentAnalyzer, error) {
 	for i, k := range w.ScriptKeys {
 		keys[i] = regexp.QuoteMeta(k)
 	}
+	if len(w.SecretSinks) == 0 {
+		return nil, errors.New("workflow secret sinks are empty")
+	}
+	sinks := make([]string, len(w.SecretSinks))
+	for i, k := range w.SecretSinks {
+		sinks[i] = regexp.QuoteMeta(k)
+	}
 	return &workflowAnalyzer{
+		// A sink, then an expression of a secret, and no redirect after the
+		// sink: the secret is printed, not written to a file.
+		sink:        regexp.MustCompile(`(^|[\s;&|(])(` + strings.Join(sinks, "|") + `)\s[^>\n]*\$\{\{[^}>]*` + regexp.QuoteMeta(w.Secrets) + `[^>\n]*$`),
+		exempt:      w.SecretSinkExempt,
 		key:         regexp.MustCompile(`^(\s*)(-\s+)?(` + strings.Join(keys, "|") + `)\s*:\s*(.*)$`),
 		expr:        regexp.MustCompile(`\$\{\{.*?\}\}`),
 		trigger:     regexp.MustCompile(`(^|[^\w])` + regexp.QuoteMeta(w.Trigger) + `([^\w]|$)`),
@@ -74,10 +87,25 @@ func (a *workflowAnalyzer) Analyze(in contentText) contentResult {
 	for _, s := range fresh {
 		res.Scripts = append(res.Scripts, a.expr.ReplaceAllString(s, a.placeholder))
 	}
+	res.Findings = a.exposures(fresh)
 	if a.trigger.MatchString(in.text) || a.trigger.MatchString(in.context) {
-		res.Findings = a.risks(in, fresh)
+		res.Findings = append(res.Findings, a.risks(in, fresh)...)
 	}
 	return res
+}
+
+// exposures lists the new steps that print a secret into the log of the run,
+// on any trigger: the log is readable by everyone who can read the run, and a
+// masked secret can still be recovered from an encoded copy.
+func (a *workflowAnalyzer) exposures(fresh []string) []contentFinding {
+	for _, s := range fresh {
+		for _, line := range strings.Split(s, "\n") {
+			if a.sink.MatchString(line) && !containsAny(line, a.exempt) {
+				return []contentFinding{{Check: checkWorkflow, Verdict: Ask, Class: classSecretOut, Subject: "secret printed in a step"}}
+			}
+		}
+	}
+	return nil
 }
 
 // risks lists what a pull_request_target workflow does that is new: a checkout

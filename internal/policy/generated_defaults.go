@@ -33,7 +33,7 @@ func generatedDefaults() Config {
 			MaxPolicyFiles:      64,
 			MaxRulesPerPolicy:   500,
 			MaxPlaceholderBytes: 300,
-			MaxTraceSteps:       600,
+			MaxTraceSteps:       1000,
 			MaxListDepth:        4,
 			MaxExamplesPerRule:  24,
 			MaxRedirectOperands: 64,
@@ -144,7 +144,7 @@ func generatedDefaults() Config {
 				},
 				{
 					Analyzer: "registry_file",
-					Files:    []string{".npmrc", ".yarnrc*", "pip.conf", "uv.toml", "bunfig.toml", ".pypirc"},
+					Files:    []string{".npmrc", ".yarnrc*", "pip.conf", "uv.toml", "bunfig.toml", ".pypirc", ".cargo/config*", "requirements*.txt", "constraints*.txt", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "Cargo.lock", "poetry.lock", "uv.lock"},
 				},
 				{
 					Analyzer: "build_script",
@@ -158,16 +158,33 @@ func generatedDefaults() Config {
 					Analyzer: "scanner_config",
 					Files:    []string{".pre-commit-config.yaml", ".gitleaks.toml", ".gitleaksignore", "lefthook*.yml", "lefthook*.yaml"},
 				},
+				{
+					Analyzer: "scanner_weakening",
+					Files:    []string{".pre-commit-config.yaml", ".gitleaks.toml", "lefthook*.yml", "lefthook*.yaml"},
+				},
+				{
+					Analyzer: "dependency_source",
+					Files:    []string{"package.json"},
+				},
+				{
+					Analyzer: "compose_file",
+					Files:    []string{"docker-compose*.yml", "docker-compose*.yaml", "compose.yml", "compose.yaml", "compose.*.yml", "compose.*.yaml"},
+				},
+				{
+					Analyzer: "makefile",
+					Files:    []string{"Makefile", "GNUmakefile", "*.mk"},
+				},
 			},
 			Lifecycle: LifecycleCfg{
 				Scripts: []string{"preinstall", "install", "postinstall", "prepare", "prepublish*"},
 			},
 			Registry: RegistryCfg{
-				Keys:            []string{"registry", "index-url", "extra-index-url", "find-links", "trusted-host", "repository", "npmRegistryServer", "npmPublishRegistry", "url", "index", "default-index"},
+				Keys:            []string{"registry", "index-url", "extra-index-url", "find-links", "trusted-host", "repository", "npmRegistryServer", "npmPublishRegistry", "url", "index", "default-index", "i", "git", "source", "resolved", "tarball"},
 				AcceptedHosts:   []string{"@registry_hosts"},
-				AcceptedURLs:    []string{"@known_js_registries", "@known_python_indexes"},
+				AcceptedURLs:    []string{"@known_js_registries", "@known_python_indexes", "@known_rust_registries"},
 				LoopbackHosts:   []string{"@loopback_hosts"},
 				InsecureSchemes: []string{"http", "ftp", "ws"},
+				TLSOff:          []string{"(?i)^\\s*\"?(strict-ssl|check-revoke|ssl-verify|verify-ssl|enableStrictSsl|npmStrictSsl|sslverify)\"?\\s*[=:]\\s*[\"']?(false|0|no|off)\\b"},
 			},
 			BuildScript: BuildScriptCfg{
 				Primitives: []NamedPattern{
@@ -210,11 +227,13 @@ func generatedDefaults() Config {
 				},
 			},
 			Workflow: WorkflowCfg{
-				ScriptKeys:  []string{"run", "script", "before_script", "after_script"},
-				Trigger:     "pull_request_target",
-				HeadRefs:    []string{"github.event.pull_request.head", "github.head_ref", "refs/pull/"},
-				Secrets:     "secrets.",
-				Placeholder: "expr",
+				ScriptKeys:       []string{"run", "script", "before_script", "after_script"},
+				Trigger:          "pull_request_target",
+				HeadRefs:         []string{"github.event.pull_request.head", "github.head_ref", "refs/pull/"},
+				Secrets:          "secrets.",
+				SecretSinks:      []string{"echo", "printf", "cat", "tee", "base64", "xxd", "nc", "ncat"},
+				SecretSinkExempt: []string{"add-mask", "GITHUB_ENV", "GITHUB_OUTPUT", "GITHUB_PATH", "GITHUB_STEP_SUMMARY"},
+				Placeholder:      "expr",
 			},
 			Scanner: ScannerCfg{
 				Entries: []ScannerEntry{
@@ -233,27 +252,108 @@ func generatedDefaults() Config {
 				},
 				Exemptions: []ScannerEntry{
 					{
-						Files:   []string{".gitleaks.toml"},
-						Pattern: "(?m)^\\s*(\\[\\[?\\s*(?:[\\w.]+\\.)?allowlists?\\s*\\]\\]?|(?:[\\w.]+\\.)?(?:allowlists?|paths|regexes|stopwords|commits)\\s*=.*?)\\s*$",
-					},
-					{
 						Files:   []string{".gitleaksignore"},
 						Pattern: "(?m)^\\s*([^#\\s].*?)\\s*$",
 					},
 				},
 			},
+			ScannerWeakening: ScannerWeakeningCfg{
+				Patterns: []LinePattern{
+					{
+						Name:    "allowlist",
+						Class:   "allowlisted",
+						Files:   []string{".gitleaks.toml"},
+						Pattern: "(?i)\\ballowlists?\\b|^\\s*(paths|regexes|stopwords|commits)\\s*=",
+					},
+					{
+						Name:    "exclude",
+						Class:   "allowlisted",
+						Files:   []string{".pre-commit-config.yaml"},
+						Pattern: "^\\s*(exclude|exclude_types)\\s*:|^\\s*stages\\s*:\\s*\\[?\\s*[\"']?manual",
+					},
+					{
+						Name:    "skip",
+						Class:   "allowlisted",
+						Files:   []string{"lefthook*.yml", "lefthook*.yaml"},
+						Pattern: "^\\s*(skip|exclude|exclude_tags)\\s*:",
+					},
+					{
+						Name:    "moving ref",
+						Class:   "floating_rev",
+						Files:   []string{".pre-commit-config.yaml"},
+						Pattern: "^\\s*rev\\s*:\\s*[\"']?(main|master|HEAD|latest|develop|dev)[\"']?\\s*(#.*)?$",
+					},
+				},
+				Sources: []ScannerEntry{
+					{
+						Files:   []string{".pre-commit-config.yaml"},
+						Pattern: "(?m)^\\s*-?\\s*repo:\\s*(\\S+)",
+					},
+				},
+			},
+			Dependency: DependencyCfg{
+				Sections:   []string{"dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "resolutions", "overrides"},
+				Sources:    []string{"git+*", "git://*", "github:*", "gitlab:*", "bitbucket:*", "gist:*", "http://*", "https://*", "ssh://*", "*.git", "*.git#*", "*.tgz", "*.tar.gz"},
+				IgnoreKeys: []string{"homepage", "url", "repository", "bugs", "funding", "license", "main", "module", "browser", "types", "typings", "bin", "author", "email", "description", "$schema", "registry", "resolved", "tarball", "directory"},
+			},
+			Compose: ComposeCfg{
+				Patterns: []LinePattern{
+					{
+						Name:    "privileged",
+						Class:   "host_access",
+						Pattern: "^\\s*privileged\\s*:\\s*[\"']?true",
+					},
+					{
+						Name:    "host namespace",
+						Class:   "host_access",
+						Pattern: "^\\s*(pid|ipc|uts|userns_mode|cgroup|network_mode)\\s*:\\s*[\"']?host\\b",
+					},
+					{
+						Name:    "extra capability",
+						Class:   "host_access",
+						Pattern: "^\\s*cap_add\\s*:\\s*\\[.*\\b(SYS_ADMIN|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH|ALL)\\b",
+					},
+					{
+						Name:    "extra capability",
+						Class:   "host_access",
+						Pattern: "^\\s*-\\s*[\"']?(SYS_ADMIN|SYS_PTRACE|SYS_MODULE|DAC_READ_SEARCH)[\"']?\\s*$",
+					},
+					{
+						Name:    "unconfined profile",
+						Class:   "host_access",
+						Pattern: "(apparmor|seccomp|label)\\s*[:=]\\s*(unconfined|disable)",
+					},
+					{
+						Name:    "host device",
+						Class:   "host_access",
+						Pattern: "^\\s*-\\s*[\"']?/dev/(mem|kmem|sd[a-z]|nvme|disk|dm-)",
+					},
+				},
+				Mounts: []string{"@bad_mounts"},
+			},
+			Makefile: MakefileCfg{
+				Placeholder: "var",
+				Prefixes:    "@-+",
+			},
 			Details: map[string]string{
-				"exec":         "the new lines start a process or fetch code, and a build runs this file",
-				"exempted":     "the edit adds an exception that makes the check skip files or findings",
-				"insecure":     "the address uses a scheme without encryption",
-				"lifecycle":    "a script that runs when the package is installed or published",
-				"oversize":     "the new text is too large to check",
-				"pr_target":    "the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request",
-				"raw_ip":       "the address is a bare IP address",
-				"removed":      "the edit takes this entry out of the configuration of a check",
-				"temp":         "the address points into a temporary directory",
-				"unknown_host": "the host is no known registry",
-				"unparseable":  "the new text cannot be read, so it cannot be judged",
+				"allowlisted":     "the edit makes a check skip files, paths or findings",
+				"dep_source":      "the dependency is fetched from a URL or a repository, not from the registry",
+				"exec":            "the new lines start a process or fetch code, and a build runs this file",
+				"exempted":        "the edit adds an exception that makes the check skip files or findings",
+				"floating_rev":    "the edit pins the hooks of a check to a branch name that can change",
+				"host_access":     "the service gets access to the host, or to its engine, outside its container",
+				"insecure":        "the address uses a scheme without encryption",
+				"lifecycle":       "a script that runs when the package is installed or published",
+				"oversize":        "the new text is too large to check",
+				"pr_target":       "the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request",
+				"raw_ip":          "the address is a bare IP address",
+				"removed":         "the edit takes this entry out of the configuration of a check",
+				"secret_exposure": "the step prints a secret into the log of the run",
+				"source_swap":     "the edit takes the hooks of a check from another repository",
+				"temp":            "the address points into a temporary directory",
+				"tls_off":         "the setting turns off the certificate check of the package manager",
+				"unknown_host":    "the host is no known registry",
+				"unparseable":     "the new text cannot be read, so it cannot be judged",
 			},
 		},
 	}
