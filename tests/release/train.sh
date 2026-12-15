@@ -104,7 +104,7 @@ write_proof() { # frozen line [result]
 }
 
 # --- assess: patch releases ---------------------------------------------------------------
-NAME=patch
+NAME="patch"
 new_repo patch
 commit "fix: a"
 git_ push -q origin main

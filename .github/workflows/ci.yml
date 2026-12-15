@@ -209,9 +209,15 @@ jobs:
         run: go tool -modfile=tools/go.mod golangci-lint run
       # The strict limits apply to every line a pull request adds or changes, in any package.
       # Findings in untouched code are not reported, so existing code is not gated. Schedule and
-      # manual runs have no base to compare with and skip this step.
+      # manual runs have no base to compare with and skip this step. So does the promotion of
+      # `next` to `main`: every line it brings passed this step in its own pull request into
+      # `next`, and measured against `main` the diff would count code that no change touched
+      # in that pull request.
       - name: golangci-lint (strict, changed lines)
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          !(github.base_ref == 'main' && github.head_ref == 'next' &&
+            github.event.pull_request.head.repo.full_name == github.repository)
         env:
           BASE_REF: ${{ github.base_ref }}
         run: go tool -modfile=tools/go.mod golangci-lint run -c .golangci.strict.yml --new-from-merge-base="origin/$BASE_REF"
