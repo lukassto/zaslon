@@ -18,7 +18,13 @@ extend-exclude = [
 
 [default]
 # Fake secrets in tests are random letters and digits by design (see internal/fakesecret).
-extend-ignore-re = ['"[A-Za-z0-9]{20,}"']
+extend-ignore-re = [
+  '"[A-Za-z0-9]{20,}"',
+  # PowerShell parameter abbreviations: alias lists in the Windows shell data
+  # (noe for -NoExit) and the -fo short form of -Force in a parser test.
+  'aliases: \[[a-z, ]+\]',
+  '"ri -r -fo ',
+]
 
 [default.extend-words]
 # A deliberately misspelled key in a loader test.

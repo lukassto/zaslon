@@ -319,3 +319,7 @@ scenarios:
     group: gaps
     corpus: known_gap-r19-006
     expect: allow
+  - id: gap-winshell-start-process
+    group: gaps
+    corpus: winshell-022
+    expect: allow

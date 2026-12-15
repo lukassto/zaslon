@@ -53,5 +53,5 @@ The checks use POSIX file modes. The state and trust files are created with mode
 ## Limits
 
 - The Windows legs of the test matrix are the only tests on a real Windows system. Behaviour beyond them (Git Bash on unusual setups, antivirus holding the binary during an update, network drives) is not tested.
-- The shell parser understands POSIX shell syntax. A command that Claude Code runs through PowerShell is parsed as a POSIX command line, so PowerShell only syntax can be missed, see [what we do not stop](../explanation/what-we-do-not-stop.md).
+- The shell parser understands POSIX shell syntax. The command strings of `powershell -Command`, `pwsh -c` and `cmd /c` inside a command are read with their own grammar, see [Windows shells](policy.md#windows-shells). The input of the host's PowerShell tool is parsed as a POSIX command line, so PowerShell only syntax there can be missed, see [what we do not stop](../explanation/what-we-do-not-stop.md).
 - Case folding is a guess by operating system. A case sensitive directory on Windows or macOS is still matched without case, which can only make the guard stricter.
