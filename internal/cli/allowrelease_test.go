@@ -364,3 +364,21 @@ func TestAllowWithoutReleaseFlagsIsUnchanged(t *testing.T) {
 		}
 	}
 }
+
+func TestExpandHome(t *testing.T) {
+	sep := string(filepath.Separator)
+	const home = "HOME"
+	for _, tc := range []struct{ name, in, want string }{
+		{"bare tilde", "~", home},
+		{"tilde and subdirectory", "~/sub", home + "/sub"},
+		{"tilde and native separator", "~" + sep + "sub", home + sep + "sub"},
+		{"8.3 short path", `C:\Users\JOHNDO~1\proj`, `C:\Users\JOHNDO~1\proj`},
+		{"tilde inside a name", "/tmp/a~b", "/tmp/a~b"},
+		{"tilde starting a name", "~user/x", "~user/x"},
+		{"no tilde", "/tmp/proj", "/tmp/proj"},
+	} {
+		if got := expandHome(tc.in, home); got != tc.want {
+			t.Errorf("%s: expandHome(%q) = %q, want %q", tc.name, tc.in, got, tc.want)
+		}
+	}
+}

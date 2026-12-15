@@ -106,7 +106,7 @@ func (c allowCmd) releaseDir(dir string) (written, resolvedDir string, err error
 	if c.EvalLinks == nil {
 		return written, "", nil
 	}
-	native := filepath.Clean(strings.Replace(abs, "~", c.Platform.Home, 1))
+	native := filepath.Clean(expandHome(abs, c.Platform.Home))
 	resolved, lerr := c.EvalLinks(native)
 	if lerr != nil {
 		return "", "", fmt.Errorf("the directory %s cannot be resolved: it must exist", dir)
@@ -115,6 +115,19 @@ func (c allowCmd) releaseDir(dir string) (written, resolvedDir string, err error
 		resolvedDir = r
 	}
 	return written, resolvedDir, nil
+}
+
+// expandHome replaces a leading "~" (alone, or followed by a path separator)
+// with home. A "~" elsewhere is part of a name, for example the 8.3 short path
+// C:\Users\RUNNER~1 on Windows, and must stay as it is.
+func expandHome(p, home string) string {
+	if p == "~" {
+		return home
+	}
+	if strings.HasPrefix(p, "~/") || strings.HasPrefix(p, "~"+string(filepath.Separator)) {
+		return home + p[1:]
+	}
+	return p
 }
 
 // releaseWhat says what a release covers, for the preview and the lists.

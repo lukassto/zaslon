@@ -162,8 +162,12 @@ func TestManagedServerGoesIntoTheManagedFileAndShadowsTheOthers(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(pp.managedFile())
-	if err != nil || info.Mode().Perm() != fs.FileMode(settings.MustDefaults().Modes.ManagedFile) {
-		t.Fatalf("managed file: %v %v", info, err)
+	if err != nil {
+		t.Fatalf("managed file: %v", err)
+	}
+	// Windows reports 0666 for every file, so the mode is only checked elsewhere.
+	if runtime.GOOS != "windows" && info.Mode().Perm() != fs.FileMode(settings.MustDefaults().Modes.ManagedFile) {
+		t.Fatalf("managed file mode %v", info.Mode().Perm())
 	}
 	if !strings.Contains(readFile(t, pp.managedFile()), `"policy-mcp"`) {
 		t.Error("the managed file lacks its server")
