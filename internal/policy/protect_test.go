@@ -33,6 +33,7 @@ func inDir(c Call, cwd string) Call {
 }
 
 func TestGuardedPolicyFilesAndTheirDirectoriesAreNotWritable(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	e := protectEngine(t)
 	deny := []struct {
 		name string

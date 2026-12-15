@@ -87,6 +87,7 @@ rules:
 // tree: the tree file has user rights, so its relaxation works, and the tree
 // file itself cannot declare one.
 func TestFileFactDeclaredByTheUserIsUsedInATrustedTreeFile(t *testing.T) {
+	skipOnWindows(t, "the trusted tree and project files are Unix fixture paths (/work/...) that the engine does not treat as absolute on Windows")
 	use := strings.Join([]string{
 		"version: 1",
 		"rules:",
@@ -141,6 +142,7 @@ func TestFileFactDeclaredByTheUserIsUsedInATrustedTreeFile(t *testing.T) {
 // The wrapper table opens the command behind `secretctl run`, and a scoped policy
 // file of a policy directory then judges that command by its place.
 func TestWrapperTableWithAScopedPolicyFile(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	body := `
 version: 1
 applies_in: ["~/ws/acme"]

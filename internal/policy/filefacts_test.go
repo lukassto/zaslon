@@ -175,6 +175,7 @@ func TestFileFactEscalatesAndLeansStrictOnADefect(t *testing.T) {
 }
 
 func TestFileFactProjectAndTreeFilesCannotDeclare(t *testing.T) {
+	skipOnWindows(t, "the trusted tree and project files are Unix fixture paths (/work/...) that the engine does not treat as absolute on Windows")
 	proj := strings.ReplaceAll(factRules, "user.", "project.")
 	// A project file is ignored as a whole, with the reason in the trace.
 	files := map[string]string{repoFile: proj}
@@ -244,6 +245,7 @@ func factList(n int) string {
 }
 
 func TestFileFactsOfALaterFileSeeTheEarlierOnes(t *testing.T) {
+	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	files := map[string]string{
 		"/home/u/pol.d/10-facts.yml": "version: 1\nfile_facts:\n  - {name: f, path: ~/a.json, when: [on]}\n",
 		"/home/u/pol.d/20-rules.yml": "version: 1\nrules:\n  - id: user.r\n    commands: [x]\n    verdict: ask\n    reason: r\n    context: {f: true}\n    relax_to: allow\n    examples: {match: [\"x\"], not_match: [\"y\"]}\n",
