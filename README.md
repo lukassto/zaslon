@@ -31,6 +31,31 @@ When a call matters, you get a prompt like the one below: what the command does 
 
 The prompt is built from the parsed command, not from its raw text, so rewording or obfuscating a command lands on the same rule. You answer yes or no. The agent only sees the verdict and a short reason. Nothing the agent writes can change the answer: its own `# reason:` comment is shown to you, but it is never counted.
 
+## Install
+
+Download it, read it, then run it. Nothing is piped into a shell.
+
+```sh
+curl -fsSLO https://github.com/lukassto/zaslon/releases/latest/download/install.sh
+gh attestation verify install.sh --repo lukassto/zaslon
+less install.sh
+sh install.sh
+```
+
+The script verifies the cosign signature of `checksums.txt` (with a pinned cosign if you have none), the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. It installs one file, `~/.local/bin/zaslon`, and changes nothing else. It never uses `sudo`, never edits your shell files and never sends anything anywhere. The last line names exactly which checks passed.
+
+Other ways: `go install github.com/lukassto/zaslon/cmd/zaslon@latest`, or download an archive and verify it yourself, see [Verifying a release](SECURITY.md#verifying-a-release).
+
+## Set up
+
+```sh
+zaslon init      # shows the change to your Claude Code settings, asks, keeps a backup
+zaslon doctor    # checks that the hook is registered and fails safe
+zaslon try       # shows what it stops and what it lets through, runs nothing
+```
+
+Start a Claude Code session and ask the agent to run `cat .env`. You get a question instead of the secret. Update later with `zaslon update`, which verifies the release before it replaces anything.
+
 ## Why asking less can protect more
 
 A reviewer who is asked all day stops reading. After the tenth prompt in a row most people answer yes without looking, so a guard that asks about everything ends up asking a tired person about the one dangerous call too. Zaslon asks only on calls that are hard to undo or touch a secret. The chart below comes from a small simulation of that effect.
@@ -74,31 +99,6 @@ Harmless commands that were stopped, out of 356, with 95 percent intervals:
 | Zaslon | 23, 6.5% [4.3, 9.5] |
 
 Rules written against earlier corpora need a fresh one to test them, so this one stayed closed until the rules were frozen. Tool A and Tool B are two open-source hook guards in their default configuration, left unnamed on purpose. More, including per-class misses and what the numbers do not show, is on [the evidence page](docs/explanation/evidence.md).
-
-## Install
-
-Download it, read it, then run it. Nothing is piped into a shell.
-
-```sh
-curl -fsSLO https://github.com/lukassto/zaslon/releases/latest/download/install.sh
-gh attestation verify install.sh --repo lukassto/zaslon
-less install.sh
-sh install.sh
-```
-
-The script verifies the cosign signature of `checksums.txt` (with a pinned cosign if you have none), the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. It installs one file, `~/.local/bin/zaslon`, and changes nothing else. It never uses `sudo`, never edits your shell files and never sends anything anywhere. The last line names exactly which checks passed.
-
-Other ways: `go install github.com/lukassto/zaslon/cmd/zaslon@latest`, or download an archive and verify it yourself, see [Verifying a release](SECURITY.md#verifying-a-release).
-
-## Set up
-
-```sh
-zaslon init      # shows the change to your Claude Code settings, asks, keeps a backup
-zaslon doctor    # checks that the hook is registered and fails safe
-zaslon try       # shows what it stops and what it lets through, runs nothing
-```
-
-Start a Claude Code session and ask the agent to run `cat .env`. You get a question instead of the secret. Update later with `zaslon update`, which verifies the release before it replaces anything.
 
 ## How it works
 
