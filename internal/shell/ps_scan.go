@@ -3,6 +3,7 @@ package shell
 import (
 	"errors"
 	"strings"
+	"unicode/utf8"
 )
 
 // errPSSyntax is returned for a PowerShell string the reader cannot follow:
@@ -254,4 +255,17 @@ func (p *psParser) namedVariable(w *bashWord, inString bool) error {
 	}
 	w.substitution(e.text())
 	return nil
+}
+
+// backtick takes the next character literally, all of its bytes. Before a
+// line end it is a line continuation, which ends the word.
+func (p *psParser) backtick(w *bashWord) {
+	next := p.peekAt(1)
+	if next == '\n' || next == '\r' || next == 0 {
+		p.pos++
+		return
+	}
+	_, size := utf8.DecodeRuneInString(p.src[p.pos+1:])
+	w.literal(p.src[p.pos+1 : p.pos+1+size])
+	p.pos += 1 + size
 }

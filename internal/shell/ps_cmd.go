@@ -103,6 +103,11 @@ func (p *psParser) redirect() (string, error) {
 		p.pos++
 	}
 	if p.peek() == '&' && isDigit(p.peekAt(1)) {
+		// PowerShell merges streams only with n>&1; an appending merge has no
+		// meaning there and no form in the translated line, so it asks.
+		if op == ">>" {
+			return "", errPSSyntax
+		}
 		p.pos += 2
 		return fd + op + "&" + p.src[p.pos-1:p.pos], nil
 	}
@@ -239,18 +244,6 @@ func (p *psParser) argAt(w *bashWord, a *psArg) error {
 	return err
 }
 
-// backtick takes the next character literally. Before a line end it is a
-// line continuation, which ends the word.
-func (p *psParser) backtick(w *bashWord) {
-	next := p.peekAt(1)
-	if next == '\n' || next == '\r' || next == 0 {
-		p.pos++
-		return
-	}
-	w.literal(string(next))
-	p.pos += 2
-}
-
 // emitCommand writes a command as shell text. Commands that run their
 // argument as code and cmdlets with a shell equivalent are rewritten first.
 func (p *psParser) emitCommand(first psArg, args []psArg, redirs []string) (string, error) {
@@ -263,7 +256,7 @@ func (p *psParser) emitCommand(first psArg, args []psArg, redirs []string) (stri
 			return joinWords(text, redirs), err
 		}
 	}
-	words := []string{first.word}
+	words := []string{commandWord(first.word)}
 	if m, ok := p.t.psCommands[name]; ok {
 		words = append([]string{m.as}, m.apply(args)...)
 	} else {

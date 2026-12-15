@@ -3,7 +3,13 @@ package shell
 import (
 	"errors"
 	"strings"
+	"unicode/utf8"
 )
+
+// errWinNotText is returned for a command string that is not valid UTF-8. No
+// shell line can stand for bytes that are not text, so the call is unparseable
+// and the guard asks.
+var errWinNotText = errors.New("command string is not valid UTF-8")
 
 // errCmdUnsupported is returned for a cmd.exe string with a construct the
 // reader does not follow: a parenthesised block or a statement such as if,
@@ -40,6 +46,9 @@ type cmdLexer struct {
 // translateCmd reads a cmd.exe command string and returns the shell line it
 // is read as.
 func translateCmd(t *winTables, src string) (string, error) {
+	if !utf8.ValidString(src) {
+		return "", errWinNotText
+	}
 	l := &cmdLexer{t: t, src: src}
 	for !l.eof() {
 		if err := l.step(); err != nil {
@@ -231,6 +240,11 @@ func (l *cmdLexer) redirect() error {
 		l.pos++
 	}
 	if !l.eof() && l.src[l.pos] == '&' && isDigit(l.next()) {
+		// cmd.exe accepts 2>>&1 and duplicates the handle exactly like 2>&1,
+		// while the translated line has no >>& form.
+		if op == ">>" {
+			op = ">"
+		}
 		l.redirs = append(l.redirs, fd+op+"&"+string(l.next()))
 		l.pos += 2
 		return nil
@@ -296,7 +310,8 @@ func (t *winTables) cmdStatement(words []cmdWord, redirs []string) (string, erro
 	if m, ok := t.cmdCommands[words[0].low]; ok {
 		out = m.apply(words[1:])
 	} else {
-		for _, w := range words {
+		out = append(out, commandWord(words[0].bw.String()))
+		for _, w := range words[1:] {
 			out = append(out, w.bw.String())
 		}
 	}

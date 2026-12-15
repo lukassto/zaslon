@@ -2,11 +2,15 @@ package shell
 
 import (
 	"strings"
+	"unicode/utf8"
 )
 
 // translatePS reads a PowerShell command string and returns the shell line it
 // is read as. maxDepth bounds the nesting of statements and expressions.
 func translatePS(t *winTables, src string, maxDepth int) (string, error) {
+	if !utf8.ValidString(src) {
+		return "", errWinNotText
+	}
 	p := &psParser{t: t, src: src, max: maxDepth}
 	stmts, err := p.statements(0)
 	if err != nil {

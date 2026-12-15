@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 func testWin(t *testing.T) *winTables {
@@ -179,5 +180,65 @@ func TestWindowsArgsReachTheRules(t *testing.T) {
 	rm = an.Commands[len(an.Commands)-1]
 	if !slices.Equal(rm.Args, []string{"-r", "C:/x"}) || len(rm.DynamicArgs) != 0 {
 		t.Fatalf("an assigned literal is resolved: got %q dynamic %v", rm.Args, rm.DynamicArgs)
+	}
+}
+
+// A command string that is not valid UTF-8 is not translated: no shell line
+// stands for it, so the call ends unparseable and asks.
+func TestTranslateWindowsRefusesInvalidUTF8(t *testing.T) {
+	win := sharedAnalyzer().cfg.win
+	for _, src := range []string{"\x9e", "Get-Date \xff", "dir \xc3"} {
+		if _, err := translatePS(win, src, 64); !errors.Is(err, errWinNotText) {
+			t.Errorf("powershell %q: err %v, want errWinNotText", src, err)
+		}
+		if _, err := translateCmd(win, src); !errors.Is(err, errWinNotText) {
+			t.Errorf("cmd %q: err %v, want errWinNotText", src, err)
+		}
+	}
+}
+
+func TestTranslatePSRefusesAppendingStreamMerge(t *testing.T) {
+	win := sharedAnalyzer().cfg.win
+	for _, src := range []string{"echo a >>&1", "echo a 2>>&1", "0\"0\"0>>&0"} {
+		if _, err := translatePS(win, src, 64); !errors.Is(err, errPSSyntax) {
+			t.Errorf("%q: err = %v, want errPSSyntax", src, err)
+		}
+	}
+	if out, err := translatePS(win, "echo a 2>&1", 64); err != nil || !strings.Contains(out, "2>&1") {
+		t.Errorf("2>&1: out = %q, err = %v", out, err)
+	}
+}
+
+func TestTranslateCmdAppendingHandleDuplication(t *testing.T) {
+	win := sharedAnalyzer().cfg.win
+	out, err := translateCmd(win, "dir 2>>&1")
+	if err != nil || !strings.Contains(out, "2>&1") || strings.Contains(out, ">>&") {
+		t.Errorf("dir 2>>&1: out = %q, err = %v", out, err)
+	}
+}
+
+func TestTranslateWindowsQuotesShellKeywordCommands(t *testing.T) {
+	win := sharedAnalyzer().cfg.win
+	for _, src := range []string{"else ", "done x", "fi", "echo a & then"} {
+		for name, tr := range map[string]func(string) (string, error){
+			"powershell": func(s string) (string, error) { return translatePS(win, s, 64) },
+			"cmd":        func(s string) (string, error) { return translateCmd(win, s) },
+		} {
+			out, err := tr(src)
+			if err != nil {
+				continue
+			}
+			if _, perr := newParser(false).Parse(strings.NewReader(out), ""); perr != nil {
+				t.Errorf("%s %q: line %q does not parse: %v", name, src, out, perr)
+			}
+		}
+	}
+}
+
+func TestTranslatePSBacktickKeepsWholeCharacter(t *testing.T) {
+	win := sharedAnalyzer().cfg.win
+	out, err := translatePS(win, "echo `ր", 64)
+	if err != nil || !utf8.ValidString(out) || !strings.Contains(out, "ր") {
+		t.Errorf("out = %q, err = %v", out, err)
 	}
 }

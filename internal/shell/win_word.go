@@ -160,3 +160,15 @@ func psSafeName(low string) string {
 	}
 	return sb.String()
 }
+
+// commandWord returns the shell text of a command name. The shell keywords
+// below only parse inside their compound command, so a Windows command of
+// that name is quoted to stay a plain command name.
+func commandWord(s string) string {
+	switch s {
+	case "if", "then", "else", "elif", "fi", "do", "done", "case", "esac",
+		"while", "until", "for", "select", "function", "coproc", "in":
+		return "'" + s + "'"
+	}
+	return s
+}
