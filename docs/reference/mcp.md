@@ -63,7 +63,7 @@ The name is split at underscores, dashes, dots and case changes. The first word 
 
 | Class | Example words | Default floor |
 |---|---|---|
-| `read` | get, list, read, search, fetch, describe | allow |
+| `read` | get, list, read, search, fetch, describe, navigate, screenshot | allow |
 | `write` | create, update, upload, commit, comment | allow |
 | `danger` | delete, send, exec, run, deploy, publish, pay | ask |
 

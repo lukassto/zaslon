@@ -8,7 +8,7 @@ func generatedCatalog() *Catalog {
 	return &Catalog{
 		Classes: map[string][]string{
 			"danger": {"delete", "remove", "drop", "destroy", "purge", "wipe", "truncate", "send", "email", "sms", "exec", "execute", "run", "eval", "shell", "command", "bash", "terminal", "kill", "publish", "deploy", "release", "transfer", "pay", "charge", "grant", "revoke", "sudo", "push", "force", "reset", "rollback", "uninstall", "notify", "broadcast"},
-			"read":   {"get", "list", "read", "search", "find", "fetch", "describe", "show", "view", "query", "lookup", "count", "check", "status", "info", "browse", "inspect", "resolve", "download", "tail", "stat", "whoami", "ping", "history", "diff", "blame", "log", "logs"},
+			"read":   {"get", "list", "read", "search", "find", "fetch", "describe", "show", "view", "query", "lookup", "count", "check", "status", "info", "browse", "inspect", "resolve", "download", "tail", "stat", "whoami", "ping", "history", "diff", "blame", "log", "logs", "navigate", "screenshot", "snapshot"},
 			"write":  {"create", "update", "set", "write", "edit", "add", "put", "patch", "upload", "move", "rename", "insert", "save", "comment", "commit", "open", "close", "approve", "assign", "label", "tag", "fork", "clone", "import", "install", "enable", "disable", "start", "stop", "restart", "reply", "post", "append", "replace", "merge", "resume", "pause", "cancel", "schedule", "invite"},
 		},
 		Floors: map[string]Verdict{
