@@ -40,7 +40,7 @@ func (f *fakeBackend) Session(context.Context) (uiapi.IndexStatus, error) { retu
 func (f *fakeBackend) Overview(context.Context, int) (uiapi.Overview, error) {
 	return uiapi.Overview{
 		Since: ts, Until: ts, Days: 7, Series: []uiapi.Day{}, Index: idx(),
-		Breakdowns: uiapi.Breakdowns{Rules: bd(), Tools: bd(), Projects: bd(), Verdicts: bd()},
+		Breakdowns: uiapi.Breakdowns{Rules: bd(), Tools: bd(), Projects: bd(), Verdicts: bd(), DecidedBy: bd()},
 	}, nil
 }
 
@@ -69,7 +69,7 @@ func (f *fakeBackend) SessionDetail(context.Context, string) (uiapi.SessionDetai
 }
 
 func (f *fakeBackend) Approvals(context.Context, bool) (uiapi.ApprovalList, error) {
-	return uiapi.ApprovalList{Items: []uiapi.ApprovalItem{appr()}}, nil
+	return uiapi.ApprovalList{Items: []uiapi.ApprovalItem{appr()}, History: []uiapi.ApprovalHistoryItem{}}, nil
 }
 
 func (f *fakeBackend) Learn(context.Context) (uiapi.LearnState, error) {
@@ -150,7 +150,10 @@ func (f *fakeBackend) PolicyVersions(context.Context) (uiapi.PolicyVersions, err
 }
 
 func (f *fakeBackend) RuleDetail(context.Context, string) (uiapi.RuleDetail, error) {
-	return uiapi.RuleDetail{Rule: uiapi.RuleInfo{ID: "git.x", Pack: "git", Verdict: "ask", Source: "builtin"}, Hits: uiapi.RuleHits{PerDay: []uiapi.DayCount{}}}, nil
+	return uiapi.RuleDetail{
+		Rule: uiapi.RuleInfo{ID: "git.x", Pack: "git", Verdict: "ask", Source: "builtin", Layer: "embedded"}, Hits: uiapi.RuleHits{PerDay: []uiapi.DayCount{}},
+		Tags: []string{}, Examples: uiapi.RuleExamples{Match: []string{}, NotMatch: []string{}},
+	}, nil
 }
 
 func (f *fakeBackend) LearnReplay(context.Context, string) (uiapi.LearnReplay, error) {
