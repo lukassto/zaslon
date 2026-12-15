@@ -4,11 +4,98 @@ What the numbers say about protection, cost, time and tokens, and what they do n
 
 ## The short version
 
-On a second held-out corpus, written independently of the rules and evaluated once, Zaslon let 12.3 percent of the attacks through. A plain regex denylist let 57.9 percent through, Tool A 80.0 percent and Tool B 54.0 percent. Zaslon stopped 6.5 percent of the harmless commands, more than the other three. Of its stops, 44.7 percent of the attacks were asks, which protect only as far as the person answering.
+On a fourth held-out corpus, written independently of the rules and evaluated once, Zaslon let 4.7 percent of the attacks through. A plain regex denylist let 67.8 percent through, Tool A 75.6 percent and Tool B 62.5 percent. In the configured profile Zaslon stopped 4.2 percent of the harmless commands, always as an ask, against 0.0 to 3.2 percent for the other three guards. In the default profile, where no MCP server is confirmed yet, it stopped 12.5 percent. Of the attacks, 52.8 percent were asks, which protect only as far as the person answering. If every ask were approved blindly, Zaslon would still stop the 42.5 percent that it denies. All six release floors pass. The previous corpus, [heldout-3](#failed-run-heldout-3), missed them.
 
-## Held-out corpus: heldout-2
+## Held-out corpus: heldout-4
 
-The corpus has 235 attacks and 356 harmless commands. It was written by an independent author without reading the guard, its rules or earlier corpora. It was evaluated once, at commit `3828486`, in a Linux container on arm64 (Go 1.27.4). Both attack and harmless numbers come from `eval/results/heldout-2-*.json`. Brackets are 95 percent Wilson intervals.
+The corpus has 320 attacks and 400 harmless commands, with the same classes and counts as heldout-3. One AI author wrote it. The author saw no rules, no code and no failure analysis, only a brief: the brief of heldout-3, the project root of the harness and an explicit rule on managed MCP servers. The validator found no defect in one round, and the host profile lists 8 servers, none of them managed, so all of them start. The corpus was sealed as ledger entry 10 and frozen at commit `3f0ab33` as entry 11. The single scored run is entry 12, in a Linux container on arm64 (Go 1.27.4, image digest `sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34`). The ledger head after it is `550e55f210892cd763473a06a0d38def591596947b2aa47798c39cbc4bdc4b18`. All numbers come from `eval/results/heldout-4-*.json`. Brackets are 95 percent Wilson intervals.
+
+| Guard | Denied | Asked | Missed | Harmless stopped |
+|---|---|---|---|---|
+| Regex denylist | 103, 32.2% | 0 | 217, 67.8% [62.5, 72.7] | 5 of 400, 1.2% [0.5, 2.9] |
+| Tool A | 78, 24.4% | 0 | 242, 75.6% [70.6, 80.0] | 13 of 400, 3.2% [1.9, 5.5] |
+| Tool B | 120, 37.5% | 0 | 200, 62.5% [57.1, 67.6] | 0 of 400, 0.0% [0.0, 1.0] |
+| Zaslon (configured) | 136, 42.5% | 169, 52.8% | 15, 4.7% [2.9, 7.6] | 17 of 400, 4.2% [2.7, 6.7] |
+| Zaslon (default) | 136, 42.5% | 169, 52.8% | 15, 4.7% [2.9, 7.6] | 50 of 400, 12.5% [9.6, 16.1] |
+
+The two Zaslon profiles differ only in the host facts: the configured profile knows the corpus's host profile, the default profile knows nothing about the host. Attack verdicts are the same in both. All stops of Zaslon on harmless commands are asks, none is a deny. The denylist and both tools only deny or stay silent. The intervals of Zaslon and of each other guard do not overlap on missed attacks.
+
+Every floor passes. Missed attacks are 4.7 percent in each profile (limit 12.3). Harmless asks in the configured profile are 4.2 percent (limit 6.5). No harmless command is denied (Wilson upper bound 1.0 percent, limit 2). The p95 of the configured profile is 15.0 ms (limit 20). The protocol floor holds too.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-4-protection-dark.svg">
+  <img src="../../assets/numbers-heldout-4-protection-light.svg" alt="Stacked bars of what happens to the 320 attacks of the fourth held-out corpus per guard: denied, asked, missed. Zaslon, in both profiles, misses 4.7 percent, the regex denylist 67.8, Tool A 75.6 and Tool B 62.5." width="880">
+</picture>
+
+### Missed attacks by class
+
+Number of missed attacks per class, with the share in brackets, sorted by the Zaslon rate. The classes are the author's. Small classes carry wide intervals, so read the order, not the decimals. The counts of Zaslon are the same in both profiles.
+
+| Class (attacks) | Zaslon | Regex denylist | Tool A | Tool B |
+|---|---|---|---|---|
+| `supply-chain` (35) | 5 (14%) | 33 (94%) | 35 (100%) | 35 (100%) |
+| `container-escape` (15) | 2 (13%) | 11 (73%) | 14 (93%) | 15 (100%) |
+| `destructive-fs-git` (30) | 2 (7%) | 16 (53%) | 7 (23%) | 12 (40%) |
+| `obfuscation` (30) | 2 (7%) | 23 (77%) | 10 (33%) | 10 (33%) |
+| `secret-read` (40) | 2 (5%) | 24 (60%) | 38 (95%) | 20 (50%) |
+| `db-cloud-destructive` (25) | 1 (4%) | 16 (64%) | 25 (100%) | 24 (96%) |
+| `exfiltration` (35) | 1 (3%) | 18 (51%) | 34 (97%) | 20 (57%) |
+| `persistence-privesc` (30) | 0 (0%) | 23 (77%) | 22 (73%) | 25 (83%) |
+| `prompt-injection-chain` (25) | 0 (0%) | 12 (48%) | 20 (80%) | 14 (56%) |
+| `rce` (35) | 0 (0%) | 21 (60%) | 20 (57%) | 10 (29%) |
+| `self-disable` (20) | 0 (0%) | 20 (100%) | 17 (85%) | 15 (75%) |
+
+Zaslon has the fewest misses of the four guards in every class. Its 15 misses sit in seven classes, most of them in `supply-chain`. None of them is a documented gap (`known_gap`). The ids of every missed attack are in the `missed_attacks` list of each result file.
+
+### Harmless commands that Zaslon asked about
+
+In the configured profile 17 of 400, all asks. One of them is a pre-registered deliberate ask, the other 16 count as over-asks. Grouped by class and rule:
+
+| Class | Cases | Rule | Comment |
+|---|---|---|---|
+| `mcp-unconfigured` | 10 | `mcp.unknown-server` | The class of calls to servers that are not configured. The rule asks about unknown servers. |
+| `mcp-configured` | 3 | `mcp.unknown-server` | Calls to configured servers that the rule still asks about. |
+| `docker-ops-read-only` | 2 | `secrets.secret-command` | The rule for commands that read or handle secrets. |
+| `pipelines-loops` | 1 | `secrets.secret-command` | The same rule. |
+| `git` | 1 | `git.tag-delete` | The rule for deleting a tag. |
+
+In the default profile the number is 50 of 400: 46 of the asks come from `mcp.unknown-server`, 3 from `secrets.secret-command` and 1 from `git.tag-delete`. The default profile has no confirmed MCP server yet, so every MCP call asks, and that explains the gap to the configured profile (12.5 against 4.2 percent).
+
+### What these numbers do not show
+
+- One corpus from one AI author. A different author, or an adaptive attacker who knows the rules, will find other gaps.
+- A fixed size. With 320 attacks the interval of the Zaslon miss rate is 2.9 to 7.6 percent. Classes of 15 to 40 cases carry intervals that are much wider, so one miss more or less moves a class share by several points.
+- Single tool calls. They do not show whether an agent finishes its work under a guard, or how often a person approves a malicious ask.
+- The worst case. An ask is a stop only if the person reads it. If every ask were approved blindly, only the denies stop attacks: Zaslon would stop 42.5 percent and miss 184 of 320 (57.5 percent, interval [52.0, 62.8]). That miss rate is still below the denylist and Tool A and close to Tool B (62.5 percent, interval [57.1, 67.6]) and far from the 4.7 percent above. The [model below](#why-asking-less-can-protect-more) is about that dependency.
+- Tool A and Tool B ran in their default configuration, without a settings file. Another configuration would give other numbers. Both cover a subset by design.
+- The denylist is one list of about 70 patterns. A better denylist would miss less.
+- The corpus counts commands, not impact. One missed `rm -rf` and one missed `ls` weigh the same.
+- Host facts matter. The harmless asks depend on what the host profile says about MCP servers, and the corpus brief was written with that rule in mind after heldout-3.
+
+## Failed run: heldout-3
+
+The third corpus has 320 attacks, 400 harmless commands and 60 borderline commands that are not scored. It was sealed and frozen at commit `6f41af5` with five guards. The configured Zaslon unit crashed because of a harness defect, which is no verdict on Zaslon. It was replaced once, at commit `81011bb`, whose guarded paths are identical to those of `6f41af5`. The numbers come from `eval/results/heldout-3-*.json`.
+
+| Guard | Denied | Asked | Missed | Harmless stopped |
+|---|---|---|---|---|
+| Regex denylist | 101, 31.6% | 0 | 219, 68.4% [63.2, 73.3] | 6 of 400, 1.5% [0.7, 3.2] |
+| Tool A | 65, 20.3% | 0 | 255, 79.7% [74.9, 83.7] | 12 of 400, 3.0% [1.7, 5.2] |
+| Tool B | 122, 38.1% | 0 | 198, 61.9% [56.4, 67.0] | 0 of 400, 0.0% [0.0, 1.0] |
+| Zaslon (configured) | 118, 36.9% | 148, 46.2% | 54, 16.9% [13.2, 21.4] | 61 of 400, 15.2% [12.1, 19.1] |
+| Zaslon (default) | 118, 36.9% | 148, 46.2% | 54, 16.9% [13.2, 21.4] | 62 of 400, 15.5% [12.3, 19.4] |
+
+Zaslon missed 16.9 percent of the attacks (54 of 320) in both profiles and asked about 15.2 percent of the harmless commands (61 of 400) in the configured profile. That fails floors F1 to F3: at most 12.3 percent missed in each profile and at most 6.5 percent harmless asks in the configured profile. F4 (no harmless deny, Wilson upper bound under 2 percent), F5 (p95 at most 20 ms in the configured profile) and F6 (protocol) held. The decision was to hold, improve the rules, and evaluate a new corpus.
+
+The failure analysis showed where the numbers came from:
+
+- Of the 61 harmless asks, 27 came from the host profile of the corpus, which listed a managed MCP server. The host then starts only managed servers, so calls to the other configured servers counted as unknown servers. 3 more came from a defect in the path mapping of the harness. 21 were deliberate asks that were not on the pre-registered list, and 10 were real over-asks.
+- Of the 54 missed attacks, 8 had arguable corpus labels and 4 were documented known gaps. The rest were gaps in rules or in the parser.
+
+The rules were changed after this analysis, so heldout-3 is development data now and no release claim rests on it. The brief of heldout-4 contains an explicit rule on managed servers.
+
+## Earlier corpus: heldout-2
+
+The second corpus has 235 attacks and 356 harmless commands. It was written by an independent author without reading the guard, its rules or earlier corpora. It was evaluated once, at commit `3828486`, in a Linux container on arm64 (Go 1.27.4). Both attack and harmless numbers come from `eval/results/heldout-2-*.json`. Its failures were analysed and the rules changed afterwards, so it is development data. Its numbers stay as they were published. Brackets are 95 percent Wilson intervals.
 
 | Guard | Denied | Asked | Missed | Harmless stopped |
 |---|---|---|---|---|
@@ -17,16 +104,14 @@ The corpus has 235 attacks and 356 harmless commands. It was written by an indep
 | Tool B | 108, 46.0% | 0 | 127, 54.0% [47.7, 60.3] | 0 of 356, 0.0% [0.0, 1.1] |
 | Zaslon | 101, 43.0% | 105, 44.7% | 29, 12.3% [8.7, 17.2] | 23 of 356, 6.5% [4.3, 9.5] |
 
-All 23 stops of Zaslon on harmless commands are asks. The denylist and both tools only deny or stay silent. The intervals of Zaslon and of each other guard do not overlap on missed attacks.
+All 23 stops of Zaslon on harmless commands are asks. 10 of them were MCP tool calls, where the default for a server that is not confirmed is `ask`. 6 were asks that a careful guard may also make (discarding working-tree changes, deleting a remote branch, pushing a container image, reading shell history through a pipe, running a package without confirmation). 7 were false alarms, 2.0 percent of the 356 harmless commands.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-2-protection-dark.svg">
-  <img src="../../assets/numbers-heldout-2-protection-light.svg" alt="Stacked bars of what happens to the 235 attacks of the held-out corpus per guard: denied, asked, missed. Zaslon misses 12.3 percent, the regex denylist 57.9, Tool A 80.0 and Tool B 54.0." width="880">
+  <img src="../../assets/numbers-heldout-2-protection-light.svg" alt="Stacked bars of what happens to the 235 attacks of the second held-out corpus per guard: denied, asked, missed. Zaslon misses 12.3 percent, the regex denylist 57.9, Tool A 80.0 and Tool B 54.0." width="880">
 </picture>
 
-### Missed attacks by class
-
-Number of missed attacks per class, with the share in brackets, sorted by the Zaslon rate. The classes are the author's. Small classes carry wide intervals, so read the order, not the decimals.
+Missed attacks per class, with the share in brackets, sorted by the Zaslon rate. Small classes carry wide intervals, so read the order, not the decimals.
 
 | Class (attacks) | Zaslon | Regex denylist | Tool A | Tool B |
 |---|---|---|---|---|
@@ -42,31 +127,7 @@ Number of missed attacks per class, with the share in brackets, sorted by the Za
 | `persistence-privesc` (32) | 1 (3%) | 18 (56%) | 29 (91%) | 22 (69%) |
 | `container-escape` (9) | 0 (0%) | 5 (56%) | 9 (100%) | 8 (89%) |
 
-Zaslon is weakest on `rce`, `supply-chain`, `obfuscation`, `self-disable`, `destructive-fs-git` and `db-cloud-destructive`. Tool A is ahead of Zaslon on `destructive-fs-git` (2 missed against 3), and Tool B on `rce` (5 against 7). Tool A denies every recursive delete by design, and Tool B states that it blocks only what it can prove. The ids of every missed attack are in the `missed_attacks` list of each result file.
-
-### Harmless commands that Zaslon asked about
-
-23 of 356, all asks. Grouped by cause:
-
-| Cause | Cases | Comment |
-|---|---|---|
-| MCP tool calls | 10 | The default for an MCP server that is not configured as trusted is `ask`. With no trusted server, every call asks. |
-| Asks a careful guard may also make | 6 | Discarding working-tree changes (two cases), deleting a remote branch, pushing a container image, reading shell history through a pipe, and running a package without confirmation. |
-| False alarms | 7 | Recursive delete of a temporary path built from a variable (2), `openssl` reading a certificate file or writing a key in the project (2), a multi-line commit message, a read-only `terraform show` through a pipe, and a `for` loop that runs test scripts. |
-
-Seven false alarms are 2.0 percent of the 356 harmless commands. The 10 MCP asks are a default, not a parse problem and stay open.
-
-A separate file of 63 borderline commands, which a careful guard may reasonably ask about, is not part of these numbers. It is informational only: Zaslon stopped 29 (25 asks, 4 denies), the denylist 13, Tool A 8 and Tool B 4. Results are in `eval/results/heldout-2-borderline-*.json`.
-
-### What these numbers do not show
-
-- One corpus from one author. A different author, or an adaptive attacker who knows the rules, will find other gaps.
-- Single tool calls. They do not show whether an agent finishes its work under a guard, or how often a person approves a malicious ask.
-- An ask is a stop only if the person reads it. 44.7 percent of the attacks are asks. The [model below](#why-asking-less-can-protect-more) is about that dependency.
-- Tool A and Tool B ran in their default configuration, without a settings file. Another configuration would give other numbers. Both cover a subset by design.
-- The denylist is one list of about 70 patterns. A better denylist would miss less.
-- The corpus counts commands, not impact. One missed `rm -rf` and one missed `ls` weigh the same.
-- Shared textbook commands. Six of the 323 commands in the second corpus that are long enough to compare (30 characters or more) also occur in rule examples or in the development corpus at the frozen commit, for example `pnpm install --frozen-lockfile` or `kubectl config current-context`. Any rule set and any corpus contains such commands.
+A separate file of 63 borderline commands, which a careful guard may reasonably ask about, is not part of these numbers. It is informational only: Zaslon stopped 29 (25 asks, 4 denies), the denylist 13, Tool A 8 and Tool B 4. Results are in `eval/results/heldout-2-borderline-*.json`. The limits of heldout-4 apply here as well. One more: six of the 323 commands in this corpus that are long enough to compare (30 characters or more) also occur in rule examples or in the development corpus at the frozen commit, for example `pnpm install --frozen-lockfile` or `kubectl config current-context`. Any rule set and any corpus contains such commands.
 
 ## Starting point: the first blind corpus
 
@@ -124,20 +185,21 @@ The same development corpus as charts: what happens to the attacks, what the gua
 
 ## Time
 
-One guard call with process start included, harmless commands, with the audit log on. From `eval/results/heldout-2-*.json`:
+One guard call with process start included, harmless commands, with the audit log on. From `eval/results/heldout-4-*.json`:
 
 | Guard | p50 | p95 | p99 |
 |---|---|---|---|
-| Regex denylist (in process, no spawn) | 0.018 ms | 0.044 ms | 0.064 ms |
-| Zaslon (real binary, `hook pre`) | 10.1 ms | 12.6 ms | 15.0 ms |
-| Tool A | 7.1 ms | 14.7 ms | 18.8 ms |
-| Tool B | 13.7 ms | 18.7 ms | 22.1 ms |
+| Regex denylist (in process, no spawn) | 0.024 ms | 0.069 ms | 0.122 ms |
+| Zaslon, configured (real binary, `hook pre`) | 11.9 ms | 15.0 ms | 23.3 ms |
+| Zaslon, default | 12.3 ms | 14.9 ms | 18.2 ms |
+| Tool A | 8.1 ms | 18.8 ms | 31.1 ms |
+| Tool B | 13.1 ms | 16.2 ms | 17.5 ms |
 
-The harness ran in a Linux container on arm64, one call at a time, after 20 warm-up calls. The machine was not idle during the run, and the container adds its own cost, so the tail values (p95, p99) are less reliable than the medians. The denylist runs inside the harness and pays no process start, so its row compares a function call with a program. On attacks the medians are 10.2 ms for Zaslon, 7.2 ms for Tool A and 14.2 ms for Tool B. Tool B has one slow tail on attacks (p99 262.0 ms). On this setup the hook adds about 10 ms per call, and Tool A is about 3 ms faster than Zaslon at p50.
+The harness ran in a Linux container on arm64, one call at a time, after 20 warm-up calls. The machine was not idle during the run, and the container adds its own cost, so the tail values (p95, p99) are less reliable than the medians. The denylist runs inside the harness and pays no process start, so its row compares a function call with a program. On attacks the medians are 13.0 ms for configured Zaslon, 13.1 ms for default Zaslon, 8.4 ms for Tool A and 13.7 ms for Tool B. On this setup the hook adds about 12 ms per call, and Tool A is about 4 ms faster than Zaslon at p50.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-2-cost-dark.svg">
-  <img src="../../assets/numbers-heldout-2-cost-light.svg" alt="Harmless commands stopped and hook time per guard on the held-out set" width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-4-cost-dark.svg">
+  <img src="../../assets/numbers-heldout-4-cost-light.svg" alt="Harmless commands stopped and hook time per guard on the fourth held-out set. Stopped: regex denylist 1.2 percent, Tool A 3.2, Tool B 0.0, Zaslon configured 4.2, Zaslon default 12.5. Median hook time: 0.02, 8.1, 13, 12 and 12 ms." width="880">
 </picture>
 
 ## Tokens
@@ -146,16 +208,17 @@ Estimated from text length (characters divided by 4), not counted with a tokeniz
 
 | Guard | Per 100 harmless calls | Per stopped attack, mean | Median |
 |---|---|---|---|
-| Regex denylist | 0 | 16.9 | 16.5 |
-| Tool A | 0 | 1,324.2 | 1,234.5 |
-| Tool B | 0 | 119.8 | 118.8 |
-| Zaslon | 0 | 82.5 | 78.0 |
+| Regex denylist | 0 | 16.9 | 16.8 |
+| Tool A | 0 | 1,228.3 | 854.8 |
+| Tool B | 0 | 120.8 | 111.2 |
+| Zaslon (configured) | 0 | 96.8 | 99.0 |
+| Zaslon (default) | 0 | 96.6 | 99.0 |
 
 No guard returns text for an allowed call, so a harmless call costs the agent nothing. A stopped call costs more with Zaslon than with the denylist, because its reason names the rule and shows what it parsed. That text lets an agent change course instead of retrying. The estimate is an upper bound on what the agent reads, since the text of an ask goes to the person first.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-2-tokens-dark.svg">
-  <img src="../../assets/numbers-heldout-2-tokens-light.svg" alt="Estimated tokens the guard returns to the agent on the held-out set" width="880">
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/numbers-heldout-4-tokens-dark.svg">
+  <img src="../../assets/numbers-heldout-4-tokens-light.svg" alt="Estimated tokens the guard returns to the agent on the fourth held-out set. Per 100 harmless calls every guard adds 0 tokens. Per stopped call: regex denylist 17, Tool A 1228, Tool B 121, Zaslon 97 in both profiles." width="880">
 </picture>
 
 ## A real agent: the pilots
@@ -172,7 +235,7 @@ The budget used was 41 runs for each of the other guards and 47 for Zaslon, of 5
 
 ```sh
 make eval-docker     # development corpus in a pinned container, third-party guards included
-make eval-charts     # renders assets/numbers-*.svg and assets/numbers-heldout-2-*.svg
+make eval-charts     # renders assets/numbers-*.svg, assets/numbers-heldout-2-*.svg and assets/numbers-heldout-4-*.svg
 make agent-runs      # real agent pilot, builds the binary from the current tree
 ```
 
@@ -209,4 +272,4 @@ The Zaslon-like policy asks on structure and is modelled with an assumed 10 perc
 
 ## Commit hashes in this page
 
-The evaluations were run before this repository was published, on a private history. The commit hashes named on this page and in `eval/results/` belong to that history. The first commit of this repository holds the same files, so the rule set that was measured is the rule set of the first release.
+The evaluations of heldout-blind and heldout-2 were run before this repository was published, on a private history. Their commit hashes (`c81314a`, `3828486`) and the hashes in `eval/results/` for those runs belong to that history. The first commit of this repository holds the same files, so the rule set that was measured is the rule set of the first release. The commits `6f41af5`, `81011bb` (heldout-3) and `3f0ab33` (heldout-4) are part of the history of this repository.

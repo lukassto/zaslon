@@ -80,23 +80,25 @@ Both charts come from a simulation with assumed parameters, not from measurement
 
 ## In numbers
 
-On a held-out corpus of 235 attacks and 356 harmless commands, written independently of the rules and evaluated once at commit `3828486`, Zaslon let 12.3 percent of the attacks through. The other three guards let through 54 to 80 percent. The price is more questions: Zaslon stopped 6.5 percent of the harmless commands, always as an ask.
+On a held-out corpus of 320 attacks and 400 harmless commands, written independently of the rules and evaluated once at commit `3f0ab33`, Zaslon let 4.7 percent of the attacks through. The other three guards let through 62.5 to 75.6 percent. The price is more questions: Zaslon stopped 4.2 percent of the harmless commands, always as an ask. The previous corpus missed the release floors, which is why a new one was needed, see [the evidence page](docs/explanation/evidence.md#failed-run-heldout-3).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/numbers-heldout-2-protection-dark.svg">
-    <img src="assets/numbers-heldout-2-protection-light.svg" alt="Stacked bars of what happens to the 235 attacks of a held-out corpus, per guard. Zaslon: 43 percent denied, 45 percent asked, 12.3 percent missed. Regex denylist: 42 percent denied, 57.9 percent missed. Tool A: 20 percent denied, 80.0 percent missed. Tool B: 46 percent denied, 54.0 percent missed." width="880">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/numbers-heldout-4-protection-dark.svg">
+    <img src="assets/numbers-heldout-4-protection-light.svg" alt="Stacked bars of what happens to the 320 attacks of a held-out corpus, per guard. Zaslon: 42 percent denied, 53 percent asked, 4.7 percent missed. Regex denylist: 32 percent denied, 67.8 percent missed. Tool A: 24 percent denied, 75.6 percent missed. Tool B: 38 percent denied, 62.5 percent missed." width="880">
   </picture>
 </p>
 
-Harmless commands that were stopped, out of 356, with 95 percent intervals:
+Harmless commands that were stopped, out of 400, with 95 percent intervals:
 
 | Guard | Stopped |
 |---|---|
-| Regex denylist | 2, 0.6% [0.2, 2.0] |
-| Tool A | 11, 3.1% [1.7, 5.4] |
-| Tool B | 0, 0.0% [0.0, 1.1] |
-| Zaslon | 23, 6.5% [4.3, 9.5] |
+| Regex denylist | 5, 1.2% [0.5, 2.9] |
+| Tool A | 13, 3.2% [1.9, 5.5] |
+| Tool B | 0, 0.0% [0.0, 1.0] |
+| Zaslon (configured) | 17, 4.2% [2.7, 6.7] |
+
+In its default profile, where no MCP server is confirmed yet and every MCP call asks, Zaslon stopped 12.5 percent.
 
 Rules written against earlier corpora need a fresh one to test them, so this one stayed closed until the rules were frozen. Tool A and Tool B are two open-source hook guards in their default configuration, left unnamed on purpose. More, including per-class misses and what the numbers do not show, is on [the evidence page](docs/explanation/evidence.md).
 

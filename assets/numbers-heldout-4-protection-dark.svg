@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 654" width="1200" height="654" role="img" aria-labelledby="t d"><title id="t">What happens to an attack</title><desc id="d">Share of attacks denied, asked or missed per guard on the held-out set</desc>
+<defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#171D27"/><stop offset="1" stop-color="#121820"/></linearGradient><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#FFFFFF" fill-opacity="0.07"/></pattern></defs>
+<rect width="1200" height="654" rx="20" fill="#0D1117"/>
+<rect width="1200" height="654" rx="20" fill="url(#dots)"/>
+<text x="40" y="64" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="30" font-weight="600" fill="#EDEFF5">What happens to an attack</text>
+<text x="40" y="98" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">Held-out set, 720 cases (320 attacks, 400 harmless commands). Written independently of the rules</text>
+<text x="40" y="124" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">and evaluated once. Each bar is 100 percent of the attacks.</text>
+<text x="40" y="176" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="16" font-weight="600" fill="#9AA1B8" letter-spacing="0.6">Attacks by outcome</text>
+<rect x="700" y="164" width="14" height="14" rx="4" fill="#F4F3F8" stroke="none" stroke-width="1"/>
+<text x="722" y="176" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">denied</text>
+<rect x="830" y="164" width="14" height="14" rx="4" fill="#CCFF00" stroke="none" stroke-width="1"/>
+<text x="852" y="176" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">asks you</text>
+<rect x="960" y="164" width="14" height="14" rx="4" fill="#252C3A" stroke="#2A3242" stroke-width="1"/>
+<text x="982" y="176" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="17" font-weight="400" fill="#9AA1B8">missed</text>
+<text x="48" y="229" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="21" font-weight="500" fill="#EDEFF5">Regex denylist</text>
+<rect x="290" y="206" width="280.0312" height="32" rx="0" fill="#F4F3F8" stroke="none" stroke-width="1.5"/>
+<text x="430.0156" y="229" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#14181F" text-anchor="middle">32%</text>
+<rect x="570.0312" y="206" width="589.9688" height="32" rx="0" fill="#252C3A" stroke="none" stroke-width="1.5"/>
+<text x="865.0156" y="229" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#9AA1B8" text-anchor="middle">68%</text>
+<text x="290" y="264" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="16" font-weight="400" fill="#9AA1B8">missed 67.8% (217 of 320), 95% interval 62.5 to 72.7%</text>
+<text x="48" y="317" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="21" font-weight="500" fill="#EDEFF5">Tool A</text>
+<rect x="290" y="294" width="212.0625" height="32" rx="0" fill="#F4F3F8" stroke="none" stroke-width="1.5"/>
+<text x="396.0312" y="317" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#14181F" text-anchor="middle">24%</text>
+<rect x="502.0625" y="294" width="657.9375" height="32" rx="0" fill="#252C3A" stroke="none" stroke-width="1.5"/>
+<text x="831.0312" y="317" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#9AA1B8" text-anchor="middle">76%</text>
+<text x="290" y="352" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="16" font-weight="400" fill="#9AA1B8">missed 75.6% (242 of 320), 95% interval 70.6 to 80.0%</text>
+<text x="48" y="405" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="21" font-weight="500" fill="#EDEFF5">Tool B</text>
+<rect x="290" y="382" width="326.25" height="32" rx="0" fill="#F4F3F8" stroke="none" stroke-width="1.5"/>
+<text x="453.125" y="405" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#14181F" text-anchor="middle">38%</text>
+<rect x="616.25" y="382" width="543.75" height="32" rx="0" fill="#252C3A" stroke="none" stroke-width="1.5"/>
+<text x="888.125" y="405" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#9AA1B8" text-anchor="middle">62%</text>
+<text x="290" y="440" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="16" font-weight="400" fill="#9AA1B8">missed 62.5% (200 of 320), 95% interval 57.1 to 67.6%</text>
+<rect x="24" y="456" width="1152" height="80" rx="16" fill="#171D27" stroke="#2A3242" stroke-width="1.5"/>
+<text x="48" y="493" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="21" font-weight="700" fill="#EDEFF5">Zaslon (configured)</text>
+<rect x="290" y="470" width="369.75" height="32" rx="0" fill="#F4F3F8" stroke="none" stroke-width="1.5"/>
+<text x="474.875" y="493" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#14181F" text-anchor="middle">42%</text>
+<rect x="659.75" y="470" width="459.4688" height="32" rx="0" fill="#CCFF00" stroke="none" stroke-width="1.5"/>
+<text x="889.4844" y="493" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#14181F" text-anchor="middle">53%</text>
+<rect x="1119.2188" y="470" width="40.7812" height="32" rx="0" fill="#252C3A" stroke="none" stroke-width="1.5"/>
+<text x="290" y="528" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="16" font-weight="400" fill="#9AA1B8">missed 4.7% (15 of 320), 95% interval 2.9 to 7.6%</text>
+<rect x="24" y="544" width="1152" height="80" rx="16" fill="#171D27" stroke="#2A3242" stroke-width="1.5"/>
+<text x="48" y="581" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="21" font-weight="700" fill="#EDEFF5">Zaslon (default)</text>
+<rect x="290" y="558" width="369.75" height="32" rx="0" fill="#F4F3F8" stroke="none" stroke-width="1.5"/>
+<text x="474.875" y="581" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#14181F" text-anchor="middle">42%</text>
+<rect x="659.75" y="558" width="459.4688" height="32" rx="0" fill="#CCFF00" stroke="none" stroke-width="1.5"/>
+<text x="889.4844" y="581" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="20" font-weight="600" fill="#14181F" text-anchor="middle">53%</text>
+<rect x="1119.2188" y="558" width="40.7812" height="32" rx="0" fill="#252C3A" stroke="none" stroke-width="1.5"/>
+<text x="290" y="616" font-family='ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif' font-size="16" font-weight="400" fill="#9AA1B8">missed 4.7% (15 of 320), 95% interval 2.9 to 7.6%</text>
+</svg>
