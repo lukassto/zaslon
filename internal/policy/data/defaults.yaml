@@ -135,7 +135,7 @@ content:
     - analyzer: workflow
       files: [".github/workflows/*", .gitlab-ci.yml]
     - analyzer: scanner_config
-      files: [.pre-commit-config.yaml, .gitleaks.toml, "lefthook*.yml", "lefthook*.yaml"]
+      files: [.pre-commit-config.yaml, .gitleaks.toml, .gitleaksignore, "lefthook*.yml", "lefthook*.yaml"]
     - analyzer: scanner_weakening
       files: [.pre-commit-config.yaml, .gitleaks.toml, "lefthook*.yml", "lefthook*.yaml"]
     - analyzer: dependency_source
@@ -192,6 +192,11 @@ content:
       - {files: [.pre-commit-config.yaml], pattern: '(?m)^\s*-\s*id:\s*(\S+)'}
       - {files: [.gitleaks.toml], pattern: '(?m)^\s*id\s*=\s*["'']?([^"''\s]+)'}
       - {files: ["lefthook*.yml", "lefthook*.yaml"], pattern: '(?m)^\s*run:\s*(.+?)\s*$'}
+    # Every line of the ignore file of gitleaks names a finding that no longer
+    # counts. Allowlists of the gitleaks config itself are read by the
+    # scanner_weakening analyzer.
+    exemptions:
+      - {files: [.gitleaksignore], pattern: '(?m)^\s*([^#\s].*?)\s*$'}
   # Edits that weaken a check without removing an entry: a new allowlist,
   # exclude or skip, a hook source that is swapped, a source on a moving branch.
   scanner_weakening:
@@ -235,6 +240,7 @@ content:
     exec: the new lines start a process or fetch code, and a build runs this file
     pr_target: the workflow runs on pull_request_target, with the secrets of the base repository, on code of the pull request
     removed: the edit takes this entry out of the configuration of a check
+    exempted: the edit adds an exception that makes the check skip files or findings
     tls_off: the setting turns off the certificate check of the package manager
     dep_source: the dependency is fetched from a URL or a repository, not from the registry
     host_access: the service gets access to the host, or to its engine, outside its container

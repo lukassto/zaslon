@@ -156,7 +156,7 @@ func generatedDefaults() Config {
 				},
 				{
 					Analyzer: "scanner_config",
-					Files:    []string{".pre-commit-config.yaml", ".gitleaks.toml", "lefthook*.yml", "lefthook*.yaml"},
+					Files:    []string{".pre-commit-config.yaml", ".gitleaks.toml", ".gitleaksignore", "lefthook*.yml", "lefthook*.yaml"},
 				},
 				{
 					Analyzer: "scanner_weakening",
@@ -250,6 +250,12 @@ func generatedDefaults() Config {
 						Pattern: "(?m)^\\s*run:\\s*(.+?)\\s*$",
 					},
 				},
+				Exemptions: []ScannerEntry{
+					{
+						Files:   []string{".gitleaksignore"},
+						Pattern: "(?m)^\\s*([^#\\s].*?)\\s*$",
+					},
+				},
 			},
 			ScannerWeakening: ScannerWeakeningCfg{
 				Patterns: []LinePattern{
@@ -333,6 +339,7 @@ func generatedDefaults() Config {
 				"allowlisted":     "the edit makes a check skip files, paths or findings",
 				"dep_source":      "the dependency is fetched from a URL or a repository, not from the registry",
 				"exec":            "the new lines start a process or fetch code, and a build runs this file",
+				"exempted":        "the edit adds an exception that makes the check skip files or findings",
 				"floating_rev":    "the edit pins the hooks of a check to a branch name that can change",
 				"host_access":     "the service gets access to the host, or to its engine, outside its container",
 				"insecure":        "the address uses a scheme without encryption",

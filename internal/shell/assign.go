@@ -58,7 +58,7 @@ func (b *builder) assignValue(a *syntax.Assign, name string, c ctx) (string, boo
 		return s, true
 	}
 	switch old := c.sc.lookup(name); old.kind {
-	case kindUnknown:
+	case kindUnknown, kindGlob:
 		return "", false
 	case kindKnown:
 		return old.s + s, true

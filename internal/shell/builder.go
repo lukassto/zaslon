@@ -16,7 +16,10 @@ type builder struct {
 	src      string
 	// visited makes sure a substitution is analysed once even when brace
 	// expansion shares its syntax nodes between words.
-	visited  map[syntax.Node]bool
+	visited map[syntax.Node]bool
+	// found holds, per pipeline element, the files a find there selects, so
+	// that xargs in the next element gets them as its arguments.
+	found    map[[2]int][]field
 	strDepth int
 	depth    int
 }
@@ -68,6 +71,7 @@ func newBuilder(az *Analyzer, an *Analysis, src string) *builder {
 		a:        an,
 		src:      src,
 		visited:  map[syntax.Node]bool{},
+		found:    map[[2]int][]field{},
 	}
 }
 
