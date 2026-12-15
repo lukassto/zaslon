@@ -461,6 +461,8 @@ func TestHookNotifyOnSelectsTheEvents(t *testing.T) {
 }
 
 func TestHookRedactionWithoutACommandOrDetacherDoesNothing(t *testing.T) {
+	// An absolute path on every platform: a relative command is a config error.
+	tell := filepath.Join(t.TempDir(), "tell")
 	h := newHarness(t)
 	d := &fakeDetach{}
 	h.env.Detach = d
@@ -471,7 +473,7 @@ func TestHookRedactionWithoutACommandOrDetacherDoesNothing(t *testing.T) {
 		t.Errorf("exit %d, started %v", code, d.names)
 	}
 	h = newHarness(t)
-	h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
+	h.vars["ZASLON_NOTIFY_COMMAND"] = tell
 	h.vars["ZASLON_NOTIFY_ON"] = "redaction"
 	h.stdin(postWithSecret("s", ""))
 	if code := h.run("hook", "post"); code != 0 {
@@ -480,7 +482,7 @@ func TestHookRedactionWithoutACommandOrDetacherDoesNothing(t *testing.T) {
 	// A command that cannot be started changes nothing about the answer.
 	h = newHarness(t)
 	h.env.Detach = &fakeDetach{err: errors.New("no such file")}
-	h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
+	h.vars["ZASLON_NOTIFY_COMMAND"] = tell
 	h.vars["ZASLON_NOTIFY_ON"] = "redaction"
 	h.stdin(postWithSecret("s", ""))
 	h.run("hook", "post")
