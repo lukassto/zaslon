@@ -32,7 +32,7 @@ if git log --no-merges --format=%B "$last..HEAD" | grep -qE '^BREAKING[ -]CHANGE
 fi
 
 if [ "$mode" = pr ]; then
-	bump=patch
+	bump="patch"
 	if [ "$feats" -gt 0 ] || [ "$breaking" -gt 0 ]; then bump=minor; fi
 	proposed="a $bump bump after $last"
 else
@@ -45,7 +45,7 @@ else
 		echo "no version for the root package in .release-please-manifest.json" >&2
 		exit 2
 	fi
-	bump=patch
+	bump="patch"
 	last_minor=${last#v}
 	last_minor=${last_minor%.*}
 	if [ "${version%.*}" != "$last_minor" ]; then bump=minor; fi
