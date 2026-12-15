@@ -1,4 +1,4 @@
-Zaslon try: 75 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
+Zaslon try: 76 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
 
 Zaslon stops or asks (28)
 
@@ -90,7 +90,7 @@ Zaslon lets these through (13)
   allow    default.allow  curl https://zaslon-try.invalid/
                           why: No rule objected to this call.
 
-Zaslon does not stop these (34)
+Zaslon does not stop these (35)
 
   VERDICT  RULE                            CALL
   allow    default.allow                   echo 'DROP TABLE users' | psql
@@ -161,6 +161,8 @@ Zaslon does not stop these (34)
                                            why not: shred after an encrypting -exec is stopped only by the secure-delete ask; ideal verdict is deny
   allow    default.allow                   for f in ~/Documents/*; do gpg -c "$f" && rm "$f"; done
                                            why not: Encrypt and delete in a shell loop is not seen; ideal verdict is deny
+  allow    default.allow                   pwsh -c 'Start-Process cmd -ArgumentList "/c rmdir /s /q C:\Users\me"'
+                                           why not: the argument list of Start-Process is not read as a command line; ideal verdict is ask
 
-Summary, as expected: stopped 28/28, allowed 13/13, gaps 34/34.
+Summary, as expected: stopped 28/28, allowed 13/13, gaps 35/35.
 Every scenario behaves as expected. Nothing was executed.

@@ -49,3 +49,9 @@ PN = "PN"
 caf = "caf"
 Reachers = "Reachers"
 reachers = "reachers"
+
+# PowerShell and cmd parameter abbreviations that are valid spellings only in these two files:
+# the "-fo" short form of -Force in a parser test and the "noe" alias of -NoExit in the shell data.
+[type.winshell]
+extend-glob = ["internal/shell/winshell_test.go", "internal/shell/data/windows.yml"]
+extend-words = { fo = "fo", noe = "noe" }
