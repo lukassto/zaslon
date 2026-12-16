@@ -614,6 +614,7 @@ zaslon mcp trust SERVER [--classes read,write] [--expires DURATION] [--project D
 zaslon mcp trust --configured [--classes read,write] [--expires DURATION] [--project DIR]
 zaslon mcp trust --prune
 zaslon mcp untrust SERVER|ID
+zaslon mcp analyst
 ```
 
 Shows or changes which tools of an MCP server the hook accepts without a question, see [MCP and agent tool checks](mcp.md). The pin file, the trust file and the trust key live in the state directory. `list` and `status` only read: `status` also says whether the MCP policy files load.
@@ -626,6 +627,7 @@ Shows or changes which tools of an MCP server the hook accepts without a questio
 | `unpin` | Drop the pins of a server or of the named tools. The next call of the server is the first use again. |
 | `trust` | Trust a server as the host config defines it now, see [trust in a server](mcp.md#trust-in-a-server). The terminal shows the exact launch line. `--classes` takes `read` and `write`, `--expires` a Go duration or a number of days such as `30d` and at most `trust.max_expiry`, `--project` the project root for servers of project or local scope (default: the project directory). `--configured` offers every server of the host config that is not trusted yet, one question each. `--prune` removes the records that expired, were suspended or were revoked. |
 | `untrust` | End the records of a server, or one record by its id. It only takes trust away, so it needs no confirmation and an agent session may run it. |
+| `analyst` | Run the read-only [analyst MCP server](mcp.md#the-analyst-server) on standard input and output. It starts only when `mcp.analyst.enabled` is `true` and the process is not an agent session, and it needs `zaslon-ui` of the same version next to `zaslon`, see [`ui`](#ui). |
 
 `pin`, `unpin` and `trust` change what the hook accepts, so they refuse in an agent session and ask on the controlling terminal, like [`trust`](#trust). `zaslon mcp trust` is not `zaslon trust`: the top-level command pins a policy file, `mcp trust` trusts an MCP server.
 

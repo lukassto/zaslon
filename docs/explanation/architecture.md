@@ -33,6 +33,8 @@ Dependencies point down only. A package imports a package of a lower layer, and 
 
 Nothing imports `cmd`.
 
+The analyst MCP server, `internal/mcpanalyst`, is app layer code that only `zaslon-ui` links, like the dashboard packages. It imports the API types and nothing else, and `zaslon-ui` hands it the dashboard backend.
+
 ## Dependency injection and the composition root
 
 Packages do not reach for the outside world. The environment, the clock, the file system, HTTP and process execution arrive as small interfaces or functions. `cmd/zaslon` is the composition root: it fills those interfaces with the real implementations. Tests fill them with fakes, so no test needs a real home directory or a real network.

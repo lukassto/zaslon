@@ -116,6 +116,21 @@
     "lock": {
       "type": "boolean"
     },
+    "mcp": {
+      "additionalProperties": false,
+      "properties": {
+        "analyst": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "mode": {
       "enum": [
         "enforce",
