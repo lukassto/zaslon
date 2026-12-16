@@ -92,3 +92,34 @@ func TestHealthKeyRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+// TestEveryCheckOfZaslonIsTranslated: the checks of Zaslon itself (titles,
+// details, fixes and the item sentences that they join) are catalogue keys
+// under doctor.zaslon., and a new one needs its German and Russian text in the
+// same change. The timing report and the install hint are not check texts:
+// the first is terminal output, the second a command.
+func TestEveryCheckOfZaslonIsTranslated(t *testing.T) {
+	english, err := SourceTemplates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	locales, err := SourceLocales()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for key := range english {
+		if !strings.HasPrefix(key, "doctor.zaslon.") {
+			continue
+		}
+		seen++
+		for _, tag := range []string{"de", "ru"} {
+			if strings.TrimSpace(locales[tag][key]) == "" {
+				t.Errorf("%s lacks %s", tag, key)
+			}
+		}
+	}
+	if seen < 60 {
+		t.Fatalf("only %d checks texts of Zaslon found", seen)
+	}
+}

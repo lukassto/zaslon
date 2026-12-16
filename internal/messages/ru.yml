@@ -845,6 +845,42 @@ rule.supplychain.download-tls-off-curl.reason: "{cmd} {arg} загружает �
 rule.supplychain.build-script-exec.intent: "добавить {name} в скрипт сборки {path}"
 rule.supplychain.build-script-exec.reason: "{cmd} добавила бы в {path} код, который запускает процесс или загружает код ({name}): {detail}."
 
+# The checks of Zaslon itself that the health page words. Their English is in
+# en.yml; the timing texts and the install hint are commands and stay English.
+
+doctor.zaslon.audit.protection.title: "Журнал аудита устойчив к перезаписи"
+doctor.zaslon.audit.title: "Цепочка аудита проверена"
+doctor.zaslon.auth.title: "Фактор владения"
+doctor.zaslon.binary.title: "Этот бинарный файл защищён от подмены"
+doctor.zaslon.canary.title: "Реестр-приманка читается"
+doctor.zaslon.config.title: "Конфигурация загружается"
+doctor.zaslon.facts.item_defect: "{name} нельзя доверять, {path} {defect}"
+doctor.zaslon.facts.item_false: "{name} не выполняется ({path})"
+doctor.zaslon.facts.item_holds: "{name} выполняется ({path})"
+doctor.zaslon.facts.item_missing: "у {name} нет файла ({path}), поэтому он считается ложным"
+doctor.zaslon.facts.title: "Факты из файлов"
+doctor.zaslon.home.title: "ZASLON_HOME пригоден к использованию"
+doctor.zaslon.managed.title: "Управляемая конфигурация применяется безопасно"
+doctor.zaslon.mcp-trust.expiring: "Доверие к {server} (запись {id}) заканчивается {until}."
+doctor.zaslon.mcp-trust.orphaned: "Доверие к {server} (запись {id}) относится к серверу, который больше не описан ни в одном файле конфигурации хоста."
+doctor.zaslon.mcp-trust.suspended: "Доверие к {server} (запись {id}) приостановлено, потому что изменилось его описание."
+doctor.zaslon.mcp-trust.title: "Записи доверия MCP"
+doctor.zaslon.mcp-trust.warn.detail: "{problems}"
+doctor.zaslon.mcp.title: "Файлы политики MCP загружаются"
+doctor.zaslon.monitor.title: "Каждый вердикт применяется"
+doctor.zaslon.policy.files.item_failed: "{path} ({authority}, {pin}) не используется: {problem}"
+doctor.zaslon.policy.files.item_loaded: "{path} ({authority}, {pin}, правил: {rules})"
+doctor.zaslon.policy.files.pin_missing: "не закреплён"
+doctor.zaslon.policy.files.pin_none: "закрепление не нужно"
+doctor.zaslon.policy.files.pin_ok: "закреплён"
+doctor.zaslon.policy.files.title: "Файлы политики"
+doctor.zaslon.policy.title: "Политика загружается"
+doctor.zaslon.redirect.title: "Рискованные команды переписываются"
+doctor.zaslon.rules.title: "Пакет правил"
+doctor.zaslon.state.title: "Каталог состояния безопасен"
+doctor.zaslon.update.title: "Zaslon обновлён"
+doctor.zaslon.user.title: "Работает от обычного пользователя"
+
 # Health checks of the doctor, by text id of internal/doctor/texts.yml. The English
 # is there; `zaslon doctor` itself never reads this file. Commands, setting
 # names, paths and ids stay as written.

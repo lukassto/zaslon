@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -9,7 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lukassto/zaslon/internal/doctor"
 	"github.com/lukassto/zaslon/internal/messages"
+	"github.com/lukassto/zaslon/internal/policy"
 )
 
 // doctorKeyUse is one place that makes the doctor emit a catalogue key.
@@ -100,25 +103,62 @@ func TestDoctorMessageKeysExist(t *testing.T) {
 	}
 }
 
-// TestDoctorMessageIDsFlagMarksHostTextsOnly: the plain command stays English
-// sentences, the flag the dashboard sets gives the host checks as message ids
-// and leaves the checks of Zaslon itself as sentences.
-func TestDoctorMessageIDsFlagMarksHostTextsOnly(t *testing.T) {
-	plain := newHarness(t)
-	plain.run("doctor", "--json")
-	if strings.ContainsAny(plain.out.String(), "\x02\x03") || strings.Contains(plain.out.String(), `\u0002`) {
-		t.Fatalf("the plain report carries marks: %s", plain.out.String())
+// TestDoctorMessageIDsDecodeToTheTerminalReport: the plain command stays
+// English sentences without a mark, and the report that the dashboard asks for
+// (every check, host and Zaslon's own) decodes without a translation to exactly
+// that report, titles, details and fixes included.
+func TestDoctorMessageIDsDecodeToTheTerminalReport(t *testing.T) {
+	type entry struct{ ID, Title, Status, Detail, Fix string }
+	h := newHarness(t) // one home, so both reports name the same paths
+	read := func(args ...string) []entry {
+		h.out.Reset()
+		h.run(args...)
+		var doc struct {
+			Results []entry `json:"results"`
+		}
+		if err := json.Unmarshal(h.out.Bytes(), &doc); err != nil {
+			t.Fatalf("%v: %s", err, h.out.String())
+		}
+		return doc.Results
 	}
-	ids := newHarness(t)
-	ids.run("doctor", "--json", "--message-ids")
-	out := ids.out.String()
-	if !strings.Contains(out, `\u0002registered.none.detail`) {
-		t.Errorf("host texts are not marked:\n%s", out)
+	plain := read("doctor", "--json")
+	marked := read("doctor", "--json", "--message-ids")
+	if len(plain) < 15 || len(plain) != len(marked) {
+		t.Fatalf("%d checks, marked %d", len(plain), len(marked))
 	}
-	if !strings.Contains(out, "Configuration") && !strings.Contains(out, "configuration") {
-		t.Errorf("the checks of Zaslon should stay sentences:\n%s", out)
+	cat, err := messages.Default()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Contains(out, `\u0002doctor.zaslon`) {
-		t.Errorf("a check of Zaslon is marked:\n%s", out)
+	lookup := func(id string) (string, bool) { return cat.Template(id) }
+	for i, p := range plain {
+		if strings.ContainsAny(p.Title+p.Detail+p.Fix, "\x02\x03") {
+			t.Errorf("%s: the plain report carries marks", p.ID)
+		}
+		m := marked[i]
+		for field, pair := range map[string][2]string{"title": {p.Title, m.Title}, "detail": {p.Detail, m.Detail}, "fix": {p.Fix, m.Fix}} {
+			if got := doctor.Decode(pair[1], lookup); got != pair[0] {
+				t.Errorf("%s %s:\n got %q\nwant %q", p.ID, field, got, pair[0])
+			}
+		}
+		if p.Detail != "" && m.Detail == p.Detail {
+			t.Errorf("%s: the detail is not marked", p.ID)
+		}
+	}
+}
+
+// TestDoctorChecksOfZaslonAreMarkedToo: the joined item sentences keep their
+// own marks, so each item can be worded on its own.
+func TestDoctorChecksOfZaslonAreMarkedToo(t *testing.T) {
+	h := newHarness(t)
+	h.env.PolicyFiles = func(EngineInput) ([]policy.FileInfo, error) {
+		return []policy.FileInfo{{Path: "/u/pol.d/a.yml", Authority: policy.AuthorityUser, Loaded: true, Rules: 3}}, nil
+	}
+	h.run("doctor", "--json", "--message-ids")
+	out := h.out.String()
+	for _, want := range []string{`\u0002doctor.zaslon.policy.files.item_loaded`, `\u0002doctor.zaslon.policy.files.pin_none`, `\u0002doctor.zaslon.policy.title`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in the report:\n%s", want, out)
+		}
 	}
 }

@@ -2,6 +2,7 @@ package uiapp
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -125,5 +126,33 @@ func TestMissingHealthTranslationFallsBackToEnglish(t *testing.T) {
 	marked := "\x02matcher.warn.detail\x1fgaps\x1d\x02matcher.misses\x1fevent\x1dPre\x1fscope\x1duser\x1ftool\x1dRead\x03\x03"
 	if got := doctor.Decode(marked, lookup); got != "Lücken: Pre in user misses Read." {
 		t.Errorf("got %q", got)
+	}
+}
+
+// TestChecksOfZaslonAndTheirItemsAreWordedPerItem: the check texts of Zaslon
+// itself are marked like the host ones, so each joined item is worded alone.
+func TestChecksOfZaslonAndTheirItemsAreWordedPerItem(t *testing.T) {
+	t.Parallel()
+	item := "\x02doctor.zaslon.policy.files.item_loaded\x1fpath\x1d/u/a.yml\x1fauthority\x1duser\x1fpin\x1d\x02doctor.zaslon.policy.files.pin_none\x03\x1frules\x1d3\x03"
+	r := newRig(t)
+	r.run.reply = func(c Cmd) (Result, error) {
+		if !slices.Contains(c.Args, "doctor") {
+			return Result{Stdout: []byte(`{}`)}, nil
+		}
+		raw, _ := json.Marshal(map[string]any{"results": []map[string]string{{"id": "zaslon.policy.files", "status": "ok", "detail": item + "; " + item, "fix": ""}}})
+		return Result{Stdout: raw}, nil
+	}
+	for tag, want := range map[string]string{
+		"":   "/u/a.yml (user, no pin needed, 3 rules); /u/a.yml (user, no pin needed, 3 rules)",
+		"de": "/u/a.yml (user, keine Anheftung nötig, 3 Regeln); /u/a.yml (user, keine Anheftung nötig, 3 Regeln)",
+		"ru": "/u/a.yml (user, закрепление не нужно, правил: 3); /u/a.yml (user, закрепление не нужно, правил: 3)",
+	} {
+		h, err := r.b.Health(param(tag))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := h.Checks[0].Message; got != want {
+			t.Errorf("%q: got %q, want %q", tag, got, want)
+		}
 	}
 }

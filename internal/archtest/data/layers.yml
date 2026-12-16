@@ -104,6 +104,7 @@ packages:
       - internal/replay
       - internal/rulestore
       - internal/secrets
+      - internal/textcat
       - internal/settings
       - internal/shell
       - internal/slashpath

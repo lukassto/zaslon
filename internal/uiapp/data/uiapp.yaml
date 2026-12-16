@@ -52,7 +52,7 @@ live:
 # the dashboard words again in the language of its reader: a catalog key
 # belongs to the set when it starts with one of these prefixes.
 texts:
-  retranslate: [doctor.zaslon., cli.learn.json_]
+  retranslate: [cli.learn.json_]
 settings:
   idle_timeout_minutes: 30
   default_range_days: 7

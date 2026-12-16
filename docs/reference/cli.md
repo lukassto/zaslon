@@ -126,7 +126,7 @@ Checks the host registration and Zaslon itself: policy (the rule files and the [
 |---|---|
 | `--json` | Print the report as JSON. |
 | `--update-check` | Ask for the latest release, same as the config key `update.check`. |
-| `--message-ids` | With `--json`, write the text of each host check as marks of its message id and parameters instead of a sentence, for a program that words the checks itself. The dashboard uses it to show them in its language. The marks are control characters, so use this flag only from a program. |
+| `--message-ids` | With `--json`, write the text of each check as marks of its message id and parameters instead of a sentence, for a program that words the checks itself. The dashboard uses it to show them in its language. The marks are control characters, so use this flag only from a program. |
 | `--timing` | Build the engine the way the hook does and print how long each start-up phase takes (config, credential catalogue, tables, shell analyzer, built-in rules, policy files) and the first verdict, then exit. No checks run. |
 
 Host checks include a self test: it starts the registered hook with a harmless and a credential-reading tool call in a temporary home directory. It fails if the hook does not start, crashes, prints no valid answer or allows the credential read. It reads no real credentials and writes no audit entry or taint state of yours. Other host checks fail when `allowManagedHooksOnly` or `disableAllHooks` switch the hook off, and warn about managed settings that Zaslon cannot read.

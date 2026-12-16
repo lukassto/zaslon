@@ -234,10 +234,19 @@ func TextIDs() []string {
 	return out
 }
 
-// Decode words the texts of a report that was made with [Env.MessageIDs]. A
-// text of the doctor is worded with the template that tr returns for its id,
-// or in English when tr has none. Text that is not a mark of the doctor, such
-// as the texts of the checks that Zaslon itself adds, comes back unchanged.
-func Decode(text string, tr func(id string) (string, bool)) string {
-	return MustDefaults().texts.Decode(text, tr)
+// Decode words the texts of a report that was made with [Env.MessageIDs]. The
+// ids of the doctor's own texts are worded with the template that lookup
+// returns, or in English when it has none. lookup also supplies the templates
+// of the ids that Zaslon's own checks bring from the message catalogue. Text
+// that is not a mark comes back unchanged.
+func Decode(text string, lookup func(id string) (string, bool)) string {
+	own := MustDefaults().texts
+	return textcat.Decode(text, func(id string) (string, bool) {
+		if lookup != nil {
+			if t, ok := lookup(id); ok {
+				return t, true
+			}
+		}
+		return own.Template(id)
+	})
 }

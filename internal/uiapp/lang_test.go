@@ -12,10 +12,10 @@ import (
 	"github.com/lukassto/zaslon/internal/uiapi"
 )
 
-// The doctor sentences below are what the real command prints from the
-// catalog, so the dashboard has to recognise them.
+// The doctor texts below are what the real command prints with --message-ids:
+// catalog keys with their parameters, which the dashboard words itself.
 const (
-	doctorEnglish = `{"results":[{"id":"zaslon.audit","status":"warn","detail":"The last line of /state/audit.jsonl is cut off.","fix":"A crash can cause this. If it happens again, look at who can write the file."},{"id":"host.popup","status":"warn","detail":"zaslon-popup is not running.","fix":"zaslon popup"}]}`
+	doctorEnglish = `{"results":[{"id":"zaslon.audit","status":"warn","detail":"\u0002doctor.zaslon.audit.truncated.detail\u001fpath\u001d/state/audit.jsonl\u0003","fix":"\u0002doctor.zaslon.audit.truncated.fix\u0003"},{"id":"host.popup","status":"warn","detail":"zaslon-popup is not running.","fix":"zaslon popup"}]}`
 )
 
 func langRig(t *testing.T) *rig {

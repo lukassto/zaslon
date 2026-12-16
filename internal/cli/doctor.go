@@ -5,6 +5,8 @@ import (
 
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/doctor"
+	"github.com/lukassto/zaslon/internal/messages"
+	"github.com/lukassto/zaslon/internal/textcat"
 )
 
 // doctorCmd is `zaslon doctor [--json] [--update-check] [--timing] [--message-ids]`. Exit codes 0
@@ -22,6 +24,10 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 	}
 	if fs.NArg() > 0 {
 		return c.usageError("cli.usage.doctor", "")
+	}
+	hint := c.Msg.Text("doctor.install_hint")
+	if *messageIDs {
+		c.Msg = markedMessages{c.Msg}
 	}
 	flags := map[string]string{}
 	if *updateCheck {
@@ -41,7 +47,7 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 			checks = append(checks, c.configFailure(err))
 		}
 	}
-	checks = append(checks, doctor.HostChecks(c.hostEnv(res.Config, *messageIDs))...)
+	checks = append(checks, doctor.HostChecks(c.hostEnv(res.Config, hint, *messageIDs))...)
 	checks = append(checks, c.zaslonChecks(res)...)
 	rep := doctor.RunWith(ctx, checks, *messageIDs)
 	if *asJSON {
@@ -54,7 +60,7 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 	return rep.ExitCode()
 }
 
-func (c doctorCmd) hostEnv(cfg config.Config, messageIDs bool) doctor.Env {
+func (c doctorCmd) hostEnv(cfg config.Config, hint string, messageIDs bool) doctor.Env {
 	return doctor.Env{
 		FS:             c.SettingsFS,
 		Runner:         c.Runner,
@@ -66,7 +72,7 @@ func (c doctorCmd) hostEnv(cfg config.Config, messageIDs bool) doctor.Env {
 		ConfigDir:      c.Getenv(envClaudeConfig),
 		ProjectDir:     c.projectDir(),
 		GOOS:           c.Platform.GOOS,
-		InstallHint:    c.Msg.Text("doctor.install_hint"),
+		InstallHint:    hint,
 		MessageIDs:     messageIDs,
 		VersionTimeout: cfg.VersionTimeout(),
 		MinVersion:     cfg.Doctor.MinClaudeVersion,
@@ -74,3 +80,12 @@ func (c doctorCmd) hostEnv(cfg config.Config, messageIDs bool) doctor.Env {
 		RequiredTools:  cfg.Doctor.RequiredTools,
 	}
 }
+
+// markedMessages words every text of the doctor run as a mark of its id and
+// parameters, the way the host checks do, so the dashboard can word the checks
+// of Zaslon itself in its language too. The doctor package loads no language
+// and this one does not either: it only passes the ids on.
+type markedMessages struct{ messages.Messages }
+
+// Text implements messages.Messages.
+func (markedMessages) Text(key string, kv ...string) string { return textcat.Mark(key, kv...) }

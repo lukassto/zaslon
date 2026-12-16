@@ -843,6 +843,42 @@ rule.supplychain.download-tls-off-curl.reason: "{cmd} {arg} lädt herunter, ohne
 rule.supplychain.build-script-exec.intent: "{name} zum Build-Skript {path} hinzufügen"
 rule.supplychain.build-script-exec.reason: "{cmd} würde Code zu {path} hinzufügen, der einen Prozess startet oder Code lädt ({name}): {detail}."
 
+# The checks of Zaslon itself that the health page words. Their English is in
+# en.yml; the timing texts and the install hint are commands and stay English.
+
+doctor.zaslon.audit.protection.title: "Das Audit-Log übersteht ein Umschreiben"
+doctor.zaslon.audit.title: "Die Audit-Kette ist gültig"
+doctor.zaslon.auth.title: "Besitzfaktor"
+doctor.zaslon.binary.title: "Dieses Binary lässt sich nicht manipulieren"
+doctor.zaslon.canary.title: "Die Köderregistry ist lesbar"
+doctor.zaslon.config.title: "Die Konfiguration lädt"
+doctor.zaslon.facts.item_defect: "{name} ist nicht vertrauenswürdig, {path} {defect}"
+doctor.zaslon.facts.item_false: "{name} trifft nicht zu ({path})"
+doctor.zaslon.facts.item_holds: "{name} trifft zu ({path})"
+doctor.zaslon.facts.item_missing: "{name} hat keine Datei ({path}), gilt also als falsch"
+doctor.zaslon.facts.title: "Dateifakten"
+doctor.zaslon.home.title: "ZASLON_HOME ist verwendbar"
+doctor.zaslon.managed.title: "Die verwaltete Konfiguration wird sicher angewendet"
+doctor.zaslon.mcp-trust.expiring: "Das Vertrauen in {server} (Eintrag {id}) endet {until}."
+doctor.zaslon.mcp-trust.orphaned: "Das Vertrauen in {server} (Eintrag {id}) gilt für einen Server, den keine Konfigurationsdatei des Hosts mehr definiert."
+doctor.zaslon.mcp-trust.suspended: "Das Vertrauen in {server} (Eintrag {id}) ist ausgesetzt, weil sich seine Definition geändert hat."
+doctor.zaslon.mcp-trust.title: "MCP-Vertrauenseinträge"
+doctor.zaslon.mcp-trust.warn.detail: "{problems}"
+doctor.zaslon.mcp.title: "Die MCP-Policy-Dateien laden"
+doctor.zaslon.monitor.title: "Jedes Urteil wird durchgesetzt"
+doctor.zaslon.policy.files.item_failed: "{path} ({authority}, {pin}) wird nicht verwendet: {problem}"
+doctor.zaslon.policy.files.item_loaded: "{path} ({authority}, {pin}, {rules} Regeln)"
+doctor.zaslon.policy.files.pin_missing: "nicht angeheftet"
+doctor.zaslon.policy.files.pin_none: "keine Anheftung nötig"
+doctor.zaslon.policy.files.pin_ok: "angeheftet"
+doctor.zaslon.policy.files.title: "Policy-Dateien"
+doctor.zaslon.policy.title: "Die Policy lädt"
+doctor.zaslon.redirect.title: "Riskante Befehle werden umgeschrieben"
+doctor.zaslon.rules.title: "Regelpaket"
+doctor.zaslon.state.title: "Das State-Verzeichnis ist sicher"
+doctor.zaslon.update.title: "Zaslon ist aktuell"
+doctor.zaslon.user.title: "Läuft als normaler Benutzer"
+
 # Health checks of the doctor, by text id of internal/doctor/texts.yml. The English
 # is there; `zaslon doctor` itself never reads this file. Commands, setting
 # names, paths and ids stay as written.

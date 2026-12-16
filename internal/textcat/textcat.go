@@ -158,19 +158,26 @@ func isMark(r rune) bool {
 // the marks of a nested text survive. A value from a file that carries marks
 // of its own can at most pick another text of the catalogue, and Decode
 // accepts only ids that the catalogue has.
-func (c *Catalog) keepMarks(v string) string {
+func keepMarks(v string, clean func(string) string) string {
 	var b strings.Builder
 	for _, r := range v {
 		if isMark(r) {
 			b.WriteRune(r)
 			continue
 		}
-		b.WriteString(c.clean(string(r)))
+		b.WriteString(clean(string(r)))
 	}
 	return b.String()
 }
 
-func (c *Catalog) mark(id string, kv []string) string {
+func (c *Catalog) mark(id string, kv []string) string { return mark(id, kv, c.clean) }
+
+// Mark renders a text as a mark of its id and parameters for a caller that has
+// no catalogue of its own, such as a wrapper around another message source.
+// Values are cleaned with [Printable], the marks of nested texts survive.
+func Mark(id string, kv ...string) string { return mark(id, kv, Printable) }
+
+func mark(id string, kv []string, clean func(string) string) string {
 	var b strings.Builder
 	b.WriteRune(markOpen)
 	b.WriteString(id)
@@ -178,7 +185,7 @@ func (c *Catalog) mark(id string, kv []string) string {
 		b.WriteRune(markSep)
 		b.WriteString(kv[i])
 		b.WriteRune(markEq)
-		b.WriteString(c.keepMarks(kv[i+1]))
+		b.WriteString(keepMarks(kv[i+1], clean))
 	}
 	b.WriteRune(markClose)
 	return b.String()
@@ -191,6 +198,31 @@ func (c *Catalog) mark(id string, kv []string) string {
 // mark that is cut off or names an id this catalogue does not have: Decode
 // never fails on input from a file.
 func (c *Catalog) Decode(text string, other func(id string) (string, bool)) string {
+	return Decode(text, func(id string) (string, bool) {
+		english, ok := c.templates[id]
+		if !ok {
+			return "", false
+		}
+		if other != nil {
+			if t, found := other(id); found {
+				return t, true
+			}
+		}
+		return english, true
+	})
+}
+
+// Template returns the template of id.
+func (c *Catalog) Template(id string) (string, bool) {
+	t, ok := c.templates[id]
+	return t, ok
+}
+
+// Decode words text that was rendered as marks. lookup returns the template
+// of an id, or false for an id nobody knows, which then shows as missing text.
+// Text outside any mark stays as it is, and a mark that is cut off is dropped:
+// Decode never fails on input that came from a file.
+func Decode(text string, lookup func(id string) (string, bool)) string {
 	var b strings.Builder
 	for i := 0; i < len(text); {
 		r, w := utf8.DecodeRuneInString(text[i:])
@@ -201,7 +233,7 @@ func (c *Catalog) Decode(text string, other func(id string) (string, bool)) stri
 				i += w // a mark that is never closed is dropped
 				continue
 			}
-			b.WriteString(c.word(body, other))
+			b.WriteString(word(body, lookup))
 			i = next
 		case markClose, markSep, markEq:
 			i += w
@@ -234,25 +266,18 @@ func splitMark(text string, i int) (body string, next int, ok bool) {
 }
 
 // word renders the body of one mark: the id, then the parameters.
-func (c *Catalog) word(body string, other func(string) (string, bool)) string {
+func word(body string, lookup func(string) (string, bool)) string {
 	parts := splitTop(body)
 	id := parts[0]
-	english, ok := c.templates[id]
+	tmpl, ok := lookup(id)
 	if !ok {
 		return MissingPrefix + Printable(id)
-	}
-	tmpl, translated := "", false
-	if other != nil {
-		tmpl, translated = other(id)
-	}
-	if !translated {
-		tmpl = english
 	}
 	params := map[string]string{}
 	for _, p := range parts[1:] {
 		name, value, found := strings.Cut(p, string(markEq))
 		if found {
-			params[name] = c.Decode(value, other)
+			params[name] = Decode(value, lookup)
 		}
 	}
 	return placeholderRe.ReplaceAllStringFunc(tmpl, func(m string) string {

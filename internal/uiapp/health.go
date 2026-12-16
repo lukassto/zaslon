@@ -49,24 +49,42 @@ func (b *Backend) checks(ctx context.Context) ([]uiapi.Check, error) {
 }
 
 // rewordChecks words the details and fixes of the doctor in the language of
-// the request. The ids and statuses are codes and stay as they are. A host
-// check arrives as message ids and is worded from the language table, in
-// English where the table lacks the id; the checks of Zaslon itself arrive as
-// English sentences and are found again by their template.
+// the request. The ids and statuses are codes and stay as they are. Every
+// text arrives as message ids with parameters and is worded from the language
+// table, in English where the table lacks the id.
 func (b *Backend) rewordChecks(msg messages.Messages, checks []uiapi.Check) []uiapi.Check {
+	lookup := b.checkTemplates(msg)
 	for i := range checks {
-		checks[i].Message, checks[i].Fix = b.checkText(msg, checks[i].Message), b.checkText(msg, checks[i].Fix)
+		checks[i].Message, checks[i].Fix = doctor.Decode(checks[i].Message, lookup), doctor.Decode(checks[i].Fix, lookup)
 	}
 	return checks
 }
 
-// checkText words one detail or fix of a check.
-func (b *Backend) checkText(msg messages.Messages, text string) string {
-	var lookup func(string) (string, bool)
-	if t, ok := msg.(messages.Translator); ok {
-		lookup = func(id string) (string, bool) { return t.Translation(messages.HealthKey(id)) }
+// checkTemplates finds the template of a message id of the doctor. The host
+// checks keep theirs in the doctor and the language files under health.<id>.
+// The checks of Zaslon itself (and the error frames they use) are keys of the
+// message catalogue: their English comes from the configured catalogue and a
+// language answers under the key itself. A text a language lacks is English.
+func (b *Backend) checkTemplates(msg messages.Messages) func(string) (string, bool) {
+	tr, _ := msg.(messages.Translator)
+	english, _ := b.deps.Msg.(interface{ Template(string) (string, bool) })
+	return func(id string) (string, bool) {
+		if !strings.HasPrefix(id, "doctor.") && !strings.HasPrefix(id, "cli.") {
+			if tr == nil {
+				return "", false
+			}
+			return tr.Translation(messages.HealthKey(id))
+		}
+		if tr != nil {
+			if s, ok := tr.Translation(id); ok {
+				return s, true
+			}
+		}
+		if english == nil {
+			return "", false
+		}
+		return english.Template(id)
 	}
-	return b.reword(msg, doctor.Decode(text, lookup))
 }
 
 // Health runs the doctor and adds the index, the chain and the hook latency.
