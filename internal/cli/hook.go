@@ -63,8 +63,7 @@ func (c hookCmd) Run(ctx context.Context, args []string) int {
 	res, err := c.resolveHook(flags)
 	if err != nil {
 		c.printf(c.Err, "cli.hook.config_invalid", "error", c.errText(err))
-		ev := app.FailClosed(ruleConfig, c.Msg.Text("cli.hook.config_invalid_reason"))
-		return c.runHook(ctx, ev, nil, event, c.defaults())
+		return c.runWithInvalidConfig(ctx, event)
 	}
 	c.pinHookStateDir(&res)
 	ev, err := c.newEvaluator(res)
@@ -75,6 +74,40 @@ func (c hookCmd) Run(ctx context.Context, args []string) int {
 	}
 	pc := &postCapture{inner: ev}
 	return c.runHook(ctx, pc, pc, event, res.Config)
+}
+
+// runWithInvalidConfig answers a hook call whose configuration could not be
+// loaded. A pre event asks. A post event still redacts with the built-in
+// defaults, because the tool output would otherwise reach the agent unredacted
+// exactly when the config is broken. Nothing of the broken file is used, so a
+// user pattern or setting cannot weaken the redaction. A refused ZASLON_HOME
+// stays fail-closed, because the default state paths hang off it.
+func (c hookCmd) runWithInvalidConfig(ctx context.Context, event string) int {
+	cfg := c.defaults()
+	closed := app.FailClosed(ruleConfig, c.Msg.Text("cli.hook.config_invalid_reason"))
+	if event != "post" && event != "PostToolUse" || c.homeError() != nil {
+		return c.runHook(ctx, closed, nil, event, cfg)
+	}
+	res := config.Resolved{Config: cfg}
+	c.pinHookStateDir(&res)
+	ev, err := c.newEvaluator(res)
+	if err != nil {
+		c.printf(c.Err, "cli.hook.setup_failed", "error", c.errText(err))
+		return c.runHook(ctx, closed, nil, event, cfg)
+	}
+	pc := &postCapture{inner: ev}
+	return c.runHook(ctx, configInvalidEvaluator{Evaluator: closed, post: pc}, pc, event, res.Config)
+}
+
+// configInvalidEvaluator asks for every pre call and sends post calls to the
+// default evaluator.
+type configInvalidEvaluator struct {
+	hook.Evaluator
+	post hook.Evaluator
+}
+
+func (e configInvalidEvaluator) PostToolUse(ctx context.Context, in hook.Input) (any, bool) {
+	return e.post.PostToolUse(ctx, in)
 }
 
 // hookFlags parses the flags after the event into config overrides.
