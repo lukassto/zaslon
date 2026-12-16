@@ -122,7 +122,9 @@ func TestSaveNotifyRefusals(t *testing.T) {
 		{"inline secret as keychain name", func(d *uiapi.NotifyDoc, _ *string) {
 			d.Channels[0].Token = uiapi.NotifyCred{Kind: "keychain", Ref: "https://x.test/?k=abc def"}
 		}, notifyFile, uiapi.CodeBadRequest},
-		{"relative file", func(d *uiapi.NotifyDoc, _ *string) { d.Channels[0].Token = uiapi.NotifyCred{Kind: "file", Ref: "token"} }, notifyFile, uiapi.CodeBadRequest},
+		{"relative file", func(d *uiapi.NotifyDoc, _ *string) {
+			d.Channels[0].Token = uiapi.NotifyCred{Kind: "file", Ref: "token"}
+		}, notifyFile, uiapi.CodeBadRequest},
 		{"wait too long", func(d *uiapi.NotifyDoc, _ *string) { d.Routes[0].MinWaitSeconds = 99999 }, notifyFile, uiapi.CodeBadRequest},
 		{"route to unknown channel", func(d *uiapi.NotifyDoc, _ *string) { d.Routes[1].To = []string{"ghost"} }, notifyFile, uiapi.CodeBadRequest},
 		{"stale base", func(_ *uiapi.NotifyDoc, base *string) { *base = "old" }, notifyFile, uiapi.CodeConflict},

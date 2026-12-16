@@ -58,6 +58,7 @@ func (s *Server) routes() *mux {
 	get("/api/v1/learn/{id}/evidence", func(c context.Context, r *http.Request) (any, error) { return rd.LearnEvidence(c, r.PathValue("id")) })
 	s.ruleRoutes(m)
 	s.changeRoutes(m, s.opt.Writes)
+	s.notifyRoutes(m, s.opt.Writes)
 	m.HandleFunc("/", s.static)
 	return m
 }
@@ -152,6 +153,11 @@ func (s *Server) changeRoutes(m *mux, ch uiapi.Writes) {
 		}
 		return ch.SaveSettings(c, who, in)
 	}))
+}
+
+// notifyRoutes registers the changes of the notification settings and the test send.
+func (s *Server) notifyRoutes(m *mux, ch uiapi.Writes) {
+	maxBody := s.opt.Config.Limits.MaxBodyBytes
 	m.HandleFunc("PUT /api/v1/notify", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
 		in, err := decode[uiapi.NotifySave](r, maxBody)
 		if err != nil {

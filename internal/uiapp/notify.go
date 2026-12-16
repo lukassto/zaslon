@@ -69,7 +69,7 @@ func emptySettings(cfg notify.Config) notify.Settings {
 }
 
 func kindNames() []string {
-	out := []string{}
+	out := make([]string, 0, len(notify.Kinds()))
 	for _, k := range notify.Kinds() {
 		out = append(out, string(k))
 	}
@@ -77,7 +77,7 @@ func kindNames() []string {
 }
 
 func typesOf(cfg notify.Config) []uiapi.NotifyType {
-	out := []uiapi.NotifyType{}
+	out := make([]uiapi.NotifyType, 0, len(notify.ChannelTypes()))
 	for _, name := range notify.ChannelTypes() {
 		f := cfg.Types[name]
 		out = append(out, uiapi.NotifyType{Type: name, Required: nonNil(f.Required), Optional: nonNil(f.Optional)})
