@@ -62,6 +62,18 @@ def run(args, env):
     return p.returncode, p.stdout + p.stderr
 
 
+def run_hook(event, payload, env):
+    """Feeds one hook input to the real binary and returns (code, stdout, stderr)."""
+    p = subprocess.run([BIN, "hook", event], env=env, input=json.dumps(payload), capture_output=True, text=True, timeout=60)
+    return p.returncode, p.stdout, p.stderr
+
+
+def files_under(root):
+    for base, _, names in os.walk(root):
+        for n in names:
+            yield os.path.join(base, n)
+
+
 def hooks_of(path):
     with open(path) as f:
         data = json.load(f)
@@ -201,6 +213,28 @@ rules:
     check("notify test --digest reports the channel as accepted", code == 0 and '"ok":true' in out, out)
     code, out = run(["notify", "test", "local", "--digest"], agent)
     check("notify test --digest is refused inside an agent session", code != 0 and "agent" in out.lower(), out)
+
+    # A broken config: a pre call still asks, and tool output is still redacted
+    # with the built-in defaults, in the reply and in the audit log.
+    env, _ = fresh_home()
+    cfg_dir = os.path.join(env["HOME"], ".config", "zaslon")
+    os.makedirs(cfg_dir)
+    with open(os.path.join(cfg_dir, "config.yml"), "w") as f:
+        f.write("bogus: 1\n")
+    # Built at run time so the script holds no token-shaped literal.
+    secret = "AKIA" + "QWERTYUIOP" + "ASDFGH"
+    base = {"session_id": "e2e", "tool_name": "Bash", "tool_input": {"command": "env"}}
+    code, out, err = run_hook("pre", dict(base, hook_event_name="PreToolUse"), env)
+    check("pre with a broken config asks", code == 0 and '"permissionDecision":"ask"' in out.replace(" ", ""), out + err)
+    post = dict(base, hook_event_name="PostToolUse", tool_response={"stdout": "k=" + secret, "stderr": "", "interrupted": False, "isImage": False})
+    code, out, err = run_hook("post", post, env)
+    check("post with a broken config exits 0", code == 0, out + err)
+    check("post with a broken config redacts the output", "updatedToolOutput" in out and "[REDACTED:" in out and secret not in out, out)
+    check("post with a broken config still reports the config", "bogus" in err and secret not in err, err)
+    logs = [f for f in files_under(env["HOME"]) if f.endswith("audit.jsonl")]
+    check("post with a broken config writes an audit entry", bool(logs), str(logs))
+    leaked = [f for f in files_under(env["HOME"]) if not f.endswith("config.yml") and secret in open(f, errors="replace").read()]
+    check("no file under HOME holds the secret", not leaked, str(leaked))
 
     # refused inside an agent session.
     env, path = fresh_home({"theme": "dark"})

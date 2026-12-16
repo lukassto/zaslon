@@ -390,7 +390,7 @@ cli.settings.backup: "Backup of the old file: {path}"
 
 # ---- hook ----------------------------------------------------------------
 
-cli.hook.config_invalid: "zaslon: the configuration is invalid and every call is answered with ask until it is fixed: {error}"
+cli.hook.config_invalid: "zaslon: the configuration is invalid and tool calls are answered with ask and tool output is redacted with the built-in defaults until it is fixed: {error}"
 cli.hook.config_invalid_reason: "The Zaslon configuration is invalid"
 cli.hook.setup_failed: "zaslon: the guard could not be set up and every call is answered with ask: {error}"
 cli.hook.setup_failed_reason: "Zaslon could not load its policy"

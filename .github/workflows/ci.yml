@@ -281,7 +281,7 @@ jobs:
       # shellcheck ships with the runner image. The behaviour tests run the installer
       # in Linux containers against a fake local release server, nothing real is downloaded.
       - name: shellcheck
-        run: shellcheck -S style scripts/install.sh tests/installer/test.sh
+        run: shellcheck -x -S style scripts/install.sh tests/installer/test.sh
       - name: Installer behaviour tests
         env:
           # Containers reach the host through the bridge gateway on Linux, not loopback.
