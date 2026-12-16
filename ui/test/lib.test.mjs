@@ -125,3 +125,8 @@ test('roveIndex wraps and digitIndex stays in range', () => {
   assert.equal(digitIndex('0', 3), null);
   assert.equal(digitIndex('a', 3), null);
 });
+
+test('projectName is the last folder of a directory', async () => {
+  const { projectName } = await import('../lib/audit.js');
+  assert.deepEqual(['~/work/payments-api', '/a/b/', 'solo', '', undefined].map(projectName), ['payments-api', 'b', 'solo', '', '']);
+});

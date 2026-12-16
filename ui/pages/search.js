@@ -7,6 +7,7 @@ import { AUTO_LOAD_CAP } from './activity-model.js';
 import { createPager } from './activity-pager.js';
 import { createAutoLoad, footOf } from './pager-foot.js';
 import { createProjectFilter } from './project-filter.js';
+import { SEARCH_EXAMPLES } from './search-config.js';
 import { syncParams } from '../lib/urlstate.js';
 
 const TYPING_DELAY_MS = 150;
@@ -18,20 +19,9 @@ const footWords = () => ({
   more: (/** @type {number} */ n) => t('search.show_more', { n }),
   end: (/** @type {number} */ n) => t('search.end', { n }),
 });
-/**
- * The label of a suggestion follows the language, the query does not: the synonym table that the server searches with
- * is English, so a chip in any language runs the English term.
- */
-const SUGGESTIONS = Object.freeze([
-  { key: 'kubernetes_secrets', words: ['kubernetes', 'secrets'] },
-  { key: 'force_push', words: ['force', 'push'] },
-  { key: 'install', words: ['install'] },
-  { key: 'deploy_prod', words: ['deploy', 'prod'] },
-  { key: 'dotenv', words: ['.env'] },
-]);
 
-/** @param {import('../api/types.js').SearchGroup} g @returns {string} Which words matched the rule, worded in the language of the page. */
-const whyOf = (g) => t('search.why', { terms: g.matched.map((m) => (m.via ? t('search.why.via', { term: m.term, via: m.via }) : t('search.why.term', { term: m.term }))).join(', '), summary: g.rule?.summary ?? '' });
+/** @param {import('../api/types.js').SearchGroup} g @returns {Node[]} The words that matched the rule as chips; a synonym says which typed word it stands for. */
+const matchedOf = (g) => g.matched.map((m) => ui.Tag(m.via ? t('search.why.via', { term: m.term, via: m.via }) : m.term));
 
 /**
  * @param {import('../api/types.js').SearchGroup} g
@@ -39,9 +29,9 @@ const whyOf = (g) => t('search.why', { terms: g.matched.map((m) => (m.via ? t('s
  * @param {import('../app/context.js').AppContext} ctx
  */
 function groupNode(g, group, ctx) {
-  const rows = g.entries.map((e) => entryRow(e, { onOpen: ctx.openEntry }));
+  const rows = g.entries.map((e) => entryRow(e, { onOpen: ctx.openEntry, dated: true }));
   if (group === 'rule' && g.rule) {
-    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.source], count: t('search.entries', { n: g.count }), why: whyOf(g), rows, actions: [
+    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.source], count: t('search.entries', { n: g.count }), why: g.rule.summary, matched: matchedOf(g), matchedLabel: t('search.matched'), rows, shown: g.entries.length < g.count ? t('search.showing', { n: g.entries.length, total: g.count }) : undefined, actions: [
       ui.Button({ label: t('search.open_rule'), size: 'sm', onClick: () => ctx.go('rules', { rule: g.key }) }),
       ui.Button({ label: t('search.all_in_activity'), size: 'sm', onClick: () => ctx.go('activity', { rule: g.key }) }),
     ] });
@@ -49,11 +39,14 @@ function groupNode(g, group, ctx) {
   return ui.Searchgroup({ title: g.key, meta: [g.session?.hosts[0] ?? '', g.session?.projects[0] ?? ''], count: t('search.entries', { n: g.count }), rows });
 }
 
+/** @param {(words: string) => void} pick @returns {HTMLElement} The example queries as chips. */
+const examples = (pick) => ui.Stack({ dir: 'row', gap: 'sm', children: SEARCH_EXAMPLES.suggestions.map((s) => ui.Button({ label: t(`search.suggestion.${s.key}`), size: 'sm', onClick: () => pick(s.words.join(' ')) })) });
+
 /** @param {(words: string) => void} pick @returns {HTMLElement} What shows before anything is searched: the way it works and a few starting points. */
-function intro(pick) {
-  const chips = ui.Stack({ dir: 'row', gap: 'sm', children: SUGGESTIONS.map((s) => ui.Button({ label: t(`search.suggestion.${s.key}`), size: 'sm', onClick: () => pick(s.words.join(' ')) })) });
-  return ui.Empty({ text: t('search.intro'), action: chips });
-}
+const intro = (pick) => ui.Empty({ text: t('search.intro'), action: examples(pick) });
+
+/** @param {string} q @param {(words: string) => void} pick @returns {HTMLElement} A search without a result: what to try next, with the same starting points. */
+const nothing = (q, pick) => ui.Empty({ text: t('search.nothing', { q }), action: ui.Stack({ gap: 'sm', children: [ui.Text({ text: t('search.nothing.hint', { rule: SEARCH_EXAMPLES.ruleId }), tone: 'dim' }), examples(pick)] }) });
 
 /** @param {...Node} parts @returns {HTMLElement} The search field, the project choice and the grouping side by side. */
 const toolbar = (...parts) => ui.Stack({ dir: 'row', gap: 'snug', align: 'stretch', children: parts });
@@ -87,6 +80,9 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   auto.watch(foot);
   const filter = createProjectFilter(ctx, { value: project, onChange: (v) => set(q, v) });
 
+  /** @param {string} words A chip fills the field and runs the search. */
+  const pick = (words) => { input.value = words; set(words); };
+
   /** @param {string} text @param {string} [within] */
   function set(text, within = project) {
     [q, project] = [text, within];
@@ -103,7 +99,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
       epoch = s.epoch;
       shown = 0;
       groupsEl.replaceChildren();
-      head.replaceChildren(s.rows.length ? summary(result.rules, s.rows) : ui.Empty({ text: t('search.nothing', { q }) }));
+      head.replaceChildren(s.rows.length ? summary(result.rules, s.rows) : nothing(q, pick));
     }
     if (result) {
       groupsEl.append(...s.rows.slice(shown).map((g) => groupNode(g, group, ctx)));
@@ -121,7 +117,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
       epoch = -1;
       groupsEl.replaceChildren();
       foot.replaceChildren();
-      head.replaceChildren(intro((words) => { input.value = words; set(words); }));
+      head.replaceChildren(intro(pick));
       return;
     }
     await pager.reset();

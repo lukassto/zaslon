@@ -171,3 +171,22 @@ test('the check finds the mistakes translators make', () => {
 test('every locale file is valid JSON of plain strings', () => {
   for (const l of ['en', 'de', 'ru']) assert.ok(Object.values(read(l)).every((v) => typeof v === 'string'));
 });
+
+test('Russian never words dismiss as reject: a hidden card is "скрыть", a refused request is "отклонить"', () => {
+  const read = (/** @type {string} */ l) => JSON.parse(readFileSync(new URL(`../i18n/${l}.json`, import.meta.url), 'utf8'));
+  const [en, ru] = [read('en'), read('ru')];
+  const dismissKeys = Object.keys(en).filter((k) => /\bdismiss(ed)?\b/i.test(en[k]));
+  assert.ok(dismissKeys.length >= 5, 'the catalogue has dismiss texts to check');
+  for (const k of dismissKeys) {
+    assert.match(ru[k], /[Сс]крыт|[Сс]крыть/, `${k}: ${ru[k]}`);
+    assert.doesNotMatch(ru[k], /[Оо]тклон/, `${k}: a dismissal reads like a denial`);
+  }
+});
+
+test('the footer line and the subtitle of Settings stay short in every language, so neither wraps nor ends in dots', () => {
+  for (const l of ['en', 'de', 'ru']) {
+    const cat = JSON.parse(readFileSync(new URL(`../i18n/${l}.json`, import.meta.url), 'utf8'));
+    assert.ok(cat['app.product'].replace('{version}', '0.4.2').length <= 28, `${l}: the product line fits the sidebar on one line`);
+    assert.ok(cat['page.settings.hint'].length <= 60, `${l}: the Settings subtitle fits the title bar`);
+  }
+});

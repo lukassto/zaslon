@@ -95,6 +95,10 @@ test('Lanes: ticks, release bars and taint flags sit at their time; labels and t
   select.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.deepEqual(picked, [['tick', 'e-1'], ['lane', 's-abcdef'], ['range', 2000]]);
   assert.equal(l.el.querySelector('.z-lanes__label b')?.textContent, shortSession('s-abcdef'));
+  assert.equal(l.el.querySelector('.z-lanes__label span')?.textContent, 'x', 'the label names the project folder, so two lanes of one agent differ');
+  assert.match(l.el.querySelector('.z-lanes__label')?.getAttribute('title') ?? '', /h · ~\/x/, 'the tooltip keeps the agent and the full directory');
+  l.update([{ session: { ...session, projects: [] }, ticks: [], releases: [] }], 1000);
+  assert.equal(l.el.querySelector('.z-lanes__label span')?.textContent, 'h', 'without a project the agent names the lane');
 });
 
 test('SessionList: marks the selected session and reports a pick', () => {

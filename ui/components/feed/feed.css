@@ -72,9 +72,15 @@
     min-height: var(--sz-48);
     text-align: center;
   }
-  /* The back-to-top control is a floating button at the bottom right of the view. The row is a real, button-high strip
-     after the list: it sticks to the bottom edge while the list is long, and at the end of the list it rests in its own
-     space, so it never covers the last row. It sits inside the view's content box, so it never touches the scrollbar. */
+  /* The back-to-top control is a floating, icon-only button at the bottom right of the view. The row is a real,
+     button-high strip after the list: it sticks to the bottom edge while the list is long, and at the end of the list it
+     rests in its own space. The list keeps a gutter of the button's width on its right, so the button floats over empty
+     space and never covers the text of a row. It sits inside the view's content box, so it never touches the scrollbar,
+     and inset from the bottom edge by the page padding, which also clears a phone's home bar (the page does not draw
+     under it, so no safe-area inset is needed). */
+  :is(.z-feed__list, .z-feed__audit):has(+ .z-feed__top) {
+    padding-inline-end: calc(var(--sz-30) + var(--sp-12) + var(--sp-6));
+  }
   .z-feed__top {
     align-items: flex-end;
     bottom: var(--sp-pad);
@@ -90,10 +96,12 @@
     background: var(--c-surface);
     box-shadow: var(--sh-toast);
     opacity: 0;
+    padding: 0;
     pointer-events: none;
     transform: translateY(var(--sp-6));
     transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
     visibility: hidden;
+    width: var(--sz-30);
   }
   .z-feed__top[data-state~="shown"] > .z-button {
     opacity: 1;
@@ -123,18 +131,15 @@
   .z-shell__view .z-feed__dayhead {
     background: var(--c-surface);
   }
-  /* The shell view has less top padding on a narrow screen, and the top button shrinks to an icon. */
+  /* The top button is an icon at every width, so the gutter that keeps it clear of the rows stays narrow. The label
+     stays as the accessible name and the tooltip. */
+  .z-feed__toplabel {
+    display: none;
+  }
+  /* The shell view has less top padding on a narrow screen. */
   @media (max-width: 560px) {
     .z-feed__dayhead {
       top: calc(-1 * var(--sp-14));
-    }
-    /* Icon only: the label stays as the accessible name and the tooltip. */
-    .z-feed__toplabel {
-      display: none;
-    }
-    .z-feed__top > .z-button {
-      padding: 0;
-      width: var(--sz-30);
     }
   }
   @media (prefers-reduced-motion: reduce) {

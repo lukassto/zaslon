@@ -20,6 +20,20 @@ import { Kbd } from '../kbd/index.js';
  */
 
 /**
+ * Where a strip of links starts so that `on` is fully in view and no label is cut at the start edge: the active link
+ * is centred as far as it goes, then the start moves to the beginning of the nearest link that keeps it in view.
+ * @param {readonly HTMLElement[]} links
+ * @param {HTMLElement} on
+ * @param {number} width The visible width of the strip.
+ * @returns {number}
+ */
+export function stripStart(links, on, width) {
+  const centred = on.offsetLeft - width / 2 + on.offsetWidth / 2;
+  const fits = links.filter((l) => l.offsetLeft <= on.offsetLeft && l.offsetLeft + width >= on.offsetLeft + on.offsetWidth);
+  return fits.reduce((best, l) => (Math.abs(l.offsetLeft - centred) < Math.abs(best - centred) ? l.offsetLeft : best), on.offsetLeft);
+}
+
+/**
  * Main navigation with a sliding indicator.
  * @param {NavProps} props
  */
@@ -33,7 +47,7 @@ export function Nav({ items, current }) {
     const on = links.find((l) => hasState(l, 'on'));
     if (!on) return;
     // On a narrow screen the nav is a strip: bring the current page into view without scrolling anything else.
-    if (on.offsetLeft < el.scrollLeft || on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = on.offsetLeft - el.clientWidth / 2 + on.offsetWidth / 2;
+    if (on.offsetLeft < el.scrollLeft || on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = stripStart(links, on, el.clientWidth);
     setLocal(indicator, 'y', `${on.offsetTop}px`);
     setLocal(indicator, 'h', `${on.offsetHeight}px`);
     toggleState(indicator, 'ready', true);

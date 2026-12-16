@@ -89,6 +89,20 @@ export function formatDay(ts, now) {
   return sameYear ? cached('day', { day: 'numeric', month: 'short' }).format(ts) : cached('dayyear', { day: 'numeric', month: 'short', year: 'numeric' }).format(ts);
 }
 
+/**
+ * Time for a list that has no day dividers: `hh:mm` for today, else the day and `hh:mm` (the day above the time, `15 Dec` and `18:18` on two lines), so the order of
+ * rows from several days reads at once.
+ * @param {number} ts
+ * @param {number} now
+ * @returns {string}
+ */
+export function formatDateHm(ts, now) {
+  if (new Date(ts).toDateString() === new Date(now).toDateString()) return formatHm(ts);
+  const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
+  const day = sameYear ? cached('day', { day: 'numeric', month: 'short' }) : cached('dayyear', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${day.format(ts)}\n${formatHm(ts)}`;
+}
+
 /** @param {number} ts @returns {string} Date and time for a tooltip or a fact row. */
 export function formatAbs(ts) {
   return cached('abs', { dateStyle: 'medium', timeStyle: 'short' }).format(ts);

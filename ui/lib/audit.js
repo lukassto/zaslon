@@ -66,3 +66,6 @@ const HOSTS = Object.freeze(/** @type {Record<string, string>} */ ({ 'claude-cod
 
 /** @param {string | undefined} host @returns {string} The name of the agent that a host is, empty when the log does not say. */
 export const hostLabel = (host) => (host ? (HOSTS[host] ?? host) : '');
+
+/** @param {string | undefined} dir @returns {string} The last folder of a project directory (`payments-api` for `~/work/payments-api`), empty when there is none. */
+export const projectName = (dir) => (dir ?? '').split('/').filter(Boolean).at(-1) ?? '';

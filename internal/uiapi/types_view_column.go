@@ -39,7 +39,11 @@ type Check struct {
 	ID      string `json:"id"`
 	Status  string `json:"status"`
 	Message string `json:"message"`
-	Fix     string `json:"fix"`
+	// Fix is the command to run, alone, so that it can be copied as it is. It is
+	// empty when the fix is no command of Zaslon.
+	Fix string `json:"fix"`
+	// FixNote is the fix as a sentence in the language of the request.
+	FixNote string `json:"fix_note"`
 }
 
 // CheckSummary counts the checks by status.

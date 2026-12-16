@@ -1,4 +1,5 @@
 import { ui } from '../index.js';
+import { h as el } from '../lib/dom.js';
 import { clock } from '../lib/clock.js';
 import { formatHm } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
@@ -13,7 +14,7 @@ const LEVELS = Object.freeze(['info', 'warn', 'error']);
 const STATUS = Object.freeze({ ok: 'pass', warn: 'warn', fail: 'fail' });
 
 /** @param {any} c @param {(text: string) => void} copy */
-const checkOf = (c, copy) => ui.Checkrow({ variant: 'line', status: STATUS[/** @type {'ok'} */ (c.status)], title: c.message, detail: c.id, actions: c.fix ? [ui.Cli({ text: c.fix, onCopy: copy })] : [] });
+const checkOf = (c, copy) => ui.Checkrow({ variant: 'line', status: STATUS[/** @type {'ok'} */ (c.status)], title: c.message, detail: c.id, actions: [...(c.fix_note ? [el('div', { class: 'z-checkrow__detail', text: c.fix_note })] : []), ...(c.fix ? [ui.Cli({ text: c.fix, onCopy: copy })] : [])] });
 
 /** @param {any} h @returns {Node} */
 function latencyOf(h) {

@@ -22,7 +22,7 @@
     border-radius: var(--r-md);
     display: grid;
     gap: var(--sp-10);
-    grid-template-columns: var(--sz-130) minmax(0, 1fr);
+    grid-template-columns: var(--sz-150) minmax(0, 1fr);
     min-height: var(--sz-34);
   }
   .z-lanes__lane:not(.z-lanes__axis):hover {

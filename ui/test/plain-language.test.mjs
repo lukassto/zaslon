@@ -65,8 +65,8 @@ test('rules: the detail reads in plain sections and keeps the YAML in a collapse
   const page = await open(rules, adminContext());
   const text = page.el.textContent ?? '';
   for (const s of ['What the rule does', 'What happens', 'When it applies', 'Where it comes from', 'Zaslon asks you first.', 'Built in: it ships with Zaslon.', 'Customize: copy as your own rule', 'Technical details']) assert.ok(text.includes(s), s);
-  assert.ok(text.includes('applies$ push-force example'));
-  assert.ok(text.includes('does not apply$ ls'));
+  assert.ok(text.includes('applies$ git push --force origin main'), 'a command the rule really matches');
+  assert.ok(text.includes('does not apply$ git push origin feat/ledger'), 'a near miss that says what the rule leaves alone');
   const yaml = /** @type {HTMLElement} */ (all(page.el, '.z-codeblock').find((c) => c.textContent?.includes('scope: embedded')));
   const section = yaml.closest('.z-section');
   assert.ok(section, 'the YAML sits in a section');

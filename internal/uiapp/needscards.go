@@ -210,7 +210,7 @@ func (b *Backend) healthCards(ctx context.Context, now time.Time) []uiapi.NeedIt
 			ID: "health:" + c.ID, Kind: "health", Severity: sev, Created: now.UTC().Format(time.RFC3339),
 			Title:  msg.Text("ui.need.health.title", "check", c.ID, "detail", cut(c.Message, b.cfg.Needs.TitleMax)),
 			Detail: c.Message, Ref: uiapi.NeedRef{Type: "check", ID: c.ID}, Actions: []string{"open", "dismiss", "later"},
-			Evidence: b.rows(msg.Text("ui.need.label.check"), c.ID, msg.Text("ui.need.label.status"), c.Status, msg.Text("ui.need.label.detail"), c.Message, msg.Text("ui.need.label.fix"), c.Fix),
+			Evidence: b.rows(msg.Text("ui.need.label.check"), c.ID, msg.Text("ui.need.label.status"), c.Status, msg.Text("ui.need.label.detail"), c.Message, msg.Text("ui.need.label.fix"), c.FixNote),
 			Sample:   c.ID, Dismiss: msg.Text("ui.need.health.dismiss"),
 		})
 	}

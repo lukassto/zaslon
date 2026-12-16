@@ -56,6 +56,12 @@ export async function render(ctx, { autoLoadCap = AUTO_LOAD_CAP, pageSize = PAGE
     lanes.update(await ctx.api.lanes(range), range);
   }
 
+  /** A session that left the audit: say so and offer the newest one instead of an empty pane. */
+  function gone() {
+    const newest = pager.state.rows[0]?.id;
+    return ui.Empty({ text: t('sessions.gone'), action: newest ? ui.Link({ label: t('sessions.gone_back'), onClick: () => void select(newest) }) : undefined });
+  }
+
   /** @param {string} id */
   async function select(id) {
     const mine = ++serial;
@@ -65,7 +71,7 @@ export async function render(ctx, { autoLoadCap = AUTO_LOAD_CAP, pageSize = PAGE
     if (mine !== serial) return;
     own.rings.forEach((r) => r.destroy());
     own.rings.length = 0;
-    detail.replaceChildren(...(d ? [sessionDetail(d, ctx, own)] : [ui.Empty({ text: t('sessions.gone') })]));
+    detail.replaceChildren(...(d ? [sessionDetail(d, ctx, own)] : [gone()]));
   }
 
   const foot = ui.Stack({ children: [] });

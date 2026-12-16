@@ -374,6 +374,18 @@
           "Doctor"
         ]
       }
+    },
+    {
+      "id": "dismiss",
+      "en": "\\bdismiss(ed)?\\b",
+      "ru": {
+        "use": [
+          "скры"
+        ],
+        "avoid": [
+          "отклон"
+        ]
+      }
     }
   ],
   "fixed": {
@@ -452,6 +464,9 @@
     ],
     "policy": [
       "doctor.zaslon.mcp.broken.fix"
+    ],
+    "dismiss": [
+      "rule.selfprotect."
     ]
   }
 }

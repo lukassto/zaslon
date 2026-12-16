@@ -276,6 +276,9 @@ test('health: doctor results carry their fix command, latency shows, the log can
   const page = await open(health, ctx);
   assert.ok($$(page.el, '.z-checkrow').length >= 5);
   assert.ok($$(page.el, '.z-checkrow .z-cli').length >= 1);
+  for (const cli of $$(page.el, '.z-checkrow .z-cli')) assert.match(cli.textContent ?? '', /zaslon [a-z ]+$/, 'the box holds a command');
+  for (const cli of $$(page.el, '.z-checkrow .z-cli')) assert.doesNotMatch(cli.textContent ?? '', /`|Run /, 'no sentence in the box');
+  assert.ok($$(page.el, '.z-checkrow__detail').some((d) => d.textContent === 'Run zaslon init.'), 'the sentence stands outside the box');
   assert.match(page.el.textContent ?? '', /Hook p95/);
   const lines = () => $$(page.el, '.z-logview__line').length;
   const all = lines();
