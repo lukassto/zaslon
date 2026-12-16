@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync }
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { KEY_STORAGE } from '../api/session-key.js';
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url));
 const LANGS = [['en', 'en-US'], ['de', 'de-DE'], ['ru', 'ru-RU']];
@@ -101,27 +102,39 @@ function watch(page, problems, label) {
   // Browsers ask for /favicon.ico on their own and the page names no icon, so that one 404 is not a problem of a page.
   page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) problems.push(`${label}: console error: ${m.text()}`); });
   page.on('pageerror', (e) => problems.push(`${label}: page error: ${e.message}`));
-  page.on('requestfailed', (r) => problems.push(`${label}: request failed: ${r.url()} ${r.failure()?.errorText ?? ''}`));
+  // Leaving a page aborts its live feed on purpose; only other failures count.
+  page.on('requestfailed', (r) => { const why = r.failure()?.errorText ?? ''; if (why !== 'net::ERR_ABORTED') problems.push(`${label}: request failed: ${r.url()} ${why}`); });
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`${label}: HTTP ${r.status()} ${r.url()}`); });
 }
 
+/** Time a page gets after load to fetch and render its data. */
+const SETTLE_MS = 1200;
+
 async function visit(browser, target, out, problems) {
-  /** Cookies of the first launch: the link works once, so the other languages reuse its session. */
+  /**
+   * Cookies and session key of the first launch: the link works once, so the other languages reuse its session.
+   * The key lives in the tab's sessionStorage, so each new context gets it before the page loads.
+   */
   let cookies = [];
+  let key = '';
   for (const [lang, locale] of LANGS) {
     const ctx = await browser.newContext({ locale, viewport: VIEWPORT });
     const page = await ctx.newPage();
     if (target.launch && cookies.length === 0) {
-      await page.goto(target.launch, { waitUntil: 'networkidle' });
+      await page.goto(target.launch, { waitUntil: 'load' });
+      await page.waitForTimeout(SETTLE_MS);
       cookies = await ctx.cookies();
+      key = await page.evaluate((name) => sessionStorage.getItem(name) ?? '', KEY_STORAGE);
     } else if (cookies.length > 0) {
       await ctx.addCookies(cookies);
+      await ctx.addInitScript(([name, value]) => sessionStorage.setItem(name, value), [KEY_STORAGE, key]);
     }
     for (const route of PAGES) {
       const label = `${lang} ${route}`;
       watch(page, problems, label);
-      await page.goto(`${target.base}#/${route}`, { waitUntil: 'networkidle' });
-      await page.waitForTimeout(400);
+      // The live feed keeps a connection open, so the network never goes idle: wait for load and a fixed settle time.
+      await page.goto(`${target.base}#/${route}`, { waitUntil: 'load' });
+      await page.waitForTimeout(SETTLE_MS);
       await page.screenshot({ path: join(out, `${lang}-${route.replace(/[^a-z]+/g, '-')}.png`) });
       page.removeAllListeners();
     }
@@ -148,6 +161,9 @@ async function main() {
       build(work);
       seed(work, home, env);
       server = await startServer(work, home, env, tmp);
+      const stop = () => { try { process.kill(-server.child.pid, 'SIGTERM'); } catch { /* already gone */ } process.exit(130); };
+      process.once('SIGINT', stop);
+      process.once('SIGTERM', stop);
       target = { base: new URL(server.link).origin + '/', launch: server.link };
     }
     const browser = await pw.chromium.launch({ executablePath: chromium, headless: true });
