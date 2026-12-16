@@ -14,6 +14,7 @@ Index of the Zaslon documentation.
 - [Untrusted content in practice](tutorials/untrusted-content-in-practice.md): taint after a web fetch and why an approval stops applying.
 - [Keep secrets out of the agent's context](tutorials/keep-secrets-out-of-context.md): redaction and canary files.
 - [Review MCP servers](tutorials/review-mcp-servers.md): an MCP policy, tool pins and what to review.
+- [The permission popup](tutorials/permission-popup.md): a macOS window for the PermissionRequest hook, with timed permissions and reminders.
 - [Project rules for a team](tutorials/project-rules-for-a-team.md): ship rules with a repository and pin them with `zaslon trust`.
 - [Check the audit log](tutorials/check-the-audit-log.md): verify the hash chain, write anchors and see a broken chain.
 

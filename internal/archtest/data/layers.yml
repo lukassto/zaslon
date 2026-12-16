@@ -70,6 +70,7 @@ packages:
   internal/replay:    {layer: app, may_import: []}
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
   internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
+  internal/popup:     {layer: app, may_import: []}
   internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
   internal/uiapp:     {layer: cli, may_import: [internal/approval, internal/config, internal/learn, internal/messages, internal/policy, internal/presence, internal/toolclass, internal/uiapi, internal/uidata, internal/uilog]}
   internal/uiserver:  {layer: cli, may_import: [internal/uiapi]}
@@ -94,6 +95,7 @@ packages:
       - internal/migrate
       - internal/notices
       - internal/policy
+      - internal/popup
       - internal/presence
       - internal/replay
       - internal/rulestore
@@ -152,6 +154,7 @@ rules:
       - internal/messages
       - internal/migrate
       - internal/osfs
+      - internal/popup
       - internal/ctxfacts
       - internal/rulestore
       - internal/semver
