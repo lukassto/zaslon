@@ -69,6 +69,7 @@ const JS_EXPECT = {
   'document-write': 'no-restricted-properties',
   'component-import': 'no-restricted-imports',
   'too-long': 'max-lines-per-function',
+  'raw-text': 'i18n/no-raw-text',
 };
 
 const eslint = new ESLint({ cwd: ROOT });

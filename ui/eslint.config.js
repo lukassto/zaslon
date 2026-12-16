@@ -1,4 +1,5 @@
 import { defineConfig } from 'eslint/config';
+import i18n from './scripts/eslint-no-raw-text.mjs';
 
 const HEX = { selector: 'Literal[value=/^#(?:[0-9a-fA-F]{3,4}){1,2}$/]', message: 'No hex colour; use a token via the catalogue.' };
 const COLOUR_FN = { selector: String.raw`Literal[value=/(?:rgba?|hsla?|hwb|oklch|oklab|color-mix)\s*\(/i]`, message: 'No colour function; use a token.' };
@@ -50,6 +51,12 @@ export default defineConfig([
   {
     files: ['test/**/*.{js,mjs}', 'scripts/**/*.mjs', 'gallery/**/*.js', '*.config.{js,mjs}'],
     rules: { 'no-restricted-syntax': 'off', 'no-restricted-imports': 'off', 'max-lines-per-function': 'off', 'max-params': 'off', complexity: 'off', 'max-depth': 'off', 'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }] },
+  },
+  // text people read lives in i18n/en.json; the fake server's fixtures imitate data and are not translated
+  {
+    files: ['pages/**/*.js', 'app/**/*.js', 'components/**/*.js', 'api/need-text.js'],
+    plugins: { i18n },
+    rules: { 'i18n/no-raw-text': 'error' },
   },
   { files: ['manifest.js'], rules: { 'max-lines': 'off', 'no-restricted-syntax': 'off', 'max-lines-per-function': 'off' } },
 ]);

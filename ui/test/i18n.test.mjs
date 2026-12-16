@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MessageSyntaxError, parseMessage } from '../lib/i18n-message.js';
 import { PSEUDO, createI18n, detectLocale, i18n, languageChoices, t } from '../lib/i18n.js';
-import { checkAll, checkMessage } from '../scripts/check-i18n.mjs';
+import { checkAll, checkMessage, checkUsage } from '../scripts/check-i18n.mjs';
 import { installDom } from './helpers/dom.mjs';
 
 const read = (/** @type {string} */ l) => JSON.parse(readFileSync(new URL(`../i18n/${l}.json`, import.meta.url), 'utf8'));
@@ -122,6 +122,18 @@ test('pseudo-locale accents, pads and brackets, and only in dev', () => {
 test('the shipped catalogues agree: keys, placeholders, plural categories', () => {
   assert.deepEqual(checkAll(), []);
   assert.deepEqual(readdirSync(new URL('../i18n/', import.meta.url)).sort(), ['de.json', 'en.json', 'ru.json']);
+});
+
+test('the check finds keys the code does not use and keys it asks for but lacks', () => {
+  const english = read('en');
+  assert.match(checkUsage({ ...english, 'zz.unused': 'x' }).join(), /zz\.unused: unused/);
+  const { 'common.save': _gone, ...without } = english;
+  assert.match(checkUsage(without).join(), /common\.save: used by t\(\) but not defined/);
+});
+
+test('a key missing in German or Russian falls back to English, and only the strict check calls it an error', () => {
+  assert.deepEqual(checkAll({ strict: false }), []);
+  assert.ok(checkAll({ strict: true }).some((p) => /^de\/.*: missing$/.test(p)));
 });
 
 test('the check finds the mistakes translators make', () => {
