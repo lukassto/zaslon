@@ -79,6 +79,7 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`canary`](#canary) | Plant, list, check or remove decoy credential files. |
 | [`taint`](#taint) | List, show or clear the taint of sessions. |
 | [`hook`](#hook) | The hook entry point of the host. |
+| [`popup`](#popup) | The macOS permission popup for the PermissionRequest hook. |
 | [`scan-text`](#scan-text) | Report hidden or instruction-like content. |
 | [`banner`](#banner) | Print the start screen once. |
 | [`version`](#version) | Print the version. |
@@ -657,6 +658,25 @@ For `ask` and `deny` the command runs before the hook answers, with the verdict 
 ```
 
 `labels` are the labels of the rules that found a secret, sorted, at most 64. The document never holds the secret, a part of it or any text of the output. `agent_type` is empty and `subagent` is false in the main session. A label is announced once per session: the labels that were announced are kept in a file next to the session state, which an agent cannot write, and a notice that has no new label is not sent. When that file cannot be read or written, every label counts as new, because a silent leak is worse than a repeated notice. The hook path has no network code. A command that sends the notice somewhere, such as a chat message, is the person's own program and runs outside Zaslon.
+
+## popup
+
+```sh
+zaslon popup hook
+zaslon popup event
+zaslon popup doctor [--sound]
+zaslon popup windows list|revoke ID|revoke-all
+```
+
+The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (60 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
+
+`event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It records that the session moved on, so a reminder window closes when you answer in the terminal. It prints nothing.
+
+`doctor` checks the state directory, the window script (a dry run that builds every view and opens no window), the tokens and the sound. With the flag `--sound`, `doctor` also plays the sound once through `/usr/bin/afplay` and reports the result.
+
+`windows list` shows the time permissions the popup created, `windows revoke ID` ends one and `windows revoke-all` ends all.
+
+The popup keeps its own files in `<config dir>/popup`, readable only by you. An optional `config.toml` and `tokens.toml` there are merged over the packaged defaults, and an unknown key is an error. Learn suggestions in the window are off by default: set `[learn] enabled = true` to let the window ask `zaslon learn --match` for a suggestion. The popup runs only on macOS and has no network code.
 
 ## scan-text
 

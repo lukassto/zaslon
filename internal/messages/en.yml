@@ -40,6 +40,7 @@ cli.usage.main: |
     canary      plant, list, check or remove decoy credential files
     taint       list, show or clear the untrusted-content state of sessions
     hook        the hook entry point for the host (pre or post)
+    popup       the macOS permission popup, a PermissionRequest hook (a person sets it up)
     scan-text   read text on stdin and report hidden or instruction-like content
     banner      print the start screen
     version     print the version
@@ -310,6 +311,24 @@ cli.usage.licenses: |
   usage: zaslon licenses
 
   Prints the licences of the third-party components of this binary.
+
+cli.usage.popup: |
+  usage: zaslon popup hook
+         zaslon popup event
+         zaslon popup doctor [--sound]
+         zaslon popup windows list
+         zaslon popup windows revoke ID
+         zaslon popup windows revoke-all
+
+  The macOS permission popup. `hook` is the PermissionRequest hook: it reads
+  the request on stdin, shows a native window and prints the answer, or
+  nothing, so Claude Code asks as usual. `event` records that a session moved
+  on, so an open reminder window closes. `doctor` checks the setup without
+  opening a window, `--sound` plays the sound once. `windows` lists and ends
+  the time permissions. Register the hook yourself, see
+  docs/tutorials/permission-popup.md.
+
+cli.popup.failed: "The popup could not start: {reason}"
 
 cli.usage.version: |
   usage: zaslon version

@@ -40,6 +40,7 @@ func registry(e Env) []entry {
 		{"canary", canaryCmd{shared: s}},
 		{"taint", taintCmd{shared: s}},
 		{"hook", hookCmd{shared: s}},
+		{"popup", popupCmd{shared: s}},
 		{"scan-text", scanTextCmd{shared: s}},
 		{"banner", bannerCmd{shared: s}},
 		{"version", versionCmd{shared: s}},

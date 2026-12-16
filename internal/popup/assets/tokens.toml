@@ -1,0 +1,304 @@
+# The look of the popup, the only place where colours, sizes, spacing and timings exist.
+# dialog.js, docs/preview.html and docs/sound-review.html all read this file (through
+# tokens.py and scripts/build_docs.py). Nothing else in the repository may define a style value.
+#
+# The palette copies docs/brand.md of the Zaslon repository. A test compares the seven brand
+# colours with tests/brand_palette.json, which is updated by hand when the brand changes.
+# A user file at <state dir>/tokens.toml is merged over these values and validated.
+
+[palette]
+orchid = "#B923FF"
+orchid_glow = "#C65BFF"
+slate = "#868DA6"
+ink = "#14181F"
+paper = "#F4F3F8"
+void = "#0D1117"
+void_lift = "#171C26"
+acid = "#CCFF00"
+white = "#FFFFFF"
+
+# The only alpha steps a colour role may use. A role without "alpha" is opaque.
+[alpha]
+a64 = 0.64
+a45 = 0.45
+a30 = 0.30
+a25 = 0.25
+a08 = 0.08
+# The wordmark and mark in the footer strip.
+footer_brand = 0.45
+
+# Dark only: Void surfaces, Paper text. Orchid (glow) only on the primary button
+# (plus the highlight of look-alike characters). Acid only on the
+# small chip. There is no red and no light variant.
+[color]
+surface = { ref = "void" }
+border = { ref = "slate", alpha = "a30" }
+text = { ref = "paper" }
+text_secondary = { ref = "paper", alpha = "a64" }
+text_tertiary = { ref = "slate" }
+command_bg = { ref = "paper", alpha = "a08" }
+button_border = { ref = "slate", alpha = "a45" }
+button_border_hover = { ref = "slate" }
+primary_fill = { ref = "orchid_glow" }
+primary_text = { ref = "void" }
+primary_text_dim = { ref = "void", alpha = "a64" }
+highlight = { ref = "orchid_glow", alpha = "a30" }
+chip_fill = { ref = "acid" }
+chip_text = { ref = "ink" }
+band = { ref = "void_lift" }
+band_text = { ref = "paper" }
+band_mark = { ref = "white" }
+# Variant b: the footer strip echoes the header band exactly (same colour, same padding).
+strip = { ref = "void_lift" }
+strip_brand = { ref = "white", alpha = "footer_brand" }
+# Variants a and c: the brand line in Slate, like the other quiet text.
+brand_line = { ref = "slate" }
+
+# Five sizes (24, 20, 13, 12, 11) and two weights. size and line are points.
+[typography.action]
+size = 20
+line = 26
+weight = "semibold"
+family = "system"
+
+[typography.project]
+size = 24
+line = 28
+weight = "semibold"
+family = "system"
+
+[typography.path]
+size = 13
+line = 16
+weight = "regular"
+family = "system"
+
+[typography.check]
+size = 12
+line = 16
+weight = "semibold"
+family = "system"
+
+[typography.code]
+size = 12
+line = 16
+weight = "regular"
+family = "mono"
+
+[typography.code_strong]
+size = 12
+line = 16
+weight = "semibold"
+family = "mono"
+
+[typography.label]
+size = 13
+line = 16
+weight = "regular"
+family = "system"
+
+[typography.label_primary]
+size = 13
+line = 16
+weight = "semibold"
+family = "system"
+
+[typography.row_quiet]
+size = 12
+line = 16
+weight = "regular"
+family = "system"
+
+[typography.sublabel]
+size = 11
+line = 14
+weight = "regular"
+family = "system"
+
+[typography.branch]
+size = 11
+line = 16
+weight = "regular"
+family = "mono"
+
+[typography.keycap]
+size = 11
+line = 14
+weight = "regular"
+family = "mono"
+
+[typography.caption]
+size = 11
+line = 14
+weight = "regular"
+family = "system"
+
+# The one style of the word "Zaslon" next to the mark, in every variant.
+[typography.brand]
+size = 11
+line = 14
+weight = "semibold"
+family = "system"
+
+[typography.chip]
+size = 11
+line = 14
+weight = "semibold"
+family = "system"
+
+# 4 pt grid: only multiples of 4 may appear.
+[space]
+s1 = 4
+s2 = 8
+s3 = 12
+s4 = 16
+s5 = 24
+
+# Two radii. The window shape is the system's.
+[radius]
+control = 8
+small = 4
+
+[size]
+window_width = 440
+window_min_height = 296
+window_max_height = 640
+# The two verdict buttons: Deny weighs 1 and Allow once verdict_ratio.
+button_height = 48
+verdict_ratio = 1.5
+# The two "for a time" rows under the verdict buttons.
+row_height = 40
+chip_height = 20
+code_max_lines = 6
+# The agent's reason under the command box wraps to at most this many lines.
+reason_max_lines = 3
+# The learning suggestion row: its sentence wraps to at most this many lines, and its two
+# small actions (Remember, Not again) are this tall.
+learn_max_lines = 3
+learn_action_height = 28
+border_width = 1
+# The top edge sits at this fraction of the screen height from the top (1 / 3).
+window_top_divisor = 3
+# Offset of the next popup when several are open (reserved: popups are separate processes).
+window_offset = 24
+
+# Buttons and keys are ignored this long after the window appears and every time it becomes key.
+[motion]
+arm_ms = 600
+arm_fade_ms = 120
+arm_opacity = 0.4
+# The chip shows the seconds left during the last countdown_visible_s seconds.
+countdown_visible_s = 15
+
+# Small animations. A curve is a cubic bezier (x1, y1, x2, y2) like CSS. With the system setting
+# "reduce motion" on, every duration counts as 0. Distances are points.
+[animation]
+enter_ms = 140
+enter_rise = 8
+enter_curve = [0.2, 0.0, 0.0, 1.0]
+press_ms = 80
+press_scale = 0.97
+# Share by which the filled button darkens while the mouse is down.
+press_darken = 0.12
+press_curve = [0.2, 0.0, 0.0, 1.0]
+exit_ms = 250
+exit_curve = [0.4, 0.0, 1.0, 1.0]
+# The plates of the mark in the reminder state breathe: their opacity drops by the share
+# pulse_amplitude and comes back, once every pulse_ms. Off with "reduce motion".
+pulse_ms = 1800
+pulse_amplitude = 0.5
+pulse_curve = [0.4, 0.0, 0.6, 1.0]
+
+# Played when the window appears. Each entry is a path relative to the package data folder,
+# an absolute path, a macOS system sound name (see /System/Library/Sounds), or "" for silence.
+[sound]
+files = ["sounds/klar.wav"]
+volume = 0.5
+# No sound when the previous popup opened at most this many seconds ago (0 plays every time).
+min_gap_seconds = 20
+rotate = false
+
+
+# Which brand layout the window uses: "a" quiet, "b" band echo (chosen), "c" no footer brand. The
+# numbers of each layout are in [brand.a], [brand.b] and [brand.c]. All three share the content's
+# left and right padding (space.s5) and put the mark's right edge on the right content edge.
+[layout]
+brand_variant = "b"
+
+# header_mark: the badge in the header band, its top edge level with the chip (points).
+# header_word: also set the word "Zaslon" left of the badge, centred on it (text, layout c).
+# footer: "none"; "line" (mark and word at the start of the footer row, in Slate); or "strip"
+#   (a band under the footer in the band colour, the horizontal lockup at the footer alpha).
+# footer_mark: the mark in the footer (points).
+# word: how the footer word is made: "text" (the brand type style) or "drawn" (the letters of
+#   [wordmark], their capital height equal to the height of the mark's front Z).
+# strip_height: the height of the strip (footer = "strip" only): the lockup, centred.
+# A mark size N must make 2 * N a multiple of the mark's content units (see [mark]), so every
+# edge falls on a whole pixel at 2x.
+[brand.a]
+header_mark = 24
+header_word = false
+footer = "line"
+footer_mark = 12
+word = "text"
+strip_height = 0
+
+[brand.b]
+header_mark = 24
+header_word = false
+footer = "strip"
+footer_mark = 12
+word = "drawn"
+strip_height = 40
+
+[brand.c]
+header_mark = 24
+header_word = true
+footer = "none"
+footer_mark = 12
+word = "text"
+strip_height = 0
+
+# The Zaslon mark "Stack", derived from the approved logo (10-stack-white.svg of the logo set; the
+# generator is scripts/flatten_logo.py, the result is data/zaslon-mark.svg): three plates behind a
+# front Z. A shape is a "polygon" (points) or a "rect" (x, y, w, h), always white; "opacity" gives
+# the depth. With "stroke" (viewbox units) it is an outline without fill, else filled. "clip" names
+# an entry of [mark.clips] (even-odd). The role "plate" marks the shapes that breathe in the
+# reminder; "front" never moves. Shapes are drawn in order (the last is on top). The drawn box is
+# the viewbox minus "inset" on every side (64 to 448), 24 units of 16, so a mark of N points is
+# crisp at 2x when 2 * N is a multiple of 24 (24 points: 1 point per unit of 16, 12 points: half).
+[mark]
+viewbox = 512
+inset = 64
+unit = 16
+shapes = [
+  { kind = "polygon", role = "plate", opacity = 0.1, clip = "plates", points = [[112, 112], [448, 112], [448, 176], [428, 176], [220, 384], [448, 384], [448, 448], [112, 448], [112, 384], [132, 384], [340, 176], [112, 176]] },
+  { kind = "polygon", role = "plate", opacity = 0.3, stroke = 8, clip = "plates", points = [[112, 112], [448, 112], [448, 176], [428, 176], [220, 384], [448, 384], [448, 448], [112, 448], [112, 384], [132, 384], [340, 176], [112, 176]] },
+  { kind = "polygon", role = "plate", opacity = 0.5, stroke = 8, clip = "plates", points = [[96, 96], [432, 96], [432, 160], [412, 160], [204, 368], [432, 368], [432, 432], [96, 432], [96, 368], [116, 368], [324, 160], [96, 160]] },
+  { kind = "polygon", role = "plate", opacity = 0.72, stroke = 8, clip = "plates", points = [[80, 80], [416, 80], [416, 144], [396, 144], [188, 352], [416, 352], [416, 416], [80, 416], [80, 352], [100, 352], [308, 144], [80, 144]] },
+  { kind = "polygon", role = "front", opacity = 0.6, clip = "front", points = [[64, 64], [400, 64], [400, 128], [380, 128], [172, 336], [400, 336], [400, 400], [64, 400], [64, 336], [84, 336], [292, 128], [64, 128]] },
+  { kind = "polygon", role = "front", opacity = 0.6, clip = "front", points = [[64, 64], [400, 64], [400, 128], [380, 128], [172, 336], [291.2, 336], [227.2, 400], [64, 400], [64, 336], [84, 336], [292, 128], [64, 128]] },
+  { kind = "polygon", role = "front", opacity = 0.5, clip = "front", points = [[64, 64], [332.8, 64], [268.8, 128], [64, 128]] },
+]
+
+# Clip polygons (even-odd, inside the whole box): the plates show only outside the
+# front Z grown by 11 units, the front shows except in a thin line inside its edge.
+[mark.clips]
+plates = [[[53, 53], [411, 53], [411, 139], [384.56, 139], [198.56, 325], [411, 325], [411, 411], [53, 411], [53, 325], [79.44, 325], [265.44, 139], [53, 139]]]
+front = [[[76, 76], [388, 76], [388, 116], [375.03, 116], [143.03, 348], [388, 348], [388, 388], [76, 388], [76, 348], [88.97, 348], [320.97, 116], [76, 116]], [[84, 84], [380, 84], [380, 108], [371.72, 108], [123.72, 356], [380, 356], [380, 380], [84, 380], [84, 356], [92.28, 356], [340.28, 108], [84, 108]]]
+
+# The wordmark of the horizontal lockup (10-stack-lockup-horizontal-white.svg), arcs
+# flattened into polygons (scripts/flatten_logo.py). Units: the capital height is `cap`;
+# y runs down from the top of the capitals to the baseline. Each glyph is filled
+# even-odd (holes in a and o). `gap` is the distance from the mark to the first letter.
+[wordmark]
+cap = 88
+gap = 45
+glyphs = [
+  [[[0, 0], [78, 0], [78, 16], [22, 72], [78, 72], [78, 88], [0, 88], [0, 72], [56, 16], [0, 16]]],
+  [[[138, 24], [154, 24], [154, 88], [138, 88], [138, 83.71], [132.95, 86.07], [127.56, 87.51], [122, 88], [116.45, 87.51], [111.06, 86.07], [106, 83.71], [101.43, 80.51], [97.49, 76.57], [94.29, 72], [91.93, 66.95], [90.49, 61.56], [90, 56], [90.49, 50.44], [91.93, 45.05], [94.29, 40], [97.49, 35.43], [101.43, 31.49], [106, 28.29], [111.06, 25.93], [116.45, 24.49], [122, 24], [127.56, 24.49], [132.95, 25.93], [138, 28.29]], [[138, 56], [137.69, 59.12], [136.78, 62.12], [135.3, 64.89], [133.31, 67.31], [130.89, 69.3], [128.12, 70.78], [125.12, 71.69], [122, 72], [118.88, 71.69], [115.88, 70.78], [113.11, 69.3], [110.69, 67.31], [108.7, 64.89], [107.22, 62.12], [106.31, 59.12], [106, 56], [106.31, 52.88], [107.22, 49.88], [108.7, 47.11], [110.69, 44.69], [113.11, 42.7], [115.88, 41.22], [118.88, 40.31], [122, 40], [125.12, 40.31], [128.12, 41.22], [130.89, 42.7], [133.31, 44.69], [135.3, 47.11], [136.78, 49.88], [137.69, 52.88], [138, 56]]],
+  [[[228, 24], [192, 24], [188.1, 24.38], [184.35, 25.52], [180.89, 27.37], [177.86, 29.86], [175.37, 32.89], [173.52, 36.35], [172.38, 40.1], [172, 44], [172.38, 47.9], [173.52, 51.65], [175.37, 55.11], [177.86, 58.14], [180.89, 60.63], [184.35, 62.48], [188.1, 63.62], [192, 64], [208, 64], [208.78, 64.08], [209.53, 64.3], [210.22, 64.67], [210.83, 65.17], [211.33, 65.78], [211.7, 66.47], [211.92, 67.22], [212, 68], [211.92, 68.78], [211.7, 69.53], [211.33, 70.22], [210.83, 70.83], [210.22, 71.33], [209.53, 71.7], [208.78, 71.92], [208, 72], [172, 72], [172, 88], [208, 88], [211.9, 87.62], [215.65, 86.48], [219.11, 84.63], [222.14, 82.14], [224.63, 79.11], [226.48, 75.65], [227.62, 71.9], [228, 68], [227.62, 64.1], [226.48, 60.35], [224.63, 56.89], [222.14, 53.86], [219.11, 51.37], [215.65, 49.52], [211.9, 48.38], [208, 48], [192, 48], [191.22, 47.92], [190.47, 47.7], [189.78, 47.33], [189.17, 46.83], [188.67, 46.22], [188.3, 45.53], [188.08, 44.78], [188, 44], [188.08, 43.22], [188.3, 42.47], [188.67, 41.78], [189.17, 41.17], [189.78, 40.67], [190.47, 40.3], [191.22, 40.08], [192, 40], [228, 40]]],
+  [[[246, 0], [262, 0], [262, 88], [246, 88]]],
+  [[[344, 56], [343.39, 62.24], [341.56, 68.25], [338.61, 73.78], [334.63, 78.63], [329.78, 82.61], [324.25, 85.56], [318.24, 87.39], [312, 88], [305.76, 87.39], [299.75, 85.56], [294.22, 82.61], [289.37, 78.63], [285.39, 73.78], [282.44, 68.25], [280.61, 62.24], [280, 56], [280.61, 49.76], [282.44, 43.75], [285.39, 38.22], [289.37, 33.37], [294.22, 29.39], [299.75, 26.44], [305.76, 24.61], [312, 24], [318.24, 24.61], [324.25, 26.44], [329.78, 29.39], [334.63, 33.37], [338.61, 38.22], [341.56, 43.75], [343.39, 49.76], [344, 56]], [[328, 56], [327.69, 59.12], [326.78, 62.12], [325.3, 64.89], [323.31, 67.31], [320.89, 69.3], [318.12, 70.78], [315.12, 71.69], [312, 72], [308.88, 71.69], [305.88, 70.78], [303.11, 69.3], [300.69, 67.31], [298.7, 64.89], [297.22, 62.12], [296.31, 59.12], [296, 56], [296.31, 52.88], [297.22, 49.88], [298.7, 47.11], [300.69, 44.69], [303.11, 42.7], [305.88, 41.22], [308.88, 40.31], [312, 40], [315.12, 40.31], [318.12, 41.22], [320.89, 42.7], [323.31, 44.69], [325.3, 47.11], [326.78, 49.88], [327.69, 52.88], [328, 56]]],
+  [[[362, 24], [394, 24], [400.24, 24.61], [406.25, 26.44], [411.78, 29.39], [416.63, 33.37], [420.61, 38.22], [423.56, 43.75], [425.39, 49.76], [426, 56], [426, 88], [410, 88], [410, 56], [409.69, 52.88], [408.78, 49.88], [407.3, 47.11], [405.31, 44.69], [402.89, 42.7], [400.12, 41.22], [397.12, 40.31], [394, 40], [390.88, 40.31], [387.88, 41.22], [385.11, 42.7], [382.69, 44.69], [380.7, 47.11], [379.22, 49.88], [378.31, 52.88], [378, 56], [378, 88], [362, 88]]],
+]

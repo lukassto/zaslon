@@ -1,0 +1,59 @@
+// Package conf is the validated behaviour configuration of the popup: the
+// packaged defaults with an optional user file merged over them.
+package conf
+
+// Safety ceilings that no configuration can raise.
+const (
+	// MaxWindowMinutes is the hard ceiling for any time permission: 8 hours.
+	MaxWindowMinutes = 480
+	// MaxPopupSeconds keeps the wait far below the hook timeout.
+	MaxPopupSeconds = 300
+	// MaxReminderMinutes bounds how long a reminder may stay open.
+	MaxReminderMinutes = 120
+	// MaxMatchMS is the longest the hook ever waits for a suggestion.
+	MaxMatchMS = 2000
+	// MaxApplyMS is the longest the window waits for the guard after a click.
+	MaxApplyMS = 30000
+	maxProbes  = 8
+	maxOptions = 2
+)
+
+// Popup is the [popup] table.
+type Popup struct {
+	WaitSeconds          int    `toml:"wait_seconds"`
+	ReminderMaxMinutes   int    `toml:"reminder_max_minutes"`
+	FirstLineGrace       int    `toml:"first_line_grace_seconds"`
+	NotifyOnWindowAllow  bool   `toml:"notify_on_window_allow"`
+	NotifyOnProjectAllow bool   `toml:"notify_on_project_allow"`
+	ReturnAnswer         string `toml:"return_answer"`
+	LogStderrChars       int    `toml:"log_stderr_chars"`
+	SoundWaitSeconds     int    `toml:"sound_wait_seconds"`
+}
+
+// Diagnostics is the [diagnostics] table.
+type Diagnostics struct {
+	ProbeMS             []int `toml:"probe_ms"`
+	ProbeTimeoutSeconds int   `toml:"probe_timeout_seconds"`
+	InputLogMax         int   `toml:"input_log_max"`
+}
+
+// Display is the [display] table.
+type Display struct {
+	TruncateAboveChars int      `toml:"truncate_above_chars"`
+	HeadChars          int      `toml:"head_chars"`
+	TailChars          int      `toml:"tail_chars"`
+	SessionIDChars     int      `toml:"session_id_chars"`
+	MaxOutsidePaths    int      `toml:"max_outside_paths"`
+	IgnorePaths        []string `toml:"ignore_paths"`
+	ShapeLabelChars    int      `toml:"shape_label_chars"`
+	ReasonMaxChars     int      `toml:"reason_max_chars"`
+	PathMaxChars       int      `toml:"path_max_chars"`
+}
+
+// Windows is the [windows] table.
+type Windows struct {
+	OptionsMinutes    []int `toml:"options_minutes"`
+	MaxMinutes        int   `toml:"max_minutes"`
+	ProjectMinutes    int   `toml:"project_minutes"`
+	ProjectMaxMinutes int   `toml:"project_max_minutes"`
+}
