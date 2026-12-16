@@ -5,6 +5,8 @@ import { flush, makeContext, spyApi } from './helpers/app.mjs';
 import { createPager } from '../pages/activity-pager.js';
 import { createRowList } from '../pages/activity-list.js';
 import { render as activity } from '../pages/activity.js';
+import { createBackToTop, farEnough } from '../pages/activity-top.js';
+import { AUTO_LOAD_CAP, mayAutoLoad } from '../pages/activity-model.js';
 import { ui } from '../index.js';
 
 const DAY = 86400000;
@@ -181,7 +183,8 @@ test('Activity page: scrolling to the end loads the next page, the foot shows th
   const io = stubObserver();
   const spy = spyApi();
   const ctx = makeContext({ api: spy.api });
-  const page = activity(ctx);
+  // The fake log is longer than the default cap; this test walks to its end by observer alone.
+  const page = activity(ctx, { autoLoadCap: Infinity });
   document.body.appendChild(page.el);
   await flush();
   const rowsIn = () => page.el.querySelectorAll('.z-feed__audit .z-feedrow').length;
@@ -256,4 +259,81 @@ test('Activity page: the first paint keeps the scroll, a new selection brings th
     proto.scrollIntoView = had;
     io.restore();
   }
+});
+
+test('auto-load cap: the default is 500 rows and loading by itself stops there', () => {
+  assert.equal(AUTO_LOAD_CAP, 500);
+  assert.deepEqual([0, 499, 500, 650].map((n) => mayAutoLoad(n)), [true, true, false, false]);
+});
+
+test('Activity page: past the cap scrolling loads nothing, a note and Load more show, and one click loads one page', async () => {
+  const io = stubObserver();
+  const spy = spyApi();
+  const page = activity(makeContext({ api: spy.api }), { autoLoadCap: 1 });
+  document.body.appendChild(page.el);
+  await flush();
+  const audits = () => spy.calls.filter(([n]) => n === 'audit').length;
+  const rowsIn = () => page.el.querySelectorAll('.z-feed__audit .z-feedrow').length;
+  const first = rowsIn();
+  const foot = () => /** @type {HTMLElement} */ (page.el.querySelector('.z-feed__foot'));
+  assert.match(foot().textContent ?? '', /narrow the range, use filters or search, or export/);
+  io.hit();
+  await flush();
+  assert.equal(audits(), 1, 'the observer does not load past the cap');
+  const more = /** @type {HTMLElement} */ ([...foot().querySelectorAll('.z-button')].find((b) => b.textContent === 'Load more'));
+  more.click();
+  await flush();
+  assert.equal(audits(), 2, 'one click, one page');
+  assert.ok(rowsIn() > first);
+  assert.match(page.el.querySelector('.z-text[data-num]')?.textContent ?? '', /entries/, 'the count stays the server total');
+  assert.match(foot().textContent ?? '', /Load more/, 'the button stays while pages remain');
+  for (let i = 0; i < 40 && !/End of the log/.test(foot().textContent ?? ''); i++) {
+    /** @type {HTMLElement | undefined} */ ([...foot().querySelectorAll('.z-button')].find((b) => b.textContent === 'Load more'))?.click();
+    await flush();
+  }
+  assert.match(foot().textContent ?? '', /End of the log/, 'the end state is the same as without a cap');
+  page.destroy?.();
+  io.restore();
+});
+
+test('back to top: appears after one screen, scrolls to the top, leaves the tab order when hidden', () => {
+  assert.deepEqual([[0, 800], [800, 800], [801, 800]].map(([top, h]) => farEnough(top, h)), [false, false, true]);
+  const view = document.createElement('main');
+  view.className = 'z-shell__view';
+  const host = document.createElement('div');
+  view.appendChild(host);
+  document.body.appendChild(view);
+  const scrolls = [];
+  Object.defineProperty(view, 'clientHeight', { value: 800 });
+  /** @type {any} */ (view).scrollTo = (/** @type {unknown} */ o) => scrolls.push(o);
+  const top = createBackToTop({ host });
+  host.appendChild(top.el);
+  assert.equal(top.el.dataset.state, '', 'hidden at the start');
+  assert.equal(top.button.tabIndex, -1);
+  assert.match(top.button.textContent ?? '', /Back to top/);
+  const scrollTo = (/** @type {number} */ y) => { view.scrollTop = y; view.dispatchEvent(new Event('scroll')); };
+  scrollTo(900);
+  assert.equal(top.el.dataset.state, 'shown');
+  assert.equal(top.button.tabIndex, 0, 'reachable by keyboard once shown');
+  top.button.click();
+  assert.deepEqual(scrolls, [{ top: 0, behavior: 'smooth' }]);
+  scrollTo(100);
+  assert.equal(top.el.dataset.state, '');
+  top.dispose();
+});
+
+test('back to top: no animation when the system asks for less motion', () => {
+  dom.restore();
+  dom = installDom({ reducedMotion: true });
+  const view = document.createElement('main');
+  view.className = 'z-shell__view';
+  const host = document.createElement('div');
+  view.appendChild(host);
+  document.body.appendChild(view);
+  const scrolls = [];
+  /** @type {any} */ (view).scrollTo = (/** @type {unknown} */ o) => scrolls.push(o);
+  const top = createBackToTop({ host });
+  top.button.click();
+  assert.deepEqual(scrolls, [{ top: 0, behavior: 'auto' }]);
+  top.dispose();
 });

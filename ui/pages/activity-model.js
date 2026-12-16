@@ -150,3 +150,16 @@ export function axisLabels(rangeMs, step) {
   const back = hours <= 24 ? t('activity.axis.hours_ago', { n: hours }) : t('activity.axis.days_ago', { n: hours / 24 });
   return [back, t('activity.axis.per_bar', { step }), t('activity.axis.now')];
 }
+
+/**
+ * Automatic loading stops after this many rows. A very long list slows the page down, and it is not how anyone finds a
+ * call: the range, the facets and the search are. Past the cap the reader loads one page per click.
+ */
+export const AUTO_LOAD_CAP = 500;
+
+/**
+ * @param {number} loaded Rows in the list.
+ * @param {number} [cap]
+ * @returns {boolean} Whether the next page may load by itself.
+ */
+export const mayAutoLoad = (loaded, cap = AUTO_LOAD_CAP) => loaded < cap;

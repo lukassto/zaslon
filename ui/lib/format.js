@@ -46,7 +46,7 @@ const MS_PER_DAY = 86400000;
 const formatters = new Map();
 
 /**
- * @param {'n' | 'abs' | 'day'} kind
+ * @param {'n' | 'abs' | 'day' | 'dayyear'} kind
  * @param {Intl.DateTimeFormatOptions} options
  * @returns {Intl.NumberFormat & Intl.DateTimeFormat} The formatter of the active locale; it follows a language change because the locale is part of the key.
  */
@@ -75,7 +75,8 @@ export function formatHm(ts) {
 }
 
 /**
- * Day label for list headings: Today, Yesterday, then a short date.
+ * Day label for list dividers: Today, Yesterday, then day and short month (`11 Dec`, `11. Dez.`, `11 дек.`). The year
+ * is added only when the day is not in the current year, so the common case stays short.
  * @param {number} ts
  * @param {number} now
  * @returns {string}
@@ -84,7 +85,8 @@ export function formatDay(ts, now) {
   const a = new Date(ts).toDateString();
   if (a === new Date(now).toDateString()) return t('time.today');
   if (a === new Date(now - MS_PER_DAY).toDateString()) return t('time.yesterday');
-  return cached('day', { weekday: 'short', day: 'numeric', month: 'short' }).format(ts);
+  const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
+  return sameYear ? cached('day', { day: 'numeric', month: 'short' }).format(ts) : cached('dayyear', { day: 'numeric', month: 'short', year: 'numeric' }).format(ts);
 }
 
 /** @param {number} ts @returns {string} Date and time for a tooltip or a fact row. */
