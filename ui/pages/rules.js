@@ -39,13 +39,12 @@ export function render(ctx) {
       await replay.run();
     } }) : null;
     void fromCall?.load();
-    return ui.Stack({ gap: 'lg', children: [
-      ...(fromCall ? [fromCall.el] : []),
-      ui.Card({ title: t('rules.card.try'), body: tryIt.el }),
-      ui.Card({ title: t('rules.card.browser'), body: browser.el }),
-      ui.Card({ title: t('rules.card.draft'), body: draftPanel(ctx, load).el }),
-      ui.Stack({ dir: 'split', children: [editor.el, replay.el] }),
-    ] });
+    const tryCard = ui.Card({ title: t('rules.card.try'), body: tryIt.el });
+    const browserCard = ui.Card({ title: t('rules.card.browser'), body: browser.el });
+    const draftCard = ui.Card({ title: t('rules.card.draft'), body: draftPanel(ctx, load).el });
+    const work = ui.Stack({ dir: 'split', children: [editor.el, replay.el] });
+    // Arriving from a call, the draft and its replay come right under the card that made them.
+    return ui.Stack({ gap: 'lg', children: fromCall ? [fromCall.el, work, tryCard, browserCard, draftCard] : [tryCard, browserCard, draftCard, work] });
   });
   return { el: body.el };
 }
