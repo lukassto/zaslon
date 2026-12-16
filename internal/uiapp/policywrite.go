@@ -42,6 +42,7 @@ func (b *Backend) writePolicy(ctx context.Context, who *uiapi.Actor, cur uiapi.P
 			return out, uiapi.Fail(uiapi.CodeUnavailable, "the old version could not be kept")
 		}
 		out.Backup = name
+		b.pruneHistory()
 	}
 	if err := b.deps.Files.WriteFile(b.deps.Paths.PolicyFile, text, b.cfg.PolicyFileMode); err != nil {
 		return out, uiapi.Fail(uiapi.CodeUnavailable, "the policy file could not be written")
@@ -55,6 +56,20 @@ func (b *Backend) writePolicy(ctx context.Context, who *uiapi.Actor, cur uiapi.P
 		}
 	}
 	return out, nil
+}
+
+// pruneHistory removes the oldest versions above the cap. A failed removal is
+// not an error of the save: the old versions only take room.
+func (b *Backend) pruneHistory() {
+	dir := filepath.Join(b.deps.Paths.ConfigDir, historyDir)
+	names, err := b.deps.Files.List(dir)
+	if err != nil || len(names) <= b.cfg.PolicyHistoryMax {
+		return
+	}
+	sort.Strings(names) // the names start with the time, so the oldest come first
+	for _, n := range names[:len(names)-b.cfg.PolicyHistoryMax] {
+		_ = b.deps.Files.Remove(filepath.Join(dir, n))
+	}
 }
 
 // PolicyVersions lists the kept versions, newest first.
@@ -76,7 +91,10 @@ func (b *Backend) PolicyVersions(context.Context) (uiapi.PolicyVersions, error) 
 	return out, nil
 }
 
-// RestorePolicy makes a kept version the policy file again, like a save.
+// RestorePolicy makes a kept version the policy file again, like a save. A
+// version that was valid under older rules may not be under the current ones,
+// so it is validated first, like a draft: a broken policy file makes the hook
+// fail closed, and the page must not report that as a success.
 func (b *Backend) RestorePolicy(ctx context.Context, who *uiapi.Actor, id string) (uiapi.PolicySaved, error) {
 	if strings.ContainsAny(id, `/\.`) || id == "" {
 		return uiapi.PolicySaved{}, uiapi.Fail(uiapi.CodeBadRequest, "not a version id")
@@ -88,6 +106,9 @@ func (b *Backend) RestorePolicy(ctx context.Context, who *uiapi.Actor, id string
 	cur, err := b.PolicyFile(ctx)
 	if err != nil {
 		return uiapi.PolicySaved{}, err
+	}
+	if v, err := b.ValidateRules(ctx, string(data)); err != nil || !v.OK {
+		return uiapi.PolicySaved{}, uiapi.Fail(uiapi.CodeBadRequest, "this version does not validate under the current rules, so it is not restored")
 	}
 	return b.writePolicy(ctx, who, cur, data, "restore a rule file version")
 }

@@ -36,6 +36,8 @@ type Files interface {
 	approval.FS
 	// List returns the names of the files in a directory, empty for a missing one.
 	List(dir string) ([]string, error)
+	// Remove deletes a file, used to keep the policy history at its cap.
+	Remove(name string) error
 }
 
 // Deps is everything the backend needs from the world.

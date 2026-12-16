@@ -18,6 +18,10 @@ func (d diskFiles) WriteFile(name string, data []byte, perm fs.FileMode) error {
 	return d.FS.WriteFile(name, data, perm)
 }
 
+func (diskFiles) Remove(name string) error {
+	return os.Remove(name) //nolint:wrapcheck // the caller decides what a failed removal means
+}
+
 func (diskFiles) List(dir string) ([]string, error) {
 	ents, err := os.ReadDir(dir)
 	if err != nil {

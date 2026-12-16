@@ -38,11 +38,14 @@ type Config struct {
 	Rules struct {
 		HitDays int `yaml:"hit_days"`
 	} `yaml:"rules"`
-	SettingsFile       string      `yaml:"settings_file"`
-	ThemeFile          string      `yaml:"theme_file"`
-	PolicyBackupSuffix string      `yaml:"policy_backup_suffix"`
-	PolicyFileMode     fs.FileMode `yaml:"policy_file_mode"`
-	Run                struct {
+	SettingsFile       string `yaml:"settings_file"`
+	ThemeFile          string `yaml:"theme_file"`
+	PolicyBackupSuffix string `yaml:"policy_backup_suffix"`
+	// PolicyHistoryMax is how many kept versions of the policy file stay. Each
+	// save adds one, so without a cap the folder grows with every click.
+	PolicyHistoryMax int         `yaml:"policy_history_max"`
+	PolicyFileMode   fs.FileMode `yaml:"policy_file_mode"`
+	Run              struct {
 		TimeoutSeconds    int    `yaml:"timeout_seconds"`
 		ReplayDefaultDays int    `yaml:"replay_default_days"`
 		ReplayMaxDays     int    `yaml:"replay_max_days"`

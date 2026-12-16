@@ -40,6 +40,13 @@ func (f *memFiles) WriteFile(name string, data []byte, _ fs.FileMode) error {
 	return nil
 }
 
+func (f *memFiles) Remove(name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.m, name)
+	return nil
+}
+
 func (f *memFiles) List(dir string) ([]string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

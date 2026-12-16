@@ -14,6 +14,7 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 - Every request under `/api/v1/` carries the session key in the header `X-Zaslon-CSRF`, reads included. A missing or wrong key is a 403 with the code `csrf`. The live feed `GET /api/v1/events` takes it as the query parameter `csrf` instead, because an `EventSource` cannot set a header. See [the security of the dashboard](../explanation/dashboard-security.md).
 - A read never changes state. A write is a `POST`, `PUT` or `DELETE` with the same header, a JSON body and the `Origin` of the page.
 - A write needs two more things. The session must have changes enabled (`POST /api/v1/session/changes`), and the action must pass the same [proof of human presence](cli.md#proof-of-human-presence) as the command line, with the grace window of the dashboard session. Routes marked `presence` in `routes.json` ask for the proof, the others only need the armed session.
+- Every save of the policy file keeps the old text under `policy-history/` of the configuration folder, and the newest `policy_history_max` versions (50 by default, in the backend configuration) stay. `POST /api/v1/rules/policy/restore` validates the kept version like a draft before it asks for the proof, and answers 400 when it no longer validates under the current rules.
 - The index is built from the audit log. While it is `building` or `stale`, reads answer from what is indexed and say so in the `index` member. The log is the source of truth, and `chain.ok` comes from verifying the log itself.
 
 ## Routes

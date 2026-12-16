@@ -33,6 +33,7 @@ search:
 settings_file: ui.yml
 theme_file: theme.yml
 policy_backup_suffix: .bak
+policy_history_max: 50
 policy_file_mode: 0o600
 run:
   timeout_seconds: 60
