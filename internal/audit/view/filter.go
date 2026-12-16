@@ -8,8 +8,8 @@ import (
 
 // Filter selects entries. A zero field matches everything.
 type Filter struct {
-	// Since drops entries older than this instant.
-	Since               time.Time
+	// Since drops entries older than this instant, Until entries at or after it.
+	Since, Until        time.Time
 	Rule, Verdict, Tool string
 	// Session is the stored session hash, see [audit.HashSession].
 	Session string
@@ -27,11 +27,11 @@ func (f Filter) Match(e audit.Entry, layout string) bool {
 		f.Monitored && !e.Monitored:
 		return false
 	}
-	if f.Since.IsZero() {
+	if f.Since.IsZero() && f.Until.IsZero() {
 		return true
 	}
 	t, err := time.Parse(layout, e.Time)
-	return err == nil && !t.Before(f.Since)
+	return err == nil && !t.Before(f.Since) && (f.Until.IsZero() || t.Before(f.Until))
 }
 
 // Select returns the entries that match, newest last, and only the last
