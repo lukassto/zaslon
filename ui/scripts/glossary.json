@@ -1,5 +1,5 @@
 {
-  "note": "Agreed terms for the German and Russian catalogues. A term applies when its English pattern matches the English value of a key; the translation then has to match one of the patterns in `use`, and must not match any in `avoid`. `skip` lists key prefixes where the English word is a command, a flag or a column name and stays as it is. `keep` words stay verbatim wherever English has them. `fixed` pins whole values.",
+  "note": "Agreed terms for the German and Russian catalogues. A term applies when its English pattern matches the English value of a key; the translation then has to match one of the patterns in `use`, and must not match any in `avoid`. `skip` lists key prefixes where the English word is a command, a flag or a column name and stays as it is. `keep` words stay verbatim wherever English has them. `fixed` pins whole values. `serverSkip` lists, per term id, key prefixes of internal/messages where the English word means something else (a software release, or a command, field or file name such as `zaslon rules update`, `redirect.rules` or `policy.yml`), read by internal/messages/glossary_test.go for de.yml and ru.yml.",
   "keep": [
     "Zaslon",
     "SQL",
@@ -419,5 +419,20 @@
       "de": "Einstellungen",
       "ru": "Настройки"
     }
+  },
+  "serverSkip": {
+    "release": [
+      "doctor.zaslon.update."
+    ],
+    "audit": [
+      "doctor.zaslon.audit.protection."
+    ],
+    "rule": [
+      "doctor.zaslon.rules.",
+      "doctor.zaslon.redirect."
+    ],
+    "policy": [
+      "doctor.zaslon.mcp.broken.fix"
+    ]
   }
 }
