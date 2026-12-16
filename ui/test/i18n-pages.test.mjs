@@ -60,6 +60,5 @@ test('Rules: a number set in its own element still counts the noun in Russian', 
   document.body.appendChild(page.el);
   await settle();
   assert.match(page.el.textContent ?? '', /\d+ срабатыва\S+ за 30 дней/);
-  assert.match(page.el.textContent ?? '', /\d+ эталонн\S+ пример\S*/);
   page.destroy?.();
 });

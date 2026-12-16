@@ -6,6 +6,7 @@ import { h } from '../../lib/dom.js';
  * @property {string} key
  * @property {string} [label] Defaults to the key.
  * @property {boolean} [numeric] Right aligned, tabular figures.
+ * @property {boolean} [mono] The header is set in monospace, for a name that is code (a SQL column).
  * @property {(value: any, row: Record<string, any>) => Node | string} [render] Cell content; the default shows the value as text and `null` for a missing one.
  * @typedef {object} DatagridProps
  * @property {readonly Column[]} columns
@@ -57,6 +58,7 @@ export function Datagrid({ columns, rows, selectable = false, onSelect }) {
       ...(selectable ? [h('th', { class: 'z-datagrid__cb' }, all)] : []),
       ...columns.map((c) => h('th', { attrs: { 'aria-sort': sortKey === c.key ? (desc ? 'descending' : 'ascending') : 'none' }, data: { num: c.numeric } }, h('button', {
         class: 'z-datagrid__sort',
+        data: { mono: c.mono },
         attrs: { type: 'button' },
         on: { click: () => { desc = sortKey === c.key ? !desc : false; sortKey = c.key; paintHead(); paintBody(); } },
       }, [c.label ?? c.key, sortKey === c.key ? (desc ? ' ▾' : ' ▴') : '']))),

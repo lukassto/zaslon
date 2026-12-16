@@ -31,6 +31,17 @@
     display: grid;
     padding: 0 0 var(--sp-4) var(--sp-22);
   }
+  .z-schematree__note {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    margin: 0;
+    padding: var(--sp-2) var(--sp-6) var(--sp-4);
+  }
+  .z-schematree__hint {
+    color: var(--c-text-3);
+    font: var(--fs-11) var(--ff-ui);
+    margin-inline-start: var(--sp-6);
+  }
   .z-schematree__col {
     border-radius: var(--r-md);
     color: var(--c-text-2);

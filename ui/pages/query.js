@@ -15,6 +15,15 @@ const EXAMPLES = Object.freeze([
   ['reasons', 'SELECT reason, count(*) AS n\nFROM calls\nGROUP BY reason\nORDER BY n DESC'],
 ]);
 const COMMON_WORDS = 2;
+/** Views whose one-line description is translated here; the server sends English text only. */
+const VIEW_NOTES = new Set(['calls', 'decisions', 'rules', 'approvals', 'releases', 'sessions', 'learn', 'probation']);
+
+/** @param {string} type The SQLite type of a column. @returns {string} Its plain word, or '' for one we do not name. */
+function typeWord(type) {
+  if (/int|real|num|float|double/i.test(type)) return t('query.type.number');
+  return /text|char|clob/i.test(type) ? t('query.type.text') : '';
+}
+
 
 /**
  * A rule draft from the selected rows: the words every shape starts with, and the shapes as examples. Nothing is saved.
@@ -91,8 +100,8 @@ export function render(ctx) {
     ] });
     queueMicrotask(run);
     return ui.Stack({ dir: 'aside', children: [
-      ui.Stack({ gap: 'sm', children: [ui.Text({ text: t('query.views'), tone: 'dim' }), ui.Schematree({ views: doc.views.map((/** @type {any} */ v) => ({ name: v.name, note: v.description, columns: v.columns.map((/** @type {any} */ c) => c.name) })), onInsert: (text) => editor.insert(text) }), ui.Text({ text: t('query.saved.title'), tone: 'dim' }), savedHost] }),
-      ui.Stack({ children: [bar, editor.el, outHost] }),
+      ui.Stack({ gap: 'sm', children: [ui.Text({ text: t('query.views'), tone: 'dim' }), ui.Schematree({ views: doc.views.map((/** @type {any} */ v) => ({ name: v.name, note: VIEW_NOTES.has(v.name) ? t(`query.view.${v.name}`) : v.description, columns: v.columns.map((/** @type {any} */ c) => ({ name: c.name, hint: typeWord(String(c.type)) })) })), onInsert: (text) => editor.insert(text) }), ui.Text({ text: t('query.saved.title'), tone: 'dim' }), savedHost] }),
+      ui.Stack({ children: [bar, note(t('query.intro')), editor.el, outHost] }),
     ] });
   });
   return { el: page.el };
