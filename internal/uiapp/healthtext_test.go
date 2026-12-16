@@ -45,7 +45,7 @@ func TestHealthChecksAreWordedInTheLanguageOfTheRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if en.Checks[0].Message != "no Zaslon hook is registered, so Claude Code runs this tool event unguarded." || en.Checks[0].Fix != "Run `zaslon init`." {
+	if en.Checks[0].Message != "no Zaslon hook is registered, so Claude Code runs this tool event unguarded." || en.Checks[0].Fix != "zaslon init" || en.Checks[0].FixNote != "Run zaslon init." {
 		t.Fatalf("English changed: %+v", en.Checks[0])
 	}
 	if en.Checks[1].Message != "PreToolUse in user misses Read." {
@@ -59,8 +59,9 @@ func TestHealthChecksAreWordedInTheLanguageOfTheRequest(t *testing.T) {
 		if want := locales[tag][messages.HealthKey("registered.none.detail")]; h.Checks[0].Message != want {
 			t.Errorf("%s detail = %q, want %q", tag, h.Checks[0].Message, want)
 		}
-		if !strings.Contains(h.Checks[0].Fix, "`zaslon init`") || h.Checks[0].Fix == en.Checks[0].Fix {
-			t.Errorf("%s fix = %q", tag, h.Checks[0].Fix)
+		// The box carries the command alone in every language; the sentence is the note.
+		if h.Checks[0].Fix != "zaslon init" || h.Checks[0].FixNote == en.Checks[0].FixNote || !strings.Contains(h.Checks[0].FixNote, "zaslon init") {
+			t.Errorf("%s fix = %q, note = %q", tag, h.Checks[0].Fix, h.Checks[0].FixNote)
 		}
 		if got := h.Checks[1].Message; !strings.Contains(got, "PreToolUse") || !strings.Contains(got, "Read") || got == en.Checks[1].Message {
 			t.Errorf("%s nested detail = %q", tag, got)
@@ -68,7 +69,7 @@ func TestHealthChecksAreWordedInTheLanguageOfTheRequest(t *testing.T) {
 		if h.Checks[0].ID != "host.hook.pre" || h.Checks[0].Status != "fail" {
 			t.Errorf("%s: id and status must stay codes: %+v", tag, h.Checks[0])
 		}
-		if strings.ContainsAny(h.Checks[2].Message+h.Checks[0].Fix, "\x02\x03\x1f\x1d") {
+		if strings.ContainsAny(h.Checks[2].Message+h.Checks[0].FixNote, "\x02\x03\x1f\x1d") {
 			t.Errorf("%s: a mark is left in the text", tag)
 		}
 	}

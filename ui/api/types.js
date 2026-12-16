@@ -131,7 +131,7 @@
 
 /**
  * @typedef {object} Health
- * @property {readonly { id: string, status: 'ok' | 'warn' | 'fail', message: string, fix: string }[]} checks
+ * @property {readonly { id: string, status: 'ok' | 'warn' | 'fail', message: string, fix: string, fix_note: string }[]} checks
  * @property {{ ok: number, warn: number, fail: number }} summary
  * @property {{ samples: number, p50_ms: number | null, p95_ms: number | null }} latency
  */

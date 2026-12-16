@@ -2141,13 +2141,17 @@
               },
               "fix": {
                 "type": "string"
+              },
+              "fix_note": {
+                "type": "string"
               }
             },
             "required": [
               "id",
               "status",
               "message",
-              "fix"
+              "fix",
+              "fix_note"
             ]
           }
         },

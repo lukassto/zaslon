@@ -3,17 +3,17 @@ import { textIn, whyText } from './fake-text.js';
 
 /** @typedef {import('./fake-text.js').Lang} Lang */
 
-/** @param {Lang} [lang] @returns {{ id: string, status: 'ok' | 'warn' | 'fail', message: string, fix: string }[]} */
+/** @param {Lang} [lang] @returns {{ id: string, status: 'ok' | 'warn' | 'fail', message: string, fix: string, fix_note: string }[]} */
 export function wireChecks(lang = 'en') {
   const x = textIn(lang);
   return [
-    { id: 'hook', status: 'ok', message: x('check.hook'), fix: '' },
-    { id: 'version', status: 'ok', message: x('check.version'), fix: '' },
-    { id: 'update', status: 'warn', message: x('check.update'), fix: 'zaslon update' },
-    { id: 'policy', status: 'ok', message: x('check.policy'), fix: '' },
-    { id: 'audit-chain', status: 'ok', message: x('check.audit-chain', { ago: x('time.hour_ago', { n: 2 }) }), fix: '' },
-    { id: 'host.hook.pre', status: 'warn', message: x('check.hook_pre'), fix: x('check.hook_pre.fix') },
-    { id: 'index', status: 'fail', message: x('check.index'), fix: 'zaslon ui reindex' },
+    { id: 'host.hook.post', status: 'ok', message: x('check.hook'), fix: '', fix_note: '' },
+    { id: 'version', status: 'ok', message: x('check.version'), fix: '', fix_note: '' },
+    { id: 'update', status: 'warn', message: x('check.update'), fix: 'zaslon update', fix_note: '' },
+    { id: 'policy', status: 'ok', message: x('check.policy'), fix: '', fix_note: '' },
+    { id: 'audit-chain', status: 'ok', message: x('check.audit-chain', { ago: x('time.hour_ago', { n: 2 }) }), fix: '', fix_note: '' },
+    { id: 'host.hook.pre', status: 'warn', message: x('check.hook_pre'), fix: 'zaslon init', fix_note: x('check.hook_pre.fix') },
+    { id: 'index', status: 'fail', message: x('check.index'), fix: 'zaslon ui reindex', fix_note: '' },
   ];
 }
 

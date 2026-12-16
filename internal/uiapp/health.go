@@ -51,11 +51,13 @@ func (b *Backend) checks(ctx context.Context) ([]uiapi.Check, error) {
 // rewordChecks words the details and fixes of the doctor in the language of
 // the request. The ids and statuses are codes and stay as they are. Every
 // text arrives as message ids with parameters and is worded from the language
-// table, in English where the table lacks the id.
+// table, in English where the table lacks the id. The fix is then split into
+// the command and its sentence, see [splitFix].
 func (b *Backend) rewordChecks(msg messages.Messages, checks []uiapi.Check) []uiapi.Check {
 	lookup := b.checkTemplates(msg)
 	for i := range checks {
-		checks[i].Message, checks[i].Fix = doctor.Decode(checks[i].Message, lookup), doctor.Decode(checks[i].Fix, lookup)
+		checks[i].Message = doctor.Decode(checks[i].Message, lookup)
+		checks[i].Fix, checks[i].FixNote = splitFix(doctor.Decode(checks[i].Fix, lookup))
 	}
 	return checks
 }

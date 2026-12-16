@@ -139,7 +139,7 @@ func TestHealthTextsAreWordedAgain(t *testing.T) {
 		}
 		r.validated(t, "Health", h)
 		c := h.Checks[0]
-		if c.ID != "zaslon.audit" || c.Status != "warn" || c.Message != want[0] || c.Fix != want[1] {
+		if c.ID != "zaslon.audit" || c.Status != "warn" || c.Message != want[0] || c.FixNote != want[1] || c.Fix != "" {
 			t.Errorf("lang %q: %+v", lang, c)
 		}
 	}

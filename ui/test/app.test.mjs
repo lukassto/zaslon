@@ -7,6 +7,7 @@ import '../pages/activity.js';
 import '../pages/sessions.js';
 import '../pages/search.js';
 import { createApp } from '../app/app.js';
+import { hookHealthy } from '../app/hook-status.js';
 import { PAGES } from '../app/registry.js';
 import { parseHash, formatHash } from '../app/router.js';
 
@@ -52,7 +53,7 @@ test('the app opens on the Overview with the full frame', async () => {
   assert.equal(current(), 'overview');
   assert.equal(document.querySelectorAll('.z-nav__link').length, 10);
   assert.match(document.querySelector('.z-nav__link[data-id="approvals"]')?.textContent ?? '', /Asks and approvals/);
-  assert.ok(document.querySelector('.z-sidebar .z-livedot') && /hook ok/.test(document.querySelector('.z-sidebar__foot')?.textContent ?? ''));
+  assert.ok(document.querySelector('.z-sidebar .z-livedot') && /hook problem/.test(document.querySelector('.z-sidebar__foot')?.textContent ?? ''), 'the fake health warns about host.hook.pre, so the footer says so');
   assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Read-only');
   assert.ok(document.querySelector('.z-console__toggle'));
   assert.ok(document.querySelector('.z-needstack'));
@@ -260,4 +261,21 @@ test('a page that is not built yet says so instead of failing', async () => {
   await settle();
   await visit('query');
   assert.equal(document.querySelector('.z-shell__view .z-empty')?.textContent, 'This page is not part of this build yet.');
+});
+
+test('the footer follows the hook checks of the doctor: a warning is a problem, other checks are not', () => {
+  assert.equal(hookHealthy([{ id: 'host.hook.pre', status: 'ok' }, { id: 'host.hook.post', status: 'ok' }]), true);
+  assert.equal(hookHealthy([{ id: 'host.hook.pre', status: 'warn' }]), false);
+  assert.equal(hookHealthy([{ id: 'host.hook.prompt', status: 'fail' }]), false);
+  assert.equal(hookHealthy([{ id: 'hook', status: 'warn' }]), false);
+  assert.equal(hookHealthy([{ id: 'index', status: 'fail' }, { id: 'host.hooks_disabled', status: 'warn' }]), true, 'only the hook registration decides');
+});
+
+test('the fake doctor does not contradict itself: a warned hook check and the footer agree', async () => {
+  const { api } = await boot();
+  const checks = (await api.health()).checks;
+  assert.ok(checks.some((c) => c.id === 'host.hook.pre' && c.status === 'warn'));
+  assert.ok(!checks.some((c) => c.id === 'hook'), 'no second hook row that says everything is fine');
+  assert.equal(hookHealthy(checks), false);
+  assert.match(document.querySelector('.z-sidebar__foot')?.textContent ?? '', /hook problem/);
 });

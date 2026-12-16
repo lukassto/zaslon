@@ -60,15 +60,17 @@ test('the health checks and their cards are the doctor texts in the language of 
   const card = (/** @type {any} */ n) => n.items.find((/** @type {any} */ i) => i.ref.id === 'host.hook.pre');
   const en = { health: check(await get(server, '/api/v1/health')), card: card(await get(server, '/api/v1/needs-you')) };
   assert.equal(en.health.message, 'no Zaslon hook is registered, so Claude Code runs this tool event unguarded.');
-  assert.equal(en.health.fix, 'Run `zaslon init`.');
-  for (const [lang, detail, fix] of [['de', /^Es ist kein Zaslon-Hook registriert/, /^Führe `zaslon init` aus\.$/], ['ru', /^Hook Zaslon не зарегистрирован/, /^Выполните `zaslon init`\.$/]]) {
+  assert.equal(en.health.fix, 'zaslon init', 'the box holds the command alone');
+  assert.equal(en.health.fix_note, 'Run zaslon init.');
+  for (const [lang, detail, fix] of [['de', /^Es ist kein Zaslon-Hook registriert/, /^Führe zaslon init aus\.$/], ['ru', /^Hook Zaslon не зарегистрирован/, /^Выполните zaslon init\.$/]]) {
     const h = check(await get(server, `/api/v1/health?lang=${lang}`));
     assert.match(h.message, detail);
-    assert.match(h.fix, fix);
+    assert.equal(h.fix, 'zaslon init', 'the fix is the command in every language');
+    assert.match(h.fix_note, fix);
     const c = card(await get(server, `/api/v1/needs-you?lang=${lang}`));
     assert.match(c.detail, detail);
     assert.ok(c.title.startsWith('host.hook.pre: '), 'the check id stays a code in the title');
-    assert.equal(c.evidence.find((/** @type {any} */ r) => r.value === h.fix)?.value, h.fix, 'the card shows the fix of the check');
+    assert.equal(c.evidence.find((/** @type {any} */ r) => r.value === h.fix_note)?.value, h.fix_note, 'the card shows the fix of the check');
     assert.equal(c.ref.id, en.card.ref.id, 'ids are never translated');
   }
   // A language without a table is answered in English.
