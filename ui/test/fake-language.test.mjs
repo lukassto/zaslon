@@ -1,0 +1,42 @@
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { installDom, fakeClock } from './helpers/dom.mjs';
+import { createFakeServer } from '../api/fake-server.js';
+import { i18n } from '../lib/i18n.js';
+
+/** @type {ReturnType<typeof installDom>} */ let dom;
+/** @type {ReturnType<typeof fakeClock>} */ let clock;
+beforeEach(() => { dom = installDom(); clock = fakeClock(); });
+afterEach(() => { i18n.setLocale('en'); clock.restore(); dom.restore(); });
+
+/** @param {ReturnType<typeof createFakeServer>} server @param {string} path */
+const get = async (server, path) => (await server.fetch(path, { method: 'GET' })).json();
+
+test('the fake words its needs, health and learn texts in the language of the request', { timeout: 20000 }, async () => {
+  const server = createFakeServer({ live: false });
+  const en = await get(server, '/api/v1/needs-you');
+  const de = await get(server, '/api/v1/needs-you?lang=de');
+  const ru = await get(server, '/api/v1/needs-you?lang=ru');
+  assert.equal(de.items.length, en.items.length);
+  assert.match(en.items.find((/** @type {any} */ n) => n.kind === 'learn_suggestion').title, /^You allowed/);
+  assert.match(de.items.find((/** @type {any} */ n) => n.kind === 'learn_suggestion').title, /^Du hast „/);
+  assert.match(ru.items.find((/** @type {any} */ n) => n.kind === 'learn_suggestion').title, /^Вы разрешили «/);
+  assert.equal(de.items[0].evidence[0].label, 'Geltungsbereich');
+  assert.equal(ru.items[0].evidence[0].label, 'Область действия');
+  // Codes and ids are never translated.
+  assert.deepEqual(de.items.map((/** @type {any} */ n) => n.id), en.items.map((/** @type {any} */ n) => n.id));
+  assert.equal(de.items.at(-1).evidence[1].value, 'fail');
+  assert.match((await get(server, '/api/v1/health?lang=de')).checks.find((/** @type {any} */ c) => c.id === 'popup').message, /läuft nicht/);
+  assert.match((await get(server, '/api/v1/health?lang=ru')).checks.find((/** @type {any} */ c) => c.id === 'popup').message, /не запущен/);
+  assert.match((await get(server, '/api/v1/learn?lang=de')).suggestions[0].why_suggested.text, /erlaubt/);
+});
+
+test('without a lang parameter the fake answers in the language the page shows, and an unknown one is English', { timeout: 20000 }, async () => {
+  const server = createFakeServer({ live: false });
+  i18n.setLocale('de');
+  assert.match((await get(server, '/api/v1/health')).checks[0].message, /registriert/);
+  assert.match((await get(server, '/api/v1/health?lang=xx')).checks[0].message, /registriert/);
+  assert.match((await get(server, '/api/v1/health?lang=en')).checks[0].message, /^Hook registered/);
+  i18n.setLocale('en');
+  assert.match((await get(server, '/api/v1/health')).checks[0].message, /^Hook registered/);
+});
