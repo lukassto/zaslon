@@ -149,20 +149,20 @@ func TestSessionGroupsMatchAnyWordAndRuleCallsCountTheRule(t *testing.T) {
 	f := newFixture(t)
 	f.seedDecisions()
 	ctx := context.Background()
-	page, err := f.store.SessionGroups(ctx, []string{"force", "nothing-like-this"}, 0, 0)
+	page, err := f.store.SessionGroups(ctx, []string{"force", "nothing-like-this"}, "", 0, 0)
 	if err != nil || page.Total != 1 || len(page.Groups) != 1 || page.Groups[0].Count != 1 || len(page.Groups[0].Items) != 1 || page.Next != "" {
 		t.Fatalf("%+v %v", page, err)
 	}
 	// Words of a question that have a meaning in FTS or LIKE stay plain text.
 	for _, w := range []string{"%", "_", `\`, "'", `a" OR "b`, "*", "NEAR(a b)"} {
-		if got, err := f.store.SessionGroups(ctx, []string{w}, 0, 0); err != nil || got.Total != 0 {
+		if got, err := f.store.SessionGroups(ctx, []string{w}, "", 0, 0); err != nil || got.Total != 0 {
 			t.Errorf("%q: %v %+v", w, err, got)
 		}
 	}
-	if none, err := f.store.SessionGroups(ctx, nil, 0, 0); err != nil || none.Total != 1 {
+	if none, err := f.store.SessionGroups(ctx, nil, "", 0, 0); err != nil || none.Total != 1 {
 		t.Fatalf("no words select every session: %+v %v", none, err)
 	}
-	n, items, err := f.store.RuleCalls(ctx, "git.reset-hard")
+	n, items, err := f.store.RuleCalls(ctx, "git.reset-hard", "")
 	if err != nil || n != 4 || len(items) != 3 || items[0].Rule != "git.reset-hard" {
 		t.Fatalf("%d %+v %v", n, items, err)
 	}
@@ -172,7 +172,7 @@ func TestSessionRowCountsOutcomes(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	f.seedDecisions()
-	l, err := f.store.Sessions(context.Background(), 0, 10)
+	l, err := f.store.Sessions(context.Background(), "", 0, 10)
 	if err != nil || len(l.Items) != 1 {
 		t.Fatalf("%+v %v", l, err)
 	}
@@ -190,7 +190,7 @@ func TestSessionsCarryTheTimeOfTheirFirstTaint(t *testing.T) {
 	f.add(audit.Entry{Tool: "WebFetch", Verdict: "allow", Session: "dirty", Tainted: true, Project: "/p"})
 	f.add(audit.Entry{Tool: "Bash", Verdict: "ask", Session: "dirty", Tainted: true, Project: "/p"})
 	f.refresh()
-	list, err := f.store.Sessions(context.Background(), 0, 10)
+	list, err := f.store.Sessions(context.Background(), "", 0, 10)
 	if err != nil {
 		t.Fatal(err)
 	}

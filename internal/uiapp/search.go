@@ -36,21 +36,23 @@ func (b *Backend) Search(ctx context.Context, q uiapi.Query) (uiapi.SearchResult
 	ranked := rankRules(words, list.Rules)
 	out.Rules = len(ranked)
 	if group == uidata.GroupSession {
-		return b.sessionGroups(ctx, out, words, at, limit)
+		return b.sessionGroups(ctx, out, words, q["project"], at, limit)
 	}
-	return b.ruleGroups(ctx, out, ranked, at, b.deps.Index.PageLimit(limit))
+	return b.ruleGroups(ctx, out, ranked, q["project"], at, b.deps.Index.PageLimit(limit))
 }
 
 // ruleGroups fills one page of the ranked rules. The cursor is the position in
-// the ranking, which only changes when the rules do.
-func (b *Backend) ruleGroups(ctx context.Context, out uiapi.SearchResults, ranked []rankedRule, at, limit int) (uiapi.SearchResults, error) {
+// the ranking, which only changes when the rules do. A project narrows the
+// calls of each group, not the rules: a rule with no call there stays, with a
+// count of 0, so the ranking and its cursor do not depend on the project.
+func (b *Backend) ruleGroups(ctx context.Context, out uiapi.SearchResults, ranked []rankedRule, project string, at, limit int) (uiapi.SearchResults, error) {
 	out.TotalGroups = len(ranked)
 	end := min(at+limit, len(ranked))
 	if at >= len(ranked) {
 		return out, nil
 	}
 	for _, m := range ranked[at:end] {
-		n, items, err := b.deps.Index.RuleCalls(ctx, m.Rule.ID)
+		n, items, err := b.deps.Index.RuleCalls(ctx, m.Rule.ID, project)
 		if err != nil {
 			return out, b.wrap(err)
 		}
@@ -71,8 +73,8 @@ func (b *Backend) ruleGroups(ctx context.Context, out uiapi.SearchResults, ranke
 }
 
 // sessionGroups fills one page of the sessions that have a matching call.
-func (b *Backend) sessionGroups(ctx context.Context, out uiapi.SearchResults, words []searchWord, before, limit int) (uiapi.SearchResults, error) {
-	page, err := b.deps.Index.SessionGroups(ctx, termsOf(words), before, limit)
+func (b *Backend) sessionGroups(ctx context.Context, out uiapi.SearchResults, words []searchWord, project string, before, limit int) (uiapi.SearchResults, error) {
+	page, err := b.deps.Index.SessionGroups(ctx, termsOf(words), project, before, limit)
 	if err != nil {
 		return out, b.wrap(err)
 	}

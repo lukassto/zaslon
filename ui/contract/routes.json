@@ -69,12 +69,12 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/sessions?cursor=&limit=",
+      "path": "/api/v1/sessions?project=&cursor=&limit=",
       "request": null,
       "response": "SessionList",
       "write": false,
       "presence": false,
-      "summary": "Sessions, newest first. The cursor is the position of the last session on the page, so a later page never shifts. total counts every session."
+      "summary": "Sessions, newest first; project keeps the sessions with a call in that project (several values separated by commas). The cursor is the position of the last session on the page, so a later page never shifts. total counts every session."
     },
     {
       "method": "GET",
@@ -394,12 +394,12 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/search?q=&group=&cursor=&limit=",
+      "path": "/api/v1/search?q=&group=&project=&cursor=&limit=",
       "request": null,
       "response": "SearchResults",
       "write": false,
       "presence": false,
-      "summary": "One page of the groups of a search. The words are widened by the synonym table. group=rule (the default) lists the rules whose text holds a word, best match first, each with its calls; group=session lists the sessions with a matching call, newest first. cursor and limit page through the groups."
+      "summary": "One page of the groups of a search. The words are widened by the synonym table. group=rule (the default) lists the rules whose text holds a word, best match first, each with its calls; group=session lists the sessions with a matching call, newest first. project narrows the calls of the groups to one project (in session mode it keeps the sessions with a matching call there). cursor and limit page through the groups."
     },
     {
       "method": "GET",

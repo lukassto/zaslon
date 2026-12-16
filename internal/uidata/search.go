@@ -25,11 +25,13 @@ type SessionGroupPage struct {
 }
 
 // anyOf is the filter of the calls that match at least one of the words.
+// SessionGroups narrows it to a project when it gets one.
 func anyOf(terms []string) Filter { return Filter{AnyText: terms} }
 
-// RuleCalls counts the calls that a rule decided and returns the newest ones.
-func (s *Store) RuleCalls(ctx context.Context, rule string) (int, []uiapi.Event, error) {
-	f := Filter{Rule: rule}
+// RuleCalls counts the calls that a rule decided and returns the newest ones,
+// only those of the project when one is given.
+func (s *Store) RuleCalls(ctx context.Context, rule, project string) (int, []uiapi.Event, error) {
+	f := Filter{Rule: rule, Project: project}
 	cond, args := f.where(s.cfg, "")
 	var n int
 	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM events WHERE `+cond, args...).Scan(&n); err != nil {
@@ -44,10 +46,11 @@ func (s *Store) RuleCalls(ctx context.Context, rule string) (int, []uiapi.Event,
 // sequence number of that call in the last session on the page, so it stays put
 // while new calls arrive, like the cursor of the activity list. Each group
 // carries the count of its matching calls and the newest few.
-func (s *Store) SessionGroups(ctx context.Context, terms []string, before, limit int) (SessionGroupPage, error) {
+func (s *Store) SessionGroups(ctx context.Context, terms []string, project string, before, limit int) (SessionGroupPage, error) {
 	var out SessionGroupPage
 	limit = s.limit(limit)
 	f := anyOf(terms)
+	f.Project = project
 	cond, args := f.where(s.cfg, "")
 	cond += " AND session <> ''"
 	if err := s.db.QueryRowContext(ctx, `SELECT count(DISTINCT session) FROM events WHERE `+cond, args...).Scan(&out.Total); err != nil {

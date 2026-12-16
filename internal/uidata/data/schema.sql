@@ -26,6 +26,7 @@ CREATE INDEX IF NOT EXISTS events_t ON events (t_ms);
 CREATE INDEX IF NOT EXISTS events_session ON events (session, seq);
 CREATE INDEX IF NOT EXISTS events_tool_use ON events (tool_use);
 CREATE INDEX IF NOT EXISTS events_rule ON events (rule);
+CREATE INDEX IF NOT EXISTS events_project ON events (project, seq) WHERE project <> '';
 CREATE INDEX IF NOT EXISTS events_approval ON events (approval) WHERE approval <> '';
 CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5 (preview, shape, rule, tool, project, content = 'events', content_rowid = 'seq');
 
@@ -47,8 +48,13 @@ CREATE VIEW IF NOT EXISTS releases AS
   FROM events WHERE reason LIKE 'release.%';
 CREATE VIEW IF NOT EXISTS sessions AS
   SELECT session, min(ts) AS first_seen, max(ts) AS last_seen, count(*) AS calls,
-         sum(verdict = 'allow') AS allow, sum(verdict = 'ask') AS ask, sum(verdict = 'deny') AS deny, max(tainted) AS tainted
+         sum(verdict = 'allow') AS allow, sum(verdict = 'ask') AS ask, sum(verdict = 'deny') AS deny, max(tainted) AS tainted,
+         coalesce(group_concat(DISTINCT CASE WHEN project <> '' THEN project END), '') AS projects
   FROM events WHERE event = 'pre' AND session <> '' GROUP BY session;
+CREATE VIEW IF NOT EXISTS projects AS
+  SELECT project, count(*) AS calls, sum(verdict = 'allow') AS allow, sum(verdict = 'ask') AS ask, sum(verdict = 'deny') AS deny,
+         count(DISTINCT session) AS sessions, min(ts) AS first_seen, max(ts) AS last_seen
+  FROM events WHERE event = 'pre' AND project <> '' GROUP BY project;
 CREATE VIEW IF NOT EXISTS learn AS
   SELECT seq, ts, event, tool, shape, project, confirmed_by
   FROM events WHERE event IN ('learn_apply', 'learn_dismiss');

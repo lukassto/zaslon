@@ -21,7 +21,7 @@ func TestSessionsPageByCursorAndStayPutWhenNewOnesArrive(t *testing.T) {
 		f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Session: fmt.Sprintf("s%d", i)})
 	}
 	f.refresh()
-	first, err := f.store.Sessions(ctx, 0, 2)
+	first, err := f.store.Sessions(ctx, "", 0, 2)
 	if err != nil || len(first.Items) != 2 || first.NextCursor == "" || first.Total != 5 {
 		t.Fatalf("%+v %v", first, err)
 	}
@@ -31,13 +31,13 @@ func TestSessionsPageByCursorAndStayPutWhenNewOnesArrive(t *testing.T) {
 	ids := idsOf(first.Items)
 	for page := first; page.NextCursor != ""; {
 		var err error
-		if page, err = f.store.Sessions(ctx, mustCursor(t, page.NextCursor), 2); err != nil {
+		if page, err = f.store.Sessions(ctx, "", mustCursor(t, page.NextCursor), 2); err != nil {
 			t.Fatal(err)
 		}
 		ids = append(ids, idsOf(page.Items)...)
 	}
 	// The session ids are hashed by the audit log, so the reactivated one is found as the newest.
-	newest, err := f.store.Sessions(ctx, 0, 1)
+	newest, err := f.store.Sessions(ctx, "", 0, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestSessionGroupsPageByCursor(t *testing.T) {
 	}
 	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: "r.one", Session: "other", Preview: "ls"})
 	f.refresh()
-	first, err := f.store.SessionGroups(ctx, []string{"git"}, 0, 2)
+	first, err := f.store.SessionGroups(ctx, []string{"git"}, "", 0, 2)
 	if err != nil || len(first.Groups) != 2 || first.Next == "" || first.Total != 5 {
 		t.Fatalf("%+v %v", first, err)
 	}
@@ -79,7 +79,7 @@ func TestSessionGroupsPageByCursor(t *testing.T) {
 			break
 		}
 		var err error
-		if page, err = f.store.SessionGroups(ctx, []string{"git"}, mustCursor(t, page.Next), 2); err != nil {
+		if page, err = f.store.SessionGroups(ctx, []string{"git"}, "", mustCursor(t, page.Next), 2); err != nil {
 			t.Fatal(err)
 		}
 	}

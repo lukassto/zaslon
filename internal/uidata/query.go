@@ -105,7 +105,8 @@ func viewDescriptions() map[string]string {
 		"rules":     "How often each rule decided, and when.",
 		"approvals": "Calls that an approval lowered from ask to allow.",
 		"releases":  "Entries of scoped releases.",
-		"sessions":  "One row per session.",
+		"sessions":  "One row per session, with the projects it worked in.",
+		"projects":  "One row per project: calls, verdicts and sessions.",
 		"learn":     "Learn suggestions that were applied or dismissed.",
 		"probation": "Learned approvals and the calls they lowered since.",
 	}

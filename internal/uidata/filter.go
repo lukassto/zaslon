@@ -33,6 +33,9 @@ func (f Filter) where(cfg Config, skip string) (string, []any) {
 			return
 		}
 		vals := strings.Split(v, ",")
+		if col == "project" {
+			vals = projectValues(v)
+		}
 		marks := strings.TrimSuffix(strings.Repeat("?,", len(vals)), ",")
 		conds = append(conds, exprOf(col)+" IN ("+marks+")")
 		for _, x := range vals {

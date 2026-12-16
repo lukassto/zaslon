@@ -136,12 +136,13 @@ func writeEvent(ctx context.Context, ev, fts *sql.Stmt, seq int, e audit.Entry) 
 	if len(day) >= 10 {
 		day = day[:10]
 	}
+	project := ProjectOf(e.Project)
 	_, err := ev.ExecContext(ctx, seq, e.Time, t.UnixMilli(), day, e.Session, e.Event, e.Tool, e.Verdict, e.Rule, b2i(e.Monitored), e.Reason,
-		e.InputSHA256, e.Preview, e.Shape, e.Host, e.Project, b2i(e.Tainted), e.Approval, e.ConfirmedBy, e.ToolUse, e.Hash)
+		e.InputSHA256, e.Preview, e.Shape, e.Host, project, b2i(e.Tainted), e.Approval, e.ConfirmedBy, e.ToolUse, e.Hash)
 	if err != nil {
 		return fmt.Errorf("uidata: insert entry: %w", err)
 	}
-	if _, err := fts.ExecContext(ctx, seq, e.Preview, e.Shape, e.Rule, e.Tool, e.Project); err != nil {
+	if _, err := fts.ExecContext(ctx, seq, e.Preview, e.Shape, e.Rule, e.Tool, project); err != nil {
 		return fmt.Errorf("uidata: index text: %w", err)
 	}
 	return nil

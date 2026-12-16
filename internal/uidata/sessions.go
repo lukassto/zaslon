@@ -36,21 +36,40 @@ func splitList(s string) []string {
 	return strings.Split(s, ",")
 }
 
-// Sessions returns sessions, most recently active first. The cursor is the
-// sequence number of the newest entry of the last session on the page, so
-// sessions that become active meanwhile never shift or repeat a later page.
-// Total counts all sessions, not the page.
-func (s *Store) Sessions(ctx context.Context, before, limit int) (uiapi.SessionList, error) {
+// sessionsIn is the condition that keeps the sessions with a call in one of
+// the projects (a comma separated list), or all of them for none. The
+// condition selects sessions, not calls, so a row still counts the whole
+// session, including what it did in other projects.
+func sessionsIn(project string) (string, []any) {
+	if project == "" {
+		return "", nil
+	}
+	vals := projectValues(project)
+	marks := strings.TrimSuffix(strings.Repeat("?,", len(vals)), ",")
+	args := make([]any, len(vals))
+	for i, v := range vals {
+		args[i] = v
+	}
+	return ` AND session IN (SELECT session FROM events WHERE event = 'pre' AND project IN (` + marks + `))`, args
+}
+
+// Sessions returns sessions, most recently active first, of one project or,
+// for an empty project, of all. The cursor is the sequence number of the
+// newest entry of the last session on the page, so sessions that become active
+// meanwhile never shift or repeat a later page. Total counts all matching
+// sessions, not the page.
+func (s *Store) Sessions(ctx context.Context, project string, before, limit int) (uiapi.SessionList, error) {
 	limit = s.limit(limit)
 	out := uiapi.SessionList{Items: []uiapi.SessionRow{}}
-	if err := s.db.QueryRowContext(ctx, `SELECT count(DISTINCT session) FROM events WHERE event = 'pre' AND session <> ''`).Scan(&out.Total); err != nil {
+	in, inArgs := sessionsIn(project)
+	if err := s.db.QueryRowContext(ctx, `SELECT count(DISTINCT session) FROM events WHERE event = 'pre' AND session <> ''`+in, inArgs...).Scan(&out.Total); err != nil {
 		return out, fmt.Errorf("uidata: sessions total: %w", err)
 	}
-	having, args := "", []any{}
+	having, args := "", inArgs
 	if before > 0 {
 		having, args = " HAVING max(seq) < ?", append(args, before)
 	}
-	rows, err := s.db.QueryContext(ctx, sessionSelect+` GROUP BY session`+having+` ORDER BY max(seq) DESC LIMIT ?`, append(args, limit+1)...)
+	rows, err := s.db.QueryContext(ctx, sessionSelect+in+` GROUP BY session`+having+` ORDER BY max(seq) DESC LIMIT ?`, append(args, limit+1)...)
 	if err != nil {
 		return out, fmt.Errorf("uidata: sessions: %w", err)
 	}
@@ -114,7 +133,7 @@ func (s *Store) Session(ctx context.Context, id string) (uiapi.SessionDetail, er
 
 // EvidenceDays counts the calls of one shape in one project per UTC day.
 func (s *Store) EvidenceDays(ctx context.Context, project, shape string) ([]uiapi.DayCount, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT day, count(*) FROM events WHERE event = 'pre' AND shape = ? AND project = ? GROUP BY day ORDER BY day`, shape, project)
+	rows, err := s.db.QueryContext(ctx, `SELECT day, count(*) FROM events WHERE event = 'pre' AND shape = ? AND project = ? GROUP BY day ORDER BY day`, shape, ProjectOf(project))
 	if err != nil {
 		return nil, fmt.Errorf("uidata: evidence days: %w", err)
 	}
@@ -134,7 +153,7 @@ func (s *Store) EvidenceDays(ctx context.Context, project, shape string) ([]uiap
 // approval lowered since the entry with the sequence number seq.
 func (s *Store) RunsAfter(ctx context.Context, project, shape string, seq int) (int, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM events WHERE event = 'pre' AND shape = ? AND project = ? AND approval <> '' AND seq > ?`, shape, project, seq).Scan(&n)
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM events WHERE event = 'pre' AND shape = ? AND project = ? AND approval <> '' AND seq > ?`, shape, ProjectOf(project), seq).Scan(&n)
 	return n, wrap(err)
 }
 

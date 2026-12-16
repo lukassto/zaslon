@@ -17,8 +17,9 @@ import (
 )
 
 // formatVersion is the layout of the index. A file with another value is
-// deleted and built again: the index is a cache, never a record.
-const formatVersion = "1"
+// deleted and built again: the index is a cache, never a record. Version 2
+// stores the cleaned project and adds the projects view.
+const formatVersion = "2"
 
 // Meta keys.
 const (

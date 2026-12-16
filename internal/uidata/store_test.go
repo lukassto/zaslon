@@ -263,7 +263,7 @@ func TestSessions(t *testing.T) {
 	f.add(audit.Entry{Tool: "Read", Verdict: "deny", Session: "first", Project: "/a", Tainted: true})
 	f.add(audit.Entry{Tool: "Bash", Verdict: "ask", Session: "second", Project: "/b"})
 	f.refresh()
-	l, err := f.store.Sessions(ctx, 0, 10)
+	l, err := f.store.Sessions(ctx, "", 0, 10)
 	if err != nil || len(l.Items) != 2 || l.Items[0].ID != s2 {
 		t.Fatalf("%+v %v", l, err)
 	}
@@ -362,7 +362,7 @@ func TestViewsExist(t *testing.T) {
 	for _, x := range v.Views {
 		have[x.Name] = len(x.Columns) > 0
 	}
-	for _, want := range []string{"calls", "decisions", "rules", "approvals", "releases", "sessions", "probation", "learn"} {
+	for _, want := range []string{"calls", "decisions", "rules", "approvals", "releases", "sessions", "projects", "probation", "learn"} {
 		if !have[want] {
 			t.Errorf("view %s is missing or has no columns", want)
 		}
