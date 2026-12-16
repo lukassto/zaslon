@@ -41,6 +41,12 @@ type Config struct {
 		DefaultLimit int `yaml:"default_limit"`
 		TimeoutMs    int `yaml:"timeout_ms"`
 		MaxSQLBytes  int `yaml:"max_sql_bytes"`
+		// MaxCellBytes is the longest string, blob or row SQLite may build, set as
+		// its length limit on the connection. LIMIT caps rows only, so without it
+		// one row such as hex(zeroblob(500000000)) could fill the memory.
+		MaxCellBytes int `yaml:"max_cell_bytes"`
+		// MaxResultBytes caps the text of one whole result.
+		MaxResultBytes int `yaml:"max_result_bytes"`
 	} `yaml:"query"`
 	Search struct {
 		MaxTerms     int `yaml:"max_terms"`
@@ -97,5 +103,5 @@ func (c Config) pagingBad() bool {
 }
 
 func (c Config) queryBad() bool {
-	return c.Query.MaxRows < 1 || c.Query.DefaultLimit < 1 || c.Query.DefaultLimit > c.Query.MaxRows || c.Query.TimeoutMs < 1 || c.Query.MaxSQLBytes < 1
+	return c.Query.MaxRows < 1 || c.Query.DefaultLimit < 1 || c.Query.DefaultLimit > c.Query.MaxRows || c.Query.TimeoutMs < 1 || c.Query.MaxSQLBytes < 1 || c.Query.MaxCellBytes < 1 || c.Query.MaxResultBytes < c.Query.MaxCellBytes
 }

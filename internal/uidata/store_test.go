@@ -312,6 +312,32 @@ func TestQueryIsReadOnlyAndBounded(t *testing.T) {
 	}
 }
 
+func TestQueryRefusesAHugeCellAndCapsTheResult(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.add(audit.Entry{Tool: "Bash", Verdict: "allow"})
+	f.refresh()
+	ctx := context.Background()
+	f.store.cfg.Query.MaxCellBytes = 4096
+	f.store.cfg.Query.MaxResultBytes = 10000
+	// SQLite itself refuses to build the value: nothing of this size is allocated.
+	for _, q := range []string{`SELECT hex(zeroblob(500000000))`, `SELECT zeroblob(500000000)`, `SELECT replace(hex(zeroblob(2000)), '0', 'ab')`} {
+		if _, err := f.store.Query(ctx, q, 0); err == nil {
+			t.Errorf("%.40q ran", q)
+		}
+	}
+	// A cell below the limit works, and many of them stop at the total.
+	res, err := f.store.Query(ctx, `SELECT hex(zeroblob(1000)) AS a FROM calls, (SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6)`, 0)
+	if err != nil || len(res.Rows) != 5 || !res.Truncated {
+		t.Fatalf("%d rows, truncated %v, %v", len(res.Rows), res.Truncated, err)
+	}
+	// The limit does not stay on the connection for the next call.
+	f.store.cfg.Query.MaxCellBytes = 1 << 20
+	if _, err := f.store.Query(ctx, `SELECT hex(zeroblob(3000))`, 0); err != nil {
+		t.Fatalf("the next call kept the old limit: %v", err)
+	}
+}
+
 func TestQueryStopsAfterTheTimeLimit(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

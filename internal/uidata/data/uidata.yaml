@@ -19,6 +19,8 @@ query:
   default_limit: 200
   timeout_ms: 5000
   max_sql_bytes: 8192
+  max_cell_bytes: 1048576
+  max_result_bytes: 8388608
 search:
   max_terms: 12
   max_term_bytes: 64

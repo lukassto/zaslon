@@ -11,6 +11,9 @@ import (
 	"strings"
 	"time"
 
+	"modernc.org/sqlite"
+	sqlite3 "modernc.org/sqlite/lib"
+
 	"github.com/lukassto/zaslon/internal/uiapi"
 )
 
@@ -128,7 +131,17 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(s.cfg.Query.TimeoutMs)*time.Millisecond)
 	defer cancel()
 	start := s.now()
-	rows, err := db.QueryContext(ctx, q)
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return out, wrap(err)
+	}
+	defer func() { _ = conn.Close() }()
+	// The limit is per connection and SQLite checks it before it builds a value,
+	// so a huge cell fails as a statement error instead of filling the memory.
+	if _, err := sqlite.Limit(conn, sqlite3.SQLITE_LIMIT_LENGTH, s.cfg.Query.MaxCellBytes); err != nil {
+		return out, wrap(err)
+	}
+	rows, err := conn.QueryContext(ctx, q)
 	if err != nil {
 		return out, fmt.Errorf("%w: %w", ErrRefused, err)
 	}
@@ -136,6 +149,7 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 	if out.Columns, err = rows.Columns(); err != nil {
 		return out, wrap(err)
 	}
+	size := 0
 	for rows.Next() {
 		if len(out.Rows) == limit {
 			out.Truncated = true
@@ -145,6 +159,10 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 		if err != nil {
 			return out, err
 		}
+		if size += rowBytes(row); size > s.cfg.Query.MaxResultBytes {
+			out.Truncated = true
+			break
+		}
 		out.Rows = append(out.Rows, row)
 	}
 	out.ElapsedMs = int(s.now().Sub(start).Milliseconds())
@@ -152,6 +170,19 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 		return out, fmt.Errorf("%w: %w", ErrRefused, err)
 	}
 	return out, nil
+}
+
+// rowBytes is the size of the text of a row, what the answer will carry.
+func rowBytes(row []any) int {
+	n := 0
+	for _, v := range row {
+		if str, ok := v.(string); ok {
+			n += len(str)
+		} else {
+			n += 8
+		}
+	}
+	return n
 }
 
 func scanAny(rows *sql.Rows, n int) ([]any, error) {
