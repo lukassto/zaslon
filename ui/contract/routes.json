@@ -383,6 +383,15 @@
       "summary": "Always available:false. Drafts come from the analyst agent through the MCP draft_rule tool; the server holds no model."
     },
     {
+      "method": "POST",
+      "path": "/api/v1/rules/from-event",
+      "request": "RuleFromEventRequest",
+      "response": "RuleFromEvent",
+      "write": false,
+      "presence": false,
+      "summary": "Draft a rule for one recorded call from its shape. Text only, nothing is written."
+    },
+    {
       "method": "GET",
       "path": "/api/v1/activity/export?verdict=&tool=&rule=&project=&session=&event=&decided_by=&agent=&confirmed_by=&q=&since=&until=&format=",
       "request": null,

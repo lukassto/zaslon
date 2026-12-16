@@ -43,6 +43,7 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `POST /api/v1/rules/validate` | RuleDraft | RuleValidation | no |
 | `POST /api/v1/rules/try` | RuleTryRequest | RuleTry | no |
 | `POST /api/v1/rules/replay-diff` | ReplayDiffRequest | ReplayDiff | no |
+| `POST /api/v1/rules/from-event` | RuleFromEventRequest | RuleFromEvent | no |
 | `PUT /api/v1/rules/policy` | PolicySave | PolicySaved | presence |
 | `GET /api/v1/query/views` |  | QueryViews | no |
 | `POST /api/v1/query` | QueryRequest | QueryResult | no |
@@ -114,6 +115,14 @@ The health checks work differently, because their sentences are built from parts
 ## Rule drafts
 
 The server holds no model. `POST /api/v1/rules/draft` answers `available: false` with a message that drafts come from the analyst agent through the MCP `draft_rule` tool. A draft the agent writes is judged like any text: `validate`, `try` and `replay-diff` run the real guard on it under a temporary home, and `PUT /api/v1/rules/policy` saves it after the proof of presence, with the old file kept as a version.
+
+## Rules from a recorded call
+
+`POST /api/v1/rules/from-event` drafts one rule for a recorded call, so that the Rules page can open with it. The request names the event and may name a verdict (`allow`, `ask`, `deny`), a scope (`project` or `user`) and a width (`shape`, `verb` or `program`). Without them the server proposes a verdict (an ask becomes an allow, an allow an ask), the project of the call and the narrowest width. The answer lists what can be picked for this call (`verdicts`, `scopes`, `widths`) and holds the YAML `block` of the rule with its `rule_id`, `intent` and `reason` in the language of the request. The route writes nothing: the page puts the block into its editor, where `validate`, `try` and `replay-diff` judge it and `PUT /api/v1/rules/policy` saves it after the proof of presence.
+
+The block is built from the shape that the audit keeps, never from the raw tool input, so it holds no secret and no operand. A shell call becomes an `argv` rule with the program, its leading words and its literal flags, in three widths that differ from each other. An allow is the exact argument vector, so it needs a shape without variable parts. A call of a file or fetch tool (`Write`, `Edit`, `MultiEdit`, `Read`, `WebFetch`) becomes a rule that matches the tool by name. A project scope writes `applies_in` with the project directory and the `in_cwd` examples that the policy format asks for. The id starts with `user.` and never equals an id that the policy file already holds.
+
+When no rule can be drafted, `block` is empty and `refusal` says why, in words. The reasons are a call that has no shape in the audit, an MCP tool or an unlisted tool, a project directory that holds pattern characters, and an allow that must not exist: for a call that reaches the guard or its files, for a rule that no allow can lower, for a deny, for a tool call and for a shape with variable parts. The list of `verdicts` leaves out an allow that is refused for the call itself.
 
 ## Notifications
 

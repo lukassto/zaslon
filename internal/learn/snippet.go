@@ -19,7 +19,7 @@ const idPrefix = "user.allow-learned-"
 // every project, while the evidence came from one, which the comment says.
 // The rule expires with the lifetime of the suggestion.
 func Snippet(s Suggestion, now time.Time) (string, bool) {
-	words, ok := exactWords(s.Shape)
+	words, ok := ExactWords(s.Shape)
 	if !ok || s.Class != "" {
 		return "", false
 	}
@@ -43,8 +43,10 @@ func Snippet(s Suggestion, now time.Time) (string, bool) {
 	return b.String(), true
 }
 
-// exactWords returns the words of a shell shape when every one is literal.
-func exactWords(shape string) ([]string, bool) {
+// ExactWords returns the words of a shell shape when every one is literal. A
+// rule that names one exact argument vector, here and in the dashboard's
+// drafts, can only be written from such a shape.
+func ExactWords(shape string) ([]string, bool) {
 	rest, ok := strings.CutPrefix(shape, shapeTool)
 	if !ok || strings.ContainsAny(rest, "<>") {
 		return nil, false

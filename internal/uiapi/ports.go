@@ -134,6 +134,8 @@ type Reads interface {
 	ValidateRules(ctx context.Context, text string) (RuleValidation, error)
 	TryRule(ctx context.Context, in RuleTryRequest) (RuleTry, error)
 	ReplayDiff(ctx context.Context, in ReplayDiffRequest) (ReplayDiff, error)
+	// RuleFromEvent drafts a rule for one recorded call. It writes nothing.
+	RuleFromEvent(ctx context.Context, in RuleFromEventRequest) (RuleFromEvent, error)
 	QueryViews(ctx context.Context) (QueryViews, error)
 	Query(ctx context.Context, in QueryRequest) (QueryResult, error)
 	Health(ctx context.Context) (Health, error)
