@@ -32,13 +32,6 @@ func draftTexts(msg messages.Messages, verdict, what string) (intent, reason str
 // editor, where validation, try, replay and the confirmed save apply.
 func (b *Backend) RuleFromEvent(ctx context.Context, in uiapi.RuleFromEventRequest) (uiapi.RuleFromEvent, error) {
 	cfg := b.cfg.RuleDraft
-	ev, err := b.deps.Index.Event(ctx, in.Event)
-	if err != nil {
-		return uiapi.RuleFromEvent{}, b.wrap(err)
-	}
-	if ev.Event != "pre" || ev.Tool == "" {
-		return uiapi.RuleFromEvent{}, uiapi.Fail(uiapi.CodeBadRequest, "only the record of a tool call can be made into a rule")
-	}
 	for kind, v := range map[string]struct {
 		got  string
 		list []string
@@ -49,6 +42,13 @@ func (b *Backend) RuleFromEvent(ctx context.Context, in uiapi.RuleFromEventReque
 	}
 	if in.Width != "" && !slices.Contains(cfg.Widths, in.Width) {
 		return uiapi.RuleFromEvent{}, uiapi.Fail(uiapi.CodeBadRequest, "unknown width")
+	}
+	ev, err := b.deps.Index.Event(ctx, in.Event)
+	if err != nil {
+		return uiapi.RuleFromEvent{}, b.wrap(err)
+	}
+	if ev.Event != "pre" || ev.Tool == "" {
+		return uiapi.RuleFromEvent{}, uiapi.Fail(uiapi.CodeBadRequest, "only the record of a tool call can be made into a rule")
 	}
 	pf, _ := b.PolicyFile(ctx)
 	d := b.newDraft(ctx, ev, pf.Text)

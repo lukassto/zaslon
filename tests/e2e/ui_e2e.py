@@ -290,15 +290,18 @@ def main():
         return status, (json.loads(body) if status == 200 else {}), body
 
     status, page = cl.json("/api/v1/activity?limit=100")
-    asks = [e for e in page.get("items", []) if e["rule"] == "git.force-push-protected" and e["shape"]]
-    check("the audit keeps a shape for the force push that asked", len(asks) == 1, asks)
+    # The audit keeps a shape only for a call that asked, so the draft starts from the ask for `cat .env`.
+    asks = [e for e in page.get("items", []) if e["shape"] == "Bash cat <path>"]
+    check("the audit keeps a shape for the call that asked", len(asks) == 1, asks)
     event = asks[0]["id"] if asks else "0"
     status, draft, _ = draft_for({"event": event, "verdict": "ask", "scope": "project", "width": "shape"})
     block = draft.get("block", "")
     check("a rule is drafted from a recorded call",
-          status == 200 and draft.get("refusal") == "" and 'commands: ["git"]' in block and 'flags_all: ["--force"]' in block, draft)
+          status == 200 and draft.get("refusal") == "" and 'commands: ["cat"]' in block and 'verdict: ask' in block, draft)
     check("the draft names the project and no operand of the call",
-          'applies_in: ["' in block and os.path.basename(project) in block and "origin main" not in block, block)
+          'applies_in: ["' in block and os.path.basename(project) in block and ".env" not in block, block)
+    status, noshape, _ = draft_for({"event": "3"})
+    check("a call that was not asked has no shape, and the draft says so", status == 200 and noshape["block"] == "" and "shape" in noshape["refusal"], noshape)
     status, refused, _ = draft_for({"event": event, "verdict": "allow"})
     check("an allow with variable parts is refused in words", status == 200 and refused["block"] == "" and refused["refusal"] != "", refused)
     for e in page.get("items", []):
