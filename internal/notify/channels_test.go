@@ -18,7 +18,7 @@ var update = flag.Bool("update", false, "rewrite the golden files")
 // Secret values of the channel tests. Golden files show a mask in their place.
 const (
 	sampleChannelValue = "tok-0123456789"
-	secretURL   = "https://hooks.example.test/T000/B000/XXXXXXXX"
+	secretURL          = "https://hooks.example.test/T000/B000/XXXXXXXX"
 )
 
 // channelCase is one channel with the secrets its spec points at.
