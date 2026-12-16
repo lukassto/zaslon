@@ -101,7 +101,7 @@ test('Overview: live decisions list the newest first, wait behind a pill while p
   page.destroy?.();
 });
 
-test('Activity: facets with counts, filters add chips, the list follows, the next page and export', async () => {
+test('Activity: facets with counts, filters add chips, the list follows, the next page', async () => {
   const spy = spyApi();
   const ctx = makeContext({ api: spy.api });
   const page = activity(ctx);
@@ -123,10 +123,6 @@ test('Activity: facets with counts, filters add chips, the list follows, the nex
   const rows = [...el.querySelectorAll('.z-feed__audit .z-feedrow .z-chip')];
   assert.ok(rows.length > 0 && rows.every((c) => c.textContent === 'ask'));
   assert.equal(spy.calls.filter(([n]) => n === 'audit').at(-1)?.[1][0].cursor, undefined, 'a new filter starts at the first page again');
-  const href = () => /** @type {HTMLAnchorElement} */ (el.querySelector('a.z-button')).href;
-  click(el.querySelector('a.z-button'));
-  assert.match(href(), /^blob:/);
-  assert.match(ctx.toasts.at(-1)?.[0] ?? '', /^Exported [\d,]+ loaded rows/);
   click(el.querySelector('.z-filterchips .z-quickchip'));
   await flush();
   assert.ok(el.querySelector('.z-filterchips .z-quickchip') === null);

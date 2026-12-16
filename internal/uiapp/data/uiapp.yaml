@@ -15,6 +15,20 @@ approvals:
   history_max: 20
 rules:
   hit_days: 30
+# How the words of a search are read: a word is at least min_term_bytes long, and
+# each word also stands for its synonyms. A rule group names why_terms matched words.
+search:
+  min_term_bytes: 2
+  why_terms: 3
+  synonyms:
+    kubernetes: [kubectl, k8s, kubeconfig]
+    k8s: [kubectl, kubernetes]
+    secrets: [secret, credentials, env, ssh]
+    credentials: [secrets, aws, ssh]
+    force: [force, push, reset]
+    delete: [rm, delete, drop]
+    install: [pnpm, npm, pkg]
+    deploy: [deploy, prod]
 settings_file: ui.yml
 theme_file: theme.yml
 policy_backup_suffix: .bak

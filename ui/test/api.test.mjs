@@ -136,14 +136,34 @@ test('sessions, one session and the lanes put together from sessions and their e
 
 test('search: rules first with the reason, entries grouped by rule or by session, nothing for no words', async () => {
   const { api } = client();
-  assert.deepEqual(await api.search('', 'rule'), { rules: 0, entries: 0, groups: [] });
+  assert.deepEqual(await api.search('', 'rule'), { rules: 0, groups: [], next: '', total: 0 });
   const byRule = await api.search('kubernetes secrets', 'rule');
   const k8s = byRule.groups.find((g) => g.key === 'k8s.read-secret');
-  assert.match(k8s?.why ?? '', /synonym of "kubernetes"/);
+  assert.ok(k8s?.matched.some((m) => m.via === 'kubernetes') && k8s.matched.length <= 3, 'the words that matched, synonyms with their source');
+  assert.ok(byRule.rules >= byRule.groups.length && byRule.total === byRule.rules);
   assert.ok(k8s && k8s.entries.length <= 3 && k8s.count >= k8s.entries.length);
   const bySession = await api.search('kubernetes', 'session');
   assert.ok(bySession.groups.length > 0 && bySession.groups.every((g) => g.session && g.count > 0));
   assert.equal((await api.search('zzzz-nothing', 'rule')).groups.length, 0);
+});
+
+const WIDE = 'secrets credentials kubernetes git install deploy delete force';
+
+test('search: the groups come one page at a time over the server cursor, by rule and by session', async () => {
+  const { api, log } = client();
+  for (const group of /** @type {const} */ (['rule', 'session'])) {
+    const keys = [];
+    let page = await api.search(WIDE, group);
+    if (group === 'rule') assert.ok(page.next && page.groups.length === 8 && page.total > 8, 'the first page of rules is a page');
+    for (;;) {
+      keys.push(...page.groups.map((g) => g.key));
+      if (!page.next) break;
+      page = await api.search(WIDE, group, { cursor: page.next });
+    }
+    assert.equal(keys.length, new Set(keys).size, `${group}: no group twice`);
+    assert.equal(keys.length, page.total);
+  }
+  assert.match(log.find((l) => l.url.includes('cursor='))?.url ?? '', /\/api\/v1\/search\?q=.*&group=(rule|session)&limit=8&cursor=8/);
 });
 
 test('palette data: rules, sessions, recent commands, compact entries and the synonym table', async () => {

@@ -12,19 +12,21 @@ import (
 const sessionSelect = `SELECT session, min(ts), max(ts), count(*), coalesce(sum(verdict = 'allow'), 0), coalesce(sum(verdict = 'ask'), 0), coalesce(sum(verdict = 'deny'), 0), max(tainted),
  coalesce(sum(` + outcomeExpr + ` = 'ran'), 0), coalesce(sum(` + outcomeExpr + ` = 'stopped'), 0),
  coalesce(group_concat(DISTINCT CASE WHEN project <> '' THEN project END), ''), coalesce(group_concat(DISTINCT CASE WHEN host <> '' THEN host END), ''),
- coalesce(min(CASE WHEN tainted = 1 THEN ts END), '')
+ coalesce(min(CASE WHEN tainted = 1 THEN ts END), ''), max(seq)
 FROM events WHERE event = 'pre' AND session <> ''`
 
-func scanSession(scan func(...any) error) (uiapi.SessionRow, error) {
+// scanSession reads one row of sessionSelect. The second result is the
+// sequence number of the newest entry, which is the cursor of a session list.
+func scanSession(scan func(...any) error) (uiapi.SessionRow, int, error) {
 	var r uiapi.SessionRow
-	var taint int
+	var taint, newest int
 	var projects, hosts string
-	if err := scan(&r.ID, &r.First, &r.Last, &r.Calls, &r.Allow, &r.Ask, &r.Deny, &taint, &r.Ran, &r.Stopped, &projects, &hosts, &r.TaintAt); err != nil {
-		return r, err
+	if err := scan(&r.ID, &r.First, &r.Last, &r.Calls, &r.Allow, &r.Ask, &r.Deny, &taint, &r.Ran, &r.Stopped, &projects, &hosts, &r.TaintAt, &newest); err != nil {
+		return r, 0, err
 	}
 	r.Tainted = taint == 1
 	r.Projects, r.Hosts, r.SubagentTypes = splitList(projects), splitList(hosts), []string{}
-	return r, nil
+	return r, newest, nil
 }
 
 func splitList(s string) []string {
@@ -35,33 +37,57 @@ func splitList(s string) []string {
 }
 
 // Sessions returns sessions, most recently active first. The cursor is the
-// offset of the next page.
-func (s *Store) Sessions(ctx context.Context, offset, limit int) (uiapi.SessionList, error) {
+// sequence number of the newest entry of the last session on the page, so
+// sessions that become active meanwhile never shift or repeat a later page.
+// Total counts all sessions, not the page.
+func (s *Store) Sessions(ctx context.Context, before, limit int) (uiapi.SessionList, error) {
 	limit = s.limit(limit)
 	out := uiapi.SessionList{Items: []uiapi.SessionRow{}}
-	rows, err := s.db.QueryContext(ctx, sessionSelect+` GROUP BY session ORDER BY max(seq) DESC LIMIT ? OFFSET ?`, limit+1, offset)
+	if err := s.db.QueryRowContext(ctx, `SELECT count(DISTINCT session) FROM events WHERE event = 'pre' AND session <> ''`).Scan(&out.Total); err != nil {
+		return out, fmt.Errorf("uidata: sessions total: %w", err)
+	}
+	having, args := "", []any{}
+	if before > 0 {
+		having, args = " HAVING max(seq) < ?", append(args, before)
+	}
+	rows, err := s.db.QueryContext(ctx, sessionSelect+` GROUP BY session`+having+` ORDER BY max(seq) DESC LIMIT ?`, append(args, limit+1)...)
 	if err != nil {
 		return out, fmt.Errorf("uidata: sessions: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
+	last := 0
 	for rows.Next() {
-		r, err := scanSession(rows.Scan)
+		r, newest, err := scanSession(rows.Scan)
 		if err != nil {
 			return out, err
 		}
 		if len(out.Items) == limit {
-			out.NextCursor = EncodeCursor(offset + limit)
+			out.NextCursor = EncodeCursor(last)
 			break
 		}
 		out.Items = append(out.Items, r)
+		last = newest
 	}
 	return out, wrap(rows.Err())
 }
 
+// SessionRow returns the summary of one session.
+func (s *Store) SessionRow(ctx context.Context, id string) (uiapi.SessionRow, error) {
+	row, _, err := scanSession(s.db.QueryRowContext(ctx, sessionSelect+` AND session = ? GROUP BY session`, id).Scan)
+	if err != nil {
+		return row, ErrNotFound
+	}
+	return row, nil
+}
+
+// PageLimit is the page length for a requested limit: the configured default
+// for none, at most the configured maximum.
+func (s *Store) PageLimit(n int) int { return s.limit(n) }
+
 // Session returns one session with its lanes and its newest events.
 func (s *Store) Session(ctx context.Context, id string) (uiapi.SessionDetail, error) {
 	out := uiapi.SessionDetail{Lanes: []uiapi.Lane{}, Events: []uiapi.Event{}}
-	row, err := scanSession(s.db.QueryRowContext(ctx, sessionSelect+` AND session = ? GROUP BY session`, id).Scan)
+	row, _, err := scanSession(s.db.QueryRowContext(ctx, sessionSelect+` AND session = ? GROUP BY session`, id).Scan)
 	if err != nil {
 		return out, ErrNotFound
 	}

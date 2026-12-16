@@ -252,6 +252,22 @@
  */
 
 /**
+ * @typedef {object} SessionPage
+ * @property {readonly Session[]} rows Most recently active first.
+ * @property {number} total Sessions that exist, not only the returned ones.
+ * @property {string} next Cursor of the next page, empty on the last one.
+ */
+
+/**
+ * @typedef {object} ExportFile
+ * @property {string} text The file as the server wrote it.
+ * @property {string} filename
+ * @property {number} total Rows that match the filters.
+ * @property {number} rows Rows the file holds.
+ * @property {boolean} truncated True when the server's cap cut off the oldest rows.
+ */
+
+/**
  * @typedef {object} LaneSession
  * @property {Session} session
  * @property {readonly (Pick<Entry, 'id' | 'ts' | 'verdict' | 'cmd'> & { outcome?: string | null, sub?: string })[]} ticks
@@ -273,16 +289,17 @@
  * @property {string} key Rule id or session id.
  * @property {{ id: string, verdict: Verdict, source: string, summary: string } | null} rule
  * @property {Session | null} session
- * @property {string} why Sentence that says which words matched.
+ * @property {readonly { term: string, via: string }[]} matched The words that matched the rule: typed ones, and synonyms with the word they stand for (`via`). Empty for a session.
  * @property {number} count
  * @property {readonly Entry[]} entries A few examples.
  */
 
 /**
  * @typedef {object} SearchResult
- * @property {number} rules
- * @property {number} entries
+ * @property {number} rules Rules that the words match, not only the ones on this page.
  * @property {readonly SearchGroup[]} groups
+ * @property {string} next Cursor of the next page of groups, empty on the last one.
+ * @property {number} total Groups that match, not only the returned ones.
  */
 
 /**

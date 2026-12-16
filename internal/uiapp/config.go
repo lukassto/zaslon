@@ -52,6 +52,15 @@ type Config struct {
 		DefaultTaint      string `yaml:"default_taint"`
 		PresenceGraceFile string `yaml:"presence_grace_file"`
 	} `yaml:"run"`
+	// Search is how the words of a question are read and widened.
+	Search struct {
+		// MinTermBytes is the shortest word that counts.
+		MinTermBytes int `yaml:"min_term_bytes"`
+		// WhyTerms is how many matched words a rule group names.
+		WhyTerms int `yaml:"why_terms"`
+		// Synonyms maps a word to the words that mean the same in a search.
+		Synonyms map[string][]string `yaml:"synonyms"`
+	} `yaml:"search"`
 	Live struct {
 		PollMs int `yaml:"poll_ms"`
 		Buffer int `yaml:"buffer"`
@@ -100,6 +109,7 @@ func (c Config) Validate() error {
 		{c.Live.PollMs < 50 || c.Live.Buffer < 1, "live feed settings are inconsistent"},
 		{c.Approvals.HistoryMax < 1, "approval history size is missing"},
 		{c.Rules.HitDays < 1, "rule hit window is missing"},
+		{c.Search.MinTermBytes < 1 || c.Search.WhyTerms < 1, "search settings are incomplete"},
 		{c.Latency.ProbeRuns < 1 || c.Latency.CacheSeconds < 0, "latency probe settings are inconsistent"},
 		{c.Needs.DefaultSnoozeHours < 1 || c.Needs.MaxItems < 1 || c.Needs.TaintMax < 1 || c.Needs.TitleMax < 10, "needs settings are inconsistent"},
 		{c.themeBad(), "theme settings are incomplete"},

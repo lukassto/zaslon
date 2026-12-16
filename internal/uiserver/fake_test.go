@@ -231,11 +231,23 @@ func (f *fakeBackend) UploadLogo(_ context.Context, _ *uiapi.Actor, ct string, _
 	return uiapi.LogoResult{DataURL: "data:image/png;base64,AA==", Note: "ok"}, nil
 }
 
-func (f *fakeBackend) Search(context.Context, string) (uiapi.SearchResults, error) {
-	return uiapi.SearchResults{Rules: []uiapi.SearchRule{}, Shapes: []uiapi.SearchShape{}, Reasons: []uiapi.SearchReason{}, Sessions: []uiapi.SearchSession{}, Groups: []uiapi.SearchGroup{}}, nil
+func (f *fakeBackend) Search(context.Context, uiapi.Query) (uiapi.SearchResults, error) {
+	return uiapi.SearchResults{Groups: []uiapi.SearchGroup{}}, nil
 }
 
-func (f *fakeBackend) Export(_ context.Context, w io.Writer, _ uiapi.Query) error {
-	_, err := io.WriteString(w, "{\"id\":\"1\"}\n")
-	return err
+func (f *fakeBackend) SearchSynonyms(context.Context) (uiapi.SearchSynonyms, error) {
+	return uiapi.SearchSynonyms{Synonyms: map[string][]string{"k8s": {"kubectl"}}}, nil
+}
+
+func (f *fakeBackend) Export(_ context.Context, q uiapi.Query) (uiapi.ExportJob, error) {
+	if q["format"] == "bad" {
+		return uiapi.ExportJob{}, uiapi.Fail(uiapi.CodeBadRequest, "format is jsonl or csv")
+	}
+	return uiapi.ExportJob{
+		ContentType: "application/x-ndjson", Filename: "zaslon-activity.jsonl", Total: 3, Rows: 1, Truncated: true,
+		Write: func(_ context.Context, w io.Writer) error {
+			_, err := io.WriteString(w, "{\"id\":\"1\"}\n")
+			return err
+		},
+	}, nil
 }

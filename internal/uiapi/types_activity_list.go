@@ -51,6 +51,8 @@ type SessionRow struct {
 type SessionList struct {
 	Items      []SessionRow `json:"items"`
 	NextCursor string       `json:"next_cursor"`
+	// Total counts every session, not the page.
+	Total int `json:"total"`
 }
 
 // Lane is the calls of one tool inside a session.

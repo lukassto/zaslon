@@ -4,7 +4,7 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { score, paletteItems } from '../app/palette-items.js';
 import { parseCommand, footprint, treeLines } from '../app/commandtree.js';
 import { fieldRows, traceLines } from '../app/console-controller.js';
-import { toggle, fromParams, chipsOf, queryOf, jsonLines, collapseRuns, histogram, axisLabels, valueLabel, FACETS } from '../pages/activity-model.js';
+import { toggle, fromParams, chipsOf, queryOf, collapseRuns, histogram, axisLabels, valueLabel, FACETS } from '../pages/activity-model.js';
 import { groupRepeats } from '../pages/health.js';
 import { createKeyHandler, CHORD_MS } from '../app/keys.js';
 import { PAGES } from '../app/registry.js';
@@ -97,8 +97,6 @@ test('activity model: one value per facet, presets from the route, chips, the qu
   assert.deepEqual(fromParams({ rule: 'x', foo: 'y', agent: 'codex' }), { rule: ['x'], agent: ['codex'] });
   assert.deepEqual(chipsOf(sel).map((c) => c.label), ['Verdict: deny', 'Tool: Bash']);
   assert.deepEqual(queryOf({ selected: sel, q: '', rangeMs: 5 }, { limit: 120, cursor: '120' }), { rangeMs: 5, q: undefined, filters: sel, limit: 120, cursor: '120' });
-  const lines = jsonLines([ENTRY, { ...ENTRY, id: 'e-10', deferred: true }]).trim().split('\n').map((l) => JSON.parse(l));
-  assert.deepEqual([lines.length, lines[0].id, lines[0].verdict, lines[1].verdict, lines[0].time], [2, 'e-9', 'allow', 'defer', '2026-12-10T09:00:00.000Z']);
 });
 
 test('Activity: identical consecutive rows fold into one with a count, nothing else does', () => {

@@ -45,7 +45,15 @@ type Config struct {
 	Search struct {
 		MaxTerms     int `yaml:"max_terms"`
 		MaxTermBytes int `yaml:"max_term_bytes"`
+		// RuleExamples and SessionExamples are how many calls a rule group and
+		// a session group of a search show.
+		RuleExamples    int `yaml:"rule_examples"`
+		SessionExamples int `yaml:"session_examples"`
 	} `yaml:"search"`
+	Export struct {
+		// MaxRows is the most rows one export holds, the newest ones of the selection.
+		MaxRows int `yaml:"max_rows"`
+	} `yaml:"export"`
 }
 
 // DefaultConfig decodes the embedded configuration.
@@ -73,7 +81,8 @@ func (c Config) Validate() error {
 		{c.pagingBad(), "paging limits are inconsistent"},
 		{c.Overview.DefaultDays < 1 || c.Overview.MaxDays < c.Overview.DefaultDays || c.Overview.TopN < 1, "overview limits are inconsistent"},
 		{c.queryBad(), "query limits are inconsistent"},
-		{c.Search.MaxTerms < 1 || c.Search.MaxTermBytes < 1, "search limits are inconsistent"},
+		{c.Export.MaxRows < 1, "export limit is missing"},
+		{c.Search.MaxTerms < 1 || c.Search.MaxTermBytes < 1 || c.Search.RuleExamples < 1 || c.Search.SessionExamples < 1, "search limits are inconsistent"},
 	}
 	for _, ch := range checks {
 		if ch.bad {

@@ -22,3 +22,7 @@ query:
 search:
   max_terms: 12
   max_term_bytes: 64
+  rule_examples: 3
+  session_examples: 4
+export:
+  max_rows: 100000

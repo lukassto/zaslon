@@ -117,12 +117,12 @@ func reasonText(msg messages.Messages, code string) string {
 
 // Sessions lists sessions.
 func (b *Backend) Sessions(ctx context.Context, q uiapi.Query) (uiapi.SessionList, error) {
-	off, err := uidata.DecodeCursor(q["cursor"])
+	before, err := uidata.DecodeCursor(q["cursor"])
 	if err != nil {
 		return uiapi.SessionList{}, uiapi.Fail(uiapi.CodeBadRequest, err.Error())
 	}
 	limit, _ := strconv.Atoi(q["limit"])
-	out, err := b.deps.Index.Sessions(ctx, off, limit)
+	out, err := b.deps.Index.Sessions(ctx, before, limit)
 	return out, b.wrap(err)
 }
 
