@@ -93,8 +93,17 @@ func (a *App) windowStore(cfg conf.Config) store.Windows {
 }
 
 // Hook answers one PermissionRequest. Any problem prints nothing, so Claude
-// Code shows its normal prompt, and the exit code is 0 in every case.
-func (a *App) Hook() int {
+// Code shows its normal prompt, and the exit code is 0 in every case. A panic
+// anywhere, in the decision, the log record or the output, is such a problem: an
+// unrecovered panic would exit with code 2, which the host reads as a blocking
+// error and not as "no answer".
+func (a *App) Hook() (code int) {
+	defer func() {
+		if recover() != nil {
+			code = ExitOK
+			a.warnQuietly(a.m.T("warn_hook_failed", "reason", "internal error"))
+		}
+	}()
 	started := a.env.Now()
 	outcome, reason := Outcome{Behavior: Fallback}, window.ReasonError
 	func() {
@@ -121,6 +130,13 @@ func (a *App) Hook() int {
 		fmt.Fprintln(a.env.Stdout, out)
 	}
 	return ExitOK
+}
+
+// warnQuietly says a problem on stderr and survives a stderr that panics, the
+// last thing the recover of Hook may do.
+func (a *App) warnQuietly(msg string) {
+	defer func() { _ = recover() }()
+	a.warn(msg)
 }
 
 func isInput(err error) bool { return strings.Contains(err.Error(), present.ErrInput.Error()) }
