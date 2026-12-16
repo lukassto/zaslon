@@ -5,6 +5,7 @@
 import { clock } from '../lib/clock.js';
 import { RULES, evaluate, wireRuleDetail } from './fake-rules.js';
 import { wireChecks, wireNeeds } from './fake-needs.js';
+import { requestLang, textIn, whyText } from './fake-text.js';
 import { buildWorld } from './fake-world.js';
 import { createHttpApi } from './api.js';
 
@@ -27,7 +28,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), { status
 const fail = (status, code, message) => json({ error: { code, message } }, status);
 
 /** @typedef {import('./types.js').WireEvent} WireEvent */
-/** @typedef {{ q: URLSearchParams, body: any, m: RegExpExecArray }} Req */
+/** @typedef {{ q: URLSearchParams, body: any, m: RegExpExecArray, lang: import('./fake-text.js').Lang }} Req */
 
 /** @param {readonly WireEvent[]} rows @param {(e: WireEvent) => string} key @returns {{ value: string, count: number }[]} */
 function counts(rows, key) {
@@ -59,7 +60,6 @@ function totals(r) {
 class FakeServer {
   world = buildWorld(clock().now());
   state = { armed: false, graceUntil: 0, dismissed: new Set(/** @type {string[]} */ ([])), applied: new Set(/** @type {string[]} */ ([])), snoozed: new Set(/** @type {string[]} */ ([])) };
-  checks = wireChecks();
   /** @type {Set<(type: string, data: unknown) => void>} */ listeners = new Set();
   #grace;
   /** @type {readonly [string, RegExp, (r: Req) => Response, boolean][]} method, path, handler, whether it is a write */
@@ -72,15 +72,15 @@ class FakeServer {
       ['GET', /^\/api\/v1\/session$/, () => json(this.#session()), false],
       ['POST', /^\/api\/v1\/session\/changes$/, ({ body }) => this.#arm(Boolean(body.enabled)), false],
       ['GET', /^\/api\/v1\/overview$/, ({ q }) => json(this.#overview(Number(q.get('days') ?? 1))), false],
-      ['GET', /^\/api\/v1\/health$/, () => json(this.#health()), false],
+      ['GET', /^\/api\/v1\/health$/, ({ lang }) => json(this.#health(lang)), false],
       ['GET', /^\/api\/v1\/approvals$/, () => json({ items: this.world.approvals, history: this.world.history }), false],
-      ['GET', /^\/api\/v1\/needs-you$/, () => json(this.#needsBody()), false],
-      ['POST', /^\/api\/v1\/needs-you\/([^/]+)\/later$/, ({ m }) => { this.state.snoozed.add(decodeURIComponent(m[1])); return json(this.#needsBody()); }, false],
-      ['GET', /^\/api\/v1\/learn$/, () => json(this.#learn()), false],
+      ['GET', /^\/api\/v1\/needs-you$/, ({ lang }) => json(this.#needsBody(lang)), false],
+      ['POST', /^\/api\/v1\/needs-you\/([^/]+)\/later$/, ({ m, lang }) => { this.state.snoozed.add(decodeURIComponent(m[1])); return json(this.#needsBody(lang)); }, false],
+      ['GET', /^\/api\/v1\/learn$/, ({ lang }) => json(this.#learn(lang)), false],
       ['POST', /^\/api\/v1\/learn\/([^/]+)\/apply$/, ({ m }) => this.#apply(decodeURIComponent(m[1])), true],
-      ['POST', /^\/api\/v1\/learn\/([^/]+)\/dismiss$/, ({ m }) => { this.state.dismissed.add(decodeURIComponent(m[1])); return json(this.#learn()); }, true],
+      ['POST', /^\/api\/v1\/learn\/([^/]+)\/dismiss$/, ({ m, lang }) => { this.state.dismissed.add(decodeURIComponent(m[1])); return json(this.#learn(lang)); }, true],
       ['GET', /^\/api\/v1\/activity$/, ({ q }) => json(this.#activity(q)), false],
-      ['GET', /^\/api\/v1\/activity\/([^/]+)$/, ({ m }) => this.#event(decodeURIComponent(m[1])), false],
+      ['GET', /^\/api\/v1\/activity\/([^/]+)$/, ({ m, lang }) => this.#event(decodeURIComponent(m[1]), lang), false],
       ['GET', /^\/api\/v1\/sessions$/, () => json({ items: [...this.world.sessions].sort((a, b) => b.last.localeCompare(a.last)), next_cursor: '' }), false],
       ['GET', /^\/api\/v1\/sessions\/([^/]+)$/, ({ m }) => this.#sessionDetail(decodeURIComponent(m[1])), false],
       ['GET', /^\/api\/v1\/rules$/, () => json({ rules: this.world.rules, packs: [], policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: 'abcdef', pinned: null } }), false],
@@ -113,21 +113,26 @@ class FakeServer {
     return json(this.#session());
   }
 
-  #health() {
-    const n = (/** @type {string} */ s) => this.checks.filter((c) => c.status === s).length;
-    return { checks: this.checks, summary: { ok: n('ok'), warn: n('warn'), fail: n('fail') }, latency: { samples: 600, p50_ms: 3.4, p95_ms: 8.9, series: [] }, version: '0.4.2', zaslon_version: '0.4.2', index: this.#index(), chain: { ok: true, entries: this.world.events.length, problem: '' } };
+  /** @param {import('./fake-text.js').Lang} lang */
+  #health(lang) {
+    const checks = wireChecks(lang);
+    const n = (/** @type {string} */ s) => checks.filter((c) => c.status === s).length;
+    return { checks, summary: { ok: n('ok'), warn: n('warn'), fail: n('fail') }, latency: { samples: 600, p50_ms: 3.4, p95_ms: 8.9, series: [] }, version: '0.4.2', zaslon_version: '0.4.2', index: this.#index(), chain: { ok: true, entries: this.world.events.length, problem: '' } };
   }
 
-  #needs() {
-    return wireNeeds(this.#now(), this.world.suggestions, this.world.approvals).filter((n) => !this.state.snoozed.has(n.id) && !(n.ref.type === 'suggestion' && (this.state.dismissed.has(n.ref.id) || this.state.applied.has(n.ref.id))));
+  /** @param {import('./fake-text.js').Lang} lang */
+  #needs(lang) {
+    return wireNeeds(this.#now(), this.world.suggestions, this.world.approvals, lang).filter((n) => !this.state.snoozed.has(n.id) && !(n.ref.type === 'suggestion' && (this.state.dismissed.has(n.ref.id) || this.state.applied.has(n.ref.id))));
   }
 
-  #needsBody() {
-    return { items: this.#needs(), snoozed: this.state.snoozed.size };
+  /** @param {import('./fake-text.js').Lang} lang */
+  #needsBody(lang) {
+    return { items: this.#needs(lang), snoozed: this.state.snoozed.size };
   }
 
-  #learn() {
-    return { suggestions: this.world.suggestions.filter((s) => !this.state.dismissed.has(s.id) && !this.state.applied.has(s.id)), dismissed: [], approvals: this.world.approvals.filter((a) => a.kind !== 'release'), held_back: [] };
+  /** @param {import('./fake-text.js').Lang} lang */
+  #learn(lang) {
+    return { suggestions: this.world.suggestions.filter((s) => !this.state.dismissed.has(s.id) && !this.state.applied.has(s.id)).map((s) => ({ ...s, why_suggested: { ...s.why_suggested, text: whyText(lang, s) } })), dismissed: [], approvals: this.world.approvals.filter((a) => a.kind !== 'release'), held_back: [] };
   }
 
   /** @param {string} id */
@@ -173,12 +178,12 @@ class FakeServer {
     return { since: new Date(this.#now() - days * DAY).toISOString(), until: new Date(this.#now()).toISOString(), days, totals: totals(rows), previous: totals([]), series, breakdowns: { rules: breakdown('rule', (e) => e.rule), tools: breakdown('tool', (e) => e.tool), projects: breakdown('project', (e) => e.project), verdicts: breakdown('verdict', (e) => e.verdict), decided_by: breakdown('decided_by', (e) => e.decided_by) }, sessions: this.world.sessions.length, tainted_sessions: this.world.sessions.filter((s) => s.tainted && Date.parse(s.last) > this.#now() - 3600000).length, chain: { ok: true, entries: this.world.events.length }, index: this.#index() };
   }
 
-  /** @param {string} id */
-  #event(id) {
+  /** @param {string} id @param {import('./fake-text.js').Lang} lang */
+  #event(id, lang) {
     const e = this.world.events.find((x) => x.id === id);
     if (!e) return fail(404, 'not_found', 'No such event.');
     const ranAfterAsk = e.verdict === 'ask' && !e.approval && !e.monitored ? e.id.length % 3 !== 0 : null;
-    return json({ event: e, explain: { rule: e.rule, rule_summary: evaluate(e.preview).rule.desc, reason: e.reason, reason_text: `Decided by ${e.rule}${e.approval ? `, lowered by approval ${e.approval}` : ''}.`, ran_after_ask: ranAfterAsk, approval: this.world.approvals.find((a) => a.id === e.approval) ?? null, related: [] } });
+    return json({ event: e, explain: { rule: e.rule, rule_summary: evaluate(e.preview).rule.desc, reason: e.reason, reason_text: textIn(lang)(e.approval ? 'explain.decided_approval' : 'explain.decided', { rule: e.rule, approval: e.approval }), ran_after_ask: ranAfterAsk, approval: this.world.approvals.find((a) => a.id === e.approval) ?? null, related: [] } });
   }
 
   /** @param {string} id */
@@ -208,7 +213,7 @@ class FakeServer {
     if (!hit?.m) return fail(404, 'not_found', 'No such route.');
     if (method !== 'GET' && !hasToken) return fail(403, 'csrf', 'Missing token.');
     if (hit.write && !this.state.armed) return fail(403, 'read_only', 'Changes are not enabled.');
-    return hit.handler({ q: url.searchParams, body, m: hit.m });
+    return hit.handler({ q: url.searchParams, body, m: hit.m, lang: requestLang(url.searchParams) });
   }
 
   emitEntry() {
