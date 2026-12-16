@@ -536,7 +536,7 @@ The server binds `127.0.0.1` and nothing else, on a random free port from 47600 
 
 `zaslon update` replaces `zaslon` and, when `zaslon-ui` is installed next to it, `zaslon-ui` too: the same release, the same checks, one confirmation. Without `zaslon-ui` it changes nothing else. `install.sh --with-ui` installs both binaries of one release. `zaslon ui`, `zaslon ui install`, `zaslon ui uninstall` and `zaslon-ui` refuse inside an agent session, and the selfprotect rules deny them and the network clients that reach the port range.
 
-The dashboard keeps three more files: `ui-index.sqlite` (a search index that is built from the audit log and can be deleted), `zaslon.log` (a diagnostic log with no command text, rotated at 5 MiB, 3 files) and `ui-state.json`. `ui.yml` and `theme.yml` in the config directory hold its settings and theme.
+The dashboard keeps three more files: `ui-index.sqlite` (a search index that is built from the audit log and can be deleted), `zaslon.log` (a diagnostic log with no command text, rotated at 5 MiB, 3 files) and `ui-state.json`. `ui.yml` and `theme.yml` in the config directory hold its settings and theme. `ui.yml` keys are `idle_timeout_minutes`, `log_level`, `default_range_days` and `language` (`system`, `en`, `de` or `ru`, default `system`); see [the dashboard API](dashboard-api.md#language).
 
 ## licenses
 

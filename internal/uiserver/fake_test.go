@@ -118,7 +118,7 @@ func (f *fakeBackend) LogTail(context.Context, uiapi.Query) (uiapi.LogTail, erro
 }
 
 func (f *fakeBackend) settings() uiapi.Settings {
-	return uiapi.Settings{IdleTimeoutMinutes: 30, LogLevel: "warn", DefaultRangeDays: 7, Fields: map[string]uiapi.SettingValue{}}
+	return uiapi.Settings{IdleTimeoutMinutes: 30, LogLevel: "warn", Language: "system", DefaultRangeDays: 7, Fields: map[string]uiapi.SettingValue{}}
 }
 func (f *fakeBackend) Settings(context.Context) (uiapi.Settings, error) { return f.settings(), nil }
 func (f *fakeBackend) ThemeCSS(context.Context) (string, error) {

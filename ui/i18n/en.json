@@ -1,0 +1,11 @@
+{
+  "language.system": "System default",
+  "time.ago.days": "{n} d ago",
+  "time.ago.hours": "{n} h ago",
+  "time.ago.minutes": "{n} min ago",
+  "time.ago.seconds": "{n} s ago",
+  "time.expired": "expired",
+  "time.justNow": "just now",
+  "time.today": "Today",
+  "time.yesterday": "Yesterday"
+}

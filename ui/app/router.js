@@ -70,6 +70,8 @@ export function createRouter({ pages, mount, onNavigate, place, transition = (ru
       go();
       return () => window.removeEventListener('hashchange', go);
     },
+    /** Builds the open page again, for a change that the page only reads while it renders (the language). */
+    refresh: () => void swap(),
     page: () => currentPage,
     instance: () => current,
   };

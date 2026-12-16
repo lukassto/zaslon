@@ -4,6 +4,7 @@ import { mcpSection } from './settings-mcp.js';
 import { formTab } from './settings-form.js';
 import { themeTab } from './settings-theme.js';
 import { Loaded, messageOf } from './kit.js';
+import { languageChoices } from '../lib/i18n.js';
 
 export const TABS = Object.freeze([['general', 'General'], ['theme', 'Theme'], ['approvals', 'Approvals'], ['security', 'Security'], ['data', 'Data and logs'], ['about', 'About']]);
 const RANGES = Object.freeze(['1', '7', '14', '30']);
@@ -14,12 +15,14 @@ const LOG_LEVELS = Object.freeze(['error', 'warn', 'info', 'debug']);
  * @param {import('../app/context.js').AppContext} ctx
  * @param {string} title
  * @param {(changes: Record<string, { from: string, to: string }>) => Record<string, unknown>} body The settings document for the changes.
+ * @param {(changes: Record<string, { from: string, to: string }>) => void} [after] Runs once the save went through.
  */
-const saver = (ctx, title, body) => async (/** @type {Record<string, { from: string, to: string }>} */ changes) => {
+const saver = (ctx, title, body, after) => async (/** @type {Record<string, { from: string, to: string }>} */ changes) => {
   const lines = Object.entries(changes).map(([k, v]) => `${k}: ${v.from} to ${v.to}`);
   if (!(await ctx.guard.ask({ title: `${title} (${lines.length} change${lines.length === 1 ? '' : 's'})`, lines, cta: 'Save' }))) return false;
   try {
     await ctx.admin.saveSettings(body(changes));
+    after?.(changes);
     ctx.toast('Saved', { kind: 'ok' });
     ctx.onWrite?.();
     return true;
@@ -33,7 +36,10 @@ const saver = (ctx, title, body) => async (/** @type {Record<string, { from: str
 function tabsOf(s, ctx) {
   const num = (/** @type {Record<string, any>} */ c, /** @type {string} */ k) => Number(c[k].to);
   return {
-    general: () => formTab({ values: { range: String(s.default_range_days) }, sections: [{ title: 'Display', note: 'Look, mode and motion are under Theme. These defaults apply when a page opens.', rows: [{ key: 'range', label: 'Default time range (days)', hint: 'Used by Activity and the Overview.', type: 'select', options: RANGES }] }], save: saver(ctx, 'Save general settings', (c) => ({ default_range_days: num(c, 'range') })) }).el,
+    general: () => formTab({ values: { range: String(s.default_range_days), language: s.language }, sections: [{ title: 'Display', note: 'Look, mode and motion are under Theme. These defaults apply when a page opens.', rows: [
+      { key: 'range', label: 'Default time range (days)', hint: 'Used by Activity and the Overview.', type: 'select', options: RANGES },
+      { key: 'language', label: 'Language', hint: 'Sets the language of dates and times.', type: 'select', options: languageChoices() },
+    ] }], save: saver(ctx, 'Save general settings', (c) => ({ ...(c.range && { default_range_days: num(c, 'range') }), ...(c.language && { language: c.language.to }) }), (c) => void (c.language && ctx.setLanguage(c.language.to))) }).el,
     approvals: () => formTab({ values: {}, sections: [
       { title: 'Durations', rows: [{ key: 'a', label: 'Scoped release', hint: 'Max 24 h, never extendable.', type: 'static', text: '1 h to 24 h' }, { key: 'b', label: 'UI approvals per day', hint: 'Caps approvals and releases created in this dashboard.', type: 'static', text: 'set in the config file' }] },
       { title: 'Native popup', note: 'Live asks are answered in the popup, not in this dashboard. This page only handles decisions that can wait.', rows: [{ key: 'c', label: 'Live asks', type: 'static', text: 'answered in zaslon-popup' }] },

@@ -20,6 +20,7 @@
  * @property {import('./needs.js').NeedsStore} needs
  * @property {import('./guard.js').Guard} guard The write guard: `ask` for a write with a confirmation, `quick` for one that can be undone.
  * @property {(entry: import('../api/types.js').Entry) => void} showInConsole Open the console on this entry.
+ * @property {(setting: string) => Promise<void>} setLanguage Applies a saved language setting without a reload.
  */
 
 /**

@@ -4,6 +4,7 @@
  * talks to as arguments, so tests run it against the fake API and a fake clock.
  */
 import { ui } from '../index.js';
+import { i18n } from '../lib/i18n.js';
 import { createChrome } from './chrome.js';
 import { ConsoleController } from './console-controller.js';
 import { createExplainDrawer } from './explain-drawer.js';
@@ -12,6 +13,7 @@ import { createPageHost } from './page-host.js';
 import { createPalette } from './palette-controller.js';
 import { PAGES } from './registry.js';
 import { createServices } from './services.js';
+import { bootI18n } from './i18n-boot.js';
 import { bootTheme } from './theme-boot.js';
 
 /** The doctor's hook checks: `host.hook.pre`, `host.hook.post` and their kin (the fake names its one check `hook`). */
@@ -26,6 +28,8 @@ const HOOK_CHECK = /^(hook$|host\.hook\.)/;
  * @property {Element} root Where the frame goes.
  * @property {import('./services.js').Services['storage']} storage
  * @property {readonly import('./context.js').PageDef[]} [pages]
+ * @property {boolean} [dev] Fake mode: the pseudo-locale may be chosen, and a missing translation is logged.
+ * @property {() => readonly string[]} [languages] The browser's languages, for the `system` setting.
  */
 
 /** @param {import('./services.js').Services['storage']} storage @returns {import('./console-controller.js').ConsoleOptions['store']} */
@@ -47,9 +51,11 @@ function consoleStore(storage) {
  * @param {AppOptions} options
  * @returns {Promise<{ go: import('./context.js').AppContext['go'], destroy: () => void }>}
  */
-export async function createApp({ api, admin, env, systemLight, root, storage, pages = PAGES }) {
-  const theme = await bootTheme({ admin, loadJson: env.loadJson, root: document.documentElement, systemLight });
-  const services = createServices({ api, admin, theme, env, storage });
+export async function createApp({ api, admin, env, systemLight, root, storage, pages = PAGES, dev = false, languages = () => navigator.languages }) {
+  const settings = admin.settings().catch(() => null);
+  const theme = await bootTheme({ admin, loadJson: env.loadJson, root: document.documentElement, systemLight, settings });
+  const language = await bootI18n({ language: (await settings)?.language, loadJson: env.loadJson, storage, languages, dev, override: dev ? new URLSearchParams(window.location.search).get('lang') : null });
+  const services = createServices({ api, admin, theme, env, storage, language });
   const [info, health] = await Promise.all([api.session(), api.health()]);
   const status = { product: `Zaslon ${info.version} · local ui`, hookOk: !health.checks.some((c) => HOOK_CHECK.test(c.id) && c.status === 'fail') };
   /** @type {ReturnType<typeof ui.Shell> | null} */ let shell = null;
@@ -68,13 +74,15 @@ export async function createApp({ api, admin, env, systemLight, root, storage, p
   const stopNeeds = services.needs.subscribe(() => chrome?.nav.setBadge(services.needs.count()));
   await Promise.all([services.guard.start(), services.needs.refresh()]);
   const stopRoute = router.start();
+  // Dates and "ago" are written when a page renders, so a language change renders the open page again.
+  const stopLanguage = i18n.onChange(() => router.refresh());
   const stopKeys = createKeyBindings({ pages, services, router, consoleCtl, drawer, palette, view: shell.view });
   const onResize = () => chrome?.nav.layout();
   window.addEventListener('resize', onResize);
   return {
     go: services.go,
     destroy() {
-      for (const stop of [stopRoute, stopNeeds, stopKeys]) stop();
+      for (const stop of [stopRoute, stopNeeds, stopKeys, stopLanguage]) stop();
       window.removeEventListener('resize', onResize);
       services.guard.stop();
       chrome?.destroy();

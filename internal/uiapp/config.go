@@ -60,6 +60,8 @@ type Config struct {
 		IdleTimeoutMinutes int      `yaml:"idle_timeout_minutes"`
 		DefaultRangeDays   int      `yaml:"default_range_days"`
 		LogLevel           string   `yaml:"log_level"`
+		Language           string   `yaml:"language"`
+		Languages          []string `yaml:"languages"`
 		Modes              []string `yaml:"modes"`
 		Densities          []string `yaml:"densities"`
 		Motions            []string `yaml:"motions"`

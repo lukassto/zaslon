@@ -6,7 +6,7 @@ import { ui } from '../index.js';
  * @property {string} label
  * @property {string} [hint]
  * @property {'select' | 'number' | 'segmented' | 'static'} type
- * @property {readonly string[]} [options]
+ * @property {readonly (string | { value: string, label: string })[]} [options] A string is its own label.
  * @property {string} [text] Shown by a `static` row.
  *
  * @typedef {{ title: string, note?: string, rows: readonly Row[] }} Sectiondef
@@ -16,7 +16,7 @@ import { ui } from '../index.js';
 function controlOf(row, values, set) {
   const onInput = (/** @type {string} */ v) => set(row.key, v);
   if (row.type === 'static') return ui.FormStatic(row.text ?? '');
-  if (row.type === 'segmented') return ui.Segmented({ value: values[row.key], items: (row.options ?? []).map((o) => ({ value: o, label: o })), onChange: onInput }).el;
+  if (row.type === 'segmented') return ui.Segmented({ value: values[row.key], items: (row.options ?? []).map((o) => (typeof o === 'string' ? { value: o, label: o } : o)), onChange: onInput }).el;
   if (row.type === 'select') return ui.Input({ kind: 'select', label: row.label, options: row.options, value: values[row.key], onInput });
   return ui.Input({ label: row.label, value: values[row.key], onInput });
 }

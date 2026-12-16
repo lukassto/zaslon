@@ -36,6 +36,8 @@ settings:
   idle_timeout_minutes: 30
   default_range_days: 7
   log_level: warn
+  language: system
+  languages: [system, en, de, ru]
   modes: [system, dark, light]
   densities: [compact, default, roomy]
   motions: [full, reduced, off]

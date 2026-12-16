@@ -12,7 +12,7 @@ export const SIZES = Object.freeze({ sm: 1, md: 1, lg: 1 });
  * @property {string} label Accessible name.
  * @property {string} [value]
  * @property {string} [placeholder]
- * @property {readonly string[]} [options] Choices of a select.
+ * @property {readonly (string | { value: string, label: string })[]} [options] Choices of a select: a string is its own label.
  * @property {number} [maxLength]
  * @property {(value: string) => void} [onInput]
  */
@@ -28,9 +28,12 @@ export function Input({ kind = 'text', size = 'md', label, value = '', placehold
   return el;
 }
 
-/** @param {object} common @param {readonly string[]} options @param {string} value */
+/** @param {object} common @param {NonNullable<InputProps['options']>} options @param {string} value */
 function select(common, options, value) {
-  return h('select', common, options.map((o) => h('option', { text: o, attrs: { value: o, selected: o === value } })));
+  return h('select', common, options.map((o) => {
+    const { value: v, label } = typeof o === 'string' ? { value: o, label: o } : o;
+    return h('option', { text: label, attrs: { value: v, selected: v === value } });
+  }));
 }
 
 /** @param {object} common @param {string} value */

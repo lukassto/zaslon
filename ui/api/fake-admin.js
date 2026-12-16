@@ -69,7 +69,7 @@ function createWorld(failSave) {
       ...makeReleases(now()).map((r, i) => approval({ id: r.id, kind: 'release', scope: { kind: i ? 'session' : 'dir', value: i ? 's-7f3a2c' : '~/work/zaslon-demo' }, shape: r.title, created: iso(r.createdAt), expires: iso(r.expiresAt), active: true })),
       approval({ id: 'a-0388', kind: 'typed', shape: 'kubectl rollout restart', created: iso(now() - 5 * DAY), expires: iso(now() - 3 * DAY), active: false }),
     ]),
-    settings: { idle_timeout_minutes: 30, log_level: 'warn', default_range_days: 7, theme: { preset: 'gate', mode: 'dark', density: 'default', motion: 'full', tokens: {}, app_name: 'Zaslon' }, logo: { present: false, name: '' }, about: { version: '0.3.0', state_dir: '~/.local/state/zaslon', audit_file: 'audit.jsonl' } },
+    settings: { idle_timeout_minutes: 30, log_level: 'warn', language: 'system', default_range_days: 7, theme: { preset: 'gate', mode: 'dark', density: 'default', motion: 'full', tokens: {}, app_name: 'Zaslon' }, logo: { present: false, name: '' }, about: { version: '0.3.0', state_dir: '~/.local/state/zaslon', audit_file: 'audit.jsonl' } },
     stamp: (/** @type {Record<string, any>} */ a) => stampAt(a, now()),
   };
   return w;

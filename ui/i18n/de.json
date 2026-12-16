@@ -1,0 +1,11 @@
+{
+  "language.system": "Systemstandard",
+  "time.ago.days": "{n, plural, one {vor # Tag} other {vor # Tagen}}",
+  "time.ago.hours": "vor {n} Std.",
+  "time.ago.minutes": "vor {n} Min.",
+  "time.ago.seconds": "vor {n} Sek.",
+  "time.expired": "abgelaufen",
+  "time.justNow": "gerade eben",
+  "time.today": "Heute",
+  "time.yesterday": "Gestern"
+}

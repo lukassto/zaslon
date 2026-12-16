@@ -21,12 +21,13 @@
   },
   "scripts": {
     "tokens:build": "node scripts/build-tokens.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "tokens:check": "node scripts/build-tokens.mjs --check",
     "lint:css": "stylelint \"components/**/*.css\" \"css/*.css\" \"gallery/*.css\" --max-warnings 0",
     "lint:js": "eslint . --max-warnings 0",
     "types": "tsc -p tsconfig.json",
     "test": "node --test --test-concurrency=2 --max-old-space-size=2048 \"test/*.test.mjs\"",
-    "check": "pnpm tokens:check && pnpm lint:css && pnpm lint:js && pnpm types && pnpm test",
+    "check": "pnpm tokens:check && pnpm i18n:check && pnpm lint:css && pnpm lint:js && pnpm types && pnpm test",
     "gallery": "node scripts/serve.mjs"
   }
 }

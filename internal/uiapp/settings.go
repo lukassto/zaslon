@@ -17,6 +17,7 @@ import (
 type uiFile struct {
 	IdleTimeoutMinutes int    `yaml:"idle_timeout_minutes,omitempty"`
 	LogLevel           string `yaml:"log_level,omitempty"`
+	Language           string `yaml:"language,omitempty"`
 	DefaultRangeDays   int    `yaml:"default_range_days,omitempty"`
 }
 
@@ -35,7 +36,7 @@ func (b *Backend) Settings(context.Context) (uiapi.Settings, error) {
 	f, s := b.readUI(), b.cfg.Settings
 	out := uiapi.Settings{
 		IdleTimeoutMinutes: pick(f.IdleTimeoutMinutes, s.IdleTimeoutMinutes), DefaultRangeDays: pick(f.DefaultRangeDays, s.DefaultRangeDays),
-		LogLevel: orDefault(f.LogLevel, s.LogLevel), Fields: b.fields(),
+		LogLevel: orDefault(f.LogLevel, s.LogLevel), Language: b.language(f.Language), Fields: b.fields(),
 		About: uiapi.AboutInfo{Version: b.deps.Version, StateDir: b.deps.Paths.StateDir, AuditFile: b.deps.Paths.AuditFile},
 	}
 	if t, err := b.readTheme(); err == nil {
@@ -45,6 +46,15 @@ func (b *Backend) Settings(context.Context) (uiapi.Settings, error) {
 		out.Logo = uiapi.LogoInfo{Present: true, Name: filepath.Base(b.logoPath())}
 	}
 	return out, nil
+}
+
+// language is the saved choice, or the default when ui.yml holds none or one
+// this build no longer offers, so a stale file never blocks the page.
+func (b *Backend) language(saved string) string {
+	if slices.Contains(b.cfg.Settings.Languages, saved) {
+		return saved
+	}
+	return b.cfg.Settings.Language
 }
 
 func pick(v, d int) int {
@@ -86,6 +96,7 @@ func (b *Backend) SaveSettings(ctx context.Context, who *uiapi.Actor, in uiapi.S
 	f.IdleTimeoutMinutes = pick(in.IdleTimeoutMinutes, f.IdleTimeoutMinutes)
 	f.DefaultRangeDays = pick(in.DefaultRangeDays, f.DefaultRangeDays)
 	f.LogLevel = orDefault(in.LogLevel, f.LogLevel)
+	f.Language = orDefault(in.Language, f.Language)
 	if err := b.writeYAML(b.cfg.SettingsFile, f); err != nil {
 		return uiapi.Settings{}, err
 	}
@@ -104,6 +115,8 @@ func (b *Backend) checkSave(in uiapi.SettingsSave) error {
 		return uiapi.Fail(uiapi.CodeRefused, "the limits of the guard are set in the guard config, not here")
 	case in.LogLevel != "" && !slices.Contains([]string{"error", "warn", "info", "debug"}, in.LogLevel):
 		return uiapi.Fail(uiapi.CodeBadRequest, "unknown log level")
+	case in.Language != "" && !slices.Contains(b.cfg.Settings.Languages, in.Language):
+		return uiapi.Fail(uiapi.CodeBadRequest, "unknown language")
 	case in.Theme != nil:
 		return b.checkTheme(*in.Theme)
 	}
