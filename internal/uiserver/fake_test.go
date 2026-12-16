@@ -128,7 +128,8 @@ func (f *fakeBackend) ThemeCSS(context.Context) (string, error) {
 	return ":root { --c-accent: red; }\n", nil
 }
 
-func (f *fakeBackend) Later(ctx context.Context, _ string, _ int) (uiapi.NeedsYou, error) {
+func (f *fakeBackend) Later(ctx context.Context, _ *uiapi.Actor, _ string, _ int) (uiapi.NeedsYou, error) {
+	f.changes++
 	return f.NeedsYou(ctx)
 }
 

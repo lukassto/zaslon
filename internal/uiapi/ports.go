@@ -140,7 +140,6 @@ type Reads interface {
 	LogTail(ctx context.Context, q Query) (LogTail, error)
 	Settings(ctx context.Context) (Settings, error)
 	ThemeCSS(ctx context.Context) (string, error)
-	Later(ctx context.Context, id string, hours int) (NeedsYou, error)
 	Subscribe(ctx context.Context) (<-chan LiveMessage, error)
 	// Search takes q, group (rule or session), cursor and limit.
 	Search(ctx context.Context, q Query) (SearchResults, error)
@@ -161,6 +160,8 @@ type Reads interface {
 // and their proof of presence. The server calls these only for an armed session.
 type Writes interface {
 	CreateRelease(ctx context.Context, who *Actor, in CreateRelease) (ApprovalResult, error)
+	// Later puts a waiting item off for some hours. It changes only the state of the dashboard and needs no proof of presence.
+	Later(ctx context.Context, who *Actor, id string, hours int) (NeedsYou, error)
 	Revoke(ctx context.Context, who *Actor, id string) (Revoked, error)
 	ApplyLearn(ctx context.Context, who *Actor, id string) (ApprovalResult, error)
 	Dismiss(ctx context.Context, who *Actor, id string, days int) (LearnState, error)

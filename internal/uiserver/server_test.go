@@ -434,6 +434,20 @@ func TestReadOnlyByDefault(t *testing.T) {
 	}
 }
 
+func TestLaterIsAChange(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	ck, key := r.login()
+	const path = "/api/v1/needs-you/learn:s1/later"
+	if rec := r.write("POST", path, `{"hours":2}`, ck, key); rec.Code != 403 || code(t, rec) != "read_only" || r.fb.changes != 0 {
+		t.Fatalf("an unarmed session put an item off: %d %s", rec.Code, rec.Body)
+	}
+	r.write("POST", "/api/v1/session/changes", `{"enabled":true}`, ck, key)
+	if rec := r.write("POST", path, `{"hours":2}`, ck, key); rec.Code != 200 || r.fb.changes != 1 {
+		t.Fatalf("an armed session: %d %s", rec.Code, rec.Body)
+	}
+}
+
 func TestBodyLimitsAndStrictJSON(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)

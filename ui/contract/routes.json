@@ -45,9 +45,9 @@
       "path": "/api/v1/needs-you/{id}/later",
       "request": "Snooze",
       "response": "NeedsYou",
-      "write": false,
+      "write": true,
       "presence": false,
-      "summary": "Hide an item for some hours. Stored by the dashboard only."
+      "summary": "Hide an item that waits for some hours (at most max_snooze_hours). Needs an armed session, stores the time in the dashboard state only."
     },
     {
       "method": "GET",

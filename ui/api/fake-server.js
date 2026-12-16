@@ -79,7 +79,7 @@ class FakeServer {
       ['GET', /^\/api\/v1\/health$/, ({ lang }) => json(this.#health(lang)), false],
       ['GET', /^\/api\/v1\/approvals$/, () => json({ items: this.world.approvals, history: this.world.history }), false],
       ['GET', /^\/api\/v1\/needs-you$/, ({ lang }) => json(this.#needsBody(lang)), false],
-      ['POST', /^\/api\/v1\/needs-you\/([^/]+)\/later$/, ({ m, lang }) => { this.state.snoozed.add(decodeURIComponent(m[1])); return json(this.#needsBody(lang)); }, false],
+      ['POST', /^\/api\/v1\/needs-you\/([^/]+)\/later$/, ({ m, lang }) => { this.state.snoozed.add(decodeURIComponent(m[1])); return json(this.#needsBody(lang)); }, true],
       ['GET', /^\/api\/v1\/learn$/, ({ lang }) => json(this.#learn(lang)), false],
       ['POST', /^\/api\/v1\/learn\/([^/]+)\/apply$/, ({ m }) => this.#apply(decodeURIComponent(m[1])), true],
       ['POST', /^\/api\/v1\/learn\/([^/]+)\/dismiss$/, ({ m, lang }) => { this.state.dismissed.add(decodeURIComponent(m[1])); return json(this.#learn(lang)); }, true],

@@ -24,7 +24,7 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `POST /api/v1/session/changes` | Arm | SessionInfo | no |
 | `GET /api/v1/overview` |  | Overview | no |
 | `GET /api/v1/needs-you` |  | NeedsYou | no |
-| `POST /api/v1/needs-you/{id}/later` | Snooze | NeedsYou | no |
+| `POST /api/v1/needs-you/{id}/later` | Snooze | NeedsYou | yes |
 | `GET /api/v1/activity` |  | ActivityList | no |
 | `GET /api/v1/activity/{id}` |  | EventDetail | no |
 | `GET /api/v1/sessions` |  | SessionList | no |
@@ -127,7 +127,7 @@ The Notifications tab of Settings edits `notify.yml`, the file of [remote notifi
 
 ## What the server derives for the pages
 
-- A card of `GET /api/v1/needs-you` carries its evidence rows, the command shape or scope it is about (`sample`), the rule behind it, what its Approve and Dismiss buttons do (`approve`, `dismiss`) and, when approving lowers protection, what it loosens (`loosens`). The kinds are learn suggestions, tool classifications (a learn suggestion with a `classify` class), approvals that the probation suspended, releases that end soon, tainted sessions and the doctor's notices. Only a learn suggestion and a classification can be approved in the card, the others offer Open, Dismiss and Later. The wording comes from the message catalogue.
+- A card of `GET /api/v1/needs-you` carries its evidence rows, the command shape or scope it is about (`sample`), the rule behind it, what its Approve and Dismiss buttons do (`approve`, `dismiss`) and, when approving lowers protection, what it loosens (`loosens`). The kinds are learn suggestions, tool classifications (a learn suggestion with a `classify` class), approvals that the probation suspended, releases that end soon, tainted sessions and the doctor's notices. Only a learn suggestion and a classification can be approved in the card, the others offer Open, Dismiss and Later. `POST /api/v1/needs-you/{id}/later` hides an item for `hours` (the default is `needs.default_snooze_hours`, at most `needs.max_snooze_hours` in the backend configuration, otherwise a 400). It is a write of the dashboard's own state file, so it needs an armed session, but no proof of presence. The `id` must be an item that waits now, otherwise the answer is 404. Each call drops the entries of the file that no longer hide an item, so the file stays as small as the list. The wording comes from the message catalogue.
 - `GET /api/v1/approvals?all=1` adds `lowered` (the calls an approval lowered) and `by` (`ui` or `cli`) to every item, and a `history` of the approvals that ended. The history is built from the audit log, because a revoked approval leaves the approvals file: an entry with an expiry that has passed is `expired`, one with an expiry ahead is `revoked`, and one whose end the log does not say is `ended`.
 - `GET /api/v1/rules` lists the rules of the user policy file next to the built-in ones, with their `layer` (`embedded` or `user`), the calls each decided in the last 30 days (`hits`) and whether it is `locked`. `GET /api/v1/rules/{id}` adds the rule as it is written (`yaml`), its `reason`, its `tags` and its golden `examples`.
 - A session row has `taint_at`, the time of its first tainted call.

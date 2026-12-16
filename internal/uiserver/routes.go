@@ -40,13 +40,6 @@ func (s *Server) routes() *mux {
 	m.HandleFunc("POST /api/v1/session/changes", s.arm)
 	get("/api/v1/overview", func(c context.Context, r *http.Request) (any, error) { return rd.Overview(c, intParam(r, "days")) })
 	get("/api/v1/needs-you", func(c context.Context, _ *http.Request) (any, error) { return rd.NeedsYou(c) })
-	m.HandleFunc("POST /api/v1/needs-you/{id}/later", s.read(func(c context.Context, r *http.Request) (any, error) {
-		in, err := decode[uiapi.Snooze](r, s.opt.Config.Limits.MaxBodyBytes)
-		if err != nil {
-			return nil, err
-		}
-		return rd.Later(c, r.PathValue("id"), in.Hours)
-	}))
 	get("/api/v1/activity", func(c context.Context, r *http.Request) (any, error) { return rd.Activity(c, queryOf(r)) })
 	get("/api/v1/activity/{id}", func(c context.Context, r *http.Request) (any, error) { return rd.EventDetail(c, r.PathValue("id")) })
 	get("/api/v1/sessions", func(c context.Context, r *http.Request) (any, error) { return rd.Sessions(c, queryOf(r)) })
@@ -102,6 +95,13 @@ func (s *Server) changeRoutes(m *mux, ch uiapi.Writes) {
 			return nil, err
 		}
 		return ch.CreateRelease(c, who, in)
+	}))
+	m.HandleFunc("POST /api/v1/needs-you/{id}/later", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.Snooze](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.Later(c, who, r.PathValue("id"), in.Hours)
 	}))
 	m.HandleFunc("DELETE /api/v1/approvals/{id}", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
 		return ch.Revoke(c, who, r.PathValue("id"))

@@ -2,6 +2,7 @@
 version: 1
 needs:
   default_snooze_hours: 8
+  max_snooze_hours: 336
   expiring_hours: 24
   taint_days: 7
   taint_max: 5

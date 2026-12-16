@@ -186,7 +186,7 @@ func TestLearnAndNeeds(t *testing.T) {
 		t.Fatalf("%+v %v", n, err)
 	}
 	r.validated(t, "NeedsYou", n)
-	later, err := r.b.Later(context.Background(), "learn:s1", 2)
+	later, err := r.b.Later(context.Background(), actor(), "learn:s1", 2)
 	if err != nil || len(later.Items) != 0 || later.Snoozed != 1 {
 		t.Fatalf("%+v %v", later, err)
 	}

@@ -18,6 +18,7 @@ type Config struct {
 	Version int `yaml:"version"`
 	Needs   struct {
 		DefaultSnoozeHours int    `yaml:"default_snooze_hours"`
+		MaxSnoozeHours     int    `yaml:"max_snooze_hours"`
 		ExpiringHours      int    `yaml:"expiring_hours"`
 		TaintDays          int    `yaml:"taint_days"`
 		TaintMax           int    `yaml:"taint_max"`

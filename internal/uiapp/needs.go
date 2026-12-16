@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/uiapi"
@@ -31,12 +32,17 @@ func (b *Backend) readNeeds() needsState {
 	return st
 }
 
+// needItems collects what waits for the owner, in the order of the cards.
+func (b *Backend) needItems(ctx context.Context, now time.Time) []uiapi.NeedItem {
+	return slices.Concat(b.approvalCards(ctx, now), b.taintCards(ctx, now), b.learnCards(ctx, now), b.healthCards(ctx, now))
+}
+
 // NeedsYou collects what waits for the owner: approvals the probation
 // suspended, releases that end soon, sessions that saw untrusted content, learn
 // suggestions and tool classifications, and the doctor's notices, in that order.
 func (b *Backend) NeedsYou(ctx context.Context) (uiapi.NeedsYou, error) {
 	now := b.deps.Now()
-	items := slices.Concat(b.approvalCards(ctx, now), b.taintCards(ctx, now), b.learnCards(ctx, now), b.healthCards(ctx, now))
+	items := b.needItems(ctx, now)
 	st := b.readNeeds()
 	out := uiapi.NeedsYou{Items: []uiapi.NeedItem{}}
 	for _, it := range items {
@@ -57,14 +63,37 @@ func (b *Backend) NeedsYou(ctx context.Context) (uiapi.NeedsYou, error) {
 	return out, nil
 }
 
-// Later puts an item off for some hours.
-func (b *Backend) Later(ctx context.Context, id string, hours int) (uiapi.NeedsYou, error) {
+// Later puts an item off for some hours. It is a change of the dashboard's own
+// state, so the server asks for an armed session, and it stays small on
+// purpose: the id must be an item that waits now, the time is capped, and the
+// file keeps only entries that still hide an item. Hiding an item hides a
+// real question from the person, which is why none of this is left open.
+func (b *Backend) Later(ctx context.Context, _ *uiapi.Actor, id string, hours int) (uiapi.NeedsYou, error) {
 	if hours < 1 {
 		hours = b.cfg.Needs.DefaultSnoozeHours
 	}
+	if hours > b.cfg.Needs.MaxSnoozeHours {
+		return uiapi.NeedsYou{}, uiapi.Fail(uiapi.CodeBadRequest, "an item can be put off for at most "+strconv.Itoa(b.cfg.Needs.MaxSnoozeHours)+" hours")
+	}
+	now := b.deps.Now()
+	live := map[string]bool{}
+	for _, it := range b.needItems(ctx, now) {
+		live[it.ID] = true
+	}
+	if !live[id] {
+		return uiapi.NeedsYou{}, uiapi.Fail(uiapi.CodeNotFound, "no such item waits for you")
+	}
 	st := b.readNeeds()
-	st.Snoozed[id] = b.deps.Now().Add(time.Duration(hours) * time.Hour).UTC().Format(time.RFC3339)
-	raw, _ := json.Marshal(st)
+	for k, until := range st.Snoozed {
+		if t, err := time.Parse(time.RFC3339, until); err != nil || !now.Before(t) || !live[k] {
+			delete(st.Snoozed, k)
+		}
+	}
+	st.Snoozed[id] = now.Add(time.Duration(hours) * time.Hour).UTC().Format(time.RFC3339)
+	raw, err := json.Marshal(st)
+	if err != nil {
+		return uiapi.NeedsYou{}, uiapi.Fail(uiapi.CodeInternal, "the state could not be encoded")
+	}
 	if err := b.deps.Files.WriteFile(b.needsPath(), raw, b.cfg.PolicyFileMode); err != nil {
 		return uiapi.NeedsYou{}, uiapi.Fail(uiapi.CodeUnavailable, "the state file could not be written")
 	}
