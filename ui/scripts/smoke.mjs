@@ -78,7 +78,7 @@ function placesOf(home) {
 
 /**
  * Starts zaslon-ui and reads the launch link from its output. zaslon-ui prints the link to a terminal only and
- * writes no link file when it opens no browser, so it runs under `script`, which gives it a pseudo terminal.
+ * writes no link file when it opens no browser, so it runs in a pseudo terminal.
  */
 async function startServer(dir, home, env, tmp) {
   const p = placesOf(home);
@@ -86,11 +86,10 @@ async function startServer(dir, home, env, tmp) {
   const args = ['--state-dir', p.stateDir, '--audit-file', p.audit, '--config-dir', p.configDir, '--policy-file', join(p.configDir, 'policy.yml'),
     '--zaslon', join(dir, 'zaslon'), '--zaslon-version', 'dev', '--no-open', '--port', String(SMOKE_PORT)];
   const bin = join(dir, 'zaslon-ui');
-  // BSD script (macOS) takes the command as arguments, util-linux script takes one command string.
-  const wrapped = process.platform === 'darwin'
-    ? ['-q', '/dev/null', bin, ...args]
-    : ['-q', '-e', '-c', [bin, ...args].map((a) => `'${a.replaceAll("'", "'\\''")}'`).join(' '), '/dev/null'];
-  const child = spawn('script', wrapped, { env: { ...env, TMPDIR: tmp }, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
+  // `script` needs a terminal on its own stdin, so Python's pty module provides the pseudo terminal instead.
+  // When the wrapper dies, the terminal closes and zaslon-ui ends with it.
+  const wrapped = ['-I', '-c', 'import pty,sys; sys.exit(pty.spawn(sys.argv[1:]) >> 8)', bin, ...args];
+  const child = spawn('python3', wrapped, { env: { ...env, TMPDIR: tmp }, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
   let log = '';
   child.stdout.on('data', (b) => { log += b; });
   child.stderr.on('data', (b) => { log += b; });
@@ -104,7 +103,7 @@ async function startServer(dir, home, env, tmp) {
   throw new Error(`zaslon-ui gave no link: ${log}`);
 }
 
-/** Stops zaslon-ui and the `script` wrapper around it. */
+/** Stops the pseudo terminal wrapper, which ends zaslon-ui with it. */
 function stopServer(child) {
   try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
 }
