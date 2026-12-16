@@ -142,3 +142,23 @@ func hasForbidden(g graph, r rules) bool {
 	}
 	return false
 }
+
+// checkHookBinary returns a violation with the import chain when the hook
+// binary links a package of the dashboard. The dashboard listens on a socket,
+// the hook binary must never carry that code.
+func checkHookBinary(g graph, r rules) []string {
+	if r.Rules.HookBinary == "" {
+		return nil
+	}
+	targets := map[string]bool{}
+	for _, p := range g.ownPackages(r.Module) {
+		if grp, _ := groupOf(r.Module, p); slices.Contains(r.Rules.UIOnly, grp) {
+			targets[p] = true
+		}
+	}
+	start := r.Module + "/" + r.Rules.HookBinary
+	if c := g.findPath(start, targets, nil); c != nil {
+		return []string{fmt.Sprintf("rule hook_binary_no_ui: %s links the dashboard: %s", r.Rules.HookBinary, r.shortChain(c))}
+	}
+	return nil
+}

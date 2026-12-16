@@ -16,7 +16,7 @@ const info = GROUP_INFO.find((g) => g.slug === slug)!;
 const entries = groupEntries(info.group);
 const isTutorials = info.group === 'Tutorials';
 
-const ALL_LABEL: Record<string, string> = { tutorials: 'All tutorials', concepts: 'All concepts', reference: 'All reference pages', agents: 'All agent pages' };
+const ALL_LABEL: Record<string, string> = { tutorials: 'All tutorials', 'how-to': 'All how-to guides', concepts: 'All concepts', reference: 'All reference pages', agents: 'All agent pages' };
 const content = GROUP_CONTENT[slug];
 // Tutorials: the path is the tutorial files in order, each with its own opening paragraph.
 const textOf = new Map(DOC_PAGES.map((p) => [p.slug, p]));

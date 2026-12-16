@@ -24,7 +24,7 @@ type explainCmd struct{ shared }
 
 type explainFlags struct {
 	tool, path, url, pattern, inputJSON, taint, session, cwd string
-	all                                                      bool
+	all, json                                                bool
 }
 
 func (c explainCmd) Run(ctx context.Context, args []string) int {
@@ -39,6 +39,7 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	fs.StringVar(&f.session, "session", "", "")
 	fs.StringVar(&f.cwd, "cwd", "", "")
 	fs.BoolVar(&f.all, "all", false, "")
+	fs.BoolVar(&f.json, "json", false, "")
 	if done, code := c.parse(fs, args, "cli.usage.explain"); done {
 		return code
 	}
@@ -75,8 +76,13 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 	}
 	call := app.BuildCall(hook.Input{HookEventName: hook.EventPreToolUse, ToolName: tool, ToolInput: input, Cwd: cwd, SessionID: explainSession(f.session)},
 		app.CallContext{Home: c.Platform.Home, ProjectDir: project})
-	an := c.analyse(call)
 	d := judge.Explain(call, st)
+	if f.json {
+		// Only the document goes to standard output: the shell analysis is text for
+		// a person and would make the output invalid JSON.
+		return c.jsonOut(explainOut{Schema: 1, Verdict: string(d.Verdict), Rule: d.RuleID, Reason: d.Reason, Message: d.Message}, ExitOK)
+	}
+	an := c.analyse(call)
 	c.printDecision(d, f.all)
 	c.explainRelease(res.Config, judge, call, d, st)
 	c.explainRedirect(judge, res.Config, call, d, st)
@@ -88,6 +94,16 @@ func (c explainCmd) Run(ctx context.Context, args []string) int {
 		c.printf(c.Out, "cli.explain.monitored")
 	}
 	return ExitOK
+}
+
+// explainOut is the document of `zaslon explain --json`: the verdict and why,
+// for a client that judges a draft policy.
+type explainOut struct {
+	Schema  int    `json:"schema"`
+	Verdict string `json:"verdict"`
+	Rule    string `json:"rule"`
+	Reason  string `json:"reason"`
+	Message string `json:"message"`
 }
 
 // explainInput builds the tool input from the flags or the positional command.

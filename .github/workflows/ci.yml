@@ -224,6 +224,26 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: go tool -modfile=tools/go.mod golangci-lint run -c .golangci.strict.yml --new-from-merge-base="origin/$BASE_REF"
 
+  # The dashboard front end: token drift, stylelint, ESLint, types and unit tests. The Go jobs do not
+  # need it, and it needs no Go, so it is its own job.
+  ui:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The pnpm version is pinned by `packageManager` in ui/package.json.
+      - run: corepack enable
+      - run: make ui-check
+
   docs:
     runs-on: ubuntu-latest
     permissions:
@@ -350,7 +370,7 @@ jobs:
   # tier, for example) fails the gate.
   gate:
     if: always()
-    needs: [changes, test, platforms, lint, docs, installer, e2e-docker, notices, release-rehearsal, version-rule]
+    needs: [changes, test, platforms, lint, ui, docs, installer, e2e-docker, notices, release-rehearsal, version-rule]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -365,6 +385,7 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
           PLATFORMS_RESULT: ${{ needs.platforms.result }}
           LINT_RESULT: ${{ needs.lint.result }}
+          UI_RESULT: ${{ needs.ui.result }}
           INSTALLER_RESULT: ${{ needs.installer.result }}
           E2E_RESULT: ${{ needs.e2e-docker.result }}
           NOTICES_RESULT: ${{ needs.notices.result }}
@@ -385,7 +406,7 @@ jobs:
           # The full tier always runs the code jobs.
           if [ "$FULL" = true ] && [ "$CODE" != true ]; then echo "full tier without code: code=$CODE"; fail=1; fi
           # The code jobs, skipped only when there is no code change.
-          for pair in "test=$TEST_RESULT" "platforms=$PLATFORMS_RESULT" "lint=$LINT_RESULT" \
+          for pair in "test=$TEST_RESULT" "platforms=$PLATFORMS_RESULT" "lint=$LINT_RESULT" "ui=$UI_RESULT" \
             "installer=$INSTALLER_RESULT" "e2e-docker=$E2E_RESULT" "notices=$NOTICES_RESULT"; do
             check "${pair%%=*}" "${pair#*=}" "$CODE"
           done

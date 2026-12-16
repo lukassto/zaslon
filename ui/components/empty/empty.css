@@ -1,0 +1,11 @@
+@layer components {
+  .z-empty {
+    border: var(--bw-1) dashed var(--c-border);
+    border-radius: var(--r-lg);
+    color: var(--c-text-3);
+    display: grid;
+    gap: var(--sp-10);
+    justify-items: start;
+    padding: var(--sp-18);
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "allow_http": false,
+  "body": {
+    "detail": "project myapp, 14:32",
+    "kind": "secret_redacted",
+    "project": "myapp",
+    "rule": "",
+    "text": "Zaslon: secret redacted\nproject myapp, 14:32",
+    "time": "2026-12-11T14:32:00Z",
+    "title": "Zaslon: secret redacted"
+  },
+  "headers": {
+    "Authorization": "Bearer {{secret}}",
+    "Content-Type": "application/json"
+  },
+  "method": "POST",
+  "url": "{{secret}}"
+}

@@ -74,10 +74,12 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`auth`](#auth) | Turn the possession factor for weakening commands on or off. |
 | [`migrate`](#migrate) | Bring files to the format of this version. |
 | [`update`](#update) | Replace the binary with a verified release. |
+| [`ui`](#ui) | Open the dashboard on 127.0.0.1. |
 | [`licenses`](#licenses) | Print the third-party notices. |
 | [`canary`](#canary) | Plant, list, check or remove decoy credential files. |
 | [`taint`](#taint) | List, show or clear the taint of sessions. |
 | [`hook`](#hook) | The hook entry point of the host. |
+| [`popup`](#popup) | The macOS permission popup for the PermissionRequest hook. |
 | [`scan-text`](#scan-text) | Report hidden or instruction-like content. |
 | [`banner`](#banner) | Print the start screen once. |
 | [`version`](#version) | Print the version. |
@@ -115,7 +117,7 @@ Removes every Zaslon hook from the host settings, with the same diff and backup 
 ## doctor
 
 ```sh
-zaslon doctor [--json] [--update-check] [--timing]
+zaslon doctor [--json] [--update-check] [--timing] [--message-ids]
 ```
 
 Checks the host registration and Zaslon itself: policy (the rule files and the [wrappers file](policy.md#command-wrappers)), state directory, audit chain, binary and user. The user check warns when the process runs as root, because the policy is [stricter as root](policy.md#running-as-root). Each line is `ok`, `warn` or `FAIL`, with a fix for everything that is not ok.
@@ -124,6 +126,7 @@ Checks the host registration and Zaslon itself: policy (the rule files and the [
 |---|---|
 | `--json` | Print the report as JSON. |
 | `--update-check` | Ask for the latest release, same as the config key `update.check`. |
+| `--message-ids` | With `--json`, write the text of each check as marks of its message id and parameters instead of a sentence, for a program that words the checks itself. The dashboard uses it to show them in its language. The marks are control characters, so use this flag only from a program. |
 | `--timing` | Build the engine the way the hook does and print how long each start-up phase takes (config, credential catalogue, tables, shell analyzer, built-in rules, policy files) and the first verdict, then exit. No checks run. |
 
 Host checks include a self test: it starts the registered hook with a harmless and a credential-reading tool call in a temporary home directory. It fails if the hook does not start, crashes, prints no valid answer or allows the credential read. It reads no real credentials and writes no audit entry or taint state of yours. Other host checks fail when `allowManagedHooksOnly` or `disableAllHooks` switch the hook off, and warn about managed settings that Zaslon cannot read.
@@ -147,9 +150,9 @@ Exit codes: 0 all ok, 1 warnings, 2 failures.
 ## explain
 
 ```sh
-zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] "<command>"
-zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all]
-zaslon explain --tool TOOL --input-json JSON [--taint T] [--session ID] [--cwd DIR] [--all]
+zaslon explain [--taint none|semi|untrusted] [--session ID] [--cwd DIR] [--all] [--json] "<command>"
+zaslon explain --tool TOOL [--path P] [--url U] [--pattern P] [--taint T] [--session ID] [--cwd DIR] [--all] [--json]
+zaslon explain --tool TOOL --input-json JSON [--taint T] [--session ID] [--cwd DIR] [--all] [--json]
 ```
 
 Builds the call and prints the shell analysis, the rule steps that matched, the verdict, the reason, the message, the fix suggestion and the allowed alternative. For a rule with a `blast` kind it also prints the [blast radius](../explanation/blast-radius.md) line, measured on this machine with the same limits as the hook. When the deciding rule has a [redirect](policy.md#redirect), it also prints what the redirect would run, whether the config switches it on and how the engine judges the rewritten command. When an active [scoped release](approvals.md#releasing-a-directory-or-a-session) would lower the ask, it also names the release. Nothing is executed.
@@ -163,6 +166,7 @@ Builds the call and prints the shell analysis, the rule steps that matched, the 
 | `--session ID` | Match a session [release](approvals.md#releasing-a-directory-or-a-session) of that session. Also look up the values of the call in the [value provenance](../explanation/untrusted-content.md#value-provenance) record of that session and print where they came from and the verdict that follows. Read only. |
 | `--cwd DIR` | Judge the call as if it ran in `DIR`, which is then its working directory and its project directory (a relative `DIR` is taken from the current directory). It shows whether a rule with a [scope](policy.md#scope) applies there. |
 | `--all` | Also list the rule steps that did not match. |
+| `--json` | Print `{"schema":1,"verdict":...,"rule":...,"reason":...,"message":...}` and nothing else. The dashboard uses it to judge a draft policy. |
 
 ## try
 
@@ -269,9 +273,11 @@ zaslon config path
 zaslon audit verify [--file FILE] [--anchor FILE|HASH] [--pubkey FILE]
 zaslon audit anchor [--file FILE] [--to-file FILE | --to-managed] [--to-command CMD] [--no-sign]
 zaslon audit keygen
-zaslon audit show [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored] [--limit N] [--follow]
-zaslon audit stats [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
-zaslon audit export [--file FILE] [--format json|csv|otlp-json] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit show [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored] [--limit N] [--follow]
+zaslon audit stats [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit export [--file FILE] [--format json|csv|otlp-json] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit export --out BUNDLE [--anchors FILE] [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit verify-export BUNDLE [--pubkey FILE]
 ```
 
 `--file` names another log in every subcommand. The log moves aside as `audit.jsonl.<UTC time>` once it grows past 10 MiB, and the new file continues the hash chain. Every subcommand, anchors and `learn` included, reads the rotated files and the log as one chain, oldest first, so entry counts and anchors stay valid across a rotation. A rotated file that was moved away shortens the chain: `verify` then prints a `chain: starts after the oldest entry` line and anchors report a short chain. A file removed from the middle breaks the chain and `verify` names the file. Why anchors exist, and what they do not stop, is in the [threat model](../explanation/threat-model.md#rewriting-the-audit-log).
@@ -292,7 +298,13 @@ Creates the ed25519 signing key and writes the public key to `audit-key.pub` in 
 
 ### show, stats and export
 
-These only read. `--since` takes a duration (`90m`, `24h`, `7d`), a date or an RFC 3339 time. `--rule`, `--verdict` and `--tool` match exactly. `--session` takes the host's session id or the stored hash. `--monitored` keeps entries that were only observed. `show` prints the last `--limit` entries (50 by default) and `--follow` keeps printing new ones until interrupted, and warns when the file shrinks. `stats` counts entries per verdict and per rule and prints the ask rate per day. `export` writes JSON, CSV or OTLP JSON logs for a SIEM, chosen with `--format` (`json` by default). Entries hold rule ids and hashes only, so every output is redacted by construction.
+These only read. `--since` and `--until` take a duration (`90m`, `24h`, `7d`), a date or an RFC 3339 time, and select entries from `--since` on and before `--until`. `--rule`, `--verdict` and `--tool` match exactly. `--session` takes the host's session id or the stored hash. `--monitored` keeps entries that were only observed. `show` prints the last `--limit` entries (50 by default) and `--follow` keeps printing new ones until interrupted, and warns when the file shrinks. `stats` counts entries per verdict and per rule and prints the ask rate per day. `export` writes JSON, CSV or OTLP JSON logs for a SIEM, chosen with `--format` (`json` by default). Entries hold rule ids and hashes only, so every output is redacted by construction.
+
+### export --out and verify-export
+
+`export --out BUNDLE` writes a verified bundle instead: a single JSON file with the selected entries exactly as the log stores them, and what someone else needs to check them without the log. `--format` does not apply and cannot be combined with `--out`. The anchors come from `--anchors FILE`, or from `audit-anchors.jsonl` in the managed directory. The bundle carries the anchor with the smallest count that is not below the newest selected entry, so the export needs an anchor that is newer than the entries: run [`audit anchor`](#anchor) first when it says none covers them. The log must verify, and the command refuses to write over an existing file. `--out -` writes the bundle to standard output. A bundle holds no more than the log does, and every entry in it is already redacted.
+
+`verify-export BUNDLE` checks a bundle offline, with no log and no network, and reads standard input for `-`. It prints the number of entries shown, the chain positions they had, the times, the anchor and the level of the signature, and `status: ok`. It exits 1 and prints a `bundle_problem:` line for each finding when anything is wrong: a changed byte, a missing, added, reordered or altered entry, an anchor that does not match, a signature that does not verify, a version or format it does not know. `--pubkey FILE` pins the public key (hex, like `audit-key.pub`) that the anchor must be signed with. Without it the signature is checked against the key the bundle names, and the command says that this proves the anchor was not edited, not whose it is. Unlike `audit verify`, it never reads the keys of this machine, because a bundle usually comes from another one. What a verified bundle proves and what it does not is in [share a verified audit excerpt](../how-to/share-a-verified-audit-excerpt.md).
 
 `zaslon doctor` reports the protection level (none, chain-only, anchored, signed) and warns when the newest anchor in the managed directory is older than seven days.
 
@@ -463,6 +475,26 @@ zaslon migrate [--check] [--dry-run]
 
 Brings `config.yml`, the user policy and the project policy to the file format of this version. It shows the diff, keeps a timestamped backup and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade. `--dry-run` shows the diff and writes nothing. A project policy that is rewritten needs `zaslon trust` again. Details: [compatibility](compatibility.md#formats-and-versions).
 
+## notify
+
+```sh
+zaslon notify flush
+zaslon notify test CHANNEL [--digest] [--format json]
+zaslon notify digest --preview
+zaslon notify status
+```
+
+Sends the events that the hook queued to the remote channels named in `notify.yml`: a webhook, ntfy, Telegram, Slack or a local command. Nothing is sent unless `notify.yml` exists and a channel in it is enabled. The file, the channels and the messages are described in [remote notifications](notify.md).
+
+| Subcommand | Meaning |
+|---|---|
+| `flush` | Send what is queued and due, announce releases that end soon, queue the weekly digests that are due, and print how many messages were sent, failed, wait, repeat an earlier one or were dropped. It reads no standard input and does not refuse in an agent session, so the host's `Notification` hook can run it as it is. Exit 0 also when nothing is configured. |
+| `test CHANNEL` | Send a fixed test message to one channel and show the result. A success lifts the pause that an earlier permanent failure caused. Only a person runs it, it refuses in an agent session. Exit 1 when the channel is unknown, disabled or did not take the message. `--digest` sends the [weekly digest](notify.md#weekly-digest) of this moment instead, and does not count as the digest of the week. `--format json` prints one document with `channel`, `ok` and the failure kind in `reason`, which the dashboard reads. |
+| `digest --preview` | Print the weekly digest of the last 7 days on the terminal. It sends nothing, reads the audit log, the approvals and the learn suggestions only, and needs no `notify.yml`. It is the only form: `digest` alone is a usage error. |
+| `status` | Show the number of queued events, the last flush and, per channel, its type, whether it is enabled or paused, the event kinds routed to it and the result of the last try. It sends nothing and reads no credential. |
+
+A broken `notify.yml` makes every subcommand exit 1 and name the keys at fault. The message never quotes a value, so a secret in the wrong place is not echoed. A second `flush` that starts while one runs does nothing and says so.
+
 ## update
 
 ```sh
@@ -479,6 +511,8 @@ Replaces the binary with a release after checking the cosign signature of `check
 | `--force` | Allow installing the same or an older version. |
 | `--version X.Y.Z` | Install this release instead of the latest. |
 | `--skip-attestation` | Skip only the GitHub attestation. The cosign signature and the checksum stay mandatory. |
+
+When [`zaslon-ui`](#ui) is installed next to the binary, the same flags then run for it: the archive `zaslon-ui_<version>_<os>_<arch>` of the same release, the same checks, and no second question. Without it nothing else is touched.
 
 ## rules
 
@@ -507,6 +541,32 @@ Updates the rules without a new binary. Every release carries a signed rules bun
 `update` takes the release from the same repository as [`zaslon update`](#update) and checks it the same way: the cosign signature of `checksums.txt`, the SHA-256 of the bundle, then its build provenance attestation. No flag skips a step. It then refuses a bundle that is damaged, newer in format than this binary reads (`schema`), outside the binary range of its manifest, not newer than the installed one, or weaker than the built-in `selfprotect`, `canary` and `failclosed` packs.
 
 Before it installs, it runs the examples of both rule sets through the engine and prints how many inputs change from `ask` to `deny`, `deny` to `ask`, `allow` to `ask` and `ask` to `allow`. Rules that only tighten need a yes on `/dev/tty`. Rules that make any input less strict need the yes and the possession factor, like every weakening command. After the install the engine is built from the store and every example runs once more. A bundle that fails is taken out again. `update` and `rollback` refuse inside an agent session. Neither takes a flag that skips the terminal.
+
+## ui
+
+```sh
+zaslon ui [--no-open] [--port N]
+zaslon ui install [--yes] [--dry-run]
+zaslon ui uninstall
+```
+
+Starts the dashboard in the foreground and opens your browser on it. The dashboard is a second program, `zaslon-ui`, which lives next to `zaslon` and is released with it. `zaslon ui` finds it, checks that it reports the same version as `zaslon` (otherwise it prints `run: zaslon update` and exits 1), hands it the places of the guard (state directory, audit log, config directory, user policy) and runs it until Ctrl-C. The hook binary has no code that listens on a socket.
+
+The server binds `127.0.0.1` and nothing else, on a random free port from 47600 to 47699. It prints a one-use link, valid once for 20 seconds, only when standard output is a terminal, and opens the browser on a file that only you can read and that redirects to the link, so the link is on no command line. Over SSH, or without a display on Linux, nothing is opened and the link is printed. A second `zaslon ui` finds the running dashboard and prints a fresh link, valid for 15 seconds. The dashboard stops on Ctrl-C, on SIGTERM and after 30 idle minutes. What it checks on every request, and what a change needs, is in [the security of the dashboard](../explanation/dashboard-security.md). The routes are in the [dashboard API](dashboard-api.md).
+
+| Flag | Meaning |
+|---|---|
+| `--no-open` | Print the link and do not open a browser. |
+| `--port N` | Try this port first, from 47600 to 47699. A port outside the range or a taken one means a random free port of the range. There is no flag for another address. |
+
+| Subcommand | Meaning |
+|---|---|
+| `install` | Download `zaslon-ui` of exactly this version next to `zaslon`. It runs the checks of [`update`](#update): the cosign signature of `checksums.txt`, the SHA-256 of the archive, the GitHub attestation when `gh` is logged in. It asks on the terminal. `--yes` and `--dry-run` work as in `update`. |
+| `uninstall` | Remove `zaslon-ui`. Your state, the audit log and the index stay. |
+
+`zaslon update` replaces `zaslon` and, when `zaslon-ui` is installed next to it, `zaslon-ui` too: the same release, the same checks, one confirmation. Without `zaslon-ui` it changes nothing else. `install.sh --with-ui` installs both binaries of one release. `zaslon ui`, `zaslon ui install`, `zaslon ui uninstall` and `zaslon-ui` refuse inside an agent session, and the selfprotect rules deny them and the network clients that reach the port range.
+
+The dashboard keeps three more files: `ui-index.sqlite` (a search index that is built from the audit log and can be deleted), `zaslon.log` (a diagnostic log with no command text, rotated at 5 MiB, 3 files) and `ui-state.json`. `ui.yml` and `theme.yml` in the config directory hold its settings and theme. `ui.yml` keys are `idle_timeout_minutes`, `log_level`, `default_range_days` and `language` (`system`, `en`, `de` or `ru`, default `system`); see [the dashboard API](dashboard-api.md#language).
 
 ## licenses
 
@@ -566,6 +626,7 @@ zaslon mcp trust SERVER [--classes read,write] [--expires DURATION] [--project D
 zaslon mcp trust --configured [--classes read,write] [--expires DURATION] [--project DIR]
 zaslon mcp trust --prune
 zaslon mcp untrust SERVER|ID
+zaslon mcp analyst
 ```
 
 Shows or changes which tools of an MCP server the hook accepts without a question, see [MCP and agent tool checks](mcp.md). The pin file, the trust file and the trust key live in the state directory. `list` and `status` only read: `status` also says whether the MCP policy files load.
@@ -578,6 +639,7 @@ Shows or changes which tools of an MCP server the hook accepts without a questio
 | `unpin` | Drop the pins of a server or of the named tools. The next call of the server is the first use again. |
 | `trust` | Trust a server as the host config defines it now, see [trust in a server](mcp.md#trust-in-a-server). The terminal shows the exact launch line. `--classes` takes `read` and `write`, `--expires` a Go duration or a number of days such as `30d` and at most `trust.max_expiry`, `--project` the project root for servers of project or local scope (default: the project directory). `--configured` offers every server of the host config that is not trusted yet, one question each. `--prune` removes the records that expired, were suspended or were revoked. |
 | `untrust` | End the records of a server, or one record by its id. It only takes trust away, so it needs no confirmation and an agent session may run it. |
+| `analyst` | Run the read-only [analyst MCP server](mcp.md#the-analyst-server) on standard input and output. It starts only when `mcp.analyst.enabled` is `true` and the process is not an agent session, and it needs `zaslon-ui` of the same version next to `zaslon`, see [`ui`](#ui). |
 
 `pin`, `unpin` and `trust` change what the hook accepts, so they refuse in an agent session and ask on the controlling terminal, like [`trust`](#trust). `zaslon mcp trust` is not `zaslon trust`: the top-level command pins a policy file, `mcp trust` trusts an MCP server.
 
@@ -600,13 +662,32 @@ The hook can tell a person about an event with the `notify.*` settings. `notify.
 | `notify.command` | The absolute path of a program, never run through a shell. Empty means off. |
 | `notify.timeout` | How long the bell or the command may take, 100 ms to 10 s, default 1 s. |
 
-For `ask` and `deny` the command runs before the hook answers, with the verdict and the rule id as its two arguments. For `redaction` the command is started in the background, in a session of its own with its output dropped, so the host never waits for it. It reads one JSON document on its standard input, which is written before the hook goes on. The command is ended after `notify.timeout` when it still runs while the hook process lives, on Unix together with the programs it started in its process group. A command that cannot be started changes no verdict and no output.
+For `ask` and `deny` the command runs before the hook answers, with the verdict and the rule id as its two arguments. For `redaction` the command is started in the background, in a session of its own with its output dropped, so the host never waits for it. It reads one JSON document on its standard input, which is written before the hook goes on. The command is ended after `notify.timeout` when it still runs while the hook process lives, on Unix together with the programs it started in its process group. A command that cannot be started changes no verdict and no output. These settings are local and unchanged by the remote channels of [`zaslon notify`](#notify), which have their own file.
 
 ```json
 {"event":"redaction","labels":["aws-access-token"],"tool":"Bash","session_id":"abc123","agent_type":"researcher","subagent":true}
 ```
 
 `labels` are the labels of the rules that found a secret, sorted, at most 64. The document never holds the secret, a part of it or any text of the output. `agent_type` is empty and `subagent` is false in the main session. A label is announced once per session: the labels that were announced are kept in a file next to the session state, which an agent cannot write, and a notice that has no new label is not sent. When that file cannot be read or written, every label counts as new, because a silent leak is worse than a repeated notice. The hook path has no network code. A command that sends the notice somewhere, such as a chat message, is the person's own program and runs outside Zaslon.
+
+## popup
+
+```sh
+zaslon popup hook
+zaslon popup event
+zaslon popup doctor [--sound]
+zaslon popup windows list|revoke ID|revoke-all
+```
+
+The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (60 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
+
+`event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It records that the session moved on, so a reminder window closes when you answer in the terminal. It prints nothing.
+
+`doctor` checks the state directory, the window script (a dry run that builds every view and opens no window), the tokens and the sound. With the flag `--sound`, `doctor` also plays the sound once through `/usr/bin/afplay` and reports the result.
+
+`windows list` shows the time permissions the popup created, `windows revoke ID` ends one and `windows revoke-all` ends all.
+
+The popup keeps its own files in `<config dir>/popup`, readable only by you. An optional `config.toml` and `tokens.toml` there are merged over the packaged defaults, and an unknown key is an error. Learn suggestions in the window are off by default: set `[learn] enabled = true` to let the window ask `zaslon learn --match` for a suggestion. The popup runs only on macOS and has no network code.
 
 ## scan-text
 

@@ -25,8 +25,29 @@ builds:
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
 
+  # The dashboard server is a second binary of the same release: same tag, same
+  # checksums.txt, same signature and attestation. The hook binary above does not
+  # link it (see internal/archtest). The archive names of zaslon do not change.
+  - id: zaslon-ui
+    main: ./cmd/zaslon-ui
+    binary: zaslon-ui
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/lukassto/zaslon/internal/version.Version={{ .Version }}
+      - -X github.com/lukassto/zaslon/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/lukassto/zaslon/internal/version.Date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
 archives:
-  - formats: [tar.gz]
+  - id: zaslon
+    ids: [zaslon]
+    formats: [tar.gz]
     format_overrides:
       - goos: windows
         formats: [zip]
@@ -36,6 +57,40 @@ archives:
     # The owner is fixed too: tar stores the owner of the build machine, so the
     # same tag built by another user gave other bytes (runner/runner against
     # root/root), which the reproducibility check caught.
+    builds_info:
+      owner: root
+      group: root
+      mtime: "{{ .CommitDate }}"
+    files:
+      - src: LICENSE
+        info:
+          owner: root
+          group: root
+          mtime: "{{ .CommitDate }}"
+      - src: NOTICE
+        info:
+          owner: root
+          group: root
+          mtime: "{{ .CommitDate }}"
+      - src: THIRD_PARTY_NOTICES.md
+        info:
+          owner: root
+          group: root
+          mtime: "{{ .CommitDate }}"
+      - src: README.md
+        info:
+          owner: root
+          group: root
+          mtime: "{{ .CommitDate }}"
+
+  # The dashboard archive: zaslon-ui_<version>_<os>_<arch>, built from the build above.
+  - id: zaslon-ui
+    ids: [zaslon-ui]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}-ui_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     builds_info:
       owner: root
       group: root

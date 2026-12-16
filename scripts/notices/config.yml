@@ -4,6 +4,7 @@
 # builds for (.goreleaser.yaml). The inventory is the union over all platforms.
 targets:
   - ./cmd/zaslon
+  - ./cmd/zaslon-ui
 platforms:
   - linux/amd64
   - linux/arm64
@@ -103,4 +104,28 @@ source_urls:
 # Modules whose licence file needs help. "files" replaces the file search, and
 # "spdx" declares the identifiers without matching the text. Every use of this
 # list is a reviewed decision, so each entry needs a reason.
-overrides: []
+overrides:
+  - module: modernc.org/libc
+    reason: The licence is the standard BSD-3-Clause text with the words the names of the authors in the third clause, which the matcher does not recognise.
+    files:
+      - LICENSE
+    spdx:
+      - BSD-3-Clause
+  - module: modernc.org/mathutil
+    reason: The licence is the standard BSD-3-Clause text with the words the names of the authors in the third clause, which the matcher does not recognise.
+    files:
+      - LICENSE
+    spdx:
+      - BSD-3-Clause
+  - module: modernc.org/memory
+    reason: The licence is the standard BSD-3-Clause text with the words the names of the authors in the third clause, which the matcher does not recognise.
+    files:
+      - LICENSE
+    spdx:
+      - BSD-3-Clause
+  - module: modernc.org/sqlite
+    reason: The module is BSD-3-Clause. LICENSE-3RD-PARTY.md lists the notices of the transpiled C sources and only quotes licence names, so only LICENSE is read.
+    files:
+      - LICENSE
+    spdx:
+      - BSD-3-Clause

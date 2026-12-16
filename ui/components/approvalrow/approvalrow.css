@@ -1,0 +1,41 @@
+@layer components {
+  .z-approvalrow {
+    align-items: center;
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    display: flex;
+    gap: var(--sp-14);
+    padding: var(--sp-8) var(--sp-12);
+    transition: opacity var(--dur-mid), translate var(--dur-mid) var(--ease-out), background var(--dur-fast);
+  }
+  .z-approvalrow:hover {
+    background: var(--c-surface-2);
+  }
+  .z-approvalrow[data-state~="leaving"] {
+    opacity: 0;
+    translate: var(--sp-16) 0;
+  }
+  .z-approvalrow__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .z-approvalrow__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-approvalrow__sub,
+  .z-approvalrow__until {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  @media (max-width: 560px) {
+    .z-approvalrow {
+      flex-wrap: wrap;
+    }
+    .z-approvalrow__main {
+      flex-basis: 60%;
+    }
+  }
+}

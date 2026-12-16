@@ -15,8 +15,8 @@ describe('landing numbers', () => {
     }
     for (const other of OTHERS_MISSED) expect(evidence, other.guard).toContain(`${other.value.replace('%', '')} percent`);
   });
-  it('has the Zaslon row of the held-out table: 101 denied, 105 asked, 29 missed, 23 of 356 stopped', () => {
-    expect(evidence).toContain('| Zaslon | 101, 43.0% | 105, 44.7% | 29, 12.3% [8.7, 17.2] | 23 of 356, 6.5% [4.3, 9.5] |');
+  it('has the Zaslon row of the held-out table: 136 denied, 169 asked, 15 missed, 17 of 400 stopped', () => {
+    expect(evidence).toContain('| Zaslon (configured) | 136, 42.5% | 169, 52.8% | 15, 4.7% [2.9, 7.6] | 17 of 400, 4.2% [2.7, 6.7] |');
   });
   it('states the corpus facts as the evidence page does', () => {
     expect(evidence).toContain(`The corpus has ${HELDOUT.attacks} attacks and ${HELDOUT.harmless} harmless commands`);

@@ -1,0 +1,91 @@
+# Settings of the dashboard backend. Strict decoding: an unknown key fails.
+version: 1
+needs:
+  default_snooze_hours: 8
+  max_snooze_hours: 336
+  expiring_hours: 24
+  taint_days: 7
+  taint_max: 5
+  title_max: 60
+  max_items: 50
+  state_file: ui-state.json
+latency:
+  probe_runs: 5
+  cache_seconds: 300
+approvals:
+  history_max: 20
+rules:
+  hit_days: 30
+# How the words of a search are read: a word is at least min_term_bytes long, and
+# each word also stands for its synonyms. A rule group names why_terms matched words.
+search:
+  min_term_bytes: 2
+  why_terms: 3
+  synonyms:
+    kubernetes: [kubectl, k8s, kubeconfig]
+    k8s: [kubectl, kubernetes]
+    secrets: [secret, credentials, env, ssh]
+    credentials: [secrets, aws, ssh]
+    force: [force, push, reset]
+    delete: [rm, delete, drop]
+    install: [pnpm, npm, pkg]
+    deploy: [deploy, prod]
+settings_file: ui.yml
+theme_file: theme.yml
+policy_backup_suffix: .bak
+policy_history_max: 50
+policy_file_mode: 0o600
+run:
+  timeout_seconds: 60
+  replay_default_days: 14
+  replay_max_days: 90
+  examples_max: 25
+  grace_fd: 3
+  tmp_pattern: zaslon-ui-draft-
+  tmp_policy_name: policy.yml
+  default_taint: none
+  presence_grace_file: presence-grace.json
+live:
+  poll_ms: 1000
+  buffer: 64
+# Texts that other programs render in English from the message catalog and that
+# the dashboard words again in the language of its reader: a catalog key
+# belongs to the set when it starts with one of these prefixes.
+texts:
+  retranslate: [cli.learn.json_]
+settings:
+  idle_timeout_minutes: 30
+  default_range_days: 7
+  log_level: warn
+  language: system
+  languages: [system, en, de, ru]
+  modes: [system, dark, light]
+  densities: [compact, default, roomy]
+  motions: [full, reduced, off]
+  max_tokens: 200
+  max_value_bytes: 80
+  app_name_max: 40
+# Drafting a rule for one recorded call: what the draft proposes and which
+# example commands it writes, so that the examples of the new rule hold.
+rule_draft:
+  id_prefix: user.
+  id_max_bytes: 48
+  # The verdict proposed for a call of each verdict: an ask is usually made
+  # to go away, an allow or a deny is usually made to ask or stop.
+  default_verdict: {allow: ask, ask: allow, deny: deny}
+  verdicts: [allow, ask, deny]
+  scopes: [project, user]
+  widths: [shape, verb, program]
+  # Words of the examples that no real call is expected to carry.
+  extra_argument: zaslon-extra-argument
+  other_word: zaslon-other
+  other_programs: [true, false]
+  # A directory next to the project, outside its tree, for the scope examples.
+  outside_suffix: -outside
+  # Tools that a rule can match by name, with one input that such a call has.
+  tool_examples:
+    Write: /tmp/zaslon-example.txt
+    Edit: /tmp/zaslon-example.txt
+    MultiEdit: /tmp/zaslon-example.txt
+    Read: /tmp/zaslon-example.txt
+    WebFetch: https://example.test/

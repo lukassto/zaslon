@@ -39,16 +39,22 @@ Files carry their own format version, separate from the version of the binary: a
 | Tool classes (`tool-classes.json`) | `v` | 1 |
 | Audit log (`audit.jsonl`), per line | `v` | 1 |
 | Rules bundle (`manifest.json`) | `schema` | 1 |
+| Remote notifications (`notify.yml`, `notify/state.json`) | `version` | 1 |
 
 - `approvals.json` stays at version 1 as long as it holds no [scoped release](approvals.md#releasing-a-directory-or-a-session), so it is the same file as before. The first release makes it version 2, and revoking or pruning the last one writes version 1 again. A 0.1.x binary refuses a version 2 file the way a newer format is refused, so it never reads a release as a broader approval. Every approval of that file counts as absent for it until the binary is updated or the release is revoked.
 - A [suspended approval](approvals.md#probation) makes `approvals.json` version 3 until it is revoked or pruned. A 0.1.x or earlier 0.2.0 binary refuses that file the same way, so it never honours an approval the probation suspended. `probation.jsonl` is a separate file that no older binary reads, and it is not part of the audit hash chain.
 - `tool-classes.json` exists from 0.2.0 on. A 0.1.x binary never reads it, so a tool that was classified asks again for it, which is the strict side. The audit entries of an ask of an unlisted tool carry a `shape` (`<tool> <class>`), a field 0.1.x already has.
 - The MCP trust file `mcp-trust.json` has its own version (`version`, currently 1) and exists from 0.2.0 on, like the key `mcp-trust.key` and the cache `mcp-identity-cache.json`. A 0.1.x binary does not read them. The `trust:` block of `mcp.yml` is a key that 0.1.x does not know: it rejects the whole file with `mcp.config-invalid` and asks for every MCP tool, so going back never reads a trust setting more weakly. Remove the block, or the file, before you go back. The audit entries of trust changes (`event` `mcp-trust`) use the line format of version 1 and are accepted by 0.1.x.
+- The files of [remote notifications](notify.md) are new in 0.3.0. A binary without them ignores `notify.yml`, the outbox and the state file, queues nothing and sends nothing, so a downgrade turns the notifications off and never reads them more weakly. Outbox files carry no version: a reader decodes them strictly and removes one it does not understand.
 - A file without a version field in `config.yml` is version 0, the shape before versioning. Policy files, the trust store and the audit log have been at version 1 from the start.
 - A binary reads every older version through a chain of small steps, in memory. The hook never writes a user file.
 - A file with a newer version than the binary knows is refused. The hook answers ask and names the file, its version and the version the binary reads. Commands print the same message and fail.
 - `zaslon migrate` writes the upgrade to disk: it shows a diff, keeps a timestamped backup next to the file and replaces the file atomically. `--check` writes nothing and exits 1 when a file needs the upgrade, `--dry-run` only shows the diff. Only a person can run it, and it asks on the terminal.
 - The audit log is never rewritten, because every line is part of a hash chain. A new line format needs a reader for the old one.
+
+## The dashboard
+
+The dashboard is optional and separate. An installation without `zaslon-ui` behaves as before: no flag, exit code, file format or hook answer changed, and the archives of `zaslon` keep their names, so `install.sh` and `zaslon update` of earlier versions work as they did. `zaslon-ui` and `zaslon` must report the same version, otherwise `zaslon ui` refuses and asks for `zaslon update`. The audit entry has no new field. The files the dashboard adds (`ui-index.sqlite`, `ui-instance.json`, `ui-state.json`, `zaslon.log`, `ui.yml`, `theme.yml`, `policy-history/`) are read by no hook. The index is a cache that is rebuilt from the audit log whenever it does not continue it. After a downgrade the hook ignores all of them, and no guard decision depends on any of them. `zaslon explain --json` is the one new flag of an existing command, and it only adds output. `zaslon mcp analyst` is a new subcommand and `mcp.analyst.enabled` a new config key that defaults to `false`: a 0.2.x install that never sets it behaves as before. A 0.2.x binary rejects a `config.yml` that has the key as an unknown key, which is the strict direction, so remove the `mcp:` block before going back.
 
 ## Proof of human presence
 

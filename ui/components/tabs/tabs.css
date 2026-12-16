@@ -1,0 +1,49 @@
+@layer components {
+  .z-tabs {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    display: inline-flex;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-16);
+    max-width: 100%;
+    overflow-x: auto;
+    padding: var(--sp-3);
+    position: relative;
+  }
+  .z-tabs[data-state~="more"] {
+    mask-image: linear-gradient(to right, var(--c-text) calc(100% - var(--sz-28)), transparent);
+  }
+  .z-tabs__indicator {
+    background: var(--c-accent-soft);
+    border-radius: var(--r-md);
+    bottom: var(--sp-3);
+    box-shadow: var(--sh-tab-underline);
+    inset-inline-start: 0;
+    pointer-events: none;
+    position: absolute;
+    top: var(--sp-3);
+    transform: translateX(var(--_x, 0));
+    transition: transform var(--dur-drawer) var(--ease-spring), width var(--dur-mid) var(--ease-out);
+    width: var(--_w, 0);
+  }
+  .z-tabs__tab {
+    align-items: center;
+    border-radius: var(--r-md);
+    color: var(--c-text-2);
+    display: inline-flex;
+    gap: var(--sp-7);
+    padding: var(--sp-5) var(--sp-12);
+    position: relative;
+    transition: color var(--dur-fast);
+    white-space: nowrap;
+    z-index: var(--z-1);
+  }
+  .z-tabs__tab:hover {
+    color: var(--c-text);
+  }
+  .z-tabs__tab[data-state~="on"] {
+    color: var(--c-text);
+    font-weight: var(--fw-600);
+  }
+}

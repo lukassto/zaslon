@@ -1,0 +1,28 @@
+@layer components {
+  .z-allclear {
+    border: var(--bw-1) dashed var(--c-border);
+    border-radius: var(--r-lg);
+    color: var(--c-text-2);
+    display: grid;
+    gap: var(--sp-8);
+    justify-items: start;
+    padding: var(--sp-22) var(--sp-18);
+  }
+  .z-allclear[hidden] {
+    display: none;
+  }
+  .z-allclear__title {
+    color: var(--c-text);
+    font-size: var(--fs-16);
+  }
+  .z-allclear__mark {
+    color: var(--c-allow);
+  }
+  .z-allclear__sub {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-allclear__sub:empty {
+    display: none;
+  }
+}

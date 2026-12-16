@@ -1,0 +1,84 @@
+@layer components {
+  .z-dialog {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--sh-dialog);
+    color: var(--c-text);
+    padding: 0;
+    width: min(var(--sz-520), calc(100vw - var(--sz-32)));
+  }
+  .z-dialog::backdrop {
+    background: var(--c-scrim);
+  }
+  .z-dialog[open] {
+    animation: z-pop var(--dur-mid) var(--ease-out);
+  }
+  .z-dialog__body {
+    display: grid;
+    gap: var(--sp-12);
+    padding: var(--sp-20) var(--sp-20) var(--sp-8);
+  }
+  .z-dialog__body h2 {
+    font-size: var(--fs-16);
+  }
+  .z-dialog__lines {
+    color: var(--c-text-2);
+    display: grid;
+    gap: var(--sp-6);
+    list-style: disc;
+    padding-inline-start: var(--sp-16);
+  }
+  .z-dialog__warn {
+    border-inline-start: var(--bw-2) solid var(--c-ask);
+    color: var(--c-ask);
+    padding-inline-start: var(--sp-10);
+  }
+  .z-dialog[data-state~="loosen"] {
+    border-color: var(--c-ask-60-border);
+  }
+  .z-dialog__never {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+  }
+  .z-dialog__cap {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-dialog__foot {
+    display: flex;
+    gap: var(--sp-8);
+    justify-content: flex-end;
+    padding: var(--sp-12) var(--sp-20) var(--sp-18);
+  }
+  .z-dialog__error {
+    color: var(--c-deny);
+    font-size: var(--fs-12);
+    min-height: var(--sz-em);
+  }
+  .z-dialog__confirm {
+    min-width: var(--sz-130);
+    overflow: hidden;
+    position: relative;
+  }
+  .z-dialog__lockbar {
+    background: var(--c-accent-ink-30);
+    inset: 0;
+    position: absolute;
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  .z-dialog__confirm[data-state~="locking"] .z-dialog__lockbar {
+    animation: z-lock linear forwards;
+    animation-duration: var(--_lock);
+  }
+  .z-dialog__confirm[data-state~="locking"] {
+    opacity: var(--op-75);
+  }
+  .z-dialog__grace {
+    border-inline-start: var(--bw-2) solid var(--c-allow);
+    color: var(--c-allow);
+    font-size: var(--fs-12-5);
+    padding-inline-start: var(--sp-10);
+  }
+}

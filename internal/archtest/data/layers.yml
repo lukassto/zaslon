@@ -52,6 +52,9 @@ packages:
   internal/agentrun:  {layer: leaf, may_import: []}
   internal/notices:   {layer: leaf, may_import: []}
   internal/textcat:   {layer: leaf, may_import: []}
+  internal/uiapi:     {layer: leaf, may_import: []}
+  internal/uilog:     {layer: leaf, may_import: []}
+  internal/notify:    {layer: leaf, may_import: []}
   internal/hook:      {layer: host, may_import: [internal/secrets, internal/textcat]}
   internal/settings:  {layer: host, may_import: [internal/textcat]}
   internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell, internal/slashpath]}
@@ -67,7 +70,14 @@ packages:
   internal/doctor:    {layer: app, may_import: [internal/hook, internal/settings, internal/textcat]}
   internal/replay:    {layer: app, may_import: []}
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
+  internal/notifysend: {layer: app, may_import: [internal/notify]}
+  internal/notifydigest: {layer: app, may_import: [internal/approval, internal/audit, internal/notify]}
   internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
+  internal/popup:     {layer: app, may_import: []}
+  internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
+  internal/mcpanalyst: {layer: app, may_import: [internal/uiapi]}
+  internal/uiapp:     {layer: cli, may_import: [internal/approval, internal/audit, internal/config, internal/doctor, internal/learn, internal/messages, internal/notify, internal/policy, internal/presence, internal/toolclass, internal/uiapi, internal/uidata, internal/uilog]}
+  internal/uiserver:  {layer: cli, may_import: [internal/uiapi]}
   internal/cli:
     layer: cli
     may_import:
@@ -88,11 +98,15 @@ packages:
       - internal/messages
       - internal/migrate
       - internal/notices
+      - internal/notify
+      - internal/notifydigest
       - internal/policy
+      - internal/popup
       - internal/presence
       - internal/replay
       - internal/rulestore
       - internal/secrets
+      - internal/textcat
       - internal/settings
       - internal/shell
       - internal/slashpath
@@ -111,6 +125,11 @@ packages:
 rules:
   # Nothing imports these groups.
   no_importers: [cmd]
+
+  # The dashboard: it listens on a socket and carries SQLite. Only the
+  # zaslon-ui binary may link these groups, never the hook binary.
+  ui_only: [internal/uiserver, internal/uidata, internal/uiapp, internal/mcpanalyst]
+  hook_binary: cmd/zaslon
 
   # Production files of every group may not import "testing". Groups listed here
   # are the exception. It is empty today.
@@ -142,13 +161,15 @@ rules:
       - internal/messages
       - internal/migrate
       - internal/osfs
+      - internal/popup
       - internal/ctxfacts
       - internal/rulestore
       - internal/semver
       - internal/slashpath
       - internal/trust
+      - internal/notify
     # May reach the network in any way.
-    network_any: [internal/update, cmd]
+    network_any: [internal/update, internal/notifysend, cmd, internal/uiserver, internal/uidata, internal/uiapp]
     # May reach the network only through internal/update. internal/cli is one
     # package that wires the hook and the update command, so the hook files
     # cannot be checked alone.

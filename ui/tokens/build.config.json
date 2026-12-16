@@ -1,0 +1,93 @@
+{
+  "referenceTheme": "dark",
+  "breakpoints": {
+    "wide": 980,
+    "medium": 760,
+    "narrow": 560
+  },
+  "blocks": [
+    {
+      "files": [
+        "primitive",
+        "semantic.base"
+      ],
+      "selector": ":root",
+      "semantic": true
+    },
+    {
+      "files": [
+        "theme.dark",
+        "derived"
+      ],
+      "selector": ":root,\n[data-theme=\"dark\"]",
+      "theme": "dark",
+      "semantic": true,
+      "extra": "color-scheme: dark;"
+    },
+    {
+      "files": [
+        "theme.light",
+        "derived"
+      ],
+      "selector": "[data-theme=\"light\"]",
+      "theme": "light",
+      "extra": "color-scheme: light;"
+    },
+    {
+      "files": [
+        "theme.harbor-light",
+        "derived"
+      ],
+      "selector": "[data-theme=\"harbor-light\"]",
+      "theme": "harbor-light",
+      "extra": "color-scheme: light;"
+    },
+    {
+      "files": [
+        "semantic.spring-linear"
+      ],
+      "selector": ":root",
+      "wrap": "@supports (transition-timing-function: linear(0, 1))"
+    },
+    {
+      "files": [
+        "theme.harbor-dark",
+        "derived"
+      ],
+      "selector": "[data-theme=\"harbor-dark\"]",
+      "theme": "harbor-dark",
+      "extra": "color-scheme: dark;"
+    },
+    {
+      "files": [
+        "semantic.density-compact"
+      ],
+      "selector": ":root[data-density=\"compact\"]"
+    },
+    {
+      "files": [
+        "semantic.density-roomy"
+      ],
+      "selector": ":root[data-density=\"roomy\"]"
+    },
+    {
+      "files": [
+        "semantic.motion-reduced"
+      ],
+      "selector": ":root[data-motion=\"reduced\"]"
+    },
+    {
+      "files": [
+        "semantic.motion-off"
+      ],
+      "selector": ":root[data-motion=\"off\"]"
+    },
+    {
+      "files": [
+        "semantic.motion-reduced"
+      ],
+      "selector": ":root:not([data-motion=\"full\"])",
+      "wrap": "@media (prefers-reduced-motion: reduce)"
+    }
+  ]
+}

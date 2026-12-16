@@ -36,6 +36,7 @@ export const LINKS = {
   whatWeDoNotStop: '/docs/concepts/what-we-do-not-stop/',
   gettingStarted: '/docs/tutorials/getting-started/',
   agents: '/docs/agents/rules/',
+  dashboard: '/docs/how-to/use-the-dashboard/',
 } as const;
 
 export const FACTS = [

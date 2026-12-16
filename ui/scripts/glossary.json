@@ -1,0 +1,474 @@
+{
+  "note": "Agreed terms for the German and Russian catalogues. A term applies when its English pattern matches the English value of a key; the translation then has to match one of the patterns in `use`, and must not match any in `avoid`. `skip` lists key prefixes where the English word is a command, a flag or a column name and stays as it is. `keep` words stay verbatim wherever English has them. `fixed` pins whole values. `serverSkip` lists, per term id, key prefixes of internal/messages where the English word means something else (a software release, or a command, field or file name such as `zaslon rules update`, `redirect.rules` or `policy.yml`), read by internal/messages/glossary_test.go for de.yml and ru.yml. The nav labels `page.approvals.nav_label` and `page.rules.nav_label` are deliberate short forms that fit the sidebar on one line, so they are exempt from the approval and policy terms and pinned here instead.",
+  "keep": [
+    "Zaslon",
+    "SQL",
+    "YAML",
+    "JSONL",
+    "CSV",
+    "MCP",
+    "CLI",
+    "HttpOnly",
+    "SameSite"
+  ],
+  "terms": [
+    {
+      "id": "hook",
+      "en": "\\bhooks?\\b",
+      "de": {
+        "use": [
+          "Hook"
+        ]
+      },
+      "ru": {
+        "use": [
+          "hook"
+        ]
+      }
+    },
+    {
+      "id": "audit",
+      "en": "\\baudit\\b",
+      "de": {
+        "use": [
+          "Audit"
+        ]
+      },
+      "ru": {
+        "use": [
+          "аудит"
+        ]
+      },
+      "skip": [
+        "console.",
+        "settings.data.audit.note",
+        "learn.older_runs",
+        "activity.export.bundle.done",
+        "activity.export.refused."
+      ]
+    },
+    {
+      "id": "rule",
+      "en": "\\brules?\\b",
+      "de": {
+        "use": [
+          "Regel"
+        ],
+        "avoid": [
+          "Richtlinie"
+        ]
+      },
+      "ru": {
+        "use": [
+          "правил"
+        ]
+      },
+      "skip": [
+        "console.",
+        "explain.deny_note"
+      ]
+    },
+    {
+      "id": "policy",
+      "en": "\\bpolicy\\b",
+      "de": {
+        "use": [
+          "Policy"
+        ],
+        "avoid": [
+          "Richtlinie",
+          "Vorgabe"
+        ]
+      },
+      "ru": {
+        "use": [
+          "политик"
+        ]
+      },
+      "skip": [
+        "page.approvals.nav_label",
+        "page.rules.nav_label"
+      ]
+    },
+    {
+      "id": "session",
+      "en": "\\bsessions?\\b",
+      "de": {
+        "use": [
+          "Session"
+        ],
+        "avoid": [
+          "Sitzung"
+        ]
+      },
+      "ru": {
+        "use": [
+          "сесси"
+        ],
+        "avoid": [
+          "заседани"
+        ]
+      }
+    },
+    {
+      "id": "verdict",
+      "en": "\\bverdicts?\\b",
+      "de": {
+        "use": [
+          "Urteil"
+        ],
+        "avoid": [
+          "Verdikt"
+        ]
+      },
+      "ru": {
+        "use": [
+          "вердикт"
+        ]
+      },
+      "skip": [
+        "console.trace.verdict",
+        "rules.replay.summary"
+      ]
+    },
+    {
+      "id": "approval",
+      "en": "\\bapprovals?\\b",
+      "de": {
+        "use": [
+          "Genehmigung"
+        ],
+        "avoid": [
+          "Zulassung"
+        ]
+      },
+      "ru": {
+        "use": [
+          "одобрени"
+        ],
+        "avoid": [
+          "утвержден",
+          "согласован"
+        ]
+      },
+      "skip": [
+        "console.",
+        "page.approvals.nav_label",
+        "page.rules.nav_label"
+      ]
+    },
+    {
+      "id": "approve",
+      "en": "\\bapprove\\b",
+      "de": {
+        "use": [
+          "enehmig"
+        ]
+      },
+      "ru": {
+        "use": [
+          "добр"
+        ]
+      }
+    },
+    {
+      "id": "release",
+      "en": "\\breleases?\\b",
+      "de": {
+        "use": [
+          "Freigabe",
+          "freigeben",
+          "freigegeben"
+        ]
+      },
+      "ru": {
+        "use": [
+          "допуск"
+        ],
+        "avoid": [
+          "релиз"
+        ]
+      },
+      "skip": [
+        "console.help",
+        "console.placeholder",
+        "console.usage",
+        "palette.keywords",
+        "settings.about.update"
+      ]
+    },
+    {
+      "id": "taint",
+      "en": "\\btaint(ed)?\\b",
+      "de": {
+        "use": [
+          "Taint"
+        ]
+      },
+      "ru": {
+        "use": [
+          "taint"
+        ]
+      }
+    },
+    {
+      "id": "probation",
+      "en": "\\bprobation\\b",
+      "de": {
+        "use": [
+          "Probezeit"
+        ],
+        "avoid": [
+          "Bewährung"
+        ]
+      },
+      "ru": {
+        "use": [
+          "испытательн"
+        ]
+      }
+    },
+    {
+      "id": "shape",
+      "en": "\\bshapes?\\b",
+      "de": {
+        "use": [
+          "Muster"
+        ],
+        "avoid": [
+          "Befehlsform"
+        ]
+      },
+      "ru": {
+        "use": [
+          "шаблон"
+        ]
+      },
+      "skip": [
+        "query.draft.no_shape",
+        "learn.older_runs"
+      ]
+    },
+    {
+      "id": "subagent",
+      "en": "\\bsubagents?\\b",
+      "de": {
+        "use": [
+          "Subagent"
+        ]
+      },
+      "ru": {
+        "use": [
+          "субагент"
+        ]
+      }
+    },
+    {
+      "id": "console",
+      "en": "\\bconsole\\b",
+      "de": {
+        "use": [
+          "Konsole"
+        ]
+      },
+      "ru": {
+        "use": [
+          "консол"
+        ]
+      }
+    },
+    {
+      "id": "layer",
+      "en": "\\blayers?\\b",
+      "de": {
+        "use": [
+          "Ebene"
+        ],
+        "avoid": [
+          "Schicht"
+        ]
+      },
+      "ru": {
+        "use": [
+          "сло[йяеиюё]"
+        ]
+      },
+      "skip": [
+        "console."
+      ]
+    },
+    {
+      "id": "directory",
+      "en": "\\bdirector(y|ies)\\b",
+      "de": {
+        "use": [
+          "Verzeichnis"
+        ],
+        "avoid": [
+          "Ordner"
+        ]
+      },
+      "ru": {
+        "use": [
+          "каталог"
+        ],
+        "avoid": [
+          "директори",
+          "папк"
+        ]
+      },
+      "skip": [
+        "palette.keywords"
+      ]
+    },
+    {
+      "id": "pack",
+      "en": "\\bpacks?\\b",
+      "de": {
+        "use": [
+          "Paket"
+        ]
+      },
+      "ru": {
+        "use": [
+          "пакет"
+        ]
+      }
+    },
+    {
+      "id": "decision",
+      "en": "\\bdecisions?\\b",
+      "de": {
+        "use": [
+          "Entscheidung"
+        ]
+      },
+      "ru": {
+        "use": [
+          "решени"
+        ]
+      }
+    },
+    {
+      "id": "project",
+      "en": "\\bprojects?\\b",
+      "de": {
+        "use": [
+          "Projekt"
+        ]
+      },
+      "ru": {
+        "use": [
+          "проект"
+        ]
+      }
+    },
+    {
+      "id": "doctor",
+      "en": "\\bdoctor\\b",
+      "de": {
+        "use": [
+          "Doctor"
+        ]
+      },
+      "ru": {
+        "use": [
+          "Doctor"
+        ]
+      }
+    },
+    {
+      "id": "dismiss",
+      "en": "\\bdismiss(ed)?\\b",
+      "ru": {
+        "use": [
+          "скры"
+        ],
+        "avoid": [
+          "отклон"
+        ]
+      }
+    }
+  ],
+  "fixed": {
+    "chip.verdict.allow": {
+      "de": "erlaubt",
+      "ru": "разрешено"
+    },
+    "chip.verdict.ask": {
+      "de": "fragt",
+      "ru": "спросить"
+    },
+    "chip.verdict.deny": {
+      "de": "blockiert",
+      "ru": "запрещено"
+    },
+    "page.overview.title": {
+      "de": "Übersicht",
+      "ru": "Обзор"
+    },
+    "page.activity.title": {
+      "de": "Aktivität",
+      "ru": "Активность"
+    },
+    "page.approvals.title": {
+      "de": "Genehmigungen",
+      "ru": "Одобрения"
+    },
+    "page.learn.title": {
+      "de": "Lernen",
+      "ru": "Обучение"
+    },
+    "page.rules.title": {
+      "de": "Regeln und Policy",
+      "ru": "Правила и политика"
+    },
+    "page.sessions.title": {
+      "de": "Sessions und Taint",
+      "ru": "Сессии и taint"
+    },
+    "page.search.title": {
+      "de": "Suche",
+      "ru": "Поиск"
+    },
+    "page.health.title": {
+      "de": "Zustand",
+      "ru": "Состояние"
+    },
+    "page.settings.title": {
+      "de": "Einstellungen",
+      "ru": "Настройки"
+    },
+    "page.approvals.nav_label": {
+      "de": "Rückfragen",
+      "ru": "Вопросы"
+    },
+    "page.rules.nav_label": {
+      "de": "Regeln und Policy",
+      "ru": "Правила"
+    }
+  },
+  "serverSkip": {
+    "release": [
+      "doctor.zaslon.update.",
+      "rule.cloud.helm-uninstall.",
+      "rule.publish.gh-release."
+    ],
+    "pack": [
+      "rule.filesystem.archive-remove-files."
+    ],
+    "audit": [
+      "doctor.zaslon.audit.protection."
+    ],
+    "rule": [
+      "doctor.zaslon.rules.",
+      "doctor.zaslon.redirect."
+    ],
+    "policy": [
+      "doctor.zaslon.mcp.broken.fix"
+    ],
+    "dismiss": [
+      "rule.selfprotect."
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+@layer components {
+  .z-filterchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-6);
+    margin-top: var(--sp-8);
+  }
+  .z-filterchips:empty {
+    display: none;
+  }
+}

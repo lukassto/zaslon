@@ -16,13 +16,13 @@ import (
 
 // viewFlags are the flags the read-only audit views share.
 type viewFlags struct {
-	file, since, rule, verdict, tool, session *string
-	monitored                                 *bool
+	file, since, until, rule, verdict, tool, session *string
+	monitored                                        *bool
 }
 
 func (c auditCmd) addViewFlags(fl *flag.FlagSet) viewFlags {
 	return viewFlags{
-		file: fl.String("file", "", ""), since: fl.String("since", "", ""), rule: fl.String("rule", "", ""),
+		file: fl.String("file", "", ""), since: fl.String("since", "", ""), until: fl.String("until", "", ""), rule: fl.String("rule", "", ""),
 		verdict: fl.String("verdict", "", ""), tool: fl.String("tool", "", ""), session: fl.String("session", "", ""),
 		monitored: fl.Bool("monitored", false, ""),
 	}
@@ -44,6 +44,13 @@ func (c auditCmd) filter(v viewFlags) (view.Filter, error) {
 			return f, errors.New(c.Msg.Text("cli.audit.bad_since", "value", *v.since))
 		}
 		f.Since = t
+	}
+	if *v.until != "" {
+		t, err := parseSince(*v.until, c.Now())
+		if err != nil {
+			return f, errors.New(c.Msg.Text("cli.audit.bad_until", "value", *v.until))
+		}
+		f.Until = t
 	}
 	return f, nil
 }
@@ -217,12 +224,28 @@ func (c auditCmd) statsArgs(args []string) int {
 
 // exportArgs handles `audit export`.
 func (c auditCmd) exportArgs(args []string) int {
-	var format *string
-	va, done, code := c.viewSetup("audit export", args, func(fl *flag.FlagSet) { format = fl.String("format", view.FormatJSON, "") })
+	var format, out, anchors *string
+	va, done, code := c.viewSetup("audit export", args, func(fl *flag.FlagSet) {
+		format = fl.String("format", "", "")
+		out = fl.String("out", "", "")
+		anchors = fl.String("anchors", "", "")
+	})
 	if done {
 		return code
 	}
 	f, cfg := va.filter, va.cfg
+	if *out != "" {
+		if *format != "" {
+			return c.usageError("cli.usage.audit", c.Msg.Text("cli.audit.export_format_out"))
+		}
+		return c.exportBundle(*va.flags.file, *out, *anchors, f)
+	}
+	if *anchors != "" {
+		return c.usageError("cli.usage.audit", c.Msg.Text("cli.audit.export_anchors_out"))
+	}
+	if *format == "" {
+		*format = view.FormatJSON
+	}
 	entries, code := c.load(*va.flags.file)
 	if code != ExitOK {
 		return code

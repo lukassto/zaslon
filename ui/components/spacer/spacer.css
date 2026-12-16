@@ -1,0 +1,5 @@
+@layer components {
+  .z-spacer {
+    flex: 1 1 auto;
+  }
+}

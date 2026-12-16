@@ -1,0 +1,50 @@
+package ui
+
+import (
+	"io/fs"
+	"path"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// moduleRef matches the relative module paths of static and dynamic imports.
+var moduleRef = regexp.MustCompile(`(?:from|import\()\s*'(\.[^']+)'`)
+
+// TestEmbedCoversTheModuleGraph follows every relative import from the entry
+// file the index loads. The node tests read the folder from disk, so a folder
+// that is missing from the go:embed line would only show up in a browser.
+func TestEmbedCoversTheModuleGraph(t *testing.T) {
+	index, err := fs.ReadFile(Files, "index.html")
+	if err != nil {
+		t.Fatalf("index.html is not embedded: %v", err)
+	}
+	entry := regexp.MustCompile(`<script[^>]*src="([^"]+)"`).FindStringSubmatch(string(index))
+	if entry == nil {
+		t.Fatal("index.html loads no script")
+	}
+	seen := map[string]bool{}
+	queue := []string{entry[1]}
+	for len(queue) > 0 {
+		name := queue[0]
+		queue = queue[1:]
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		src, err := fs.ReadFile(Files, name)
+		if err != nil {
+			t.Errorf("%s is imported but not embedded: %v", name, err)
+			continue
+		}
+		if !strings.HasSuffix(name, ".js") {
+			continue
+		}
+		for _, m := range moduleRef.FindAllStringSubmatch(string(src), -1) {
+			queue = append(queue, path.Join(path.Dir(name), m[1]))
+		}
+	}
+	if len(seen) < 50 {
+		t.Errorf("the module graph has only %d files, the walk is not following imports", len(seen))
+	}
+}

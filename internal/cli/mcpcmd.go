@@ -8,13 +8,13 @@ import (
 	"github.com/lukassto/zaslon/internal/mcp"
 )
 
-// mcpCmd is `zaslon mcp list|status|pin|unpin|trust|untrust`. list and status
+// mcpCmd is `zaslon mcp list|status|pin|unpin|trust|untrust|analyst`. list and status
 // only read. pin, unpin and trust change what the hook accepts without a
 // question, so a person runs them: they refuse in an agent session and ask on
 // the terminal. untrust only takes trust away.
 type mcpCmd struct{ shared }
 
-func (c mcpCmd) Run(_ context.Context, args []string) int {
+func (c mcpCmd) Run(ctx context.Context, args []string) int {
 	if len(args) == 0 {
 		return c.usageError("cli.usage.mcp", "")
 	}
@@ -30,6 +30,8 @@ func (c mcpCmd) Run(_ context.Context, args []string) int {
 		return c.trust(args[1:])
 	case "untrust":
 		return c.untrust(args[1:])
+	case "analyst":
+		return c.analyst(ctx, args[1:])
 	case "pin":
 		return c.change(args[1:], "mcp pin", true)
 	case "unpin":

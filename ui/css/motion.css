@@ -1,0 +1,153 @@
+@layer base {
+  [data-enter="page"],
+  [data-enter="pane"] {
+    animation: z-page var(--dur-mid) var(--ease-out);
+  }
+
+  @keyframes z-shake {
+    33% {
+      transform: translateX(var(--sp-n4));
+    }
+    66% {
+      transform: translateX(var(--sp-3));
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes z-live {
+    50% {
+      opacity: var(--op-35);
+    }
+  }
+  @keyframes z-nudge {
+    20% {
+      transform: translateX(var(--sp-n4));
+    }
+    50% {
+      transform: translateX(var(--sp-3));
+    }
+    80% {
+      transform: translateX(var(--sp-n1));
+    }
+  }
+  @keyframes z-pop {
+    from {
+      opacity: 0;
+      transform: translateY(var(--sp-6)) scale(.985);
+    }
+  }
+  @keyframes z-lock {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes z-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--sp-8));
+    }
+  }
+  @keyframes z-shrink {
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes z-ring {
+    to {
+      stroke-dashoffset: 50.27;
+    }
+  }
+  @keyframes z-pulse {
+    50% {
+      transform: scale(1.12);
+    }
+  }
+  @keyframes z-shim {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes z-li-in {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      translate: 0 var(--sp-n6);
+    }
+  }
+  @keyframes z-flash {
+    from {
+      background: var(--c-accent-16);
+    }
+  }
+  @keyframes z-page {
+    from {
+      opacity: 0;
+      translate: 0 var(--sp-4);
+    }
+  }
+  @keyframes z-counter-tick {
+    from {
+      opacity: 0;
+      transform: translateY(var(--sp-5));
+    }
+  }
+  @keyframes z-rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--sp-6));
+    }
+  }
+}
+
+@layer utilities {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--dur-160);
+    animation-timing-function: ease-in-out;
+  }
+
+  :root[data-motion="off"] ::view-transition-group(*),
+  :root[data-motion="off"] ::view-transition-old(*),
+  :root[data-motion="off"] ::view-transition-new(*) {
+    animation: none;
+  }
+
+  :root[data-motion="off"] *,
+  :root[data-motion="off"] *::before,
+  :root[data-motion="off"] *::after {
+    animation-duration: var(--dur-0);
+    transition-duration: var(--dur-0);
+  }
+
+  :root[data-motion="off"] .z-ring__bar {
+    animation: none;
+    stroke-dashoffset: 25;
+  }
+
+  :root[data-motion="reduced"] .z-skeleton,
+  :root[data-motion="reduced"] .z-livedot {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) .z-skeleton,
+    :root:not([data-motion="full"]) .z-livedot {
+      animation: none;
+    }
+
+    :root:not([data-motion="full"]) .z-ring__bar {
+      animation: none;
+      stroke-dashoffset: 25;
+    }
+
+    :root:not([data-motion="full"]) .z-feed__item[data-state~="new"],
+    :root:not([data-motion="full"]) [data-enter="page"] {
+      animation-duration: var(--dur-120);
+    }
+  }
+}

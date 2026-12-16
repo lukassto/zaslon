@@ -1,0 +1,104 @@
+@layer components {
+  .z-breakdown {
+    display: grid;
+    gap: var(--sp-8);
+    min-width: var(--sz-240);
+  }
+  .z-breakdown__head {
+    align-items: baseline;
+    display: flex;
+    justify-content: space-between;
+  }
+  .z-breakdown__title {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    font-weight: var(--fw-600);
+    letter-spacing: var(--ls-06);
+    text-transform: uppercase;
+  }
+  .z-breakdown__total {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-breakdown__bar {
+    border-radius: var(--r-4);
+    display: flex;
+    gap: var(--sp-2);
+    height: var(--sz-8);
+    overflow: hidden;
+  }
+  .z-breakdown__bar i {
+    flex-grow: var(--_grow);
+    min-width: var(--sz-3);
+    transition: flex-grow var(--dur-mid) var(--ease-out);
+  }
+  .z-breakdown [data-slot="0"] {
+    background: var(--c-accent);
+  }
+  .z-breakdown [data-slot="1"] {
+    background: var(--c-accent-60-bg);
+  }
+  .z-breakdown [data-slot="2"] {
+    background: var(--c-text-3);
+  }
+  .z-breakdown [data-slot="3"] {
+    background: var(--c-text-3-55-bg);
+  }
+  .z-breakdown [data-slot="o"] {
+    background: var(--c-border);
+  }
+  .z-breakdown__list {
+    display: grid;
+    gap: var(--sp-1);
+  }
+  .z-breakdown__row {
+    align-items: center;
+    border-radius: var(--r-md);
+    display: grid;
+    font-size: var(--fs-12-5);
+    gap: var(--sp-8);
+    grid-template-columns: var(--sz-12) minmax(0, 1fr) var(--sz-44) var(--sz-64);
+    padding: var(--sp-4) var(--sp-6);
+    transition: background var(--dur-fast);
+  }
+  .z-breakdown__row:hover {
+    background: var(--c-hover);
+  }
+  .z-breakdown__swatch {
+    border-radius: var(--r-2);
+    height: var(--sz-9);
+    width: var(--sz-9);
+  }
+  .z-breakdown__label {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--sp-6);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-breakdown__percent,
+  .z-breakdown__count {
+    text-align: end;
+  }
+  .z-breakdown__count {
+    color: var(--c-text-3);
+  }
+  .z-breakdown__rest {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-mid) var(--ease-out);
+  }
+  .z-breakdown__rest[data-state~="open"] {
+    grid-template-rows: 1fr;
+  }
+  .z-breakdown__restin {
+    display: grid;
+    gap: var(--sp-1);
+    padding-inline-start: var(--sp-14);
+  }
+  .z-breakdown__row[data-state~="sub"] {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+  }
+}

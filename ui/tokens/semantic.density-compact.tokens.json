@@ -1,0 +1,12 @@
+{
+  "sp": {
+    "pad": {
+      "$value": "{p.space.8}"
+    }
+  },
+  "sz": {
+    "row": {
+      "$value": "{p.size.28}"
+    }
+  }
+}

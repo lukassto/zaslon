@@ -1,0 +1,67 @@
+@layer components {
+  .z-chip[data-verdict="ask"] {
+    background: var(--c-ask);
+    color: var(--c-ask-ink);
+  }
+  .z-chip[data-verdict="deny"] {
+    background: var(--c-deny);
+    color: var(--c-deny-ink);
+  }
+  .z-chip[data-outcome]::after {
+    content: " (" attr(data-outcome) ")";
+    font-weight: var(--fw-500);
+    margin-inline-start: var(--sp-3);
+  }
+  .z-card .z-feedrow .z-chip,
+  .z-feedrow .z-chip {
+    justify-self: start;
+  }
+  .z-chip {
+    align-items: center;
+    border: var(--bw-1) solid transparent;
+    border-radius: var(--r-4);
+    display: inline-flex;
+    font: var(--fw-600) var(--fs-11)/var(--lh-1) var(--ff-ui);
+    gap: var(--sp-5);
+    height: var(--sz-22);
+    letter-spacing: var(--ls-01);
+    padding: 0 var(--sp-8);
+    white-space: nowrap;
+  }
+  .z-chip::before {
+    background: currentColor;
+    border: 0;
+    border-radius: 0;
+    content: "";
+    flex: none;
+    height: var(--sz-10);
+    margin: 0;
+    width: var(--sz-10);
+  }
+  .z-chip[data-verdict="allow"] {
+    background: var(--c-allow-16);
+    border-color: var(--c-allow-75);
+    color: var(--c-allow);
+    font-weight: var(--fw-700);
+  }
+  .z-chip[data-verdict="allow"]::before {
+    clip-path: var(--cp-check);
+  }
+  .z-chip[data-verdict="ask"]::before {
+    clip-path: var(--cp-dot);
+  }
+  .z-chip[data-verdict="deny"]::before {
+    clip-path: var(--cp-cross);
+  }
+  .z-chip[data-state~="monitored"]::before {
+    background: transparent;
+    border: var(--bw-1-5) solid currentColor;
+    border-radius: var(--r-round);
+    box-sizing: border-box;
+    clip-path: none;
+    content: "";
+    height: var(--sz-7);
+    margin-inline-end: var(--sp-5);
+    width: var(--sz-7);
+  }
+}

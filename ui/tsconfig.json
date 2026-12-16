@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": true, "strict": true, "noEmit": true,
+    "target": "ES2023", "module": "NodeNext", "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true, "noUncheckedIndexedAccess": false, "resolveJsonModule": true
+  },
+  "include": ["lib/**/*.js", "api/**/*.js", "app/**/*.js", "pages/**/*.js", "components/**/*.js", "manifest.js", "index.js", "main.js", "gallery/**/*.js"]
+}

@@ -1,0 +1,105 @@
+@layer components {
+  .z-sidebar {
+    background: var(--c-surface-55-bg);
+    border-inline-end: var(--bw-1) solid var(--c-border);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-10);
+    min-height: 0;
+    padding: var(--sp-12) var(--sp-10);
+  }
+  .z-sidebar__brand {
+    align-items: center;
+    display: flex;
+    font-size: var(--fs-14);
+    gap: var(--sp-9);
+    padding: var(--sp-2) var(--sp-8) var(--sp-4);
+  }
+  .z-sidebar__search {
+    align-items: center;
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    color: var(--c-text-3);
+    display: flex;
+    gap: var(--sp-8);
+    height: var(--sz-30);
+    padding: 0 var(--sp-8);
+    transition: border-color var(--dur-fast), background var(--dur-fast);
+  }
+  /* One line with a tooltip: a longer translation is cut instead of wrapping out of the 30 px box. */
+  .z-sidebar__search > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-sidebar__search:hover {
+    background: var(--c-hover);
+    border-color: var(--c-text-3);
+    color: var(--c-text-2);
+  }
+  .z-sidebar__foot {
+    border-top: var(--bw-1) solid var(--c-border);
+    color: var(--c-text-3);
+    display: grid;
+    font-size: var(--fs-11-5);
+    gap: var(--sp-3);
+    padding: var(--sp-6) var(--sp-8) 0;
+  }
+  .z-sidebar__version {
+    align-items: center;
+    display: flex;
+    gap: var(--sp-6);
+  }
+  @media (max-width: 560px) {
+    .z-sidebar {
+      align-items: center;
+      border-block-end: var(--bw-1) solid var(--c-border);
+      border-inline-end: 0;
+      flex-direction: row;
+      gap: var(--sp-8);
+      overflow: hidden;
+      padding: var(--sp-8);
+    }
+    .z-sidebar__brand {
+      flex: none;
+      padding: 0 var(--sp-4);
+    }
+    .z-sidebar__brand .z-logo__name,
+    .z-sidebar__foot {
+      display: none;
+    }
+    .z-sidebar__search {
+      flex: none;
+      gap: 0;
+      justify-content: center;
+      padding: 0;
+      width: var(--sz-30);
+    }
+    .z-sidebar__search span,
+    .z-sidebar__search .z-kbd {
+      display: none;
+    }
+  }
+  @media (max-width: 980px) and (min-width: 561px) {
+    .z-sidebar {
+        align-items: center;
+        padding-inline: var(--sp-6);
+      }
+    .z-sidebar__brand {
+        padding-inline: 0;
+      }
+    .z-sidebar__brand .z-logo__name,
+      .z-sidebar__search span,
+      .z-sidebar__search .z-kbd,
+      .z-sidebar__foot {
+        display: none;
+      }
+    .z-sidebar__search {
+        gap: 0;
+        justify-content: center;
+        padding: 0;
+        width: var(--sz-30);
+      }
+  }
+}

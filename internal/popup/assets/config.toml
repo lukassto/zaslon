@@ -1,0 +1,153 @@
+# Defaults. A user file at <state dir>/config.toml is merged over these values.
+
+[popup]
+# Seconds the popup waits for an answer before the reminder state and the normal prompt.
+wait_seconds = 60
+# After the wait the window turns into a reminder ("Waiting in VS Code") and the hook hands over
+# to Claude Code's normal prompt. The reminder closes by itself after this many minutes.
+reminder_max_minutes = 10
+# Extra seconds the hook waits for the first line of the window script.
+first_line_grace_seconds = 5
+# Show a quiet notification when a time window answers a request without a popup.
+notify_on_window_allow = false
+# Show a quiet notification when a project window answers a request without a popup.
+notify_on_project_allow = true
+# What the Return key answers: "deny" (the safe default) or "once". Esc always denies.
+return_answer = "deny"
+# Characters of the script's stderr kept in last-run.json (request text is removed first).
+log_stderr_chars = 300
+# Seconds "doctor --sound" waits for the sound player to finish.
+sound_wait_seconds = 10
+
+[diagnostics]
+# Milliseconds after the window is ordered front at which the window script reports its own
+# state (alpha, frame, screen, occlusion, layer opacity) on stderr. Kept in last-run.json.
+probe_ms = [250, 750, 2250]
+# Seconds the system volume reading may take.
+probe_timeout_seconds = 5
+# The most input lines the window script logs when its debug_events field is set (the hook
+# never sets it).
+input_log_max = 2000
+
+[display]
+# Commands and tool inputs longer than this are shown as head and tail only.
+truncate_above_chars = 4000
+head_chars = 1500
+tail_chars = 1500
+session_id_chars = 4
+# Folder-like words in a Bash command that lie outside the project are listed as a note.
+max_outside_paths = 3
+ignore_paths = ["/dev/null", "/dev/stdout", "/dev/stderr", "/dev/stdin"]
+# The button for a time permission names the request kind, cut after this many characters.
+shape_label_chars = 36
+reason_max_chars = 300
+path_max_chars = 72
+
+[windows]
+# Window lengths offered as buttons, in minutes. At most two entries.
+options_minutes = [60]
+# Upper bound for any window, in minutes. The code enforces a hard ceiling of 480.
+max_minutes = 480
+# "Allow everything in this project": default length and upper bound, in minutes.
+# The code enforces the same hard ceiling of 480 for both.
+project_minutes = 60
+project_max_minutes = 480
+
+[shape]
+bash_tool = "Bash"
+mcp_prefix = "mcp__"
+# Programs whose first non-option word names the operation.
+subcommand_tools = [
+  "git", "npm", "pnpm", "yarn", "docker", "kubectl", "cargo", "go",
+  "gh", "glab", "uv", "pip", "brew", "make", "helm", "terraform",
+]
+# Subcommands that run arbitrary code, so no window is offered for them.
+blocked_subcommands = ["exec", "dlx", "x", "eval", "attach", "run-script"]
+# Programs that wrap or interpret other commands: only "Allow once" is offered.
+unwindowable_programs = [
+  "sh", "bash", "zsh", "dash", "fish", "eval", "exec", "env", "sudo", "doas", "xargs",
+  "nohup", "time", "command", "builtin", "watch", "ssh", "scp", "osascript", "python",
+  "python3", "node", "perl", "ruby", "php", "npx", "uvx", "bunx", "source", ".",
+  "if", "for", "while", "until", "case", "do", "then", "else", "{", "}", "!",
+  "rm", "dd", "chmod", "chown", "mkfs", "diskutil", "kill", "killall", "pkill",
+  "curl", "wget", "find", "open", "launchctl", "defaults", "security", "tee",
+]
+# Arguments that make a command a one-time decision (exact match).
+dangerous_args = ["-f", "-rf", "-fr", "-R", "--hard", "--no-verify", "--force", "--yes", "-y"]
+# Arguments starting with one of these make a command a one-time decision.
+dangerous_arg_prefixes = ["--force", "--delete", "--no-verify", "--hard"]
+
+create_tools = ["Write"]
+
+[shape.path_tools]
+# Tool name = input field that holds the target path.
+Write = "file_path"
+Edit = "file_path"
+MultiEdit = "file_path"
+NotebookEdit = "notebook_path"
+
+[hosts]
+# The reminder says where the question is also waiting. The environment variable below is read
+# by the hook; a value without an entry (or no value) gives the generic text.
+env_var = "TERM_PROGRAM"
+[hosts.names]
+vscode = "VS Code"
+"Apple_Terminal" = "Terminal"
+"iTerm.app" = "iTerm"
+ghostty = "Ghostty"
+WezTerm = "WezTerm"
+
+[headline]
+# Programs that read their input as a script: "x | sh" is shown as a dangerous step.
+shell_programs = ["sh", "bash", "zsh", "dash", "fish"]
+# Options before a subcommand that take a value, skipped when looking for the subcommand.
+option_takes_value = ["-C", "-c", "--git-dir", "--work-tree", "--context", "--namespace", "-n"]
+# Rank of the step a pipe into a shell forms (see the key "pipe-to-shell" in messages.toml).
+pipe_shell_rank = 100
+
+[headline.danger]
+# Higher is more dangerous. Keys: program, or "program subcommand". The headline of a
+# command with several steps names the step with the highest rank.
+sudo = 95
+dd = 90
+rm = 80
+"terraform destroy" = 85
+"git clean" = 75
+"kubectl delete" = 75
+"git reset" = 70
+"npm publish" = 70
+"pnpm publish" = 70
+"yarn publish" = 70
+sh = 70
+bash = 70
+zsh = 70
+"kubectl apply" = 65
+"terraform apply" = 65
+"git push" = 60
+"docker run" = 60
+ssh = 60
+"git rebase" = 55
+chmod = 50
+chown = 50
+scp = 50
+"git checkout" = 45
+curl = 40
+wget = 40
+kill = 40
+killall = 40
+pkill = 40
+
+[learn]
+# Learning suggestions: the popup asks the guard (zaslon learn --match, in process) whether a
+# request it keeps asking about deserves a remembered approval, and shows one calm row under
+# the buttons. Off by default. A click on the row runs this binary's "learn --apply" or
+# "learn --dismiss" with only the variables of env_pass.
+enabled = false
+# The hook waits this long for "zaslon learn --match"; a slower, failing or odd answer
+# means no row (the row never delays the question beyond this).
+match_timeout_ms = 200
+# The window waits this long for "learn --apply", "learn --dismiss" and "allow revoke".
+apply_timeout_ms = 5000
+# Only these environment variables reach the guard binary. Nothing else is inherited, so an
+# agent marker variable of the host session never arrives (the guard refuses "--apply" there).
+env_pass = ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "ZASLON_HOME", "ZASLON_CONFIG"]

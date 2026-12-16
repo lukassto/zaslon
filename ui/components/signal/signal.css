@@ -1,0 +1,10 @@
+@layer components {
+  .z-signal {
+    background: var(--c-signal);
+    border-radius: var(--r-4);
+    color: var(--c-signal-ink);
+    font-size: var(--fs-11);
+    font-weight: var(--fw-600);
+    padding: var(--sp-1) var(--sp-7);
+  }
+}

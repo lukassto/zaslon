@@ -43,6 +43,11 @@ type Env struct {
 	// RequiredTools are the tool names the matcher must cover, the embedded
 	// list if empty.
 	RequiredTools []string
+	// MessageIDs renders the texts of the checks as marks of their id and
+	// parameters instead of sentences. A program that words them in another
+	// language asks for it and turns them into sentences with [Decode]. The
+	// package itself loads no language.
+	MessageIDs bool
 }
 
 // Check IDs of the host layer.
@@ -109,7 +114,7 @@ func (h *hostChecks) text(id string, kv ...string) string { return h.cfg.Text(id
 // HostChecks returns the checks that need only the host layer. They share
 // one read of the settings files, so run them in order with Run.
 func HostChecks(env Env) []Check {
-	h := &hostChecks{env: env, cfg: MustDefaults(), st: settings.MustDefaults()}
+	h := &hostChecks{env: env, cfg: MustDefaults().marked(env.MessageIDs), st: settings.MustDefaults()}
 	sync := func(f func() Result) func(context.Context) Result {
 		return func(context.Context) Result { return f() }
 	}

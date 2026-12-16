@@ -1,0 +1,40 @@
+@layer components {
+  .z-card {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    min-width: 0;
+  }
+  .z-card__header {
+    align-items: center;
+    border-bottom: var(--bw-1) solid var(--c-border);
+    display: flex;
+    gap: var(--sp-10);
+    padding: var(--sp-8) var(--sp-12);
+  }
+  .z-card__header h2 {
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
+    letter-spacing: var(--ls-06);
+    text-transform: uppercase;
+  }
+  .z-card__body {
+    min-width: 0;
+    padding: var(--sp-10) var(--sp-12) var(--sp-12);
+  }
+  .z-card[data-variant="box"] {
+    background: none;
+    padding: var(--sp-10) var(--sp-12);
+  }
+  .z-card[data-variant="box"] .z-card__header {
+    border-bottom: 0;
+    padding: 0 0 var(--sp-6);
+  }
+  .z-card[data-variant="box"] .z-card__header h2 {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+  }
+  .z-card[data-variant="box"] .z-card__body {
+    padding: 0;
+  }
+}

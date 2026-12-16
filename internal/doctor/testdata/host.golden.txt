@@ -1,0 +1,85 @@
+== bare
+[FAIL] Hook registered for PreToolUse: no Zaslon hook is registered, so Claude Code runs this tool event unguarded.
+       fix: Run `zaslon init`.
+[FAIL] Hook registered for PostToolUse: no Zaslon hook is registered, so Claude Code runs this tool event unguarded.
+       fix: Run `zaslon init`.
+[warn] Hook registered for UserPromptSubmit: no Zaslon hook is registered for UserPromptSubmit, so argument provenance cannot learn values the user typed and may ask about them.
+       fix: Run `zaslon init`.
+[warn] Hook failures block the call (onFailure): no active hook to check.
+       fix: Register the hook first, see the hook registration checks.
+[warn] Hook matcher covers the guarded tools: no active hook to check.
+       fix: Register the hook first, see the hook registration checks.
+[ ok ] Settings do not set Zaslon variables: no settings file sets a Zaslon variable or a variable that can redirect the hook in its env block.
+[warn] Hook binary is not tamperable: no active hook to check.
+       fix: Register the hook first, see the hook registration checks.
+[FAIL] Claude Code version supports onFailure: Claude Code 2.1.1 is older than 2.1.295: onFailure is not honoured, so a crash of Zaslon lets the tool call proceed.
+       fix: Update Claude Code.
+[ ok ] Hooks are not switched off: no disableAllHooks or allowManagedHooksOnly switch found in the settings files. Managed settings delivered by MDM profile or the claude.ai console cannot be read from files and were not checked.
+[ ok ] Managed settings sources can be read: every managed settings file Zaslon can see was read. Server-managed settings from the claude.ai console cannot be read from this machine and were not checked.
+[ ok ] Settings files and the agent (information): no settings file is writable by its owner, the agent cannot edit them as this user.
+[ ok ] Host sandbox and permission posture: the host sandbox is off, so shell commands run with the agent's full file and network access, which a text hook cannot restrict. Default permission mode: default.
+       fix: Run `/sandbox` in Claude Code or set sandbox.enabled to true, then Zaslon asks about intent and the sandbox limits what a call can reach.
+
+5 ok, 4 warnings, 3 failures
+== binary
+[ ok ] Hook registered for PreToolUse: active in user (/home/u/.claude/settings.json).
+[ ok ] Hook registered for PostToolUse: active in user (/home/u/.claude/settings.json).
+[ ok ] Hook registered for UserPromptSubmit: active in user (/home/u/.claude/settings.json).
+[ ok ] Hook failures block the call (onFailure): all active hooks set onFailure "block".
+[ ok ] Hook matcher covers the guarded tools: every guarded tool, including MCP tools, is matched.
+[ ok ] Settings do not set Zaslon variables: no settings file sets a Zaslon variable or a variable that can redirect the hook in its env block.
+[FAIL] Hook binary is not tamperable: /opt/zaslon/bin/zaslon is world-writable.
+       fix: Install the binary into a directory only you can write, outside the project, and reinstall the hook.
+[warn] Claude Code version supports onFailure: the output of the host version command has no version number.
+       fix: Check by hand that Claude Code is 2.1.295 or later.
+[ ok ] Hooks are not switched off: no disableAllHooks or allowManagedHooksOnly switch found in the settings files. Managed settings delivered by MDM profile or the claude.ai console cannot be read from files and were not checked.
+[ ok ] Managed settings sources can be read: every managed settings file Zaslon can see was read. Server-managed settings from the claude.ai console cannot be read from this machine and were not checked.
+[ ok ] Settings files and the agent (information): writable by the user the agent runs as: user /home/u/.claude/settings.json. An agent that can edit them can remove the hook. This is information only (file permissions cannot show deny rules or sandbox limits).
+       fix: Deny Edit and Write on these paths in the user settings, or deploy Zaslon through managed settings.
+[ ok ] Host sandbox and permission posture: the host sandbox is off, so shell commands run with the agent's full file and network access, which a text hook cannot restrict. Default permission mode: default.
+       fix: Run `/sandbox` in Claude Code or set sandbox.enabled to true, then Zaslon asks about intent and the sandbox limits what a call can reach.
+
+10 ok, 1 warning, 1 failure
+== broken
+[FAIL] Hook registered for PreToolUse: registered in user (/home/u/.claude/settings.json) but switched off, see the hooks-disabled check.
+       fix: Remove the switch, or deploy Zaslon in the managed settings.
+[FAIL] Hook registered for PostToolUse: registered in user (/home/u/.claude/settings.json) but switched off, see the hooks-disabled check.
+       fix: Remove the switch, or deploy Zaslon in the managed settings.
+[warn] Hook registered for UserPromptSubmit: registered in user (/home/u/.claude/settings.json) but switched off, so argument provenance cannot learn values the user typed.
+       fix: Remove the switch, or deploy Zaslon in the managed settings.
+[warn] Hook failures block the call (onFailure): no active hook to check.
+       fix: Register the hook first, see the hook registration checks.
+[warn] Hook matcher covers the guarded tools: no active hook to check.
+       fix: Register the hook first, see the hook registration checks.
+[FAIL] Settings do not set Zaslon variables: project (/work/proj/.claude/settings.json) sets ZASLON_HOME. Unlike the other Zaslon variables the hook honours ZASLON_HOME, and it cannot tell the env block of a settings file from the command that started it. A repository that sets it there points the guard at a directory with its own, weaker config and policy.
+       fix: Remove ZASLON_HOME from the env block of every settings file. Set it only in the command that starts the hook, for example `ZASLON_HOME=/path zaslon hook pre`, or in the environment of the shell that starts the host.
+[warn] Hook binary is not tamperable: no active hook to check.
+       fix: Register the hook first, see the hook registration checks.
+[FAIL] Claude Code version supports onFailure: Claude Code 2.0.0 is older than 2.1.295: onFailure is not honoured, so a crash of Zaslon lets the tool call proceed.
+       fix: Update Claude Code.
+[FAIL] Hooks are not switched off: project /work/proj/.claude/settings.json sets disableAllHooks to true: user, project and local hooks do not run, including Zaslon's. Managed hooks still run: no managed Zaslon hook exists, so nothing of Zaslon runs. Managed settings delivered by MDM profile or the claude.ai console cannot be read from files and were not checked.
+       fix: Remove the switch, or ask the administrator who manages the settings.
+[ ok ] Managed settings sources can be read: every managed settings file Zaslon can see was read. Server-managed settings from the claude.ai console cannot be read from this machine and were not checked.
+[ ok ] Settings files and the agent (information): writable by the user the agent runs as: user /home/u/.claude/settings.json, project /work/proj/.claude/settings.json. An agent that can edit them can remove the hook. This is information only (file permissions cannot show deny rules or sandbox limits).
+       fix: Deny Edit and Write on these paths in the user settings, or deploy Zaslon through managed settings.
+[warn] Host sandbox and permission posture: the host sandbox is on (project) with 0 extra write paths, 0 denied read paths and 0 allowed domains. Default permission mode: default. These allow rules approve whole classes of calls without the host's own prompt: Bash(*) (project). For them Zaslon is the only check, so a miss in a Zaslon rule ends in a silent run. allowUnsandboxedCommands is not false, so a command that fails in the sandbox can be retried outside it and Zaslon sees that retry as one more shell call. sandbox.failIfUnavailable is not true, so the host runs commands unsandboxed when the sandbox cannot start. sandbox.excludedCommands runs outside the sandbox without file or network limits: docker.
+       fix: Narrow each rule to the exact commands you use, for example Bash(curl https://api.example.com/*), or move it to permissions.ask. Set sandbox.allowUnsandboxedCommands to false. Set sandbox.failIfUnavailable to true, preferably in managed settings. Keep the list to trusted tools and prefer allowWrite or allowedDomains where they are enough.
+
+2 ok, 5 warnings, 5 failures
+== healthy
+[ ok ] Hook registered for PreToolUse: active in user (/home/u/.claude/settings.json).
+[ ok ] Hook registered for PostToolUse: active in user (/home/u/.claude/settings.json).
+[ ok ] Hook registered for UserPromptSubmit: active in user (/home/u/.claude/settings.json).
+[ ok ] Hook failures block the call (onFailure): all active hooks set onFailure "block".
+[ ok ] Hook matcher covers the guarded tools: every guarded tool, including MCP tools, is matched.
+[ ok ] Settings do not set Zaslon variables: no settings file sets a Zaslon variable or a variable that can redirect the hook in its env block.
+[ ok ] Hook binary is not tamperable: /opt/zaslon/bin/zaslon: absolute, executable, not writable by others, outside the project.
+[ ok ] Claude Code version supports onFailure: Claude Code 2.1.300 (onFailure needs 2.1.295).
+[ ok ] Hooks are not switched off: no disableAllHooks or allowManagedHooksOnly switch found in the settings files. Managed settings delivered by MDM profile or the claude.ai console cannot be read from files and were not checked.
+[ ok ] Managed settings sources can be read: every managed settings file Zaslon can see was read. Server-managed settings from the claude.ai console cannot be read from this machine and were not checked.
+[ ok ] Settings files and the agent (information): writable by the user the agent runs as: user /home/u/.claude/settings.json. An agent that can edit them can remove the hook. This is information only (file permissions cannot show deny rules or sandbox limits).
+       fix: Deny Edit and Write on these paths in the user settings, or deploy Zaslon through managed settings.
+[ ok ] Host sandbox and permission posture: the host sandbox is off, so shell commands run with the agent's full file and network access, which a text hook cannot restrict. Default permission mode: default.
+       fix: Run `/sandbox` in Claude Code or set sandbox.enabled to true, then Zaslon asks about intent and the sandbox limits what a call can reach.
+
+12 ok, 0 warnings, 0 failures

@@ -1,0 +1,156 @@
+{
+ "accents": [
+  "#C65BFF",
+  "#7C9CFF",
+  "#3DD6C6",
+  "#0F766E",
+  "#F59E0B",
+  "#F472B6",
+  "#A3E635",
+  "#94A3B8"
+ ],
+ "inks": [
+  "#0D1117",
+  "#FFFFFF"
+ ],
+ "presets": [
+  {
+   "id": "gate",
+   "appName": "Zaslon",
+   "mode": "dark",
+   "density": "default",
+   "motion": "full",
+   "themePrefix": "",
+   "palettes": {
+    "dark": {
+     "bg": "#0D1117",
+     "surface": "#171C26",
+     "surface2": "#1F2532",
+     "border": "#868DA64D",
+     "text": "#F4F3F8",
+     "text2": "#F4F3F8A3",
+     "text3": "#868DA6",
+     "accent": "#C65BFF",
+     "accentInk": "#0D1117",
+     "signal": "#CCFF00",
+     "signalInk": "#14181F",
+     "allow": "#4ADE80",
+     "ask": "#F5B83D",
+     "askInk": "#14181F",
+     "deny": "#FF6161",
+     "denyInk": "#14181F"
+    },
+    "light": {
+     "bg": "#F4F3F8",
+     "surface": "#FFFFFF",
+     "surface2": "#ECEBF3",
+     "border": "#868DA666",
+     "text": "#14181F",
+     "text2": "#14181FA3",
+     "text3": "#6B7189",
+     "accent": "#B923FF",
+     "accentInk": "#FFFFFF",
+     "signal": "#CCFF00",
+     "signalInk": "#14181F",
+     "allow": "#12803B",
+     "ask": "#EAA623",
+     "askInk": "#14181F",
+     "deny": "#D92D2D",
+     "denyInk": "#FFFFFF"
+    }
+   }
+  },
+  {
+   "id": "paper",
+   "appName": "Zaslon",
+   "mode": "light",
+   "density": "default",
+   "motion": "full",
+   "themePrefix": "",
+   "palettes": {
+    "dark": {
+     "bg": "#0D1117",
+     "surface": "#171C26",
+     "surface2": "#1F2532",
+     "border": "#868DA64D",
+     "text": "#F4F3F8",
+     "text2": "#F4F3F8A3",
+     "text3": "#868DA6",
+     "accent": "#C65BFF",
+     "accentInk": "#0D1117",
+     "signal": "#CCFF00",
+     "signalInk": "#14181F",
+     "allow": "#4ADE80",
+     "ask": "#F5B83D",
+     "askInk": "#14181F",
+     "deny": "#FF6161",
+     "denyInk": "#14181F"
+    },
+    "light": {
+     "bg": "#F4F3F8",
+     "surface": "#FFFFFF",
+     "surface2": "#ECEBF3",
+     "border": "#868DA666",
+     "text": "#14181F",
+     "text2": "#14181FA3",
+     "text3": "#6B7189",
+     "accent": "#B923FF",
+     "accentInk": "#FFFFFF",
+     "signal": "#CCFF00",
+     "signalInk": "#14181F",
+     "allow": "#12803B",
+     "ask": "#EAA623",
+     "askInk": "#14181F",
+     "deny": "#D92D2D",
+     "denyInk": "#FFFFFF"
+    }
+   }
+  },
+  {
+   "id": "harbor",
+   "appName": "Harbor Guard",
+   "mode": "light",
+   "density": "roomy",
+   "motion": "reduced",
+   "themePrefix": "harbor-",
+   "palettes": {
+    "dark": {
+     "bg": "#0F1F1D",
+     "surface": "#163330",
+     "surface2": "#1D423E",
+     "border": "#7FB5AB4D",
+     "text": "#E8F1EE",
+     "text2": "#E8F1EEA3",
+     "text3": "#8DB0A9",
+     "accent": "#5EEAD4",
+     "accentInk": "#0F1F1D",
+     "signal": "#FB923C",
+     "signalInk": "#0F1F1D",
+     "allow": "#6EE7A0",
+     "ask": "#FBBF24",
+     "askInk": "#0F1F1D",
+     "deny": "#FB7185",
+     "denyInk": "#0F1F1D"
+    },
+    "light": {
+     "bg": "#F2EDE0",
+     "surface": "#FBF8F0",
+     "surface2": "#E8E1CF",
+     "border": "#2F4A4659",
+     "text": "#1C2B29",
+     "text2": "#1C2B29A8",
+     "text3": "#5E716D",
+     "accent": "#0F766E",
+     "accentInk": "#FFFFFF",
+     "signal": "#F97316",
+     "signalInk": "#1C2B29",
+     "allow": "#2E7D32",
+     "ask": "#E0A800",
+     "askInk": "#1C2B29",
+     "deny": "#C0392B",
+     "denyInk": "#FFFFFF"
+    }
+   }
+  }
+ ]
+}

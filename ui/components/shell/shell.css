@@ -1,0 +1,107 @@
+@layer components {
+  .z-shell {
+    container: shell / inline-size;
+    display: grid;
+    grid-template-columns: var(--sz-220) minmax(0, 1fr);
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+  .z-shell__main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+  .z-shell__title h1 {
+    font-size: var(--fs-15);
+    line-height: var(--lh-1-2);
+  }
+  .z-shell__title p {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+    margin-top: var(--sp-1);
+  }
+  .z-shell__view {
+    container: view / inline-size;
+    flex: 1;
+    min-height: 0;
+    outline: 0;
+    overflow: auto;
+    padding: var(--sp-18) var(--sp-24) var(--sp-40);
+    scrollbar-gutter: stable;
+  }
+  .z-shell__view > * {
+    margin-inline: auto;
+    max-width: var(--sz-1240);
+  }
+  .z-shell__top {
+    align-items: center;
+    border-bottom: var(--bw-1) solid var(--c-border);
+    container-type: inline-size;
+    display: flex;
+    flex: none;
+    flex-wrap: nowrap;
+    gap: var(--sp-16);
+    min-height: var(--sz-56);
+    min-width: 0;
+    padding: var(--sp-10) var(--sp-24);
+  }
+  .z-shell__title {
+    min-width: 0;
+  }
+  .z-shell__title h1,
+  .z-shell__title p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-shell__top > * {
+    flex-shrink: 0;
+  }
+  .z-shell__top .z-shell__title {
+    flex-shrink: 1;
+  }
+  .z-shell__body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+  }
+  .z-shell__body > .z-shell__view {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  @media (max-width: 980px) and (min-width: 561px) {
+    .z-shell {
+        grid-template-columns: var(--sz-52) minmax(0, 1fr);
+      }
+  }
+  @media (max-width: 560px) {
+    .z-shell {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    .z-shell__top {
+      /* A longer title (German, Russian) keeps its whole word: the actions move to a second line instead of covering it. */
+      flex-wrap: wrap;
+      padding: var(--sp-8) var(--sp-16);
+      row-gap: var(--sp-8);
+    }
+    .z-shell__top .z-shell__title {
+      min-width: min-content;
+    }
+    .z-shell__title p {
+      display: none;
+    }
+    .z-shell__title h1 {
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+    }
+    .z-shell__view {
+      padding: var(--sp-14) var(--sp-16) var(--sp-40);
+    }
+  }
+}

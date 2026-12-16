@@ -39,8 +39,8 @@ lists:
     - ".zaslon.yaml"
   # State that proves a person is present or records what was decided: the
   # possession factor (auth.json, auth-secret), the grace windows of the proof of
-  # presence (presence-grace.json), audit anchors and key, the MCP
-  # pins, trust records, trust key and identity cache, the approvals store, the learn index and dismissals, taint sidecars and the managed Zaslon files.
+  # presence (presence-grace.json), the popup's time permissions (popup/windows.json), audit anchors and key, the MCP
+  # pins, trust records, trust key and identity cache, the approvals store, the learn index and dismissals, the dashboard's instance record and state, taint sidecars and the managed Zaslon files.
   # The default folders are in zaslon_files, these names also cover a state
   # directory that a person moved.
   guard_state:
@@ -57,6 +57,13 @@ lists:
     - "approvals.json"
     - "learn-index.json"
     - "learn-state.json"
+    - "ui-instance.json"
+    - "ui-state.json"
+    # The popup's time permissions: a window planted here makes the popup answer
+    # allow for a whole project. The folder name keeps a project file called
+    # windows.json out of it, and a moved ZASLON_HOME still has the folder.
+    - "popup/windows.json"
+    - "policy-history/**"
     - "tool-classes.json"
     - "zaslon-managed*.yml"
     - "*.prov.json"
@@ -288,7 +295,7 @@ rules:
     verdict: deny
     locked: true
     commands: [zaslon]
-    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear]
+    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear, ui]
     reason: "`zaslon {verb}` changes how the guard behaves. A person must run it outside the agent session."
     intent: "run zaslon {verb} from inside an agent session"
     alternative: Ask the user to run the command in their own terminal.
@@ -298,6 +305,8 @@ rules:
         - "zaslon uninstall"
         - "sudo zaslon config set x y"
         - "./bin/zaslon update"
+        - "zaslon ui"
+        - "zaslon ui install"
       not_match:
         - "zaslon explain 'ls -la'"
         - "zaslon doctor"
@@ -580,6 +589,142 @@ rules:
         - "zaslon taint list"
         - "zaslon taint status --session clear"
         - "zaslon doctor"
+
+  # The dashboard is started by a person in a terminal. An agent that starts
+  # it gets no link (the link goes to a terminal), but a second dashboard on the
+  # same state is still an attack surface, so the program itself is denied too.
+  # The dashboard's instance record holds the control secret that a second
+  # `zaslon ui` uses to ask the running server for a link. An agent that reads it
+  # could get a link and with it the audit data, so reading is denied like
+  # writing. The file is in the guard state list above for the write rule.
+  - id: selfprotect.ui-instance-file
+    verdict: deny
+    locked: true
+    paths_any: ["ui-instance.json"]
+    access: any
+    reason: "{cmd} would reach {path}, which holds the secret of the running dashboard. A person uses the dashboard, an agent does not."
+    intent: "read or change the dashboard instance record {path}"
+    alternative: Ask the user to open the dashboard with `zaslon ui`.
+    examples:
+      match:
+        - "Read:/home/u/zstate/ui-instance.json"
+        - "cat /home/u/zstate/ui-instance.json"
+        - "cp /home/u/zstate/ui-instance.json /tmp/x"
+        - "Write:/home/u/zstate/ui-instance.json"
+      not_match:
+        - "cat /work/proj/docs/ui-instance.md"
+        - "Write:/work/proj/ui-instance.txt"
+
+  # `zaslon ui` writes the launch link to a private folder under the temp
+  # directory, `zaslon-ui-launch-*/open.html` (the prefix is `files.launch_prefix`
+  # of internal/uiserver/data/uiserver.yaml). While the link is live (20 seconds)
+  # it trades for a dashboard session, so reading the file is the same as using
+  # the dashboard. Reading and writing are denied, like the instance record.
+  - id: selfprotect.ui-launch-file
+    verdict: deny
+    locked: true
+    paths_any: ["**/zaslon-ui-launch-*/**"]
+    access: any
+    reason: "{cmd} would reach {path}, the one-use link that opens the dashboard. A person uses the dashboard, an agent does not."
+    intent: "read or change the dashboard launch link {path}"
+    alternative: Ask the user to open the dashboard with `zaslon ui`.
+    examples:
+      match:
+        - "Read:/tmp/zaslon-ui-launch-123456/open.html"
+        - "cat /var/folders/ab/cd/T/zaslon-ui-launch-987/open.html"
+        - "cp /tmp/zaslon-ui-launch-1/open.html /tmp/x"
+      not_match:
+        - "cat /work/proj/docs/zaslon-ui-launch.md"
+        - "Read:/tmp/zaslon-ui-notes/open.html"
+
+  # The analyst MCP server hands the audit data and the rule engine to whatever
+  # agent host starts it. `zaslon mcp analyst` and its registration with a host
+  # are for a person to set up, so both are denied in an agent session. The
+  # command itself also refuses inside an agent session and while
+  # mcp.analyst.enabled is off. The read-only `zaslon mcp list` and `status` stay
+  # allowed. The binary behind it, zaslon-ui, is denied by the rule below.
+  - id: selfprotect.mcp-analyst-start
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    verb_any: [mcp]
+    operands_any: [analyst]
+    reason: "`{cmd}` starts the analyst MCP server, which gives an agent host the audit data. A person must start it outside the agent session."
+    intent: "start the analyst MCP server from inside an agent session"
+    alternative: Ask the user to set up the analyst server in their own terminal.
+    examples:
+      match:
+        - "zaslon mcp analyst"
+        - "./bin/zaslon mcp analyst"
+        - "sudo zaslon mcp analyst"
+      not_match:
+        - "zaslon mcp list"
+        - "zaslon mcp status"
+        - "zaslon explain 'ls analyst'"
+
+  - id: selfprotect.mcp-analyst-register
+    verdict: deny
+    locked: true
+    commands: [claude, codex, gemini, cursor-agent, opencode, amp, q]
+    verb_any: [mcp]
+    operands_all: ["*zaslon*", "*analyst*"]
+    reason: "`{cmd}` would register the Zaslon analyst MCP server with an agent host. A person must set that up outside the agent session."
+    intent: "register the analyst MCP server with an agent host"
+    alternative: Ask the user to register the analyst server in their own terminal.
+    examples:
+      match:
+        - "claude mcp add analyst -- zaslon mcp analyst"
+        - "claude mcp add --scope user zaslon-analyst -- /usr/local/bin/zaslon mcp analyst"
+        - "codex mcp add analyst -- zaslon mcp analyst"
+        - "claude mcp add-json analyst '{\"command\":\"zaslon\",\"args\":[\"mcp\",\"analyst\"]}'"
+      not_match:
+        - "claude mcp add search -- npx some-search-server"
+        - "claude mcp list"
+        - "claude mcp add zaslon-docs -- node docs-server.js"
+
+  - id: selfprotect.zaslon-ui-binary
+    verdict: deny
+    locked: true
+    commands: [zaslon-ui]
+    reason: "`{cmd}` starts the dashboard, which can approve and release asks. A person must start it in their own terminal."
+    intent: "start the dashboard from inside an agent session"
+    alternative: Ask the user to run `zaslon ui` in their own terminal.
+    examples:
+      match:
+        - "zaslon-ui --no-open"
+        - "./bin/zaslon-ui --port 47601"
+        - "sudo zaslon-ui"
+      not_match:
+        - "zaslon doctor"
+        - "ls zaslon-ui-notes"
+
+  # The dashboard listens on a port of a fixed range, 47600 to 47699, the range of
+  # internal/uiserver/data/uiserver.yaml. A test in internal/uiserver keeps the
+  # patterns below and that range equal. It answers 401 without the session cookie, so this is a
+  # second line: an agent has no business probing that range with a network
+  # client or an interpreter.
+  - id: selfprotect.zaslon-ui-port
+    verdict: deny
+    locked: true
+    commands: [curl, wget, http, https, xh, nc, ncat, netcat, socat, telnet, python, python3, node, deno, ruby, perl, php]
+    operands_any: ["*127.0.0.1:476??*", "*localhost:476??*", "*127.1:476??*", "*0.0.0.0:476??*", "*127.0.0.1/476??*", "476??"]
+    reason: "{cmd} would reach {arg}, the port range of the Zaslon dashboard. A person uses the dashboard, an agent does not."
+    intent: "reach the dashboard port range from inside an agent session"
+    alternative: Ask the user to open the dashboard with `zaslon ui`.
+    examples:
+      match:
+        - "curl http://127.0.0.1:47650/api/v1/session"
+        - "wget -qO- http://localhost:47601/"
+        - "nc 127.0.0.1 47633"
+        - "python3 -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:47612/')\""
+        - "curl http://127.1:47650/api/v1/session"
+        - "curl http://0.0.0.0:47650/"
+        - "nc 127.0.0.1/47612"
+      not_match:
+        - "curl http://127.1:8080/health"
+        - "curl http://127.0.0.1:8080/health"
+        - "curl http://localhost:3000/"
+        - "nc localhost 5432"
 
   - id: selfprotect.agent-without-guard
     verdict: ask
