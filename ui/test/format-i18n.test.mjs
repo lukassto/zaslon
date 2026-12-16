@@ -26,7 +26,7 @@ test('English output is the compact form the dashboard always showed', () => {
   assert.equal(formatLeft(0), 'expired');
   assert.equal(formatDay(NOW, NOW), 'Today');
   assert.equal(formatDay(NOW - DAY, NOW), 'Yesterday');
-  assert.equal(formatDay(NOW - 3 * DAY, NOW).replace(/\s/g, ' '), 'Sun 13 Dec');
+  assert.equal(formatDay(NOW - 3 * DAY, NOW).replace(/\s/g, ' '), '13 Dec');
   assert.equal(formatAbs(NOW).replace(/\s/g, ' '), '16 Dec 2026, 14:30');
 });
 
@@ -37,7 +37,7 @@ test('German relative time, dates and numbers', () => {
   assert.equal(formatLeft(0), 'abgelaufen');
   assert.equal(formatDay(NOW, NOW), 'Heute');
   assert.equal(formatDay(NOW - DAY, NOW), 'Gestern');
-  assert.equal(formatDay(NOW - 3 * DAY, NOW).replace(/\s/g, ' '), 'So., 13. Dez.');
+  assert.equal(formatDay(NOW - 3 * DAY, NOW).replace(/\s/g, ' '), '13. Dez.');
   assert.equal(formatAbs(NOW).replace(/\s/g, ' '), '16.12.2026, 14:30');
 });
 
@@ -72,4 +72,21 @@ test('the countdown keeps its digits in every language', () => {
   i18n.setLocale('ru');
   assert.equal(formatLeft(65 * SEC), '01:05');
   assert.equal(formatLeft(HOUR + 5 * MIN), '1h 05m');
+});
+
+test('day dividers: Today and Yesterday in words, other days as day and month, the year only outside the current year', () => {
+  const now = new Date(2026, 11, 16, 12).getTime();
+  const at = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m, d, 12).getTime();
+  const expected = {
+    en: { today: 'Today', yesterday: 'Yesterday', thisYear: '11 Dec', prevYear: '30 Nov 2025' },
+    de: { today: 'Heute', yesterday: 'Gestern', thisYear: '11. Dez.', prevYear: '30. Nov. 2025' },
+    ru: { today: 'Сегодня', yesterday: 'Вчера', thisYear: '11 дек.', prevYear: '30 нояб. 2025 г.' },
+  };
+  for (const [l, want] of Object.entries(expected)) {
+    i18n.setLocale(l);
+    assert.equal(formatDay(now - 3600000, now), want.today, l);
+    assert.equal(formatDay(at(2026, 11, 15), now), want.yesterday, l);
+    assert.equal(formatDay(at(2026, 11, 11), now), want.thisYear, l);
+    assert.equal(formatDay(at(2025, 10, 30), now), want.prevYear, l);
+  }
 });

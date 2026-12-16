@@ -6,7 +6,8 @@ import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
 import { createPager } from './activity-pager.js';
 import { createRowList } from './activity-list.js';
-import { DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, facetLabel, fromParams, histogram, jsonLines, queryOf, rangeLabel, toggle, valueLabel } from './activity-model.js';
+import { createBackToTop } from './activity-top.js';
+import { AUTO_LOAD_CAP, DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, facetLabel, fromParams, histogram, jsonLines, mayAutoLoad, queryOf, rangeLabel, toggle, valueLabel } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
 const FACET_TOP = 4;
@@ -50,23 +51,26 @@ async function fetchRows(ctx, state, { cursor, signal }) {
 }
 
 /**
- * What sits below the list: an error with retry, a quiet loading word, the end, or, without an observer, a button.
+ * What sits below the list: an error with retry, a quiet loading word, the end, or a button. The button shows without
+ * an observer, and past the auto-load cap, where a note also says how to find things instead of scrolling.
  * @param {import('./activity-pager.js').PagerState} s
- * @param {{ observed: boolean, more: () => void, retry: () => void }} on
+ * @param {{ observed: boolean, cap: number, more: () => void, retry: () => void }} on
  * @returns {Node | null}
  */
 function footOf(s, on) {
   if (s.status === 'error') return ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: s.error, tone: 'note' }), ui.Button({ label: t('common.retry'), size: 'sm', onClick: on.retry })] });
   if (s.status === 'loading') return ui.Text({ text: t('common.loading'), tone: 'dim' });
+  if (s.next && !mayAutoLoad(s.rows.length, on.cap)) return ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: t('activity.cap.note', { n: s.rows.length }), tone: 'dim' }), ui.Button({ label: t('activity.cap.more'), size: 'sm', onClick: on.more })] });
   if (s.next) return on.observed ? null : ui.Button({ label: t('activity.show_more', { n: s.total - s.rows.length }), onClick: on.more });
   return s.rows.length ? ui.Text({ text: t('activity.end', { n: s.total }), tone: 'dim' }) : null;
 }
 
 /**
  * @param {import('../app/context.js').AppContext} ctx
+ * @param {{ autoLoadCap?: number }} [options] The row count after which loading needs a click; tests lower it.
  * @returns {import('../app/context.js').PageInstance}
  */
-export function render(ctx) {
+export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   const state = { selected: fromParams(ctx.params), q: '', rangeMs: DEFAULT_RANGE_MS };
   /** @type {unknown} */ let typing = null;
   /** @type {readonly import('../api/types.js').Entry[]} */ let rows = [];
@@ -87,7 +91,7 @@ export function render(ctx) {
   });
   const pager = createPager({ fetchPage: (cursor, signal) => fetchRows(ctx, state, { cursor, signal }), onChange: paint });
   /** The page near the end of the list asks for the next one before the reader gets there. */
-  const watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver((hits) => { if (hits.some((x) => x.isIntersecting)) void pager.more(); }, { rootMargin: LOOKAHEAD }) : null;
+  const watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver((hits) => { if (hits.some((x) => x.isIntersecting) && mayAutoLoad(pager.state.rows.length, autoLoadCap)) void pager.more(); }, { rootMargin: LOOKAHEAD }) : null;
   /** @type {Element | null} */ let watched = null;
 
   /** @param {() => void} mutate */
@@ -113,7 +117,7 @@ export function render(ctx) {
     } else if (result) list.extend(s.rows);
     rows = s.rows;
     if (result) count.textContent = t('activity.count', { n: s.total });
-    feed.foot(footOf(s, { observed: Boolean(watcher), more: () => void pager.more(), retry: () => void pager.retry() }));
+    feed.foot(footOf(s, { observed: Boolean(watcher), cap: autoLoadCap, more: () => void pager.more(), retry: () => void pager.retry() }));
     // A fresh look at the end marker: it may still be in view after a short page, which the observer would not report again.
     if (watcher && watched) { watcher.unobserve(watched); watcher.observe(watched); }
   }
@@ -127,10 +131,12 @@ export function render(ctx) {
   const main = ui.Stack({ gap: 'xs', children: [toolbar, chips.el, bars.el, feed.el] });
   watched = feed.foot(ui.Text({ text: t('common.loading'), tone: 'dim' }));
   watcher?.observe(watched);
+  const top = createBackToTop({ host: feed.el });
+  feed.el.insertBefore(top.el, feed.list);
   void pager.reset();
   return {
     el: ui.Stack({ dir: 'aside', gap: 'lg', children: [facets.el, main] }),
     focusSearch: () => search.focus(),
-    destroy: () => { clock().clearTimeout(typing); pager.dispose(); watcher?.disconnect(); },
+    destroy: () => { clock().clearTimeout(typing); pager.dispose(); watcher?.disconnect(); top.dispose(); },
   };
 }
