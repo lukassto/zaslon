@@ -21,7 +21,7 @@
   },
   "scripts": {
     "tokens:build": "node scripts/build-tokens.mjs",
-    "i18n:check": "node scripts/check-i18n.mjs",
+    "i18n:check": "node scripts/check-i18n.mjs --strict",
     "tokens:check": "node scripts/build-tokens.mjs --check",
     "lint:css": "stylelint \"components/**/*.css\" \"css/*.css\" \"gallery/*.css\" --max-warnings 0",
     "lint:js": "eslint . --max-warnings 0",

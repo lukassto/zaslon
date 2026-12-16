@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { MessageSyntaxError, parseMessage } from '../lib/i18n-message.js';
 import { PSEUDO, createI18n, detectLocale, i18n, languageChoices, t } from '../lib/i18n.js';
-import { checkAll, checkMessage, checkUsage } from '../scripts/check-i18n.mjs';
+import { checkAll, checkGlossary, checkMessage, checkUsage } from '../scripts/check-i18n.mjs';
 import { installDom } from './helpers/dom.mjs';
 
 const read = (/** @type {string} */ l) => JSON.parse(readFileSync(new URL(`../i18n/${l}.json`, import.meta.url), 'utf8'));
@@ -120,7 +120,7 @@ test('pseudo-locale accents, pads and brackets, and only in dev', () => {
 });
 
 test('the shipped catalogues agree: keys, placeholders, plural categories', () => {
-  assert.deepEqual(checkAll(), []);
+  assert.deepEqual(checkAll({ strict: true }), []);
   assert.deepEqual(readdirSync(new URL('../i18n/', import.meta.url)).sort(), ['de.json', 'en.json', 'ru.json']);
 });
 
@@ -132,8 +132,30 @@ test('the check finds keys the code does not use and keys it asks for but lacks'
 });
 
 test('a key missing in German or Russian falls back to English, and only the strict check calls it an error', () => {
-  assert.deepEqual(checkAll({ strict: false }), []);
-  assert.ok(checkAll({ strict: true }).some((p) => /^de\/.*: missing$/.test(p)));
+  const { 'common.save': _gone, ...partial } = read('de');
+  const catalogues = { en: read('en'), de: partial, ru: read('ru') };
+  assert.deepEqual(checkAll({ strict: false, catalogues }), []);
+  assert.deepEqual(checkAll({ strict: true, catalogues }), ['de/common.save: missing']);
+});
+
+test('the shipped catalogues pass the strict check, the one that `pnpm run check` runs', () => {
+  assert.deepEqual(checkAll({ strict: true }), []);
+});
+
+test('the glossary pins terms, keeps product words and flags avoided words', () => {
+  const glossary = { keep: ['Zaslon'], fixed: { 'chip.verdict.deny': { de: 'blockiert' } }, terms: [{ id: 'session', en: '\\bsessions?\\b', de: { use: ['Session'], avoid: ['Sitzung'] }, skip: ['x.'] }] };
+  const run = (/** @type {string} */ key, /** @type {string} */ src, /** @type {string} */ en) => checkGlossary('de', key, src, en, glossary);
+  assert.deepEqual(run('k', 'Alle Sessions', 'All sessions'), []);
+  assert.match(run('k', 'Alle Sitzungen', 'All sessions').join(), /"session" is not written as Session/);
+  assert.match(run('k', 'Session Sitzung', 'All sessions').join(), /must not be written as Sitzung/);
+  assert.deepEqual(run('x.k', 'Alle Sitzungen', 'All sessions'), [], 'skipped prefix');
+  assert.match(run('k', 'Ein Waechter', 'Zaslon guards').join(), /"Zaslon" must stay/);
+  assert.match(run('chip.verdict.deny', 'verweigert', 'deny').join(), /pins "blockiert"/);
+  assert.deepEqual(run('chip.verdict.deny', 'blockiert', 'deny'), []);
+});
+
+test('a text never starts with a space', () => {
+  assert.match(checkMessage('de', 'k', ' zu', 'to').join(), /starts with a space/);
 });
 
 test('the check finds the mistakes translators make', () => {

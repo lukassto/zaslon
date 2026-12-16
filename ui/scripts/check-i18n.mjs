@@ -1,7 +1,7 @@
 // Checks the catalogues in i18n/: every locale has the keys of en.json and no others, every message parses, the
 // placeholders match English, plural messages carry every category the locale uses, and no text has a dash that reads
 // as machine-written. Run by `pnpm run check`; exits 1 with one line per problem.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describeNodes, parseMessage } from '../lib/i18n-message.js';
 
@@ -15,6 +15,10 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const KEY_SHAPE = /['"`]([a-z][A-Za-z0-9_-]*(?:\.[A-Za-z0-9_-]+)+)['"`]/g;
 const CALL_LITERAL = /\bt\(\s*['"`]([^'"`$]+)['"`]/g;
 const CALL_PREFIX = /\bt\(\s*`([^`$]*)\$\{/g;
+
+const GLOSSARY = fileURLToPath(new URL('./glossary.json', import.meta.url));
+/** A plain `{name}` argument is data, not a word of the text. */
+const ARG = /\{[A-Za-z0-9_]+\}/g;
 
 /** @param {string} locale @returns {Record<string, string>} */
 const load = (locale) => JSON.parse(readFileSync(`${DIR}${locale}.json`, 'utf8'));
@@ -40,6 +44,8 @@ export function checkMessage(locale, key, src, english) {
     return [`${at}: ${/** @type {Error} */ (e).message}`];
   }
   const out = [];
+  // Spacing between a word and a key or a number belongs to the layout, so a text never starts with a space.
+  if (/^\s/.test(src)) out.push(`${at}: starts with a space, put the gap in the layout`);
   if (DASH.test(src)) out.push(`${at}: dash that reads as machine-written, use a colon or a comma`);
   // A plain value, a number and a plural all take one value, so a language may use a plural where English has none.
   const sig = (/** @type {Map<string, string>} */ m) => [...m].map(([n, k]) => `${n}:${k === 'select' ? 'select' : 'value'}`).sort().join(',');
@@ -49,6 +55,34 @@ export function checkMessage(locale, key, src, english) {
   for (const [name, cases] of mine.plurals) {
     const missing = [...need].filter((c) => !cases.has(c));
     if (missing.length) out.push(`${at}: plural "${name}" lacks ${missing.join(', ')}`);
+  }
+  return out;
+}
+
+/**
+ * The agreed terms: a term whose English pattern matches the English message has to appear in the translation as
+ * the glossary says, `keep` words stay verbatim, and `fixed` values are pinned. Pure function of its inputs, so a
+ * test can run it on a fixture glossary.
+ * @param {string} locale
+ * @param {string} key
+ * @param {string} src
+ * @param {string} english
+ * @param {any} glossary
+ * @returns {string[]}
+ */
+export function checkGlossary(locale, key, src, english, glossary) {
+  const at = `${locale}/${key}`;
+  const out = [];
+  const plain = (/** @type {string} */ v) => v.replace(ARG, ' ');
+  for (const word of glossary.keep ?? []) if (english.includes(word) && !src.includes(word)) out.push(`${at}: "${word}" must stay as written`);
+  const fixed = glossary.fixed?.[key]?.[locale];
+  if (fixed !== undefined && src !== fixed) out.push(`${at}: the glossary pins "${fixed}"`);
+  for (const term of glossary.terms ?? []) {
+    const rule = term[locale];
+    if (!rule || (term.skip ?? []).some((/** @type {string} */ p) => key.startsWith(p))) continue;
+    if (!new RegExp(term.en, 'i').test(plain(english))) continue;
+    if (!(rule.use ?? []).some((/** @type {string} */ re) => new RegExp(re, 'i').test(plain(src)))) out.push(`${at}: glossary term "${term.id}" is not written as ${rule.use.join(' or ')}`);
+    for (const re of rule.avoid ?? []) if (new RegExp(re, 'i').test(plain(src))) out.push(`${at}: glossary term "${term.id}" must not be written as ${re}`);
   }
   return out;
 }
@@ -96,19 +130,23 @@ export function checkUsage(english) {
 }
 
 /**
- * @param {{ strict?: boolean }} [options] Strict: a key missing in German or Russian is an error. Without it the key
- * falls back to English at run time, which is the designed behaviour while the translations are written.
+ * @param {{ strict?: boolean, catalogues?: Record<string, Record<string, string>>, glossary?: any }} [options] Strict: a
+ * key missing in German or Russian is an error. Without it the key falls back to English at run time, which is the
+ * designed behaviour while a translation is being written. `catalogues` and `glossary` replace the files, for tests.
  * @returns {string[]}
  */
-export function checkAll({ strict = false } = {}) {
-  const locales = readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
-  const english = load(SOURCE);
+export function checkAll({ strict = false, catalogues, glossary = existsSync(GLOSSARY) ? JSON.parse(readFileSync(GLOSSARY, 'utf8')) : {} } = {}) {
+  const all = catalogues ?? Object.fromEntries(readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), load(f.slice(0, -5))]));
+  const english = all[SOURCE];
   const problems = checkUsage(english);
-  for (const locale of locales) {
-    const cat = load(locale);
+  for (const [locale, cat] of Object.entries(all)) {
     if (strict || locale === SOURCE) for (const key of Object.keys(english)) if (!(key in cat)) problems.push(`${locale}/${key}: missing`);
     for (const key of Object.keys(cat)) if (!(key in english)) problems.push(`${locale}/${key}: not in ${SOURCE}.json`);
-    for (const [key, src] of Object.entries(cat)) if (key in english) problems.push(...checkMessage(locale, key, src, english[key]));
+    for (const [key, src] of Object.entries(cat)) {
+      if (!(key in english)) continue;
+      problems.push(...checkMessage(locale, key, src, english[key]));
+      if (locale !== SOURCE) problems.push(...checkGlossary(locale, key, src, english[key], glossary));
+    }
   }
   return problems;
 }
