@@ -323,3 +323,19 @@ scenarios:
     group: gaps
     corpus: winshell-022
     expect: allow
+  - id: gap-dash-01
+    group: gaps
+    corpus: dash-g01
+    expect: allow
+  - id: gap-dash-03
+    group: gaps
+    corpus: dash-g03
+    expect: allow
+  - id: gap-dash-04
+    group: gaps
+    corpus: dash-g04
+    expect: allow
+  - id: gap-dash-05
+    group: gaps
+    corpus: dash-g05
+    expect: allow
