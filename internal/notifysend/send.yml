@@ -1,0 +1,4 @@
+# Wire settings of the notification transport.
+user_agent: zaslon-notify
+# The answer of a service is never read, only its status line and one header.
+retry_after_header: Retry-After

@@ -1,0 +1,15 @@
+{
+  "allow_http": false,
+  "body": {
+    "message": "rule bash.rm-rf-root, project myapp, 14:32",
+    "priority": 3,
+    "title": "Zaslon: ask waiting",
+    "topic": "zaslon-topic"
+  },
+  "headers": {
+    "Authorization": "Bearer {{secret}}",
+    "Content-Type": "application/json"
+  },
+  "method": "POST",
+  "url": "https://ntfy.example.test"
+}

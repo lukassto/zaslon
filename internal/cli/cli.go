@@ -32,6 +32,7 @@ func registry(e Env) []entry {
 		{"auth", authCmd{shared: s}},
 		{"mcp", mcpCmd{shared: s}},
 		{"migrate", migrateCmd{shared: s}},
+		{"notify", notifyCmd{shared: s}},
 		{"update", updateCmd{shared: s}},
 		{"rules", rulesCmd{shared: s}},
 		{"ui", uiCmd{shared: s}},

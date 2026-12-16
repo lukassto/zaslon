@@ -54,6 +54,7 @@ packages:
   internal/textcat:   {layer: leaf, may_import: []}
   internal/uiapi:     {layer: leaf, may_import: []}
   internal/uilog:     {layer: leaf, may_import: []}
+  internal/notify:    {layer: leaf, may_import: []}
   internal/hook:      {layer: host, may_import: [internal/secrets, internal/textcat]}
   internal/settings:  {layer: host, may_import: [internal/textcat]}
   internal/approval:  {layer: domain, may_import: [internal/migrate, internal/secrets, internal/shell, internal/slashpath]}
@@ -69,6 +70,7 @@ packages:
   internal/doctor:    {layer: app, may_import: [internal/hook, internal/settings, internal/textcat]}
   internal/replay:    {layer: app, may_import: []}
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
+  internal/notifysend: {layer: app, may_import: [internal/notify]}
   internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
   internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
   internal/uiapp:     {layer: cli, may_import: [internal/approval, internal/config, internal/learn, internal/messages, internal/policy, internal/presence, internal/toolclass, internal/uiapi, internal/uidata, internal/uilog]}
@@ -93,6 +95,7 @@ packages:
       - internal/messages
       - internal/migrate
       - internal/notices
+      - internal/notify
       - internal/policy
       - internal/presence
       - internal/replay
@@ -157,8 +160,9 @@ rules:
       - internal/semver
       - internal/slashpath
       - internal/trust
+      - internal/notify
     # May reach the network in any way.
-    network_any: [internal/update, cmd, internal/uiserver, internal/uidata, internal/uiapp]
+    network_any: [internal/update, internal/notifysend, cmd, internal/uiserver, internal/uidata, internal/uiapp]
     # May reach the network only through internal/update. internal/cli is one
     # package that wires the hook and the update command, so the hook files
     # cannot be checked alone.

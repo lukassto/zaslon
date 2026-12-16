@@ -1,0 +1,17 @@
+# The wording of a notification. It is English and fixed: no part of it comes
+# from the host, a command or a file. {value} is a rule id or a project name
+# that passed the filter of its field, or a time.
+
+title:
+  ask_waiting: "Zaslon: ask waiting"
+  secret_redacted: "Zaslon: secret redacted"
+  release_expiring: "Zaslon: release expiring"
+  approval_suspended: "Zaslon: approval suspended"
+  test: "Zaslon: test message"
+
+detail:
+  rule: "rule {value}"
+  project: "project {value}"
+  time: "{value}"
+  separator: ", "
+  test: "Sent by zaslon notify test. Nothing is wrong."
