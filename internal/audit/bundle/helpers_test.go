@@ -44,7 +44,16 @@ func newWorld(tb testing.TB) world {
 	if w.cfg, err = DefaultConfig(); err != nil {
 		tb.Fatal(err)
 	}
-	l, err := audit.Open(w.path)
+	// A stepping clock gives every entry its own time. With the wall clock two
+	// entries can share one (Windows ticks coarsely), and a kept entry would then
+	// show the time of an omitted one.
+	acfg0, err := audit.DefaultConfig()
+	if err != nil {
+		tb.Fatal(err)
+	}
+	deps := audit.SystemDeps(acfg0)
+	deps.Clock = &stepClock{at: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)}
+	l, err := audit.New(w.path, acfg0, deps)
 	if err != nil {
 		tb.Fatal(err)
 	}
@@ -107,4 +116,12 @@ func codes(r Result) []string {
 		out[i] = p.Code
 	}
 	return out
+}
+
+// stepClock moves one second forward on every reading.
+type stepClock struct{ at time.Time }
+
+func (c *stepClock) Now() time.Time {
+	c.at = c.at.Add(time.Second)
+	return c.at
 }

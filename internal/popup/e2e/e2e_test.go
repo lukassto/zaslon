@@ -1,3 +1,8 @@
+//go:build !windows
+
+// The popup runs on macOS. Its runtime tests need a POSIX host (/bin/sh, flock,
+// executable scripts); on Windows the popup refuses to run, see store/sys_other.go.
+
 // Package e2e runs the real zaslon binary as the popup hook. It is built with
 // the zaslon_e2e tag, which lets the macOS tools be replaced by fake
 // executables through ZASLON_POPUP_OSASCRIPT and ZASLON_POPUP_AFPLAY, so no

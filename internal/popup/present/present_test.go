@@ -3,6 +3,7 @@ package present
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -144,6 +145,9 @@ func TestHostileCharactersAreVisibleAndChecked(t *testing.T) {
 }
 
 func TestOutsidePathsAreNamedAndIgnoredOnes_are_not(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the popup runs on macOS: the cases use POSIX paths")
+	}
 	f := newFixture(t)
 	r := f.build(f.hook("Bash", `{"command":"cat /etc/hosts > /dev/null; ls `+f.root+`/src ~/x"}`))
 	if len(r.Checks) != 1 || !strings.Contains(r.Checks[0], "/etc/hosts") || strings.Contains(r.Checks[0], "/dev/null") || strings.Contains(r.Checks[0], f.root) {
@@ -188,6 +192,9 @@ func TestMCPAndOtherTools(t *testing.T) {
 }
 
 func TestFileToolSentences(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the popup runs on macOS: the cases use POSIX paths")
+	}
 	f := newFixture(t)
 	h := f.hook("Write", `{"file_path":"src/a.py","content":"x"}`)
 	if got := f.build(h).Sentence; got != "Create src/a.py" {
@@ -210,6 +217,9 @@ func TestFileToolSentences(t *testing.T) {
 }
 
 func TestHomeIsShortenedAndLongPathsLoseTheirMiddle(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the popup runs on macOS: the cases use POSIX paths")
+	}
 	f := newFixture(t)
 	home, _ := filepath.EvalSymlinks(t.TempDir())
 	deep := filepath.Join(home, strings.Repeat("a", 40), strings.Repeat("b", 40), "proj")

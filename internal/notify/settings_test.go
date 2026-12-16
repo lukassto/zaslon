@@ -6,6 +6,7 @@ import (
 )
 
 func TestParseSettingsAcceptsTheFixtures(t *testing.T) {
+	posixFixtures(t)
 	cfg := mustConfig(t)
 	for name, doc := range map[string]string{"two": twoChannels, "one": oneChannel} {
 		s, err := ParseSettings(cfg, []byte(doc))

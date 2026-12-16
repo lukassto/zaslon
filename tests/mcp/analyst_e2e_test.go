@@ -141,7 +141,14 @@ func TestAnalystServerOverStdio(t *testing.T) {
 		t.Errorf("explain = %q (isError %v)", out, isErr)
 	}
 	out, isErr := text(5)
-	if isErr || !strings.Contains(out, `"saved":false`) || !strings.Contains(out, `"ok":true`) || !strings.Contains(out, `"changed":true`) {
+	switch {
+	case runtime.GOOS == "windows":
+		// A draft is judged under a temporary ZASLON_HOME, which Windows refuses
+		// (no user ids), so the tool must answer an error and judge nothing.
+		if !isErr {
+			t.Errorf("draft_rule on Windows = %q, want an error", out)
+		}
+	case isErr || !strings.Contains(out, `"saved":false`) || !strings.Contains(out, `"ok":true`) || !strings.Contains(out, `"changed":true`):
 		t.Errorf("draft_rule = %q (isError %v)", out, isErr)
 	}
 	if _, isErr := text(6); !isErr {

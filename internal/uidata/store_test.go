@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -387,7 +388,7 @@ func TestIndexFileIsPrivateAndReplacedWhenDamaged(t *testing.T) {
 	}
 	defer func() { _ = s.Close() }()
 	fi, err := os.Stat(path)
-	if err != nil || fi.Mode().Perm() != 0o600 {
+	if err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Fatalf("%v %v", fi, err)
 	}
 }

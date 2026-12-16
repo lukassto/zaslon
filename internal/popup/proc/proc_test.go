@@ -1,3 +1,8 @@
+//go:build !windows
+
+// The popup runs on macOS. Its runtime tests need a POSIX host (/bin/sh, flock,
+// executable scripts); on Windows the popup refuses to run, see store/sys_other.go.
+
 package proc
 
 import (

@@ -1,3 +1,7 @@
+//go:build !windows
+
+// Uses the rig of app_test.go, which needs a POSIX host.
+
 package popup
 
 import (
