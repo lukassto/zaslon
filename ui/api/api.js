@@ -63,6 +63,8 @@ export const ROUTES = Object.freeze({
   healthLog: `${V1}/health/log`,
   settings: `${V1}/settings`,
   settingsLogo: `${V1}/settings/logo`,
+  notify: `${V1}/notify`,
+  notifyTest: `${V1}/notify/test`,
   events: `${V1}/events`,
 });
 

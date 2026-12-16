@@ -285,10 +285,10 @@ test('health: doctor results carry their fix command, latency shows, the log can
   page.destroy?.();
 });
 
-test('settings: six tabs without numbers, the theme tab is the one from the route', async () => {
+test('settings: seven tabs without numbers, the theme tab is the one from the route', async () => {
   const ctx = adminContext({ params: { tab: 'theme' } });
   const page = await open(settings, ctx);
-  assert.deepEqual($$(page.el, '.z-tabs__tab').map((t) => t.textContent), ['General', 'Theme', 'Approvals', 'Security', 'Data and logs', 'About']);
+  assert.deepEqual($$(page.el, '.z-tabs__tab').map((t) => t.textContent), ['General', 'Theme', 'Approvals', 'Notifications', 'Security', 'Data and logs', 'About']);
   assert.equal($(page.el, '.z-tabs__tab[aria-selected="true"]').textContent, 'Theme');
   assert.equal($$(page.el, '.z-presettile').length, 3);
   page.destroy?.();

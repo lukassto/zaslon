@@ -2,13 +2,14 @@ import { ui } from '../index.js';
 import { PRESETS_URL, localizePresets } from '../lib/theme.js';
 import { mcpSection } from './settings-mcp.js';
 import { formTab } from './settings-form.js';
+import { notifyTab } from './settings-notify.js';
 import { aboutTab } from './settings-about.js';
 import { themeTab } from './settings-theme.js';
 import { Loaded, messageOf } from './kit.js';
 import { languageChoices, t } from '../lib/i18n.js';
 
 /** Tab ids in order; the label is `settings.tab.<id>`, looked up when the page renders. */
-export const TABS = Object.freeze(['general', 'theme', 'approvals', 'security', 'data', 'about']);
+export const TABS = Object.freeze(['general', 'theme', 'approvals', 'notify', 'security', 'data', 'about']);
 const RANGES = Object.freeze(['1', '7', '14', '30']);
 const LOG_LEVELS = Object.freeze(['error', 'warn', 'info', 'debug']);
 
@@ -47,6 +48,7 @@ function tabsOf(s, ctx) {
       { title: t('settings.approvals.popup.title'), note: t('settings.approvals.popup.note'), rows: [{ key: 'c', label: t('settings.approvals.popup.label'), type: 'static', text: t('settings.approvals.popup.value') }] },
       { title: t('settings.approvals.probation.title'), note: t('settings.approvals.probation.note'), rows: [] },
     ], save: async () => true }).el,
+    notify: () => notifyTab(ctx),
     security: () => formTab({ values: { idle: String(s.idle_timeout_minutes) }, sections: [
       { title: t('settings.security.writes.title'), rows: [{ key: 'arm', label: t('settings.security.arm.label'), hint: t('settings.security.arm.hint'), type: 'static', text: t('settings.security.arm.value') }, { key: 'lock', label: t('settings.security.lock.label'), hint: t('settings.security.lock.hint'), type: 'static', text: t('settings.security.lock.value') }] },
       { title: t('settings.security.session.title'), rows: [{ key: 'idle', label: t('settings.security.idle.label'), hint: t('settings.security.idle.hint'), type: 'number' }, { key: 'token', label: t('settings.security.token.label'), hint: t('settings.security.token.hint'), type: 'static', text: t('settings.security.token.value') }] },
@@ -60,7 +62,7 @@ function tabsOf(s, ctx) {
 }
 
 /**
- * Settings: General, Theme, Approvals, Security, Data and logs, About. The tab is in the route (`?tab=`).
+ * Settings: General, Theme, Approvals, Notifications, Security, Data and logs, About. The tab is in the route (`?tab=`).
  * @param {import('../app/context.js').AppContext} ctx
  * @returns {import('../app/context.js').PageInstance}
  */
