@@ -65,3 +65,27 @@ settings:
   max_tokens: 200
   max_value_bytes: 80
   app_name_max: 40
+# Drafting a rule for one recorded call: what the draft proposes and which
+# example commands it writes, so that the examples of the new rule hold.
+rule_draft:
+  id_prefix: user.
+  id_max_bytes: 48
+  # The verdict proposed for a call of each verdict: an ask is usually made
+  # to go away, an allow or a deny is usually made to ask or stop.
+  default_verdict: {allow: ask, ask: allow, deny: deny}
+  verdicts: [allow, ask, deny]
+  scopes: [project, user]
+  widths: [shape, verb, program]
+  # Words of the examples that no real call is expected to carry.
+  extra_argument: zaslon-extra-argument
+  other_word: zaslon-other
+  other_programs: [true, false]
+  # A directory next to the project, outside its tree, for the scope examples.
+  outside_suffix: -outside
+  # Tools that a rule can match by name, with one input that such a call has.
+  tool_examples:
+    Write: /tmp/zaslon-example.txt
+    Edit: /tmp/zaslon-example.txt
+    MultiEdit: /tmp/zaslon-example.txt
+    Read: /tmp/zaslon-example.txt
+    WebFetch: https://example.test/

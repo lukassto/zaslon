@@ -1,6 +1,6 @@
 /**
  * The console detail view: the raw event, how the command parses, why the verdict came out as it did, and the
- * session's last hours, for one subject at a time. Plus a small command line (help, try, explain, release, close).
+ * session's last hours, for one subject at a time. Plus a small command line (help, try, explain, rule, release, close).
  * Nothing here writes.
  */
 import { formatClock } from '../lib/format.js';
@@ -157,6 +157,7 @@ export class ConsoleController {
     if (command === 'help') this.pane.print(t('console.help'), 'info');
     else if (command === 'try') await this.#try(arg);
     else if (command === 'explain') await this.#explain(arg);
+    else if (command === 'rule') await this.#rule(arg);
     else if (command === 'release') this.#release(arg);
     else if (command === 'close') this.pane.close();
     else this.pane.print(t('console.unknown', { command }), 'err');
@@ -181,6 +182,16 @@ export class ConsoleController {
     this.show(found.entry);
     this.pane.print(t('console.explain.done', { id: found.entry.id, time: formatClock(found.entry.ts) }), 'ok');
     return undefined;
+  }
+
+  /** @param {string} arg */
+  async #rule(arg) {
+    const target = arg === 'here' || !arg ? this.#subject : arg;
+    if (!target) return this.pane.print(t('console.usage.rule'), 'err');
+    const found = await this.#o.api.explain(target);
+    if (!found) return this.pane.print(t('console.explain.none', { target: arg || t('console.explain.no_subject') }), 'err');
+    this.#o.go('rules', { from: found.entry.id });
+    return this.pane.print(t('console.rule.opened', { id: found.entry.id }), 'info');
   }
 
   /** @param {string} arg */

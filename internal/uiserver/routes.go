@@ -76,6 +76,7 @@ func (s *Server) ruleRoutes(m *mux) {
 	postRead(s, m, "/api/v1/rules/draft", func(context.Context, uiapi.RuleDraft) (any, error) {
 		return uiapi.DraftReply{Available: false, Message: s.opt.Config.Messages.Draft}, nil
 	})
+	postRead(s, m, "/api/v1/rules/from-event", func(c context.Context, in uiapi.RuleFromEventRequest) (any, error) { return rs.RuleFromEvent(c, in) })
 	get("/api/v1/search", func(c context.Context, r *http.Request) (any, error) { return rd.Search(c, queryOf(r)) })
 	get("/api/v1/search/synonyms", func(c context.Context, _ *http.Request) (any, error) { return rd.SearchSynonyms(c) })
 	m.HandleFunc("GET /api/v1/activity/export", s.export)

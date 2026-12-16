@@ -121,6 +121,6 @@ func zeroDocs() map[string]any {
 		"CreateRelease": CreateRelease{ForSeconds: 60}, "RuleTryRequest": RuleTryRequest{Text: "", Command: ""}, "ReplayDiffRequest": ReplayDiffRequest{},
 		"PolicySave": PolicySave{}, "QueryRequest": QueryRequest{}, "SettingsSave": SettingsSave{}, "Snooze": Snooze{Hours: 1}, "Arm": Arm{}, "DismissRequest": DismissRequest{},
 		"RuleDraft": RuleDraft{}, "SearchResults": SearchResults{}, "SearchSynonyms": SearchSynonyms{}, "Hour": Hour{}, "Error": ErrorBody{}, "LogoResult": LogoResult{}, "ThemePresets": ThemePresets{}, "CreateApproval": CreateApproval{ExpiresSeconds: 60},
-		"ReleasePreview": ReleasePreview{}, "PolicyVersions": PolicyVersions{}, "PolicyRestore": PolicyRestore{}, "RuleDetail": RuleDetail{}, "DraftReply": DraftReply{}, "SettingValue": SettingValue{Value: "x"},
+		"ReleasePreview": ReleasePreview{}, "PolicyVersions": PolicyVersions{}, "PolicyRestore": PolicyRestore{}, "RuleDetail": RuleDetail{}, "DraftReply": DraftReply{}, "RuleFromEvent": RuleFromEvent{}, "RuleFromEventRequest": RuleFromEventRequest{Event: "x"}, "SettingValue": SettingValue{Value: "x"},
 	}
 }

@@ -28,7 +28,7 @@ export function createExplainDrawer({ api, go, onConsole }) {
     subject = entry;
     const ex = await api.explain(entry.id);
     if (!ex) return;
-    drawer.body.replaceChildren(ui.Explain({ explanation: ex, onRule: (id) => go('rules', { rule: id }), onSession: (id) => go('sessions', { session: id }), onSuggest: (x) => go('approvals', { suggest: x.id }) }));
+    drawer.body.replaceChildren(ui.Explain({ explanation: ex, onRule: (id) => go('rules', { rule: id }), onSession: (id) => go('sessions', { session: id }), onSuggest: (x) => go('approvals', { suggest: x.id }), onMakeRule: (x) => { drawer.close(); go('rules', { from: x.id }); } }));
     drawer.open();
     mark(entry.id);
   }

@@ -42,6 +42,16 @@ All of it is read-only. The pages change nothing until you allow changes.
 
 The same prompt protects the commands on the terminal, so a script cannot answer it for you. After a strong proof, further changes in a short window do not ask again. Every change is logged with `confirmed_by: ui`. What a change needs is described in [what a change needs](../explanation/dashboard-security.md#what-a-change-needs).
 
+## Make a rule from a call
+
+Hover over a row in Activity and press the rule icon, or open the row and press "Make a rule" in the explanation. In the console, `rule here` does the same for the call it shows. The Rules page opens with a card "Rule from a call" and a draft in the editor.
+
+1. Pick the verdict (allow, ask or deny), where the rule applies (this project or all projects) and how wide it matches: the exact shape, the sub-command or the whole program. Every pick drafts the rule again.
+2. Read the draft in the editor. It has the program, the words and flags of the call, an intent and a reason in your language, and the examples that the policy format asks for. The try box already holds the command, and the replay shows how many of the last 14 days of calls the rule would change, with the list.
+3. Edit the draft if you want, then save it. Saving asks for the confirmation, keeps the old file as a version and re-pins it, like any other change to the policy.
+
+The draft comes from the shape that the audit keeps, never from the text of the call, so it holds no secret and no operand. An allow names the whole command, so it needs a shape without variable parts. For a shape with variable parts, pick an ask or a deny rule, or make an approval under Asks and approvals. A call that reaches the guard or its files, and a call that a deny stopped, offer no allow, and the card says why. The route is described in [the dashboard API](../reference/dashboard-api.md#rules-from-a-recorded-call).
+
 ## Set the language
 
 Open Settings, General, and pick English, Deutsch, Russian or the language of the system. The page and the sentences that the server words itself follow it: the Needs-you cards, the health notes, the reasons of the built-in rules. Codes, rule ids, paths and the output of commands stay as they are. The details are in [the dashboard API](../reference/dashboard-api.md#language).

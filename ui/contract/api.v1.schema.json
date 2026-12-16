@@ -2936,6 +2936,108 @@
         "message"
       ]
     },
+    "RuleFromEventRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "width": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ]
+    },
+    "RuleFromEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "width": {
+          "type": "string"
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "widths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "match": {
+          "type": "string"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "intent": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "block": {
+          "type": "string"
+        },
+        "refusal": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "tool",
+        "shape",
+        "project",
+        "verdict",
+        "scope",
+        "width",
+        "verdicts",
+        "scopes",
+        "widths",
+        "match",
+        "rule_id",
+        "intent",
+        "reason",
+        "block",
+        "refusal"
+      ]
+    },
     "Hour": {
       "type": "object",
       "additionalProperties": false,

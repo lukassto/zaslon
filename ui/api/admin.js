@@ -23,6 +23,7 @@ import { ApiError, ROUTES, fill, transport } from './api.js';
  * @property {(body: { text: string, command: string, taint?: string }) => Promise<Json>} tryRule
  * @property {(body: { text: string, since_days?: number }) => Promise<Json>} replayDiff
  * @property {(body: { text: string, base_hash: string }) => Promise<Json>} savePolicy
+ * @property {(body: { event: string, verdict?: string, scope?: string, width?: string }) => Promise<Json>} ruleFromEvent A draft rule for one recorded call. Text only, nothing is written.
  * @property {(description: string) => Promise<{ text: string, notes: string[] }>} draftRule Returns text only; it never saves anything.
  * @property {() => Promise<Json>} queryViews
  * @property {(sql: string) => Promise<Json>} query
@@ -60,6 +61,7 @@ export function createAdminHttpApi(options) {
     tryRule: (body) => post(ROUTES.rulesTry, body),
     replayDiff: (body) => post(ROUTES.rulesReplay, body),
     savePolicy: (body) => put(ROUTES.rulesPolicy, body),
+    ruleFromEvent: (body) => post(ROUTES.rulesFromEvent, body),
     draftRule: async (description) => {
       const r = await post(ROUTES.rulesDraft, { text: description });
       if (!r.available) throw new ApiError(501, 'not_implemented', r.message || NO_DRAFT);

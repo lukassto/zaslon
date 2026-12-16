@@ -63,6 +63,23 @@
     color: var(--c-text-2);
     font-size: var(--fs-12);
   }
+  .z-feedrow__wrap {
+    position: relative;
+  }
+  .z-feedrow__action {
+    background: var(--c-bg);
+    border: var(--bw-1) solid var(--c-border);
+    inset-block-start: 50%;
+    inset-inline-end: var(--sp-pad);
+    opacity: 0;
+    position: absolute;
+    transition: opacity var(--dur-fast);
+    translate: 0 -50%;
+  }
+  .z-feedrow__wrap:hover .z-feedrow__action,
+  .z-feedrow__action:focus-visible {
+    opacity: 1;
+  }
   .z-feedrow__session {
     color: var(--c-text-3);
     font-size: var(--fs-11-5);

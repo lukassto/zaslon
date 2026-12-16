@@ -16,6 +16,7 @@ const BLOCK_START = /^ {2}- id:\s*(\S+)/;
  * @property {string} alternative
  * @property {string[]} match
  * @property {string[]} notMatch
+ * @property {{ top: string[], examples: string[] }} [rest] Lines of fields that the form does not edit, kept as written.
  */
 
 /** @param {string} v */
@@ -48,26 +49,65 @@ export function splitRules(text) {
   return { head: `${lines.slice(0, first).join('\n')}\n`, blocks: blocks.map((b) => ({ ...b, text: b.text.replace(/\s+$/, '') })) };
 }
 
+/** @typedef {{ r: RuleFields, rest: { top: string[], examples: string[] } }} Reading */
+
 /** @param {string} block @returns {RuleFields} */
 export function readRule(block) {
-  /** @type {RuleFields} */
-  const r = { id: '', verdict: 'ask', commands: '', words: '', reason: '', alternative: '', match: [], notMatch: [] };
-  /** @type {string[] | null} */
-  let list = null;
+  /** @type {Reading} */
+  const acc = { r: { id: '', verdict: 'ask', commands: '', words: '', reason: '', alternative: '', match: [], notMatch: [] }, rest: { top: [], examples: [] } };
+  let mode = '';
   for (const raw of block.split('\n')) {
-    const item = /^\s+-\s+(.*)$/.exec(raw);
-    const m = /^\s*(?:- )?([a-z_]+):\s*(.*)$/.exec(raw);
-    if (item && list) list.push(unquote(item[1]));
-    else if (m) list = readField(r, m[1], m[2]);
+    if (raw.trim()) mode = readLine(acc, mode, raw);
   }
-  return r;
+  // Text this editor has no field for (a scope, flags, an exact command, in_cwd examples) stays as written,
+  // so editing the form can never drop a limit of the rule.
+  if (acc.rest.top.length || acc.rest.examples.length) acc.r.rest = acc.rest;
+  return acc.r;
 }
 
-/** @param {RuleFields} r @param {string} key @param {string} value @returns {string[] | null} The list the next items belong to. */
-function readField(r, key, value) {
-  if (key === 'id' || key === 'verdict' || key === 'reason' || key === 'alternative') r[key] = unquote(value);
-  else if (key === 'commands' || key === 'words') r[key] = flow(value).join(', ');
-  return key === 'match' ? r.match : key === 'not_match' ? r.notMatch : null;
+/** @param {Reading} acc @param {string} mode What the lines before this one were part of. @param {string} raw @returns {string} The mode for the next line. */
+function readLine(acc, mode, raw) {
+  const head = /^ {2}- id:\s*(.*)$/.exec(raw);
+  if (head) {
+    acc.r.id = unquote(head[1]);
+    return mode;
+  }
+  const key = /^ {4}([a-z_]+):\s*(.*)$/.exec(raw);
+  return key ? readField(acc, raw, key) : readNested(acc, mode, raw);
+}
+
+/** @param {Reading} acc @param {string} mode @param {string} raw @returns {string} */
+function readNested({ r, rest }, mode, raw) {
+  if (mode === 'top') rest.top.push(raw);
+  else if (mode.startsWith('examples')) return readExample({ r, rest }, mode, raw);
+  return mode;
+}
+
+/** @param {Reading} acc @param {string} mode One of the `examples` modes. @param {string} raw @returns {string} */
+function readExample({ r, rest }, mode, raw) {
+  const sub = /^ {6}([a-z_]+):/.exec(raw);
+  if (sub) {
+    if (sub[1] === 'match' || sub[1] === 'not_match') return `examples:${sub[1]}`;
+    rest.examples.push(raw);
+    return 'examples:rest';
+  }
+  const item = /^ {8}-\s+(.*)$/.exec(raw);
+  const list = mode === 'examples:match' ? r.match : mode === 'examples:not_match' ? r.notMatch : null;
+  if (list && item) list.push(unquote(item[1]));
+  else if (mode === 'examples:rest') rest.examples.push(raw);
+  return mode;
+}
+
+/** @param {Reading} acc @param {string} raw The whole line. @param {RegExpExecArray} key The key and the rest of the line. @returns {string} The mode for the lines that follow. */
+function readField({ r, rest }, raw, [, name, value]) {
+  if (name === 'verdict' || name === 'reason' || name === 'alternative') r[name] = unquote(value);
+  else if ((name === 'commands' || name === 'words') && value.trim().startsWith('[')) r[name] = flow(value).join(', ');
+  else if (name === 'examples') return 'examples';
+  else {
+    rest.top.push(raw);
+    return 'top';
+  }
+  return '';
 }
 
 /** @param {RuleFields} r @returns {string} */
@@ -81,11 +121,13 @@ export function writeRule(r) {
     `    verdict: ${r.verdict}`,
     `    reason: ${quote(r.reason)}`,
     r.alternative.trim() ? `    alternative: ${quote(r.alternative)}` : null,
+    ...(r.rest?.top ?? []),
     '    examples:',
     '      match:',
     ...items(r.match),
     '      not_match:',
     ...items(r.notMatch),
+    ...(r.rest?.examples ?? []),
   ].filter((l) => l !== null).join('\n');
 }
 
@@ -102,4 +144,32 @@ export function upsertRule(text, rule) {
   if (at < 0) blocks.push(next);
   else blocks[at] = next;
   return `${head}${blocks.map((b) => b.text).join('\n')}\n`;
+}
+
+/**
+ * Puts a rule block written elsewhere (the server drafts one) into the file in place of the block with `replaces`,
+ * or at the end. Text outside the blocks is kept.
+ * @param {string} text
+ * @param {string} block One rule as the item of the rules list.
+ * @param {string} [replaces] Id of the block that the new one takes the place of, for a draft that is made again.
+ * @returns {string}
+ */
+export function putBlock(text, block, replaces = '') {
+  const { head, blocks } = splitRules(text.trim() ? text : FILE_HEAD);
+  const next = { id: BLOCK_START.exec(block.split('\n')[0])?.[1] ?? '', text: block.replace(/\s+$/, '') };
+  const at = blocks.findIndex((b) => b.id === replaces && replaces !== '');
+  if (at < 0) blocks.push(next);
+  else blocks[at] = next;
+  return `${head}${blocks.map((b) => b.text).join('\n')}\n`;
+}
+
+/**
+ * @param {string} text
+ * @param {string} id
+ * @returns {string} The file without the rule block of that id.
+ */
+export function dropRule(text, id) {
+  const { head, blocks } = splitRules(text);
+  const kept = blocks.filter((b) => b.id !== id);
+  return kept.length ? `${head}${kept.map((b) => b.text).join('\n')}\n` : head;
 }

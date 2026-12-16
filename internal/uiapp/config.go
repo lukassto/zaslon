@@ -65,7 +65,9 @@ type Config struct {
 		// Synonyms maps a word to the words that mean the same in a search.
 		Synonyms map[string][]string `yaml:"synonyms"`
 	} `yaml:"search"`
-	Live struct {
+	// RuleDraft is how a rule is drafted for a recorded call.
+	RuleDraft RuleDraftConfig `yaml:"rule_draft"`
+	Live      struct {
 		PollMs int `yaml:"poll_ms"`
 		Buffer int `yaml:"buffer"`
 	} `yaml:"live"`
@@ -117,6 +119,7 @@ func (c Config) Validate() error {
 		{c.Latency.ProbeRuns < 1 || c.Latency.CacheSeconds < 0, "latency probe settings are inconsistent"},
 		{c.Needs.DefaultSnoozeHours < 1 || c.Needs.MaxItems < 1 || c.Needs.TaintMax < 1 || c.Needs.TitleMax < 10, "needs settings are inconsistent"},
 		{c.themeBad(), "theme settings are incomplete"},
+		{c.RuleDraft.bad(), "rule draft settings are incomplete"},
 	}
 	for _, ch := range checks {
 		if ch.bad {

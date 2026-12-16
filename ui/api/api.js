@@ -60,6 +60,7 @@ export const ROUTES = Object.freeze({
   rulesValidate: `${V1}/rules/validate`,
   rulesReplay: `${V1}/rules/replay-diff`,
   rulesDraft: `${V1}/rules/draft`,
+  rulesFromEvent: `${V1}/rules/from-event`,
   releases: `${V1}/releases`,
   approval: `${V1}/approvals/{id}`,
   queryViews: `${V1}/query/views`,

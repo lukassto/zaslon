@@ -6,7 +6,7 @@ import { messageOf, note } from './kit.js';
  * Try a command under the current policy and under the draft; a dry run that writes no audit entry.
  * @param {import('../app/context.js').AppContext} ctx
  * @param {ReturnType<typeof import('./rules-state.js').createDraft>} draft
- * @returns {{ el: HTMLElement, focus: () => void }}
+ * @returns {{ el: HTMLElement, focus: () => void, preset: (command: string) => void }}
  */
 export function tryBox(ctx, draft) {
   const hint = t('rules.try.empty');
@@ -14,6 +14,7 @@ export function tryBox(ctx, draft) {
   let taint = false;
   let useDraft = false;
   const input = ui.Input({ kind: 'command', label: t('rules.try.label'), placeholder: t('rules.try.placeholder') });
+  const withDraft = ui.Check({ label: t('rules.try.include_draft'), checked: false, onChange: (v) => { useDraft = v; run(); } });
   async function run() {
     const command = input.value.trim();
     if (!command) return out.replaceChildren(note(hint));
@@ -35,10 +36,18 @@ export function tryBox(ctx, draft) {
   const el = ui.Stack({ gap: 'sm', children: [
     ui.Stack({ dir: 'row', gap: 'sm', align: 'start', children: [ui.Text({ text: t('rules.try.prefix'), mono: true, tone: 'accent' }), input] }),
     ui.Stack({ dir: 'row', gap: 'md', justify: 'between', children: [
-      ui.Stack({ dir: 'row', gap: 'md', children: [ui.Check({ label: t('rules.try.tainted'), onChange: (v) => { taint = v; run(); } }), ui.Check({ label: t('rules.try.include_draft'), checked: false, onChange: (v) => { useDraft = v; run(); } })] }),
+      ui.Stack({ dir: 'row', gap: 'md', children: [ui.Check({ label: t('rules.try.tainted'), onChange: (v) => { taint = v; run(); } }), withDraft] }),
       ui.Pill({ variant: 'dry', text: t('rules.try.pill') }),
     ] }),
     out,
   ] });
-  return { el, focus: () => input.focus() };
+  /** Types a command and judges it under the draft, as a rule made from a call asks for. */
+  function preset(/** @type {string} */ command) {
+    input.value = command;
+    useDraft = true;
+    const box = withDraft.querySelector('input');
+    if (box) box.checked = true;
+    void run();
+  }
+  return { el, focus: () => input.focus(), preset };
 }

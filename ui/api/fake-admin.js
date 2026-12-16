@@ -8,6 +8,7 @@ import { RULES, evaluate, wireRule, wireRuleDetail } from './fake-rules.js';
 import { DAY, FAKE_VERSION, HOUR, makeAudit, makeReleases } from './fake-data.js';
 import { DRAFT_EXAMPLES, HELD_BACK, USER_POLICY, makeLog, makeSuggestions } from './fake-admin-data.js';
 import { draftFromText, judge, validatePolicy } from './fake-policy.js';
+import { fakeRuleFromEvent } from './fake-rule-draft.js';
 import { runSql } from './fake-sql.js';
 import { createNotifyWorld, notifyMethods } from './fake-notify.js';
 import { requestLang } from './fake-text.js';
@@ -151,6 +152,11 @@ const policyMethods = (w) => ({
     return { hash: hashOf(text), backup: `policy-versions/user.${iso(w.now()).replace(/[-:]/g, '').slice(0, 13)}Z.yml`, repinned: true, grace_expires: null };
   },
   draftRule: async (/** @type {string} */ description) => draftFromText(description, DRAFT_EXAMPLES),
+  async ruleFromEvent(/** @type {{ event: string, verdict?: string, scope?: string, width?: string }} */ body) {
+    const e = w.audit.entries.find((x) => x.id === body.event);
+    if (!e) throw new ApiError(404, 'not_found', 'No such event.');
+    return fakeRuleFromEvent(e, body, w.policy, requestLang(new URLSearchParams()));
+  },
 });
 
 const PROJECT_COLUMNS = ['project', 'calls', 'allow', 'ask', 'deny', 'sessions', 'first_seen', 'last_seen'];

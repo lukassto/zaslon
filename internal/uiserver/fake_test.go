@@ -104,6 +104,10 @@ func (f *fakeBackend) ReplayDiff(context.Context, uiapi.ReplayDiffRequest) (uiap
 	return uiapi.ReplayDiff{Examples: []uiapi.ReplayExample{}}, nil
 }
 
+func (f *fakeBackend) RuleFromEvent(_ context.Context, in uiapi.RuleFromEventRequest) (uiapi.RuleFromEvent, error) {
+	return uiapi.RuleFromEvent{Event: in.Event, Verdicts: []string{}, Scopes: []string{}, Widths: []string{}}, nil
+}
+
 func (f *fakeBackend) QueryViews(context.Context) (uiapi.QueryViews, error) {
 	return uiapi.QueryViews{Views: []uiapi.View{}, MaxRows: 10, TimeoutMs: 1000}, nil
 }

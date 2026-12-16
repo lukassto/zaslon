@@ -1,6 +1,7 @@
 import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 import { Chip } from '../chip/index.js';
+import { IconButton } from '../iconbutton/index.js';
 
 /**
  * @typedef {object} FeedrowProps
@@ -14,17 +15,18 @@ import { Chip } from '../chip/index.js';
  * @property {boolean} [tainted]
  * @property {{ count: number, since: string }} [repeat] The row stands for `count` identical decisions, the oldest at `since`.
  * @property {boolean} [selected]
+ * @property {{ label: string, onClick: () => void }} [action] A second action on the row, shown on hover and focus over the end of the row so that nothing moves. The row then sits in a wrapper.
  * @property {(e: MouseEvent) => void} [onClick]
  */
 
 /**
  * One audit row: time, verdict, rule, command, decided by, session.
  * @param {FeedrowProps} props
- * @returns {HTMLButtonElement}
+ * @returns {HTMLElement} The row button, or its wrapper when the row has an action.
  */
-export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = false, selected = false, repeat, onClick }) {
+export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = false, selected = false, repeat, action, onClick }) {
   const states = [tainted ? 'tainted' : '', selected ? 'sel' : ''].filter(Boolean).join(' ');
-  return h('button', { class: 'z-feedrow', data: { id, state: states || undefined }, attrs: { type: 'button' }, on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {} }, [
+  const row = h('button', { class: 'z-feedrow', data: { id, state: states || undefined }, attrs: { type: 'button' }, on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {} }, [
     h('span', { class: 'z-feedrow__time', data: { num: true }, text: time }),
     Chip(chip),
     h('span', { class: 'z-feedrow__rule', attrs: { title: rule }, text: rule }),
@@ -34,4 +36,9 @@ export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = fals
     h('span', { class: 'z-feedrow__by', attrs: { title: by }, text: by }),
     h('span', { class: 'z-feedrow__session', data: { mono: true }, attrs: { title: session }, text: session }),
   ]);
+  if (!action) return row;
+  const button = IconButton({ label: action.label, icon: 'rules', onClick: (e) => { e.stopPropagation(); action.onClick(); } });
+  button.classList.add('z-feedrow__action');
+  button.title = action.label;
+  return h('div', { class: 'z-feedrow__wrap' }, [row, button]);
 }
