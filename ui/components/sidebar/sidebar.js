@@ -25,7 +25,7 @@ import { Logo, LogoName } from '../logo/index.js';
 export function Sidebar({ appName, logoSrc, nav, searchLabel, searchKey, onSearch, status, statusTone = 'ok', product }) {
   return h('aside', { class: 'z-sidebar', attrs: { 'aria-label': t('sidebar.label') } }, [
     h('div', { class: 'z-sidebar__brand' }, [Logo({ src: logoSrc }), LogoName(appName)]),
-    h('button', { class: 'z-sidebar__search', attrs: { type: 'button' }, on: { click: () => onSearch() } }, [Icon({ name: 'search' }), h('span', { text: searchLabel }), Kbd(searchKey)]),
+    h('button', { class: 'z-sidebar__search', attrs: { type: 'button', title: searchLabel }, on: { click: () => onSearch() } }, [Icon({ name: 'search' }), h('span', { text: searchLabel }), Kbd(searchKey)]),
     nav,
     h('div', { class: 'z-sidebar__foot' }, [h('div', { class: 'z-sidebar__version' }, [LiveDot({ variant: statusTone === 'warn' ? 'warn' : 'live' }), status]), h('div', { text: product })]),
   ]);

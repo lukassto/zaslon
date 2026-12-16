@@ -58,3 +58,21 @@ for (const route of routes) {
     assert.deepEqual([...new Set(leaks)], []);
   });
 }
+
+/** The language files as a browser fetches them; the presets document comes from the shared helper. */
+const loadJson = async (/** @type {string} */ path) => (path.startsWith('i18n/') ? JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')) : appDeps().env.loadJson());
+
+// A plural over a slot that holds an element, or a count that is text, reads as NaN or a stray marker; these pages are
+// drawn in German and Russian to catch that at the source.
+for (const lang of ['de', 'ru']) {
+  for (const route of routes) {
+    test(`${lang} shows no NaN, undefined or stray markers on ${route}`, async () => {
+      window.history.replaceState(null, '', `/?lang=${lang}${route}`);
+      app = await createApp({ api: spyApi().api, ...appDeps(), env: { ...appDeps().env, loadJson }, root: document.body, storage: memoryStorage(), pages: PAGES, languages: () => ['en'], dev: true });
+      await settle();
+      assert.equal(document.documentElement.lang, lang);
+      const joined = visibleTexts().join('\n');
+      assert.doesNotMatch(joined, /NaN|undefined|\u0001|\[object/);
+    });
+  }
+}

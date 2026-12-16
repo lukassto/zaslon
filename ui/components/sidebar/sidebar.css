@@ -26,6 +26,13 @@
     padding: 0 var(--sp-8);
     transition: border-color var(--dur-fast), background var(--dur-fast);
   }
+  /* One line with a tooltip: a longer translation is cut instead of wrapping out of the 30 px box. */
+  .z-sidebar__search > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .z-sidebar__search:hover {
     background: var(--c-hover);
     border-color: var(--c-text-3);

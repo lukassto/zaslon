@@ -35,7 +35,7 @@ function factRows({ explanation: x, onRule, onSession }) {
   if (e.session) rows.push([t('explain.fact.session'), Link({ label: e.session, onClick: () => onSession(e.session) })]);
   if (e.host) rows.push([t('explain.fact.host'), e.host]);
   rows.push([t('explain.fact.tool'), e.tool], [t('explain.fact.project'), e.project || t('explain.none')], [t('explain.fact.taint'), e.tainted ? t('explain.tainted') : t('explain.clean')]);
-  if (e.approval) rows.push([t('explain.fact.approval'), `${e.approval}${e.confirmedBy ? t('explain.confirmed_by', { by: e.confirmedBy }) : ''}`]);
+  if (e.approval) rows.push([t('explain.fact.approval'), `${e.approval}${e.confirmedBy ? ` ${t('explain.confirmed_by', { by: e.confirmedBy })}` : ''}`]);
   rows.push([t('explain.fact.reason_code'), e.reason || t('explain.none')], [t('explain.fact.time'), formatAbs(e.ts)]);
   return rows;
 }

@@ -100,9 +100,21 @@ export class Guard {
     this.#listeners.forEach((fn) => fn());
   }
 
-  #tick() {
+  /** @returns {number} Milliseconds until the switch turns itself off; shows them in the bar. */
+  #paintIdle() {
     const left = this.#idleMs - (clock().now() - this.#lastActive);
     this.#view.setIdle(t('guard.idle_stop', { left: formatLeft(left) }));
+    return left;
+  }
+
+  /** Pushes the state into the view again, for a view that was built anew (a language change rebuilds the frame). */
+  repaint() {
+    this.#view.setArmed(this.#armed);
+    this.#paintIdle();
+  }
+
+  #tick() {
+    const left = this.#paintIdle();
     if (left <= 0 && this.#armed) {
       this.touch();
       void this.#api.setChanges(false);

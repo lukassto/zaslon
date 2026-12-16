@@ -21,7 +21,7 @@ export const DOCKS = Object.freeze({ split: 1, drawer: 1 });
  */
 export function Shell({ sidebar, title, hint, topActions = [], console: consolePane, drawer }) {
   const heading = h('h1', { text: title });
-  const sub = h('p', { text: hint });
+  const sub = h('p', { text: hint, attrs: { title: hint } });
   const view = h('main', { class: 'z-shell__view', attrs: { tabindex: '-1' } });
   const el = h('div', { class: 'z-shell', data: { console: 'closed', dock: 'split' } }, [
     sidebar,
@@ -45,6 +45,8 @@ export function Shell({ sidebar, title, hint, topActions = [], console: consoleP
     setTitle(nextTitle, nextHint) {
       heading.textContent = nextTitle;
       sub.textContent = nextHint;
+      // The hint is cut at one line where the bar is narrow, so the full text is the tooltip.
+      sub.title = nextHint;
     },
     /**
      * @param {boolean} open

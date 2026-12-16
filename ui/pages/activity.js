@@ -1,6 +1,6 @@
 /** Activity: the audit with facets, a search box, a range, a chart and the explain drawer on every row. */
 import { clock } from '../lib/clock.js';
-import { formatCount, formatDay, formatHm } from '../lib/format.js';
+import { formatDay, formatHm } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
@@ -23,7 +23,7 @@ const dayOf = (ts) => formatDay(ts, clock().now());
 function exportButton(ctx, loaded) {
   return ui.Button({ label: t('activity.export'), size: 'sm', href: '#', download: 'zaslon-audit-filtered.jsonl', onClick: (e) => {
     /** @type {HTMLAnchorElement} */ (e.currentTarget).href = URL.createObjectURL(new Blob([jsonLines(loaded())], { type: 'application/x-ndjson' }));
-    ctx.toast(t('activity.exported', { n: formatCount(loaded().length) }), { kind: 'info' });
+    ctx.toast(t('activity.exported', { n: loaded().length }), { kind: 'info' });
   } });
 }
 
@@ -58,8 +58,8 @@ async function fetchRows(ctx, state, { cursor, signal }) {
 function footOf(s, on) {
   if (s.status === 'error') return ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: s.error, tone: 'note' }), ui.Button({ label: t('common.retry'), size: 'sm', onClick: on.retry })] });
   if (s.status === 'loading') return ui.Text({ text: t('common.loading'), tone: 'dim' });
-  if (s.next) return on.observed ? null : ui.Button({ label: t('activity.show_more', { n: formatCount(s.total - s.rows.length) }), onClick: on.more });
-  return s.rows.length ? ui.Text({ text: t('activity.end', { n: formatCount(s.total) }), tone: 'dim' }) : null;
+  if (s.next) return on.observed ? null : ui.Button({ label: t('activity.show_more', { n: s.total - s.rows.length }), onClick: on.more });
+  return s.rows.length ? ui.Text({ text: t('activity.end', { n: s.total }), tone: 'dim' }) : null;
 }
 
 /**
@@ -112,7 +112,7 @@ export function render(ctx) {
       epoch = s.epoch;
     } else if (result) list.extend(s.rows);
     rows = s.rows;
-    if (result) count.textContent = t('activity.count', { n: formatCount(s.total) });
+    if (result) count.textContent = t('activity.count', { n: s.total });
     feed.foot(footOf(s, { observed: Boolean(watcher), more: () => void pager.more(), retry: () => void pager.retry() }));
     // A fresh look at the end marker: it may still be in view after a short page, which the observer would not report again.
     if (watcher && watched) { watcher.unobserve(watched); watcher.observe(watched); }

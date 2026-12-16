@@ -7,6 +7,7 @@
     font: var(--fs-11) var(--ff-mono);
     margin-inline-end: var(--sp-3);
     padding: var(--sp-1) var(--sp-5);
+    white-space: nowrap;
   }
   .z-sidebar__search .z-kbd {
     margin: 0 0 0 auto;

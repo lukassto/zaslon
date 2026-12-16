@@ -84,7 +84,13 @@
       grid-template-rows: auto minmax(0, 1fr);
     }
     .z-shell__top {
+      /* A longer title (German, Russian) keeps its whole word: the actions move to a second line instead of covering it. */
+      flex-wrap: wrap;
       padding: var(--sp-8) var(--sp-16);
+      row-gap: var(--sp-8);
+    }
+    .z-shell__top .z-shell__title {
+      min-width: min-content;
     }
     .z-shell__title p {
       display: none;

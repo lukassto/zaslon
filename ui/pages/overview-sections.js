@@ -67,7 +67,7 @@ function topStops(ctx, data) {
   return ui.Stack({ dir: 'row', gap: 'sm', children: [
     ui.Text({ text: t('overview.stops.title'), tone: 'dim' }),
     ...top.map(([rule, n]) => ui.Link({ label: `${rule} ${formatCount(n)}`, onClick: () => ctx.go('activity', { verdict: 'deny', rule }) })),
-    ui.Link({ label: t('overview.stops.all', { n: formatCount(data.overview.totals.deny) }), onClick: () => ctx.go('activity', { verdict: 'deny' }) }),
+    ui.Link({ label: t('overview.stops.all', { n: data.overview.totals.deny }), onClick: () => ctx.go('activity', { verdict: 'deny' }) }),
   ] });
 }
 
@@ -101,7 +101,7 @@ export function secondarySections({ ctx, data, live, storage }) {
   /** @param {string} id @param {{ title: string, summary: string, body: Node, open: boolean }} o */
   const section = (id, o) => ui.Section({ ...o, open: id in open ? Boolean(open[id]) : o.open, onToggle: (on) => { open[id] = on; storage.set(STORAGE_KEY, JSON.stringify(open)); } }).el;
   const el = ui.Stack({ gap: 'xs', children: [
-    section('today', { title: t('overview.section.today'), summary: t('overview.section.today_summary', { n: formatCount(total) }), body: todayBody({ ctx, data }, own), open: true }),
+    section('today', { title: t('overview.section.today'), summary: t('overview.section.today_summary', { n: total }), body: todayBody({ ctx, data }, own), open: true }),
     section('live', { title: t('overview.section.live'), summary: live.summary, body: live.el, open: false }),
     section('releases', { title: t('overview.section.releases'), summary: t('overview.section.releases_summary', { n: running(data).length }), body: releasesBody(data, own), open: false }),
     section('health', { title: t('overview.section.health'), summary: t('overview.section.health_summary', { n: notices }), body: healthBody(data), open: false }),

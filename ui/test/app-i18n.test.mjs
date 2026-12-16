@@ -59,3 +59,21 @@ test('a language that cannot be loaded leaves English in place', async () => {
   await settle();
   assert.match(text(), /Today|Yesterday/);
 });
+
+test('a language change rebuilds the sidebar, the write switch and the explain drawer, and keeps their state', async () => {
+  await boot('en');
+  const bar = () => document.querySelector('.z-armbar')?.textContent ?? '';
+  const nav = () => document.querySelector('.z-nav')?.textContent ?? '';
+  assert.match(bar(), /Read-only/);
+  assert.match(nav(), /Activity/);
+  i18n.register('de', JSON.parse(readFileSync(new URL('../i18n/de.json', import.meta.url), 'utf8')));
+  i18n.setLocale('de');
+  await settle();
+  assert.match(bar(), /Nur lesen/);
+  assert.match(nav(), /Aktivität/);
+  assert.doesNotMatch(nav(), /Activity/);
+  assert.equal(document.querySelector('.z-nav [aria-current="page"]')?.textContent?.includes('Aktivität'), true, 'the open page stays marked');
+  assert.equal(document.querySelector('.z-sidebar')?.getAttribute('aria-label'), 'Hauptmenü');
+  assert.match(document.querySelector('.z-drawer')?.getAttribute('aria-label') ?? '', /Erklärung/);
+  assert.equal(document.querySelectorAll('.z-sidebar').length, 1, 'the old sidebar is gone');
+});

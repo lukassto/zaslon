@@ -74,9 +74,9 @@ export function treeLines(cmd) {
   const lines = [t('console.tree.command', { cmd: JSON.stringify(cmd) })];
   segments.forEach((s, i) => {
     const last = i === segments.length - 1;
-    lines.push(`${last ? '`-- ' : '|-- '}${t('console.tree.segment', { n: i + 1 })}${s.op ? t('console.tree.after', { op: s.op }) : ''}`);
+    lines.push(`${last ? '`-- ' : '|-- '}${t('console.tree.segment', { n: i + 1 })}${s.op ? `  ${t('console.tree.after', { op: s.op })}` : ''}`);
     /** @type {[string, string][]} */
-    const kids = [[t('console.tree.program'), s.prog + (s.sudo ? t('console.tree.via_sudo') : '')]];
+    const kids = [[t('console.tree.program'), s.prog + (s.sudo ? `  ${t('console.tree.via_sudo')}` : '')]];
     if (s.sub) kids.push([t('console.tree.subcommand'), s.sub]);
     for (const [name, list] of /** @type {const} */ ([['flags', s.flags], ['args', s.args], ['paths', s.paths], ['urls', s.urls]])) if (list.length) kids.push([t(`console.tree.${name}`), list.join(' ')]);
     kids.forEach(([k, v], j) => lines.push(`${last ? '    ' : '|   '}${j === kids.length - 1 ? '`-- ' : '|-- '}${k.padEnd(11)}${v}`));
