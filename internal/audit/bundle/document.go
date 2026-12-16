@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 )
 
 // FormatVersion is the version of the bundle layout, kept in the "version"
@@ -75,7 +76,7 @@ type Link struct {
 func encode(d Document) ([]byte, error) {
 	raw, err := json.Marshal(d)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("bundle: encode: %w", err)
 	}
 	return append(raw, '\n'), nil
 }
@@ -85,7 +86,7 @@ func digest(d Document) (string, error) {
 	d.Digest = ""
 	raw, err := json.Marshal(d)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("bundle: encode: %w", err)
 	}
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:]), nil

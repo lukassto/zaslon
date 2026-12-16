@@ -19,11 +19,11 @@ type testSigner struct{ priv ed25519.PrivateKey }
 func (s testSigner) Public() ed25519.PublicKey       { return s.priv.Public().(ed25519.PublicKey) }
 func (s testSigner) Sign(msg []byte) ([]byte, error) { return ed25519.Sign(s.priv, msg), nil }
 func (s testSigner) pubHex() string                  { return hex.EncodeToString(s.Public()) }
-func newSigner(t testing.TB) testSigner {
-	t.Helper()
+func newSigner(tb testing.TB) testSigner {
+	tb.Helper()
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	return testSigner{priv}
 }
@@ -37,16 +37,16 @@ type world struct {
 	cfg     Config
 }
 
-func newWorld(t testing.TB) world {
-	t.Helper()
-	w := world{path: filepath.Join(t.TempDir(), "audit.jsonl"), signer: newSigner(t)}
+func newWorld(tb testing.TB) world {
+	tb.Helper()
+	w := world{path: filepath.Join(tb.TempDir(), "audit.jsonl"), signer: newSigner(tb)}
 	var err error
 	if w.cfg, err = DefaultConfig(); err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	l, err := audit.Open(w.path)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	for i := range 12 {
 		e := audit.Entry{Event: "pre", Tool: "Bash", Verdict: "ask", Rule: "rule-a", Project: "/work/proj", ZaslonVersion: "9.9.9", InputSHA256: audit.HashInput([]byte{byte(i)})}
@@ -54,21 +54,21 @@ func newWorld(t testing.TB) world {
 			e.Verdict, e.Rule, e.Preview = "deny", "rule-b", "git push --force origin main"
 		}
 		if err := l.Append(e); err != nil {
-			t.Fatal(err)
+			tb.Fatal(err)
 		}
 	}
 	if _, err := audit.Scan(w.path, func(e audit.Entry) { w.entries = append(w.entries, e) }); err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	acfg, err := anchor.DefaultConfig()
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	prev := audit.Genesis
 	for _, n := range []int{6, 12} {
 		a, err := anchor.Make(acfg, anchor.Head{Count: n, Hash: w.entries[n-1].Hash}, prev, time.Date(2026, 12, 1, 10, n, 0, 0, time.UTC), w.signer)
 		if err != nil {
-			t.Fatal(err)
+			tb.Fatal(err)
 		}
 		w.anchors, prev = append(w.anchors, a), a.Hash
 	}
@@ -76,8 +76,8 @@ func newWorld(t testing.TB) world {
 }
 
 // build exports the entries for which pick is true.
-func (w world) build(t testing.TB, pick func(int, audit.Entry) bool) (Document, error) {
-	t.Helper()
+func (w world) build(tb testing.TB, pick func(int, audit.Entry) bool) (Document, error) {
+	tb.Helper()
 	i := 0
 	b := NewBuilder(w.cfg, w.anchors, func(e audit.Entry) bool { i++; return pick(i, e) })
 	for _, e := range w.entries {
@@ -88,15 +88,15 @@ func (w world) build(t testing.TB, pick func(int, audit.Entry) bool) (Document, 
 
 // valid is a bundle of the entries 2 and 4 that the anchor at 6 covers: entry
 // 3 in between and 5 and 6 after them are only commitments.
-func (w world) valid(t testing.TB) (Document, []byte) {
-	t.Helper()
-	d, err := w.build(t, func(n int, _ audit.Entry) bool { return n == 2 || n == 4 })
+func (w world) valid(tb testing.TB) (Document, []byte) {
+	tb.Helper()
+	d, err := w.build(tb, func(n int, _ audit.Entry) bool { return n == 2 || n == 4 })
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	raw, err := Encode(d)
 	if err != nil {
-		t.Fatal(err)
+		tb.Fatal(err)
 	}
 	return d, raw
 }

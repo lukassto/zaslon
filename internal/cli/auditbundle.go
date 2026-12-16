@@ -2,6 +2,7 @@ package cli
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"path/filepath"
@@ -215,7 +216,11 @@ func (c auditCmd) verifyExport(path, pubkeyFile string) int {
 // format is checked by Verify, after the read.
 func (c auditCmd) readBundle(path string) ([]byte, error) {
 	if path == stdoutName {
-		return io.ReadAll(c.In)
+		raw, err := io.ReadAll(c.In)
+		if err != nil {
+			return nil, fmt.Errorf("read standard input: %w", err)
+		}
+		return raw, nil
 	}
 	return c.FS.ReadFile(path)
 }

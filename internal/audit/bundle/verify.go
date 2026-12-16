@@ -89,20 +89,8 @@ func Verify(cfg Config, data []byte, pub string) Result {
 		r.add(ProblemSize, 0)
 		return r
 	}
-	var head struct {
-		Format  string `json:"format"`
-		Version int    `json:"version"`
-	}
-	if json.Unmarshal(data, &head) != nil {
-		r.add(ProblemParse, 0)
-		return r
-	}
-	switch {
-	case head.Format != cfg.Format:
-		r.add(ProblemFormat, 0)
-		return r
-	case head.Version != FormatVersion:
-		r.add(ProblemVersion, 0)
+	if code := checkHeader(cfg, data); code != "" {
+		r.add(code, 0)
 		return r
 	}
 	d, code := decode(data)
@@ -230,4 +218,22 @@ func manifestEqual(a, b Manifest) bool {
 	return a.Created == b.Created && a.ZaslonVersion == b.ZaslonVersion &&
 		a.FirstIndex == b.FirstIndex && a.LastIndex == b.LastIndex && a.Entries == b.Entries && a.Omitted == b.Omitted &&
 		a.FirstTime == b.FirstTime && a.LastTime == b.LastTime && a.FirstPrev == b.FirstPrev && a.Head == b.Head
+}
+
+// checkHeader reads only the format name and the version, so that a bundle
+// of another format or version is refused by name, whatever else it holds.
+func checkHeader(cfg Config, data []byte) string {
+	var head struct {
+		Format  string `json:"format"`
+		Version int    `json:"version"`
+	}
+	switch {
+	case json.Unmarshal(data, &head) != nil:
+		return ProblemParse
+	case head.Format != cfg.Format:
+		return ProblemFormat
+	case head.Version != FormatVersion:
+		return ProblemVersion
+	}
+	return ""
 }

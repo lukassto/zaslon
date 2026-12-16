@@ -74,23 +74,26 @@ func (b *Builder) Visit(e audit.Entry) {
 	if b.err != nil {
 		return
 	}
+	chosen := b.sel(e)
 	if b.total > b.last {
 		// Past the newest anchor nothing is kept, but a selected entry here has no anchor to vouch for it.
-		if b.sel(e) {
-			b.beyond = true
-		}
+		b.beyond = b.beyond || chosen
 		return
 	}
-	chosen := b.sel(e)
 	if b.first == 0 && !chosen {
 		return
 	}
+	b.keep(e, chosen)
+}
+
+// keep appends the record of e: its stored line when it is shown, else its commitment.
+func (b *Builder) keep(e audit.Entry, chosen bool) {
 	line, err := audit.Line(e)
-	if err != nil {
+	switch {
+	case err != nil:
 		b.err = ErrEntry
 		return
-	}
-	if len(b.records) >= b.cfg.Limits.MaxRecords {
+	case len(b.records) >= b.cfg.Limits.MaxRecords:
 		b.err = ErrTooLarge
 		return
 	}

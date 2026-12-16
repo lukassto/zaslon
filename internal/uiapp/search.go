@@ -3,6 +3,7 @@ package uiapp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"strconv"
@@ -153,7 +154,7 @@ func (b *Backend) bundleJob(ctx context.Context, f uidata.Filter, info uidata.Ex
 	}
 	return uiapi.ExportJob{
 		ContentType: kind[0], Filename: "zaslon-audit-bundle." + kind[1], Total: info.Total, Rows: info.Rows, Truncated: info.Truncated,
-		Write: func(_ context.Context, w io.Writer) error { _, err := w.Write(raw); return err },
+		Write: func(_ context.Context, w io.Writer) error { return b.wrap(writeAll(w, raw)) },
 	}, nil
 }
 
@@ -216,4 +217,12 @@ func (b *Backend) bundleError(err error) error {
 		return bundleRefusal(uiapi.CodeConflict, reasonBehind, "the index and the audit log differ, try again in a moment")
 	}
 	return b.wrap(err)
+}
+
+// writeAll writes raw and wraps a failure, so the error is not a bare I/O one.
+func writeAll(w io.Writer, raw []byte) error {
+	if _, err := w.Write(raw); err != nil {
+		return fmt.Errorf("write bundle: %w", err)
+	}
+	return nil
 }
