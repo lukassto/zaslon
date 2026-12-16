@@ -2,6 +2,7 @@ import { ui } from '../index.js';
 import { PRESETS_URL, localizePresets } from '../lib/theme.js';
 import { mcpSection } from './settings-mcp.js';
 import { formTab } from './settings-form.js';
+import { aboutTab } from './settings-about.js';
 import { themeTab } from './settings-theme.js';
 import { Loaded, messageOf } from './kit.js';
 import { languageChoices, t } from '../lib/i18n.js';
@@ -54,10 +55,7 @@ function tabsOf(s, ctx) {
       { title: t('settings.data.audit.title'), note: t('settings.data.audit.note', { file: 'audit.jsonl' }), rows: [{ key: 'file', label: t('settings.data.audit.file'), type: 'static', text: s.about.audit_file }, { key: 'dir', label: t('settings.data.audit.dir'), type: 'static', text: s.about.state_dir }] },
       { title: t('settings.data.log.title'), rows: [{ key: 'level', label: t('settings.data.log.level'), hint: t('settings.data.log.hint'), type: 'select', options: LOG_LEVELS }] },
     ], save: saver(ctx, t('settings.data.save_title'), (c) => ({ log_level: c.level.to })) }).el, mcpSection(ctx)] }),
-    about: () => ui.Form([
-      ui.FormSection({ title: t('settings.about.versions.title'), rows: [ui.FormRow({ label: 'zaslon', control: ui.FormStatic(s.about.version) }), ui.FormRow({ label: t('settings.about.format.label'), control: ui.FormStatic(t('settings.about.format.value', { n: 1 })) })] }),
-      ui.FormSection({ title: t('settings.about.update.title'), rows: [ui.FormRow({ label: t('settings.about.update.label'), hint: t('settings.about.update.hint'), control: ui.Cli({ text: 'zaslon update', onCopy: ctx.copy }) })] }),
-    ]),
+    about: () => aboutTab(ctx, s.about),
   };
 }
 

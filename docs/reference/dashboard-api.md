@@ -72,6 +72,10 @@ What each route does is in the `summary` member of its entry in `routes.json`.
 
 The API belongs to the dashboard and is not a public interface of the guard. It is served only on `127.0.0.1` and needs the session cookie, so a script cannot use it without a launch ticket from the terminal of the owner. See [the security of the dashboard](../explanation/dashboard-security.md).
 
+## About
+
+`GET /api/v1/settings` carries `about` for the About tab: the version of the guard (the same value as `version` of `GET /api/v1/health`), the state directory, the audit log file, the config directory and the user policy file. Every other fact of the tab is fixed text of the page.
+
 ## Language
 
 `GET /api/v1/settings` carries `language`, and `PUT /api/v1/settings` takes it: `system`, `en`, `de` or `ru`. The server stores it in `ui.yml` and refuses any other value with `bad_request`. A missing or unknown value in the file reads as `system`. The value chooses the language of the page and of the sentences that the server words itself: the Needs-you cards (titles, labels, buttons, relative times), the health details and fixes, the learn reasons and the reason and pack texts of an event. Codes, ids, verdicts, enum values, rule ids, paths and every other value are never translated. The page picks its own language, for `system` the first language of the browser that the dashboard speaks, else English. The front end keeps its texts in `ui/i18n/<language>.json`; a text missing in a language is shown in English.

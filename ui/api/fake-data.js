@@ -126,4 +126,7 @@ export function makeReleases(now) {
 }
 
 
+/** The one version every fake answer reports, so the footer and the About tab agree. */
+export const FAKE_VERSION = '0.4.2';
+
 export { HOUR, DAY, MIN };

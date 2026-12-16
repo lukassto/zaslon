@@ -7,6 +7,10 @@
     place-items: center;
     width: var(--sz-22);
   }
+  .z-logo[data-size="lg"] {
+    height: var(--sz-64);
+    width: var(--sz-64);
+  }
   .z-logo .z-logo__mark,
   .z-logo__img {
     display: block;

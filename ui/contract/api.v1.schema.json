@@ -2400,12 +2400,20 @@
             },
             "audit_file": {
               "type": "string"
+            },
+            "config_dir": {
+              "type": "string"
+            },
+            "policy_file": {
+              "type": "string"
             }
           },
           "required": [
             "version",
             "state_dir",
-            "audit_file"
+            "audit_file",
+            "config_dir",
+            "policy_file"
           ]
         },
         "fields": {

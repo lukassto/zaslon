@@ -37,7 +37,7 @@ func (b *Backend) Settings(context.Context) (uiapi.Settings, error) {
 	out := uiapi.Settings{
 		IdleTimeoutMinutes: pick(f.IdleTimeoutMinutes, s.IdleTimeoutMinutes), DefaultRangeDays: pick(f.DefaultRangeDays, s.DefaultRangeDays),
 		LogLevel: orDefault(f.LogLevel, s.LogLevel), Language: b.language(f.Language), Fields: b.fields(),
-		About: uiapi.AboutInfo{Version: b.deps.Version, StateDir: b.deps.Paths.StateDir, AuditFile: b.deps.Paths.AuditFile},
+		About: uiapi.AboutInfo{Version: b.deps.Version, StateDir: b.deps.Paths.StateDir, AuditFile: b.deps.Paths.AuditFile, ConfigDir: b.deps.Paths.ConfigDir, PolicyFile: b.deps.Paths.PolicyFile},
 	}
 	if t, err := b.readTheme(); err == nil {
 		out.Theme = themeOf(t)
