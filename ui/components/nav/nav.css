@@ -110,13 +110,13 @@
     }
     /* Both edges fade while a label hides behind them, so a cut label reads as "more", not as a mistake. */
     .z-nav[data-state~="more"] {
-      --_end: var(--sz-28);
+      mask-image: linear-gradient(to right, var(--c-text) calc(100% - var(--sz-28)), transparent);
     }
     .z-nav[data-state~="before"] {
-      --_start: var(--sz-28);
+      mask-image: linear-gradient(to right, transparent, var(--c-text) var(--sz-28));
     }
-    .z-nav:is([data-state~="more"], [data-state~="before"]) {
-      mask-image: linear-gradient(to right, transparent, var(--c-text) var(--_start, 0%), var(--c-text) calc(100% - var(--_end, 0%)), transparent);
+    .z-nav[data-state~="more"][data-state~="before"] {
+      mask-image: linear-gradient(to right, transparent, var(--c-text) var(--sz-28), var(--c-text) calc(100% - var(--sz-28)), transparent);
     }
     .z-nav__link {
       flex: none;
