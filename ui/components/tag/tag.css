@@ -8,4 +8,9 @@
     margin: 0 var(--sp-4) var(--sp-4) 0;
     padding: var(--sp-1) var(--sp-7);
   }
+  .z-tag[data-mono="true"] {
+    font-family: var(--ff-mono);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
 }

@@ -1,5 +1,7 @@
 import { h, s } from '../../lib/dom.js';
 
+export const SIZES = Object.freeze({ default: 1, lg: 1 });
+
 /** The Stack mark, drawn on a 16 unit grid. Colour comes from CSS (`currentColor`). */
 const MARK_BOX = 16;
 const MARK_PARTS = Object.freeze([
@@ -19,15 +21,15 @@ export function markSvg() {
 }
 
 /**
- * @typedef {{ src?: string }} LogoProps `src` is a sanitised image URL of a custom theme; without it the mark is drawn.
+ * @typedef {{ src?: string, size?: keyof typeof SIZES }} LogoProps `src` is a sanitised image URL of a custom theme; without it the mark is drawn. `lg` is the mark of a hero card.
  */
 
 /**
  * @param {LogoProps} [props]
  * @returns {HTMLSpanElement}
  */
-export function Logo({ src } = {}) {
-  const el = h('span', { class: 'z-logo' });
+export function Logo({ src, size = 'default' } = {}) {
+  const el = h('span', { class: 'z-logo', data: { size } });
   el.appendChild(src ? h('img', { class: 'z-logo__img', attrs: { src, alt: '' } }) : markSvg());
   return el;
 }

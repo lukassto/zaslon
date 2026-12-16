@@ -6,6 +6,7 @@ import { clock } from '../lib/clock.js';
 import { RULES, evaluate, wireRuleDetail } from './fake-rules.js';
 import { wireChecks, wireNeeds } from './fake-needs.js';
 import { requestLang, textIn, whyText } from './fake-text.js';
+import { FAKE_VERSION } from './fake-data.js';
 import { buildWorld } from './fake-world.js';
 import { createHttpApi } from './api.js';
 
@@ -103,7 +104,7 @@ class FakeServer {
 
   #session() {
     const on = this.state.armed;
-    return { version: '0.4.2', api: 1, read_only: !on, changes_enabled: on, grace_expires: this.#graceExpires(), started: new Date(this.#now() - 600000).toISOString(), idle_timeout_seconds: IDLE_SECONDS, index: this.#index(), origin: 'http://127.0.0.1:49152' };
+    return { version: FAKE_VERSION, api: 1, read_only: !on, changes_enabled: on, grace_expires: this.#graceExpires(), started: new Date(this.#now() - 600000).toISOString(), idle_timeout_seconds: IDLE_SECONDS, index: this.#index(), origin: 'http://127.0.0.1:49152' };
   }
 
   /** @param {boolean} on */
@@ -117,7 +118,7 @@ class FakeServer {
   #health(lang) {
     const checks = wireChecks(lang);
     const n = (/** @type {string} */ s) => checks.filter((c) => c.status === s).length;
-    return { checks, summary: { ok: n('ok'), warn: n('warn'), fail: n('fail') }, latency: { samples: 600, p50_ms: 3.4, p95_ms: 8.9, series: [] }, version: '0.4.2', zaslon_version: '0.4.2', index: this.#index(), chain: { ok: true, entries: this.world.events.length, problem: '' } };
+    return { checks, summary: { ok: n('ok'), warn: n('warn'), fail: n('fail') }, latency: { samples: 600, p50_ms: 3.4, p95_ms: 8.9, series: [] }, version: FAKE_VERSION, zaslon_version: FAKE_VERSION, index: this.#index(), chain: { ok: true, entries: this.world.events.length, problem: '' } };
   }
 
   /** @param {import('./fake-text.js').Lang} lang */

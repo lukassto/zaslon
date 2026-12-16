@@ -17,6 +17,10 @@ type AboutInfo struct {
 	Version   string `json:"version"`
 	StateDir  string `json:"state_dir"`
 	AuditFile string `json:"audit_file"`
+	// ConfigDir and PolicyFile are the places of the guard's config and the
+	// user policy, so the About tab names them without a second source.
+	ConfigDir  string `json:"config_dir"`
+	PolicyFile string `json:"policy_file"`
 }
 
 // Settings is the settings page.

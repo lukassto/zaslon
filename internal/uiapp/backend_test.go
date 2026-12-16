@@ -411,6 +411,9 @@ func TestSettingsAndTheme(t *testing.T) {
 		t.Fatalf("%+v %v", s, err)
 	}
 	r.validated(t, "Settings", s)
+	if s.About.ConfigDir != "/cfg" || s.About.PolicyFile != "/cfg/policy.yml" || s.About.Version != r.b.deps.Version {
+		t.Fatalf("about must name the config places and the one version: %+v", s.About)
+	}
 	if _, err := r.b.SaveSettings(context.Background(), actor(), uiapi.SettingsSave{Fields: map[string]any{"learn_min_runs": 1}}); code(err) != uiapi.CodeRefused {
 		t.Fatalf("a guard limit must not be written here: %v", err)
 	}

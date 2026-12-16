@@ -294,6 +294,19 @@ test('settings: six tabs without numbers, the theme tab is the one from the rout
   page.destroy?.();
 });
 
+test('settings about: four cards, the version of the footer, external links that open safely and a link to Health', async () => {
+  const ctx = adminContext({ params: { tab: 'about' } });
+  const page = await open(settings, ctx);
+  assert.deepEqual($$(page.el, '.z-card__header h2').map((h) => h.textContent), ['Product', 'Network', 'Trust', 'Credits and links']);
+  assert.ok($(page.el, '.z-card h3').textContent.endsWith((await ctx.admin.health()).version), 'one version for the footer and the tab');
+  const external = $$(page.el, 'a[target="_blank"]');
+  assert.equal(external.length, 4);
+  assert.ok(external.every((a) => a.getAttribute('rel') === 'noopener noreferrer' && a.getAttribute('href').startsWith('https://github.com/')));
+  assert.equal($(page.el, 'a[href="#/health"]').textContent, 'Open Health');
+  assert.ok($$(page.el, '.z-cli code').some((c) => c.textContent === 'zaslon licenses'));
+  page.destroy?.();
+});
+
 test('settings theme: a preset previews at once, the save bar appears, discard goes back', async () => {
   const ctx = adminContext({ params: { tab: 'theme' } });
   const page = await open(settings, ctx);
