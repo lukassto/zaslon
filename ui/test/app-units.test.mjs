@@ -4,7 +4,7 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { score, paletteItems } from '../app/palette-items.js';
 import { parseCommand, footprint, treeLines } from '../app/commandtree.js';
 import { fieldRows, traceLines } from '../app/console-controller.js';
-import { toggle, fromParams, chipsOf, queryOf, jsonLines, collapseRuns, trimEmptyDays } from '../pages/activity-model.js';
+import { toggle, fromParams, chipsOf, queryOf, jsonLines, collapseRuns, histogram, axisLabels, valueLabel, FACETS } from '../pages/activity-model.js';
 import { groupRepeats } from '../pages/health.js';
 import { createKeyHandler, CHORD_MS } from '../app/keys.js';
 import { PAGES } from '../app/registry.js';
@@ -94,7 +94,7 @@ test('activity model: one value per facet, presets from the route, chips, the qu
   sel = toggle(sel, 'tool', 'Bash');
   assert.deepEqual(sel, { verdict: ['deny'], tool: ['Bash'] }, 'choosing another value replaces the first: the server filters on one');
   assert.deepEqual(toggle(sel, 'tool', 'Bash'), { verdict: ['deny'] }, 'choosing it again clears the facet');
-  assert.deepEqual(fromParams({ rule: 'x', foo: 'y', project: '~/p' }), { rule: ['x'], project: ['~/p'] });
+  assert.deepEqual(fromParams({ rule: 'x', foo: 'y', agent: 'codex' }), { rule: ['x'], agent: ['codex'] });
   assert.deepEqual(chipsOf(sel).map((c) => c.label), ['Verdict: deny', 'Tool: Bash']);
   assert.deepEqual(queryOf({ selected: sel, q: '', rangeMs: 5 }, { limit: 120, cursor: '120' }), { rangeMs: 5, q: undefined, filters: sel, limit: 120, cursor: '120' });
   const lines = jsonLines([ENTRY, { ...ENTRY, id: 'e-10', deferred: true }]).trim().split('\n').map((l) => JSON.parse(l));
@@ -110,10 +110,26 @@ test('Activity: identical consecutive rows fold into one with a count, nothing e
   assert.deepEqual(collapseRuns([], day), []);
 });
 
-test('Activity chart: empty days before the first call are trimmed, an empty log draws nothing', () => {
-  const d = (/** @type {number} */ n) => ({ allow: n, ask: 0, deny: 0 });
-  assert.deepEqual(trimEmptyDays([d(0), d(0), d(2), d(0), d(1)]), [d(2), d(0), d(1)]);
-  assert.deepEqual(trimEmptyDays([d(0), d(0)]), []);
+test('Activity facets: the set and order of the approved design, with words for the values', () => {
+  assert.deepEqual(FACETS.map((f) => f.id), ['verdict', 'decided_by', 'agent', 'subagent', 'session', 'tool', 'rule', 'confirmed_by']);
+  assert.deepEqual([valueLabel('confirmed_by', 'none'), valueLabel('confirmed_by', 'ui'), valueLabel('agent', 'claude-code'), valueLabel('decided_by', 'human_yes'), valueLabel('session', 's-abcdefgh'), valueLabel('tool', 'Bash')], ['no approval', 'ui', 'Claude Code', 'you said yes', 'abcdef', 'Bash']);
+});
+
+test('Activity chart: hours fill the range ending with the current hour, long ranges get wider buckets', () => {
+  const H = 3600000;
+  const now = 100 * H + 5 * 60000;
+  const at = (/** @type {number} */ back, /** @type {object} */ n) => ({ time: new Date((100 - back) * H).toISOString(), allow: 0, ask: 0, deny: 0, ...n });
+  const day = histogram([at(0, { allow: 3 }), at(5, { ask: 1, allow: 1 }), at(23, { deny: 2 }), at(24, { allow: 9 })], now, 24 * H);
+  assert.equal(day.step, 1);
+  assert.equal(day.bars.length, 24);
+  assert.deepEqual([day.bars[23], day.bars[18], day.bars[0]], [{ allow: 3, ask: 0, deny: 0 }, { allow: 1, ask: 1, deny: 0 }, { allow: 0, ask: 0, deny: 2 }]);
+  assert.equal(day.bars.reduce((n, b) => n + b.allow, 0), 4, 'the hour before the range is left out');
+  const week = histogram([at(0, { allow: 1 }), at(3, { allow: 1 }), at(4, { ask: 1 })], now, 7 * 24 * H);
+  assert.deepEqual([week.step, week.bars.length], [4, 42]);
+  assert.deepEqual([week.bars[41], week.bars[40]], [{ allow: 2, ask: 0, deny: 0 }, { allow: 0, ask: 1, deny: 0 }], 'hours 0 to 3 share the newest bar');
+  assert.deepEqual([histogram([], now, 14 * 24 * H).step, histogram([], now, 14 * 24 * H).bars.length], [7, 48]);
+  assert.deepEqual(axisLabels(24 * H, 1), ['24 h ago', 'asks and denies per hour', 'now']);
+  assert.deepEqual(axisLabels(7 * 24 * H, 4), ['7 days ago', 'asks and denies per 4 hours', 'now']);
 });
 
 test('Health log: runs of identical lines group with a count and the time of the newest', () => {

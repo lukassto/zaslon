@@ -80,6 +80,9 @@ test('audit: decisions only, one value per facet, a text, a range, paging by cur
   const first = await api.audit({ rangeMs: 7 * DAY, limit: 50 });
   assert.equal(first.rows.length, 50);
   assert.ok(first.total > 50 && first.next === '50');
+  assert.ok(first.series.length > 0 && first.series.reduce((n, h) => n + h.allow + h.ask + h.deny, 0) === first.total, 'the hourly series covers the whole selection');
+  for (const f of ['agent', 'session', 'confirmed_by']) assert.ok(Object.keys(first.facets[f]).length > 0, `${f} is counted`);
+  assert.equal(first.facets.confirmed_by.none > 0, true);
   assert.ok(first.rows.every((e) => e.event === 'pre'));
   assert.equal(Object.values(first.facets.verdict).reduce((a, b) => a + b, 0), first.total);
   const second = await api.audit({ rangeMs: 7 * DAY, limit: 50, cursor: first.next });

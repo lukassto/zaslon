@@ -118,6 +118,8 @@ test('Activity: facets with counts, filters add chips, the list follows, show mo
   ask.click();
   await flush();
   assert.equal(el.querySelector('.z-filterchips .z-quickchip')?.textContent, 'Verdict: ask ×');
+  assert.deepEqual([...el.querySelectorAll('.z-facets__toggle')].map((t) => t.firstChild?.textContent), ['Verdict', 'Decided by', 'Agent', 'Subagent type', 'Session', 'Tool', 'Rule', 'Confirmed via']);
+  assert.ok(el.querySelectorAll('.z-hourbars__bin').length > 24 && /asks and denies per/.test(text(el, '.z-hourbars__axis')), 'the chart shows hours, not days');
   const rows = [...el.querySelectorAll('.z-feed__audit .z-feedrow .z-chip')];
   assert.ok(rows.length > 0 && rows.every((c) => c.textContent === 'ask'));
   assert.equal(spy.calls.filter(([n]) => n === 'audit').at(-1)?.[1][0].cursor, undefined, 'a new filter starts at the first page again');

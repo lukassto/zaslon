@@ -72,6 +72,8 @@ test('Hourbars: stack heights are relative to the busiest hour', () => {
   assert.equal(h(1, 'allow'), '50%');
   assert.equal(h(1, 'deny'), '25%');
   assert.equal(bins[1].getAttribute('title'), '0 h ago: 2 allow, 1 ask, 1 deny');
+  b.update([{ allow: 1, ask: 0, deny: 0 }, { allow: 1, ask: 0, deny: 0 }], 4);
+  assert.equal(b.el.querySelectorAll('.z-hourbars__bin')[0].getAttribute('title'), '4 to 8 h ago: 1 allow, 0 ask, 0 deny', 'a wider bar says which hours it covers');
 });
 
 test('Lanes: ticks, release bars and taint flags sit at their time; labels and ticks report', () => {
@@ -195,4 +197,10 @@ test('Quickchip is also the removable filter chip; Input has a compact size', ()
   assert.deepEqual([chip.textContent, chip.getAttribute('title'), seen.length], ['Verdict: ask ×', 'Remove filter', 1]);
   assert.equal(chip.getAttribute('aria-pressed'), null);
   assert.deepEqual(['sm', 'md', 'lg'].map((size) => ui.Input({ label: 'x', size: /** @type {any} */ (size) }).dataset.size), ['sm', 'md', 'lg']);
+});
+
+test('Facets: a group without values says so instead of opening empty', () => {
+  const f = ui.Facets({ open: ['agent'], onToggle: () => {} });
+  f.update([{ id: 'agent', label: 'Agent', options: [] }], {});
+  assert.equal(f.el.querySelector('.z-facets__empty')?.textContent, 'None recorded');
 });

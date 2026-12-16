@@ -56,8 +56,8 @@ export function Facets({ title = 'Facets', topN, open = [], onToggle }) {
   /** @param {FacetGroup} g */
   function body(g) {
     const limit = topN && g.options.length > topN + 1 ? topN : DEFAULT_SHOWN;
-    const head = g.options.slice(0, limit);
-    const rest = g.options.slice(limit);
+    const [head, rest] = [g.options.slice(0, limit), g.options.slice(limit)];
+    if (!g.options.length) return h('div', { class: 'z-facets__body' }, h('span', { class: 'z-facets__empty', text: 'None recorded' }));
     const box = h('div', { class: 'z-facets__body' }, head.map((o) => option(g, o)));
     if (!rest.length) return box;
     const key = g.id;

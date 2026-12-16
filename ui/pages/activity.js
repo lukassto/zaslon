@@ -3,12 +3,10 @@ import { clock } from '../lib/clock.js';
 import { formatCount, formatDay, formatHm } from '../lib/format.js';
 import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
-import { BY_LABELS } from '../lib/audit.js';
-import { DEFAULT_RANGE_MS, FACETS, MIN_BAR_DAYS, PAGE_SIZE, RANGES, chipsOf, collapseRuns, fromParams, jsonLines, queryOf, toggle, trimEmptyDays } from './activity-model.js';
+import { DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, PAGE_SIZE, RANGES, axisLabels, chipsOf, collapseRuns, fromParams, histogram, jsonLines, queryOf, toggle, valueLabel } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
 const FACET_TOP = 4;
-const DAY_MS = 86400000;
 /** @param {number} ts @returns {string} The day heading a row sits under. */
 const dayOf = (ts) => formatDay(ts, clock().now());
 
@@ -25,16 +23,15 @@ function exportButton(ctx, loaded) {
 }
 
 /**
- * The chart covers the days the log has: empty days before the first call are cut and the left label says how far back it reaches.
- * One day is no chart, so it hides.
+ * The chart follows the search, the facets and the range, like the list. Its bars are hours, or a few hours for a long range.
  * @param {ReturnType<typeof ui.Hourbars>} bars
- * @param {readonly { allow: number, ask: number, deny: number }[]} series
+ * @param {import('../api/types.js').AuditResult['series']} series
+ * @param {number} rangeMs
  */
-function paintBars(bars, series) {
-  const days = trimEmptyDays(series);
-  bars.update(days);
-  bars.labels([days.length > 1 ? `${days.length - 1} days ago` : '', 'allow, ask and deny per day', 'today']);
-  bars.el.hidden = days.length < 2;
+function paintBars(bars, series, rangeMs) {
+  const { bars: hours, step } = histogram(series, clock().now(), rangeMs);
+  bars.update(hours, step);
+  bars.labels(axisLabels(rangeMs, step));
 }
 
 /**
@@ -48,9 +45,9 @@ export function render(ctx) {
   /** @type {import('../api/types.js').Entry[]} */ let rows = [];
   let total = 0;
   let next = '';
-  const facets = ui.Facets({ topN: FACET_TOP, open: ['verdict', 'tool'], onToggle: (facet, value) => change(() => { state.selected = toggle(state.selected, facet, value); }) });
+  const facets = ui.Facets({ topN: FACET_TOP, open: OPEN_FACETS, onToggle: (facet, value) => change(() => { state.selected = toggle(state.selected, facet, value); }) });
   const chips = ui.FilterChips({ onRemove: (id) => { const [facet, value] = id.split('\u0000'); change(() => { state.selected = toggle(state.selected, facet, value); }); } });
-  const bars = ui.Hourbars({ unit: 'd', labels: ['days ago', 'allow, ask and deny per day', 'today'] });
+  const bars = ui.Hourbars({ labels: axisLabels(DEFAULT_RANGE_MS, 4) });
   const feed = ui.Feed({ variant: 'audit' });
   const count = ui.Text({ text: '', num: true, tone: 'dim' });
   const search = ui.Input({ kind: 'search', label: 'Search audit', placeholder: 'Search commands and rules ( / )', onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => change(() => { state.q = v; }), SEARCH_DELAY_MS); } });
@@ -67,14 +64,14 @@ export function render(ctx) {
   async function load(more) {
     const mine = ++serial;
     const cursor = more ? next : undefined;
-    const days = Math.max(MIN_BAR_DAYS, Math.ceil(state.rangeMs / DAY_MS));
-    const [result, overview] = await Promise.all([ctx.api.audit(queryOf(state, { limit: PAGE_SIZE, cursor })), more ? null : ctx.api.overview(days)]);
+    const result = await ctx.api.audit(queryOf(state, { limit: PAGE_SIZE, cursor }));
     if (mine !== serial) return;
     rows = more ? [...rows, ...result.rows] : [...result.rows];
-    total = result.total;
-    next = result.next;
-    if (overview) paintBars(bars, overview.series);
-    if (!more) paintFacets(result.facets);
+    ({ total, next } = result);
+    if (!more) {
+      paintBars(bars, result.series, state.rangeMs);
+      paintFacets(result.facets);
+    }
     count.textContent = `${formatCount(total)} entries`;
     chips.update(chipsOf(state.selected));
     list();
@@ -82,7 +79,7 @@ export function render(ctx) {
 
   /** @param {import('../api/types.js').AuditResult['facets']} counts */
   function paintFacets(counts) {
-    facets.update(FACETS.map((f) => ({ id: f.id, label: f.label, options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: f.id === 'decided_by' ? (BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (value)] ?? value) : value, count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
+    facets.update(FACETS.map((f) => ({ id: f.id, label: f.label, options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: valueLabel(f.id, value), count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
   }
 
   function list() {
