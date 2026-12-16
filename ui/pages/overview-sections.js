@@ -72,11 +72,12 @@ function todayBody({ ctx, data }, own) {
 function topStops(ctx, data) {
   const top = Object.entries(data.stops).filter(([rule]) => rule).sort((a, b) => b[1] - a[1]).slice(0, TOP_STOPS);
   if (!top.length) return null;
-  return ui.Stack({ dir: 'row', gap: 'sm', children: [
+  // The rules wrap among themselves; "All denies" keeps the right edge of the row instead of dropping to a line of its own.
+  const rules = ui.Stack({ dir: 'row', gap: 'sm', children: [
     ui.Text({ text: t('overview.stops.title'), tone: 'dim' }),
     ...top.map(([rule, n]) => ui.Link({ label: `${rule} ${formatCount(n)}`, onClick: () => ctx.go('activity', { verdict: 'deny', rule }) })),
-    ui.Link({ label: t('overview.stops.all', { n: data.overview.totals.deny }), onClick: () => ctx.go('activity', { verdict: 'deny' }) }),
   ] });
+  return ui.Stack({ dir: 'row', gap: 'sm', justify: 'between', children: [rules, ui.Link({ label: t('overview.stops.all', { n: data.overview.totals.deny }), onClick: () => ctx.go('activity', { verdict: 'deny' }) })] });
 }
 
 /** @param {OverviewData} data @param {{ rings: { destroy: () => void }[] }} own */

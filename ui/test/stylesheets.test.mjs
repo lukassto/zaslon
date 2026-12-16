@@ -80,3 +80,9 @@ test('no lint suppression anywhere', () => {
   const all = [...sheets.map((s) => s.text), ...readdirSync(`${ROOT}components`).flatMap((d) => readdirSync(`${ROOT}components/${d}`).filter((f) => f.endsWith('.js')).map((f) => readFileSync(`${ROOT}components/${d}/${f}`, 'utf8')))];
   for (const text of all) assert.ok(!/stylelint-disable|eslint-disable/.test(text));
 });
+
+test('the facts of the Today line sit in a fixed three-column grid, so a long sentence wraps in its own cell', () => {
+  const css = readFileSync(`${ROOT}components/stats/stats.css`, 'utf8');
+  assert.match(css, /\.z-stats\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 2fr\) repeat\(2, minmax\(0, 1fr\)\)/s);
+  assert.match(css, /\.z-stats__by\s*\{[^}]*grid-column:\s*1 \/ -1/s, 'the breakdown spans the row');
+});

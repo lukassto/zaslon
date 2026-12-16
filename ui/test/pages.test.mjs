@@ -50,6 +50,10 @@ test('Overview: greeting, Needs you, and four quiet sections that remember how t
   assert.ok(el.querySelectorAll('.z-stats .z-ring').length === 1, 'the next release shows its countdown');
   const hints = [...el.querySelectorAll('.z-stats [title]')].map((n) => n.getAttribute('title'));
   assert.ok(hints.some((h) => /release lifts the asks/.test(h ?? '')) && hints.some((h) => /tainted session has read/.test(h ?? '')), 'the terms release and taint are explained on hover');
+  const stops = [...el.querySelectorAll('.z-stack[data-justify="between"]')].find((n) => /Top stops/.test(n.textContent ?? ''));
+  assert.ok(stops, 'the top stops row spreads its two parts');
+  assert.match(stops.firstElementChild?.textContent ?? '', /Top stops/);
+  assert.match(stops.lastElementChild?.textContent ?? '', /^All [\d,]+ denies$/, 'the link to all denies is its own part on the right, not a loose item that wraps');
   assertCatalogueOnly(el);
   page.destroy?.();
   const second = await overview(ctx);
