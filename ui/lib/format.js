@@ -109,5 +109,16 @@ export function formatAgo(ts, now) {
   return t('time.ago.days', { n: Math.round(s / (MS_PER_DAY / SECONDS)) });
 }
 
+/** A home folder at the start of a path: the usual places on macOS, Linux and Windows. */
+const HOME_FOLDER = /^(?:\/(?:Users|home)\/[^/]+|\/root|[A-Za-z]:\\Users\\[^\\]+)(?=[/\\]|$)/;
+
+/**
+ * The path as the dashboard names a project: a home folder is `~`, so the page never shows the name of the account.
+ * A path that is not under a home folder, and one that already starts with `~`, stays as it is.
+ * @param {string} path
+ * @returns {string}
+ */
+export const homePath = (path) => path.replace(HOME_FOLDER, '~');
+
 /** @param {string} id @returns {string} The first characters of a session id, without a `s-` prefix, as the lists show it. */
 export const shortSession = (id) => (id.startsWith('s-') ? id.slice(2, 8) : id.slice(0, 6));

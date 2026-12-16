@@ -144,7 +144,11 @@ def main():
     ]
     for sid, ti in commands:
         check("hook records " + ti["command"].split()[0], hook(bindir, env, project, sid, ti) == 0)
-    total = len(commands)
+    # One call from a second project directory, so the project facet has two values.
+    other = os.path.join(home, "other")
+    os.makedirs(other)
+    check("hook records a call of a second project", hook(bindir, env, other, "s3", {"command": "ls"}) == 0)
+    total = len(commands) + 1
 
     pid, fd, link, out = start_ui(bindir, env)
     check("zaslon ui prints a one-use link on a terminal", bool(link), out)
@@ -263,6 +267,25 @@ def main():
     check("sessions page without repeats", len(ids) == 3 and len(set(ids)) == 3 and rest["next_cursor"] == "", (one, rest))
     status, det = cl.json("/api/v1/sessions/" + urllib.parse.quote(ses["items"][0]["id"]))
     check("a session detail loads", status == 200, det)
+
+    # Project: the facet counts both directories, and sessions, search and export take the filter.
+    status, act = cl.json("/api/v1/activity?limit=1")
+    counts = {c["value"]: c["count"] for c in act["facets"]["project"]}
+    main = next((v for v in counts if v.endswith("/proj")), "")
+    second = next((v for v in counts if v.endswith("/other")), "")
+    check("the project facet counts both directories", status == 200 and len(counts) == 2 and counts.get(main) == total - 1 and counts.get(second) == 1, counts)
+    q = urllib.parse.quote(second)
+    status, page = cl.json("/api/v1/activity?project=" + q)
+    check("a project filter narrows the list", status == 200 and page["total"] == 1 and page["items"][0]["project"] == second, page)
+    status, page = cl.json("/api/v1/sessions?project=" + q)
+    check("a project filter narrows the sessions", status == 200 and page["total"] == 1 and page["items"][0]["calls"] == 4 and len(page["items"][0]["projects"]) == 2, page)
+    status, page = cl.json("/api/v1/search?q=kubernetes&group=session&project=" + q)
+    check("a project filter narrows the search", status == 200 and page["total_groups"] == 0, page)
+    status, _, body = cl.req("GET", "/api/v1/activity/export?format=jsonl&project=" + q)
+    check("the export follows the project filter", status == 200 and len(body.decode().splitlines()) == 1)
+    status, vs = cl.json("/api/v1/query/views")
+    names = {v["name"]: [c["name"] for c in v["columns"]] for v in vs.get("views", [])}
+    check("the projects view and the project columns are listed", "project" in names.get("projects", []) and "projects" in names.get("sessions", []) and "project" in names.get("calls", []), names)
 
     # Export: every row, both formats, headers say so, the secret is nowhere.
     status, hdrs, body = cl.req("GET", "/api/v1/activity/export?format=jsonl")

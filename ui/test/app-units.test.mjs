@@ -108,8 +108,8 @@ test('Activity: identical consecutive rows fold into one with a count, nothing e
   assert.deepEqual(collapseRuns([], day), []);
 });
 
-test('Activity facets: the set and order of the approved design, with words for the values', () => {
-  assert.deepEqual(FACETS.map((f) => f.id), ['verdict', 'decided_by', 'agent', 'subagent', 'session', 'tool', 'rule', 'confirmed_by']);
+test('Activity facets: the set and order of the design (Project after Decided by), with words for the values', () => {
+  assert.deepEqual(FACETS.map((f) => f.id), ['verdict', 'decided_by', 'project', 'agent', 'subagent', 'session', 'tool', 'rule', 'confirmed_by']);
   assert.deepEqual([valueLabel('confirmed_by', 'none'), valueLabel('confirmed_by', 'ui'), valueLabel('agent', 'claude-code'), valueLabel('decided_by', 'human_yes'), valueLabel('session', 's-abcdefgh'), valueLabel('tool', 'Bash')], ['no approval', 'ui', 'Claude Code', 'you said yes', 'abcdef', 'Bash']);
 });
 

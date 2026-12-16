@@ -153,12 +153,24 @@ const policyMethods = (w) => ({
   draftRule: async (/** @type {string} */ description) => draftFromText(description, DRAFT_EXAMPLES),
 });
 
+const PROJECT_COLUMNS = ['project', 'calls', 'allow', 'ask', 'deny', 'sessions', 'first_seen', 'last_seen'];
+
+/** @param {readonly Record<string, any>[]} calls The rows of the `calls` view. @returns {Record<string, any>[]} The rows of the `projects` view, like the server derives them. */
+function projectRows(calls) {
+  /** @type {Map<string, Record<string, any>[]>} */
+  const by = new Map();
+  for (const c of calls) if (c.project) by.set(c.project, [...(by.get(c.project) ?? []), c]);
+  const count = (/** @type {Record<string, any>[]} */ rows, /** @type {string} */ v) => rows.filter((r) => r.verdict === v).length;
+  return [...by].map(([project, rows]) => ({ project, calls: rows.length, allow: count(rows, 'allow'), ask: count(rows, 'ask'), deny: count(rows, 'deny'), sessions: new Set(rows.map((r) => r.session)).size, first_seen: rows.reduce((m, r) => (r.ts < m ? r.ts : m), rows[0].ts), last_seen: rows.reduce((m, r) => (r.ts > m ? r.ts : m), rows[0].ts) }));
+}
+
 /** @param {World} w */
 function systemMethods(w) {
   // The columns of the server's `calls` view (internal/uidata schema), so a query that runs here runs there.
   const calls = w.audit.entries.map((e, seq) => ({ seq, ts: iso(e.ts), day: iso(e.ts).slice(0, 10), session: e.session, tool: e.tool, verdict: e.verdict, rule: e.rule, monitored: e.monitored ? 1 : 0, reason: e.by, shape: e.cmd, preview: e.cmd, project: e.project, host: e.agent, tainted: e.tainted ? 1 : 0, approval: e.approvalId ?? e.releaseId ?? '', tool_use: `tu-${e.id}` }));
   const views = {
     calls: { description: 'every call, from audit.jsonl', columns: Object.keys(calls[0]), rows: calls },
+    projects: { description: 'one row per project: calls, verdicts and sessions', columns: PROJECT_COLUMNS, rows: projectRows(calls) },
     rules: { description: 'embedded, user and project rules', columns: ['id', 'pack', 'layer', 'verdict', 'hits_30d'], rows: RULES.map((r) => ({ id: r.id, pack: r.id.split('.')[0], layer: r.layer, verdict: r.verdict, hits_30d: r.hits })) },
     approvals: { description: 'typed, learned and release approvals', columns: ['id', 'kind', 'shape', 'created', 'expires'], rows: w.items.map((a) => ({ id: a.id, kind: a.kind, shape: a.shape, created: Date.parse(a.created), expires: Date.parse(a.expires) })) },
   };

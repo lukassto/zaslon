@@ -5,6 +5,8 @@ import { sessionDetail } from './session-detail.js';
 import { createPager } from './activity-pager.js';
 import { createAutoLoad, footOf } from './pager-foot.js';
 import { AUTO_LOAD_CAP } from './activity-model.js';
+import { createProjectFilter } from './project-filter.js';
+import { syncParams } from '../lib/urlstate.js';
 
 const HOUR_MS = 3600000;
 /** A function, not a constant: the labels follow the active language. */
@@ -25,6 +27,12 @@ const footWords = () => ({
   end: (/** @type {number} */ n) => t('sessions.end', { n }),
 });
 
+/** @param {{ lanes: Node, list: readonly Node[], detail: Node }} parts @returns {HTMLElement} The lanes above the list and the detail. */
+const layout = ({ lanes, list, detail }) => ui.Stack({ children: [
+  ui.Card({ title: t('sessions.lanes'), body: lanes }),
+  ui.Stack({ dir: 'duo', children: [ui.Card({ title: t('sessions.title'), body: ui.Stack({ children: list }) }), ui.Card({ title: t('sessions.detail'), body: detail })] }),
+] });
+
 /**
  * @param {import('../app/context.js').AppContext} ctx
  * @param {{ autoLoadCap?: number, pageSize?: number }} [options] The session count after which loading needs a click, and the page length; tests lower them.
@@ -35,6 +43,7 @@ export async function render(ctx, { autoLoadCap = AUTO_LOAD_CAP, pageSize = PAGE
   let range = DEFAULT_RANGE;
   let serial = 0;
   let selected = /** @type {string | null} */ (null);
+  let project = ctx.params.project ?? '';
   const detail = ui.Stack({ children: [] });
   const list = ui.SessionList({ onSelect: (id) => void select(id) });
   const lanes = ui.Lanes({
@@ -61,7 +70,7 @@ export async function render(ctx, { autoLoadCap = AUTO_LOAD_CAP, pageSize = PAGE
 
   const foot = ui.Stack({ children: [] });
   const pager = createPager({
-    fetchPage: (cursor) => ctx.api.sessionsPage({ cursor, limit: pageSize }),
+    fetchPage: (cursor) => ctx.api.sessionsPage({ cursor, limit: pageSize, project }),
     onChange: (state, result) => {
       if (result) list.update(state.rows, selected);
       foot.replaceChildren(...[footOf(state, { observed: auto.observed, cap: autoLoadCap, more: () => void pager.more(), retry: () => void pager.retry() }, footWords())].filter((n) => n !== null));
@@ -70,6 +79,20 @@ export async function render(ctx, { autoLoadCap = AUTO_LOAD_CAP, pageSize = PAGE
   });
   const auto = createAutoLoad({ pager, cap: autoLoadCap });
   auto.watch(foot);
+
+  /** A new project starts the list again; the open session stays open when the project has it, else the newest one opens. */
+  async function setProject(/** @type {string} */ next) {
+    project = next;
+    syncParams('sessions', { project, session: selected ?? undefined });
+    await pager.reset();
+    const rows = pager.state.rows;
+    if (selected && rows.some((r) => r.id === selected)) return;
+    selected = rows[0]?.id ?? null;
+    list.update(rows, selected);
+    if (selected) await select(selected);
+    else detail.replaceChildren(ui.Empty({ text: t('sessions.none_in_project') }));
+  }
+  const filter = createProjectFilter(ctx, { value: project, onChange: (v) => void setProject(v) });
   await pager.reset();
   const first = ctx.params.session ?? pager.state.rows[0]?.id;
   selected = first ?? null;
@@ -77,10 +100,7 @@ export async function render(ctx, { autoLoadCap = AUTO_LOAD_CAP, pageSize = PAGE
   if (first) await select(first);
   await loadLanes();
   return {
-    el: ui.Stack({ children: [
-      ui.Card({ title: t('sessions.lanes'), body: lanes.el }),
-      ui.Stack({ dir: 'duo', children: [ui.Card({ title: t('sessions.title'), body: ui.Stack({ children: [list.el, foot] }) }), ui.Card({ title: t('sessions.detail'), body: detail })] }),
-    ] }),
+    el: layout({ lanes: lanes.el, list: [filter.el, list.el, foot], detail }),
     destroy: () => { pager.dispose(); auto.dispose(); own.rings.forEach((r) => r.destroy()); },
   };
 }

@@ -45,9 +45,9 @@ function rank(rules, words) {
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
 }
 
-/** @param {{ events: readonly WireEvent[], rules: readonly any[], sessions: readonly any[] }} world @param {Word[]} words @returns {any[]} */
-function sessionGroups(world, words) {
-  const hits = world.events.filter((e) => e.event === 'pre' && e.session && words.some((w) => `${e.preview} ${e.shape} ${e.rule}`.toLowerCase().includes(w.term)));
+/** @param {{ events: readonly WireEvent[], rules: readonly any[], sessions: readonly any[] }} world @param {Word[]} words @param {(e: WireEvent) => boolean} inProject @returns {any[]} */
+function sessionGroups(world, words, inProject) {
+  const hits = world.events.filter((e) => e.event === 'pre' && e.session && inProject(e) && words.some((w) => `${e.preview} ${e.shape} ${e.rule}`.toLowerCase().includes(w.term)));
   /** @type {Map<string, WireEvent[]>} */
   const by = new Map();
   for (const e of hits) by.set(e.session, [...(by.get(e.session) ?? []), e]);
@@ -63,8 +63,11 @@ export function fakeSearch(world, q) {
   const empty = { query: q.get('q') ?? '', rules: 0, groups: [], next_cursor: '', total_groups: 0 };
   if (!words.length) return empty;
   const ranked = rank(world.rules, words);
-  const groups = q.get('group') === 'session' ? sessionGroups(world, words) : ranked.map(({ r, matched }) => {
-    const calls = world.events.filter((e) => e.event === 'pre' && e.rule === r.id);
+  const projects = (q.get('project') ?? '').split(',').filter(Boolean);
+  /** @param {WireEvent} e */
+  const inProject = (e) => !projects.length || projects.includes(e.project);
+  const groups = q.get('group') === 'session' ? sessionGroups(world, words, inProject) : ranked.map(({ r, matched }) => {
+    const calls = world.events.filter((e) => e.event === 'pre' && e.rule === r.id && inProject(e));
     return { kind: 'rule', key: r.id, count: calls.length, items: calls.slice(0, RULE_EXAMPLES), rule: { id: r.id, verdict: r.verdict, source: r.source, summary: r.summary }, session: null, matched: matched.slice(0, WHY_TERMS) };
   });
   const limit = Number(q.get('limit') || DEFAULT_GROUPS);

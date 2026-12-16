@@ -16,7 +16,7 @@ const EXAMPLES = Object.freeze([
 ]);
 const COMMON_WORDS = 2;
 /** Views whose one-line description is translated here; the server sends English text only. */
-const VIEW_NOTES = new Set(['calls', 'decisions', 'rules', 'approvals', 'releases', 'sessions', 'learn', 'probation']);
+const VIEW_NOTES = new Set(['calls', 'decisions', 'rules', 'approvals', 'releases', 'sessions', 'projects', 'learn', 'probation']);
 
 /** @param {string} type The SQLite type of a column. @returns {string} Its plain word, or '' for one we do not name. */
 function typeWord(type) {

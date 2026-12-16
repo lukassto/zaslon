@@ -1,13 +1,13 @@
 /** Filter state of the Activity page: which facet values are on, the chips for them and the query for the server. */
 import { hostLabel } from '../lib/audit.js';
-import { shortSession } from '../lib/format.js';
+import { homePath, shortSession } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 import { decidedByLabel } from './activity-labels.js';
 
 /** @typedef {Record<string, readonly string[]>} Selection Facet id to the selected values. */
 
 /** The facets the server counts, in display order. The server owns the values; the page owns the words. */
-export const FACETS = Object.freeze(['verdict', 'decided_by', 'agent', 'subagent', 'session', 'tool', 'rule', 'confirmed_by'].map((id) => ({ id })));
+export const FACETS = Object.freeze(['verdict', 'decided_by', 'project', 'agent', 'subagent', 'session', 'tool', 'rule', 'confirmed_by'].map((id) => ({ id })));
 
 /** @param {string} id A facet id. @returns {string} The heading of the facet. */
 export const facetLabel = (id) => t(`activity.facet.${id}`);
@@ -27,6 +27,7 @@ export function valueLabel(facet, value) {
     case 'decided_by': return decidedByLabel(value) ?? value;
     case 'agent': return hostLabel(value) || value;
     case 'session': return shortSession(value);
+    case 'project': return homePath(value);
     case 'confirmed_by': return CONFIRMED.includes(value) ? t(`activity.confirmed.${value}`) : value;
     default: return value;
   }
@@ -53,6 +54,11 @@ export function toggle(selected, facet, value) {
   const out = { ...selected, [facet]: [value] };
   if (selected[facet]?.includes(value)) delete out[facet];
   return out;
+}
+
+/** @param {Selection} selected @returns {Record<string, string>} The address parameters of a selection, one value per facet like the server filters. */
+export function paramsOf(selected) {
+  return Object.fromEntries(FACETS.flatMap((f) => (selected[f.id]?.length ? [[f.id, selected[f.id][0]]] : [])));
 }
 
 /**

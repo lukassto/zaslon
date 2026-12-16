@@ -9,7 +9,8 @@ import { createRowList } from './activity-list.js';
 import { createBackToTop } from './activity-top.js';
 import { createExportButtons } from './activity-export.js';
 import { createAutoLoad, footOf } from './pager-foot.js';
-import { AUTO_LOAD_CAP, DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, facetLabel, fromParams, histogram, queryOf, rangeLabel, toggle, valueLabel } from './activity-model.js';
+import { syncParams } from '../lib/urlstate.js';
+import { AUTO_LOAD_CAP, DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, facetLabel, fromParams, histogram, paramsOf, queryOf, rangeLabel, toggle, valueLabel } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
 const FACET_TOP = 4;
@@ -76,6 +77,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   /** @param {() => void} mutate */
   function change(mutate) {
     mutate();
+    syncParams('activity', paramsOf(state.selected));
     void pager.reset();
   }
 

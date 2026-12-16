@@ -24,10 +24,10 @@ import { composeExplain, composeLanes, composePalette } from './compose.js';
  * @property {(subject: string | Entry) => Promise<import('./types.js').Explanation | null>} explain An entry that the log does not hold is explained from a dry run.
  * @property {(cmd: string) => Promise<import('./types.js').Evaluation>} evaluate Dry run: no audit entry is written.
  * @property {() => Promise<readonly import('./types.js').Session[]>} sessions The newest sessions in one go, for the lanes and the palette.
- * @property {(page?: { cursor?: string, limit?: number, signal?: AbortSignal }) => Promise<import('./types.js').SessionPage>} sessionsPage One page of the session list over the server's cursor.
+ * @property {(page?: { cursor?: string, limit?: number, signal?: AbortSignal, project?: string }) => Promise<import('./types.js').SessionPage>} sessionsPage One page of the session list over the server's cursor; `project` keeps the sessions with a call in that project.
  * @property {(id: string) => Promise<import('./types.js').SessionDetail | null>} sessionDetail
  * @property {(rangeMs: number) => Promise<readonly import('./types.js').LaneSession[]>} lanes
- * @property {(q: string, group: 'rule' | 'session', page?: { cursor?: string }) => Promise<import('./types.js').SearchResult>} search One page of search groups; `next` is the cursor of the following page.
+ * @property {(q: string, group: 'rule' | 'session', page?: { cursor?: string, project?: string }) => Promise<import('./types.js').SearchResult>} search One page of search groups; `next` is the cursor of the following page. `project` narrows the calls of the groups.
  * @property {(query: AuditQuery, format: 'csv' | 'jsonl') => Promise<import('./types.js').ExportFile>} exportAudit Every row the filters select, not only the loaded ones, up to the server's cap.
  * @property {() => Promise<import('./types.js').PaletteData>} paletteData
  * @property {(onEvent: (event: ServerEvent) => void) => () => void} watch Live decisions and index changes; the return value stops listening.
@@ -227,8 +227,9 @@ export function createHttpApi(options) {
     explain: (subject) => composeExplain(run, api, subject, missing),
     evaluate: async (cmd) => evaluationOf(await post(ROUTES.rulesTry, { text: cmd, command: cmd, tool: 'Bash' })),
     sessions,
-    async sessionsPage({ cursor, limit, signal } = {}) {
+    async sessionsPage({ cursor, limit, signal, project } = {}) {
       const p = new URLSearchParams();
+      if (project) p.set('project', project);
       if (limit) p.set('limit', String(limit));
       if (cursor) p.set('cursor', cursor);
       const r = await get(`${ROUTES.sessions}?${p}`, signal);
@@ -236,8 +237,9 @@ export function createHttpApi(options) {
     },
     sessionDetail: (id) => detailOf(run, id, missing),
     lanes: (rangeMs) => composeLanes(run, rangeMs),
-    async search(q, group, { cursor } = {}) {
+    async search(q, group, { cursor, project } = {}) {
       const p = new URLSearchParams({ q, group, limit: String(SEARCH_GROUPS) });
+      if (project) p.set('project', project);
       if (cursor) p.set('cursor', cursor);
       const r = await get(`${ROUTES.search}?${p}`);
       return { rules: r.rules, groups: r.groups.map((/** @type {any} */ g) => searchGroupOf(g, now())), next: r.next_cursor, total: r.total_groups };

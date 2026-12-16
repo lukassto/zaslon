@@ -24,6 +24,14 @@ Your browser opens on the dashboard. If it does not, the terminal prints a link 
 
 The pages are Overview, Activity, Asks and approvals, Learn, Query, Rules and policy, Sessions and taint, Search, Health and Settings. Press `Cmd K` or `Ctrl K` to jump to a page or to search. Activity loads the log while you scroll, so a long log stays fast. Search takes a word such as `force` or `kubernetes` and also finds rules and sessions that use a related word.
 
+## Look at one project
+
+The project of a call is the project directory in its audit entry, shown with your home folder as `~`. Open the Project group in the facets of Activity and pick a project: the list, the counts of the other facets, the chart and the export follow it. Sessions and Search have a Project choice at the top, which keeps the sessions with a call in that project and narrows the calls of the search groups. The address holds the choice (`#/activity?project=...`, `#/sessions?project=...`, `#/search?q=...&project=...`), so you can bookmark a filtered view and open it again later. On Query, the `projects` view has one row per project, and `calls` and the other views have a `project` column:
+
+```sql
+SELECT project, calls, ask, deny FROM projects ORDER BY calls DESC
+```
+
 All of it is read-only. The pages change nothing until you allow changes.
 
 ## Allow changes

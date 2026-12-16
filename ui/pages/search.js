@@ -6,6 +6,8 @@ import { entryRow } from '../app/entryrow.js';
 import { AUTO_LOAD_CAP } from './activity-model.js';
 import { createPager } from './activity-pager.js';
 import { createAutoLoad, footOf } from './pager-foot.js';
+import { createProjectFilter } from './project-filter.js';
+import { syncParams } from '../lib/urlstate.js';
 
 const TYPING_DELAY_MS = 150;
 
@@ -53,6 +55,9 @@ function intro(pick) {
   return ui.Empty({ text: t('search.intro'), action: chips });
 }
 
+/** @param {...Node} parts @returns {HTMLElement} The search field, the project choice and the grouping side by side. */
+const toolbar = (...parts) => ui.Stack({ dir: 'row', gap: 'snug', align: 'stretch', children: parts });
+
 /** @param {number} rules @param {readonly import('../api/types.js').SearchGroup[]} loaded @returns {HTMLElement} */
 const summary = (rules, loaded) => ui.Text({ text: t('search.summary', { rules, entries: loaded.reduce((n, g) => n + g.count, 0) }), tone: 'dim', num: true, as: 'p' });
 
@@ -63,17 +68,16 @@ const summary = (rules, loaded) => ui.Text({ text: t('search.summary', { rules, 
  */
 export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   let group = /** @type {'rule' | 'session'} */ ('rule');
-  let q = ctx.params.q ?? '';
+  let [q, project] = [ctx.params.q ?? '', ctx.params.project ?? ''];
   /** @type {unknown} */ let typing = null;
-  let epoch = -1;
-  let shown = 0;
+  let [epoch, shown] = [-1, 0];
   const [head, groupsEl, foot] = [ui.Stack({ gap: 'sm', children: [] }), ui.Stack({ gap: 'sm', children: [] }), ui.Stack({ children: [] })];
   const out = ui.Stack({ gap: 'sm', children: [head, groupsEl, foot] });
   const input = ui.Input({ kind: 'search', size: 'lg', label: t('search.label'), value: q, placeholder: t('search.placeholder'), onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => set(v), TYPING_DELAY_MS); } });
   const seg = ui.Segmented({ value: group, items: [{ value: 'rule', label: t('search.group_rule') }, { value: 'session', label: t('search.group_session') }], onChange: (v) => { group = /** @type {'rule' | 'session'} */ (v); void run(); } });
   const pager = createPager({
     fetchPage: async (cursor) => {
-      const r = await ctx.api.search(q, group, { cursor });
+      const r = await ctx.api.search(q, group, { cursor, project });
       return { rows: r.groups, total: r.total, next: r.next, rules: r.rules };
     },
     keyOf: (g) => g.key,
@@ -81,10 +85,12 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   });
   const auto = createAutoLoad({ pager, cap: autoLoadCap });
   auto.watch(foot);
+  const filter = createProjectFilter(ctx, { value: project, onChange: (v) => set(q, v) });
 
-  /** @param {string} text */
-  function set(text) {
-    q = text;
+  /** @param {string} text @param {string} [within] */
+  function set(text, within = project) {
+    [q, project] = [text, within];
+    syncParams('search', { q, project });
     void run();
   }
 
@@ -124,7 +130,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   void run();
   clock().setTimeout(() => input.focus(), 0);
   return {
-    el: ui.Stack({ children: [ui.Stack({ dir: 'row', gap: 'snug', align: 'stretch', children: [input, seg.el] }), out] }),
+    el: ui.Stack({ children: [toolbar(input, filter.el, seg.el), out] }),
     focusSearch: () => input.focus(),
     destroy: () => { clock().clearTimeout(typing); pager.dispose(); auto.dispose(); },
   };

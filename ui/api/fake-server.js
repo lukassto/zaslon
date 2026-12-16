@@ -168,7 +168,8 @@ class FakeServer {
 
   /** @param {URLSearchParams} q A page of sessions, newest first; the cursor is the offset after the page. */
   #sessions(q) {
-    const all = [...this.world.sessions].sort((a, b) => b.last.localeCompare(a.last));
+    const projects = (q.get('project') ?? '').split(',').filter(Boolean);
+    const all = this.world.sessions.filter((s) => !projects.length || s.projects.some((p) => projects.includes(p))).sort((a, b) => b.last.localeCompare(a.last));
     const limit = Number(q.get('limit') ?? DEFAULT_LIMIT);
     const at = Number(q.get('cursor') || 0);
     return { items: all.slice(at, at + limit), next_cursor: at + limit < all.length ? String(at + limit) : '', total: all.length };
