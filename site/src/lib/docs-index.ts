@@ -14,6 +14,7 @@ export interface GroupInfo {
 /** Groups with an overview page of their own. The Agents group is introduced by its first page, docs/agents. */
 export const GROUP_INFO: readonly GroupInfo[] = [
   { slug: 'tutorials', group: 'Tutorials', lead: 'Step-by-step guides, in the order to follow them.' },
+  { slug: 'how-to', group: 'How-to', lead: 'Short guides for one task each.' },
   { slug: 'concepts', group: 'Concepts', lead: 'How Zaslon works and why, in prose.' },
   { slug: 'reference', group: 'Reference', lead: 'Commands, formats and guarantees to look up.' },
   { slug: 'agents', group: 'Agents', lead: 'The rules for an agent that runs under Zaslon.' },

@@ -17,6 +17,18 @@ export interface GroupContent {
 }
 
 export const GROUP_CONTENT: Readonly<Record<string, GroupContent>> = {
+  'how-to': {
+    intro: [
+      'Each guide solves one task: start the dashboard, set up notifications, or connect an MCP client to the read-only analyst server.',
+      'They assume Zaslon is installed. The tutorials teach the basics, and the reference pages hold every flag and field.',
+    ],
+    pathTitle: 'The guides',
+    path: [
+      { slug: 'docs/how-to/use-the-dashboard', text: 'Start zaslon ui, read the log, allow changes, set the language and export.' },
+      { slug: 'docs/how-to/set-up-notifications', text: 'Add a channel, routes and a test in the dashboard.' },
+      { slug: 'docs/how-to/use-the-analyst-mcp-server', text: 'Turn on the read-only analyst server, register it and see which clients fit.' },
+    ],
+  },
   concepts: {
     intro: [
       'These pages explain how Zaslon decides and why it is built the way it is: the flow of a tool call, the layers of the code, how secrets are masked, how outside text is treated, what Zaslon does not stop and what the measurements say.',
@@ -73,6 +85,7 @@ export const QUICK_REFERENCE: readonly string[] = ['docs/reference/cli', 'docs/r
 
 /** One line under each group heading of the docs landing page. */
 export const LANDING_LEADS: Readonly<Record<string, string>> = {
+  'How-to': 'Short guides for one task each.',
   Concepts: 'How Zaslon decides, and why it is built this way.',
   Reference: 'Commands, formats and guarantees to look up.',
   Agents: 'The rules for an agent that runs under Zaslon.',

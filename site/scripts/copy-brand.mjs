@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const siteDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Figures that the landing page uses and that have no light and dark pair. The pairs are found by name. */
-export const FIGURES = ['demo.svg'];
+export const FIGURES = ['demo.svg', 'dashboard-activity.png'];
 
 export function copyBrand(root = join(siteDir, '..', 'assets'), target = join(siteDir, 'public', 'assets')) {
   mkdirSync(target, { recursive: true });

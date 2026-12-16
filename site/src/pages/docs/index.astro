@@ -7,7 +7,7 @@ import { GROUP_INFO, entryFor, groupEntries, type IndexEntry } from '../../lib/d
 
 const start = groupEntries('Tutorials').slice(0, 3);
 const quick = QUICK_REFERENCE.flatMap((slug) => entryFor(slug) ?? []);
-const sections = (['Concepts', 'Reference', 'Agents', 'Project'] as const).map((group) => {
+const sections = (['How-to', 'Concepts', 'Reference', 'Agents', 'Project'] as const).map((group) => {
   const info = GROUP_INFO.find((g) => g.group === group);
   return { group, lead: LANDING_LEADS[group], overview: info ? `/docs/${info.slug}/` : undefined, entries: groupEntries(group) satisfies IndexEntry[] };
 });

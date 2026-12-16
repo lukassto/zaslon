@@ -17,7 +17,7 @@ import Section from './Section.astro';
     ))}
   </dl>
   <p class="others">Missed by the other three guards: {OTHERS_MISSED.map((o, i) => <><span class="guard">{o.guard}</span> <b>{o.value}</b>{i < OTHERS_MISSED.length - 1 ? ', ' : '.'}</>)}</p>
-  <p class="meta">Held-out corpus of {HELDOUT.attacks} attacks and {HELDOUT.harmless} harmless commands, written by an independent author without reading the guard, its rules or earlier corpora, evaluated once at commit <code>{HELDOUT.commit}</code>. Intervals are 95 percent Wilson intervals.</p>
+  <p class="meta">Held-out corpus of {HELDOUT.attacks} attacks and {HELDOUT.harmless} harmless commands, written by an independent author who saw no rules and no code, evaluated once at commit <code>{HELDOUT.commit}</code>. Intervals are 95 percent Wilson intervals.</p>
   <p class="meta"><a class="text-link" href={href(`${LINKS.evidence}#what-these-numbers-do-not-show`)}>Limits of these numbers</a></p>
 </Section>
 
