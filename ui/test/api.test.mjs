@@ -29,7 +29,7 @@ test('session, health and overview come through as the contract sends them', asy
   const s = await api.session();
   assert.deepEqual([s.read_only, s.changes_enabled, s.idle_timeout_seconds], [true, false, 1800]);
   const h = await api.health();
-  assert.ok(h.summary.fail === 1 && h.checks.some((c) => c.id === 'popup'));
+  assert.ok(h.summary.fail === 1 && h.checks.some((c) => c.id === 'host.hook.pre'));
   const o = await api.overview(1);
   assert.equal(o.totals.calls, o.totals.allow + o.totals.ask + o.totals.deny);
   assert.ok(o.series.length >= 7 && o.breakdowns.rules.buckets.at(-1)?.other === true);
@@ -51,7 +51,7 @@ test('Needs you: wire items become cards with words, evidence from the suggestio
   const toolclass = needs.find((n) => n.kind === 'tool_classification');
   assert.deepEqual([toolclass?.type, toolclass?.kicker, toolclass?.actions], ['toolclass', 'Unknown tool', ['approve', 'dismiss', 'later']]);
   assert.equal(needs.find((n) => n.kind === 'health' && n.title.startsWith('index'))?.kicker, 'Health problem');
-  assert.equal(needs.find((n) => n.kind === 'health' && n.title.startsWith('popup'))?.kicker, 'Health notice');
+  assert.equal(needs.find((n) => n.kind === 'health' && n.title.startsWith('host.hook.pre'))?.kicker, 'Health notice');
   const bare = needOf({ id: 'x', kind: 'taint', severity: 'warn', title: 't', detail: 'd', project: '', created: new Date(0).toISOString(), ref: { type: 'session', id: 's' }, actions: [], snoozed_until: null, evidence: [], sample: '', rule: '', approve: '', dismiss: '', loosens: '' });
   assert.deepEqual(bare.actions, ['dismiss', 'later'], 'a card without actions can still be put aside');
 });

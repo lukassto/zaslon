@@ -6,11 +6,12 @@ import { clock } from '../lib/clock.js';
 import { ApiError } from './api.js';
 import { RULES, evaluate, wireRule, wireRuleDetail } from './fake-rules.js';
 import { DAY, FAKE_VERSION, HOUR, makeAudit, makeReleases } from './fake-data.js';
-import { CHECKS, DRAFT_EXAMPLES, HELD_BACK, USER_POLICY, makeLog, makeSuggestions } from './fake-admin-data.js';
+import { DRAFT_EXAMPLES, HELD_BACK, USER_POLICY, makeLog, makeSuggestions } from './fake-admin-data.js';
 import { draftFromText, judge, validatePolicy } from './fake-policy.js';
 import { runSql } from './fake-sql.js';
 import { createNotifyWorld, notifyMethods } from './fake-notify.js';
 import { requestLang } from './fake-text.js';
+import { wireChecks } from './fake-needs.js';
 
 const MAX_ROWS = 1000;
 const TIMEOUT_MS = 2000;
@@ -171,7 +172,12 @@ function systemMethods(w) {
         throw new ApiError(400, 'invalid', e instanceof Error ? e.message : 'Query failed');
       }
     },
-    health: async () => ({ checks: CHECKS, summary: { ok: CHECKS.filter((c) => c.status === 'ok').length, warn: CHECKS.filter((c) => c.status === 'warn').length, fail: 0 }, latency: { samples: 4821, p50_ms: 3.4, p95_ms: 8.9 }, version: FAKE_VERSION, zaslon_version: FAKE_VERSION, index: { state: 'stale', entries: calls.length, indexed_until: null, chain_ok: true, message: '14 entries behind' }, chain: { ok: true, entries: calls.length, problem: '' } }),
+    health: async () => {
+      // The checks are worded in the language of the page, like the real server words the doctor.
+      const checks = wireChecks(requestLang(new URLSearchParams()));
+      const count = (/** @type {string} */ status) => checks.filter((c) => c.status === status).length;
+      return { checks, summary: { ok: count('ok'), warn: count('warn'), fail: count('fail') }, latency: { samples: 4821, p50_ms: 3.4, p95_ms: 8.9 }, version: FAKE_VERSION, zaslon_version: FAKE_VERSION, index: { state: 'stale', entries: calls.length, indexed_until: null, chain_ok: true, message: '14 entries behind' }, chain: { ok: true, entries: calls.length, problem: '' } };
+    },
     async logTail(/** @type {string} */ level, /** @type {number} */ lines) {
       const order = ['debug', 'info', 'warn', 'error'];
       return { lines: makeLog(w.now()).filter((l) => order.indexOf(l.level) >= order.indexOf(level)).slice(-lines), path: 'zaslon.log' };

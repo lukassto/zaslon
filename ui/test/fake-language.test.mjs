@@ -26,8 +26,8 @@ test('the fake words its needs, health and learn texts in the language of the re
   // Codes and ids are never translated.
   assert.deepEqual(de.items.map((/** @type {any} */ n) => n.id), en.items.map((/** @type {any} */ n) => n.id));
   assert.equal(de.items.at(-1).evidence[1].value, 'fail');
-  assert.match((await get(server, '/api/v1/health?lang=de')).checks.find((/** @type {any} */ c) => c.id === 'popup').message, /läuft nicht/);
-  assert.match((await get(server, '/api/v1/health?lang=ru')).checks.find((/** @type {any} */ c) => c.id === 'popup').message, /не запущен/);
+  assert.match((await get(server, '/api/v1/health?lang=de')).checks.find((/** @type {any} */ c) => c.id === 'host.hook.pre').message, /kein Zaslon-Hook registriert/);
+  assert.match((await get(server, '/api/v1/health?lang=ru')).checks.find((/** @type {any} */ c) => c.id === 'host.hook.pre').message, /Hook Zaslon не зарегистрирован/);
   assert.match((await get(server, '/api/v1/learn?lang=de')).suggestions[0].why_suggested.text, /erlaubt/);
 });
 
@@ -52,4 +52,25 @@ test('the fake words the description of a built-in rule in the language of the r
   assert.match(detail.reason, /изменения/);
   assert.match(detail.yaml, /^id: git\.reset-hard/);
   assert.equal((await get(server, '/api/v1/rules/git.reset-hard')).reason, 'Discards uncommitted work.');
+});
+
+test('the health checks and their cards are the doctor texts in the language of the request, English as the fallback', { timeout: 20000 }, async () => {
+  const server = createFakeServer({ live: false });
+  const check = (/** @type {any} */ h) => h.checks.find((/** @type {any} */ c) => c.id === 'host.hook.pre');
+  const card = (/** @type {any} */ n) => n.items.find((/** @type {any} */ i) => i.ref.id === 'host.hook.pre');
+  const en = { health: check(await get(server, '/api/v1/health')), card: card(await get(server, '/api/v1/needs-you')) };
+  assert.equal(en.health.message, 'no Zaslon hook is registered, so Claude Code runs this tool event unguarded.');
+  assert.equal(en.health.fix, 'Run `zaslon init`.');
+  for (const [lang, detail, fix] of [['de', /^Es ist kein Zaslon-Hook registriert/, /^Führe `zaslon init` aus\.$/], ['ru', /^Hook Zaslon не зарегистрирован/, /^Выполните `zaslon init`\.$/]]) {
+    const h = check(await get(server, `/api/v1/health?lang=${lang}`));
+    assert.match(h.message, detail);
+    assert.match(h.fix, fix);
+    const c = card(await get(server, `/api/v1/needs-you?lang=${lang}`));
+    assert.match(c.detail, detail);
+    assert.ok(c.title.startsWith('host.hook.pre: '), 'the check id stays a code in the title');
+    assert.equal(c.evidence.find((/** @type {any} */ r) => r.value === h.fix)?.value, h.fix, 'the card shows the fix of the check');
+    assert.equal(c.ref.id, en.card.ref.id, 'ids are never translated');
+  }
+  // A language without a table is answered in English.
+  assert.equal(check(await get(server, '/api/v1/health?lang=fr')).message, en.health.message);
 });

@@ -26,14 +26,6 @@ export const HELD_BACK = Object.freeze([
   { shape: 'make deploy-staging', project: '~/work/payments-api', reason: 'One ask short of the threshold.' },
 ]);
 
-export const CHECKS = Object.freeze([
-  { id: 'hook', status: 'ok', message: 'Hook installed and reachable', fix: '' },
-  { id: 'policy', status: 'ok', message: 'User policy loads, 12 examples pass', fix: '' },
-  { id: 'chain', status: 'ok', message: 'Audit chain verifies', fix: '' },
-  { id: 'index', status: 'warn', message: 'Search index is behind the audit log by 14 entries', fix: 'zaslon ui index --rebuild' },
-  { id: 'update', status: 'warn', message: 'A newer release is available, update stays manual', fix: 'zaslon update' },
-]);
-
 /** @param {number} now @returns {{ time: string, level: string, component: string, event: string, fields: Record<string, string> }[]} */
 export function makeLog(now) {
   const rows = [['info', 'hook', 'decision', 'hook_ms=3.2'], ['info', 'hook', 'decision', 'hook_ms=2.9'], ['warn', 'ui', 'index_stale', 'behind=14'], ['error', 'ui', 'auth_failed', 'reason=no-header status=403'], ['info', 'learn', 'scan', 'suggestions=3']];

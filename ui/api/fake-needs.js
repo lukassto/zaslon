@@ -12,7 +12,7 @@ export function wireChecks(lang = 'en') {
     { id: 'update', status: 'warn', message: x('check.update'), fix: 'zaslon update' },
     { id: 'policy', status: 'ok', message: x('check.policy'), fix: '' },
     { id: 'audit-chain', status: 'ok', message: x('check.audit-chain', { ago: x('time.hour_ago', { n: 2 }) }), fix: '' },
-    { id: 'popup', status: 'warn', message: x('check.popup'), fix: '' },
+    { id: 'host.hook.pre', status: 'warn', message: x('check.hook_pre'), fix: x('check.hook_pre.fix') },
     { id: 'index', status: 'fail', message: x('check.index'), fix: 'zaslon ui reindex' },
   ];
 }
@@ -71,9 +71,9 @@ export function wireNeeds(now, suggestions, approvals, lang = 'en') {
     });
   }
   out.push({
-    id: 'hl-popup', kind: 'health', severity: 'info', title: x('health.popup.title'), detail: x('health.popup.detail'), project: '', created: iso(now), ref: { type: 'check', id: 'popup' }, actions: ['open', 'dismiss', 'later'], snoozed_until: null,
-    evidence: rows([['check', 'popup'], ['status', 'warn'], ['detail', x('check.popup')]]),
-    ...none, sample: 'popup', dismiss: x('health.dismiss'),
+    id: 'hl-hook-pre', kind: 'health', severity: 'info', title: x('health.hook_pre.title'), detail: x('health.hook_pre.detail'), project: '', created: iso(now), ref: { type: 'check', id: 'host.hook.pre' }, actions: ['open', 'dismiss', 'later'], snoozed_until: null,
+    evidence: rows([['check', 'host.hook.pre'], ['status', 'warn'], ['detail', x('check.hook_pre')], ['fix', x('check.hook_pre.fix')]]),
+    ...none, sample: 'host.hook.pre', dismiss: x('health.dismiss'),
   });
   out.push({
     id: 'hl-index', kind: 'health', severity: 'critical', title: x('health.index.title'), detail: x('health.index.detail'), project: '', created: iso(now), ref: { type: 'check', id: 'index' }, actions: ['open', 'later'], snoozed_until: null,

@@ -54,6 +54,25 @@ test('Health: the index state is shown through its label', async () => {
   page.destroy?.();
 });
 
+test('Health: the doctor checks are worded in the language of the page and fall back to English', async () => {
+  const shown = async (/** @type {string} */ locale) => {
+    i18n.setLocale(locale);
+    const page = health(adminContext());
+    document.body.appendChild(page.el);
+    await settle();
+    const text = page.el.textContent ?? '';
+    page.destroy?.();
+    page.el.remove();
+    return text;
+  };
+  assert.match(await shown('de'), /host\.hook\.pre/);
+  assert.match(await shown('de'), /Es ist kein Zaslon-Hook registriert/);
+  assert.match(await shown('ru'), /Hook Zaslon не зарегистрирован/);
+  const en = await shown('en');
+  assert.match(en, /no Zaslon hook is registered/);
+  assert.doesNotMatch(en, /kein Zaslon-Hook/);
+});
+
 test('Rules: a number set in its own element still counts the noun in Russian', async () => {
   i18n.setLocale('ru');
   const page = rules(adminContext());
