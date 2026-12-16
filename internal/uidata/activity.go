@@ -61,14 +61,14 @@ func (s *Store) addFacets(ctx context.Context, f Filter, out uiapi.ActivityList)
 	targets := []struct {
 		col  string
 		dest *[]uiapi.Count
-	}{{"verdict", &out.Facets.Verdict}, {"tool", &out.Facets.Tool}, {"rule", &out.Facets.Rule}, {"project", &out.Facets.Project}, {"event", &out.Facets.Event}, {"decided_by", &out.Facets.DecidedBy}}
+	}{{"verdict", &out.Facets.Verdict}, {"tool", &out.Facets.Tool}, {"rule", &out.Facets.Rule}, {"project", &out.Facets.Project}, {"event", &out.Facets.Event}, {"decided_by", &out.Facets.DecidedBy}, {"session", &out.Facets.Session}, {"host", &out.Facets.Agent}, {"confirmed_by", &out.Facets.ConfirmedBy}}
 	for _, t := range targets {
 		// A facet ignores its own filter, so the person sees the other choices.
 		if *t.dest, err = s.facet(ctx, f, t.col); err != nil {
 			return out, err
 		}
 	}
-	out.Facets.Agent, out.Facets.Subagent = []uiapi.Count{}, []uiapi.Count{}
+	out.Facets.Subagent = []uiapi.Count{}
 	out.Series, err = s.hours(ctx, f)
 	return out, err
 }
@@ -76,7 +76,7 @@ func (s *Store) addFacets(ctx context.Context, f Filter, out uiapi.ActivityList)
 func (s *Store) facet(ctx context.Context, f Filter, col string) ([]uiapi.Count, error) {
 	cond, args := f.where(s.cfg, col)
 	x := exprOf(col)
-	rows, err := s.db.QueryContext(ctx, `SELECT `+x+` AS v, count(*) FROM events WHERE `+cond+` AND `+x+` <> '' GROUP BY v ORDER BY count(*) DESC, v LIMIT ?`, append(args, s.cfg.Paging.FacetValues)...) //nolint:gosec // G202: col is one of five fixed column names
+	rows, err := s.db.QueryContext(ctx, `SELECT `+x+` AS v, count(*) FROM events WHERE `+cond+` AND `+x+` <> '' GROUP BY v ORDER BY count(*) DESC, v LIMIT ?`, append(args, s.cfg.Paging.FacetValues)...) //nolint:gosec // G202: col is one of a few fixed column names
 	if err != nil {
 		return nil, fmt.Errorf("uidata: facet %s: %w", col, err)
 	}

@@ -15,7 +15,11 @@ const DAY = 86400000;
 const TOP = 4;
 const DEFAULT_LIMIT = 50;
 const MAX_EVENTS = 200;
-const FACET_FILTERS = Object.freeze(['verdict', 'tool', 'rule', 'project', 'session', 'decided_by']);
+/** Filter parameter to the value of an event it is compared with; the server counts `confirmed_by` as `none` when nobody confirmed. */
+const FACET_VALUES = Object.freeze(/** @type {Record<string, (e: WireEvent) => string>} */ ({
+  verdict: (e) => e.verdict, tool: (e) => e.tool, rule: (e) => e.rule, project: (e) => e.project, session: (e) => e.session, decided_by: (e) => e.decided_by,
+  agent: (e) => e.host, confirmed_by: (e) => e.confirmed_by || 'none',
+}));
 
 /** @param {unknown} body @param {number} [status] */
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -138,7 +142,7 @@ class FakeServer {
     const since = q.get('since') ? Date.parse(/** @type {string} */ (q.get('since'))) : 0;
     const text = (q.get('q') ?? '').toLowerCase();
     return this.world.events.filter((e) => Date.parse(e.time) >= since && (!q.get('event') || e.event === q.get('event')) && (!text || `${e.preview} ${e.shape} ${e.rule}`.toLowerCase().includes(text))
-      && FACET_FILTERS.every((f) => f === skip || !q.get(f) || /** @type {any} */ (e)[f] === q.get(f)));
+      && Object.entries(FACET_VALUES).every(([f, value]) => f === skip || !q.get(f) || value(e) === q.get(f)));
   }
 
   /** @param {URLSearchParams} q */
@@ -147,7 +151,7 @@ class FakeServer {
     const limit = Number(q.get('limit') ?? DEFAULT_LIMIT);
     const at = Number(q.get('cursor') || 0);
     const facet = (/** @type {string} */ f, /** @type {(e: WireEvent) => string} */ key) => counts(this.#filtered(q, f), key);
-    return { items: rows.slice(at, at + limit), next_cursor: at + limit < rows.length ? String(at + limit) : '', total: rows.length, facets: { verdict: facet('verdict', (e) => e.verdict), tool: facet('tool', (e) => e.tool), rule: facet('rule', (e) => e.rule), project: facet('project', (e) => e.project), event: counts(this.#filtered(q, 'event'), (e) => e.event), decided_by: facet('decided_by', (e) => e.decided_by), agent: facet('agent', (e) => e.host), subagent: [] }, index: this.#index(), series: hourly(rows) };
+    return { items: rows.slice(at, at + limit), next_cursor: at + limit < rows.length ? String(at + limit) : '', total: rows.length, facets: { verdict: facet('verdict', (e) => e.verdict), tool: facet('tool', (e) => e.tool), rule: facet('rule', (e) => e.rule), project: facet('project', (e) => e.project), event: counts(this.#filtered(q, 'event'), (e) => e.event), decided_by: facet('decided_by', (e) => e.decided_by), agent: facet('agent', FACET_VALUES.agent), subagent: [], session: facet('session', FACET_VALUES.session), confirmed_by: facet('confirmed_by', FACET_VALUES.confirmed_by) }, index: this.#index(), series: hourly(rows) };
   }
 
   /** @param {number} days */

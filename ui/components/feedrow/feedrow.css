@@ -91,7 +91,8 @@
     display: none;
   }
   .z-feed__audit .z-feedrow {
-    grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+    /* Every row is its own grid, so the chip column starts at the width of the widest chip (allow, deny): the command then starts at one x in all rows. */
+    grid-template-columns: var(--sz-58) minmax(var(--sz-64), auto) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
   }
   @media (max-width: 760px) {
     .z-feedrow,

@@ -733,6 +733,18 @@
               "items": {
                 "$ref": "#/$defs/Count"
               }
+            },
+            "session": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Count"
+              }
+            },
+            "confirmed_by": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Count"
+              }
             }
           },
           "required": [
@@ -743,7 +755,9 @@
             "event",
             "decided_by",
             "agent",
-            "subagent"
+            "subagent",
+            "session",
+            "confirmed_by"
           ]
         },
         "index": {

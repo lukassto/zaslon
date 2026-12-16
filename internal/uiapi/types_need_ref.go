@@ -56,8 +56,12 @@ type Facets struct {
 	Project   []Count `json:"project"`
 	Event     []Count `json:"event"`
 	DecidedBy []Count `json:"decided_by"`
-	Agent     []Count `json:"agent"`
-	Subagent  []Count `json:"subagent"`
+	// Agent counts the host program that made the call, Subagent stays empty until the log records subagent types.
+	Agent    []Count `json:"agent"`
+	Subagent []Count `json:"subagent"`
+	Session  []Count `json:"session"`
+	// ConfirmedBy counts `ui`, `cli` and `none`.
+	ConfirmedBy []Count `json:"confirmed_by"`
 }
 
 // Hour is one bucket of the hourly series.

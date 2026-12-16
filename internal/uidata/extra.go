@@ -10,8 +10,9 @@ import (
 	"github.com/lukassto/zaslon/internal/uiapi"
 )
 
-// hourBuckets is how many hourly buckets of the filtered range the activity chart gets.
-const hourBuckets = 72
+// hourBuckets is how many hourly buckets of the filtered range the activity chart gets: the longest range of
+// the page, 14 days, so the chart never loses the oldest hours of a long range.
+const hourBuckets = 14 * 24
 
 const (
 	hoursHead = `SELECT substr(ts, 1, 13) AS h, coalesce(sum(verdict = 'allow'), 0), coalesce(sum(verdict = 'ask'), 0), coalesce(sum(verdict = 'deny'), 0) FROM events WHERE `

@@ -14,8 +14,8 @@ const EventAll = "*"
 
 // Filter selects events. Empty members select everything.
 type Filter struct {
-	Verdict, Tool, Rule, Project, Session, Event, Shape, DecidedBy, Text string
-	Since, Until                                                         time.Time
+	Verdict, Tool, Rule, Project, Session, Event, Shape, DecidedBy, Host, ConfirmedBy, Text string
+	Since, Until                                                                            time.Time
 	// Before is the cursor: only events with a smaller sequence number.
 	Before int
 }
@@ -42,6 +42,8 @@ func (f Filter) where(cfg Config, skip string) (string, []any) {
 	add("rule", f.Rule)
 	add("project", f.Project)
 	add("session", f.Session)
+	add("host", f.Host)
+	add("confirmed_by", f.ConfirmedBy)
 	add("shape", f.Shape)
 	switch f.Event {
 	case EventAll:
@@ -154,6 +156,10 @@ const (
 		` WHEN verdict = 'ask' THEN (CASE WHEN ` + ranExpr + ` THEN 'human_yes' ELSE 'human_no' END) ELSE 'rule' END)`
 )
 
+// confirmedExpr is how an entry was confirmed: `ui` or `cli` when the entry says
+// so and `none` otherwise, so the facet counts every entry like the page shows.
+const confirmedExpr = `(CASE WHEN confirmed_by IN ('ui', 'cli') THEN confirmed_by ELSE 'none' END)`
+
 // exprOf maps a filter name to its column or derived expression.
 func exprOf(col string) string {
 	switch col {
@@ -161,6 +167,8 @@ func exprOf(col string) string {
 		return decidedExpr
 	case "outcome":
 		return outcomeExpr
+	case "confirmed_by":
+		return confirmedExpr
 	}
 	return col
 }

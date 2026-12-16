@@ -187,7 +187,7 @@ export function createHttpApi(options) {
       /** @type {Record<string, Record<string, number>>} */
       const facets = {};
       for (const [facet, rows] of Object.entries(r.facets)) facets[facet] = countMap(rows);
-      return { rows: r.items.map(entryOf), total: r.total, facets, next: r.next_cursor, index: r.index };
+      return { rows: r.items.map(entryOf), total: r.total, facets, next: r.next_cursor, index: r.index, series: r.series };
     },
     explain: (subject) => composeExplain(run, api, subject, missing),
     evaluate: async (cmd) => evaluationOf(await post(ROUTES.rulesTry, { text: cmd, command: cmd, tool: 'Bash' })),

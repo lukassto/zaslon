@@ -3,16 +3,14 @@ import { clock } from '../lib/clock.js';
 import { formatCount, formatDay, formatHm } from '../lib/format.js';
 import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
-import { BY_LABELS } from '../lib/audit.js';
 import { createPager } from './activity-pager.js';
 import { createRowList } from './activity-list.js';
-import { DEFAULT_RANGE_MS, FACETS, MIN_BAR_DAYS, RANGES, chipsOf, fromParams, jsonLines, queryOf, toggle, trimEmptyDays } from './activity-model.js';
+import { DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, fromParams, histogram, jsonLines, queryOf, toggle, valueLabel } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
 const FACET_TOP = 4;
 /** How far before the end of the list the next page is asked for. */
 const LOOKAHEAD = '600px 0px';
-const DAY_MS = 86400000;
 /** @param {number} ts @returns {string} The day heading a row sits under. */
 const dayOf = (ts) => formatDay(ts, clock().now());
 
@@ -29,30 +27,25 @@ function exportButton(ctx, loaded) {
 }
 
 /**
- * The chart covers the days the log has: empty days before the first call are cut and the left label says how far back it reaches.
- * One day is no chart, so it hides.
+ * The chart follows the search, the facets and the range, like the list. Its bars are hours, or a few hours for a long range.
  * @param {ReturnType<typeof ui.Hourbars>} bars
- * @param {readonly { allow: number, ask: number, deny: number }[]} series
+ * @param {import('../api/types.js').AuditResult['series']} series
+ * @param {number} rangeMs
  */
-function paintBars(bars, series) {
-  const days = trimEmptyDays(series);
-  bars.update(days);
-  bars.labels([days.length > 1 ? `${days.length - 1} days ago` : '', 'allow, ask and deny per day', 'today']);
-  bars.el.hidden = days.length < 2;
+function paintBars(bars, series, rangeMs) {
+  const { bars: hours, step } = histogram(series, clock().now(), rangeMs);
+  bars.update(hours, step);
+  bars.labels(axisLabels(rangeMs, step));
 }
 
 /**
- * The first page also brings the chart; later pages only the rows. Both ask for the server's default page length.
+ * One page of the list. The first page of a selection also carries the hourly series, which paint() draws; later pages only add rows. Both ask for the server's default page length.
  * @param {import('../app/context.js').AppContext} ctx
  * @param {{ selected: import('./activity-model.js').Selection, q: string, rangeMs: number }} state
- * @param {ReturnType<typeof ui.Hourbars>} bars
  * @param {{ cursor?: string, signal: AbortSignal }} page
  */
-async function fetchRows(ctx, state, bars, { cursor, signal }) {
-  const days = Math.max(MIN_BAR_DAYS, Math.ceil(state.rangeMs / DAY_MS));
-  const [result, overview] = await Promise.all([ctx.api.audit(queryOf(state, { cursor, signal })), cursor ? null : ctx.api.overview(days)]);
-  if (overview && !signal.aborted) paintBars(bars, overview.series);
-  return result;
+async function fetchRows(ctx, state, { cursor, signal }) {
+  return ctx.api.audit(queryOf(state, { cursor, signal }));
 }
 
 /**
@@ -77,9 +70,9 @@ export function render(ctx) {
   /** @type {unknown} */ let typing = null;
   /** @type {readonly import('../api/types.js').Entry[]} */ let rows = [];
   let epoch = -1;
-  const facets = ui.Facets({ topN: FACET_TOP, open: ['verdict', 'tool'], onToggle: (facet, value) => change(() => { state.selected = toggle(state.selected, facet, value); }) });
+  const facets = ui.Facets({ topN: FACET_TOP, open: OPEN_FACETS, onToggle: (facet, value) => change(() => { state.selected = toggle(state.selected, facet, value); }) });
   const chips = ui.FilterChips({ onRemove: (id) => { const [facet, value] = id.split('\u0000'); change(() => { state.selected = toggle(state.selected, facet, value); }); } });
-  const bars = ui.Hourbars({ unit: 'd', labels: ['days ago', 'allow, ask and deny per day', 'today'] });
+  const bars = ui.Hourbars({ labels: axisLabels(DEFAULT_RANGE_MS, 4) });
   const feed = ui.Feed({ variant: 'audit' });
   const count = ui.Text({ text: '', num: true, tone: 'dim' });
   const search = ui.Input({ kind: 'search', label: 'Search audit', placeholder: 'Search commands and rules ( / )', onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => change(() => { state.q = v; }), SEARCH_DELAY_MS); } });
@@ -91,7 +84,7 @@ export function render(ctx) {
     makeRow: (e, run) => entryRow(e, { onOpen: ctx.openEntry, day: true, repeat: run ? { count: run.count, since: formatHm(run.oldest) } : undefined }),
     makeEmpty: () => ui.Empty({ text: 'No entries match these filters.', action: ui.Cli({ text: 'zaslon audit --since 7d' }) }),
   });
-  const pager = createPager({ fetchPage: (cursor, signal) => fetchRows(ctx, state, bars, { cursor, signal }), onChange: paint });
+  const pager = createPager({ fetchPage: (cursor, signal) => fetchRows(ctx, state, { cursor, signal }), onChange: paint });
   /** The page near the end of the list asks for the next one before the reader gets there. */
   const watcher = typeof IntersectionObserver === 'function' ? new IntersectionObserver((hits) => { if (hits.some((x) => x.isIntersecting)) void pager.more(); }, { rootMargin: LOOKAHEAD }) : null;
   /** @type {Element | null} */ let watched = null;
@@ -108,6 +101,7 @@ export function render(ctx) {
    */
   function paint(s, result) {
     if (result && s.epoch !== epoch) {
+      paintBars(bars, result.series, state.rangeMs);
       paintFacets(result.facets);
       chips.update(chipsOf(state.selected));
       list.rebuild(s.rows);
@@ -123,7 +117,7 @@ export function render(ctx) {
 
   /** @param {import('../api/types.js').AuditResult['facets']} counts */
   function paintFacets(counts) {
-    facets.update(FACETS.map((f) => ({ id: f.id, label: f.label, options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: f.id === 'decided_by' ? (BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (value)] ?? value) : value, count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
+    facets.update(FACETS.map((f) => ({ id: f.id, label: f.label, options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: valueLabel(f.id, value), count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
   }
 
   const toolbar = ui.Stack({ dir: 'row', gap: 'sm', children: [search, range, exporter, count] });

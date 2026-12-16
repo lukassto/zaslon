@@ -248,6 +248,7 @@
  * @property {Record<string, Record<string, number>>} facets Facet id to value to count.
  * @property {string} next Cursor of the next page, empty on the last one.
  * @property {WireIndex} index
+ * @property {readonly { time: string, allow: number, ask: number, deny: number }[]} series Verdicts per clock hour of the whole selection, oldest first; hours without a call are missing.
  */
 
 /**
