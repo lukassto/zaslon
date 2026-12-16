@@ -50,7 +50,7 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/activity?verdict=&tool=&rule=&project=&session=&event=&decided_by=&q=&since=&until=&cursor=&limit=",
+      "path": "/api/v1/activity?verdict=&tool=&rule=&project=&session=&event=&decided_by=&agent=&confirmed_by=&q=&since=&until=&cursor=&limit=",
       "request": null,
       "response": "ActivityList",
       "write": false,
@@ -356,7 +356,7 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/activity/export?verdict=&tool=&rule=&project=&session=&event=&decided_by=&q=&since=&until=",
+      "path": "/api/v1/activity/export?verdict=&tool=&rule=&project=&session=&event=&decided_by=&agent=&confirmed_by=&q=&since=&until=",
       "request": null,
       "response": "",
       "write": false,

@@ -49,7 +49,7 @@ func (f *fakeBackend) NeedsYou(context.Context) (uiapi.NeedsYou, error) {
 }
 
 func (f *fakeBackend) Activity(context.Context, uiapi.Query) (uiapi.ActivityList, error) {
-	return uiapi.ActivityList{Items: []uiapi.Event{ev()}, Index: idx(), Series: []uiapi.Hour{}, Facets: uiapi.Facets{Verdict: []uiapi.Count{}, Tool: []uiapi.Count{}, Rule: []uiapi.Count{}, Project: []uiapi.Count{}, Event: []uiapi.Count{}, DecidedBy: []uiapi.Count{}, Agent: []uiapi.Count{}, Subagent: []uiapi.Count{}}}, nil
+	return uiapi.ActivityList{Items: []uiapi.Event{ev()}, Index: idx(), Series: []uiapi.Hour{}, Facets: uiapi.Facets{Verdict: []uiapi.Count{}, Tool: []uiapi.Count{}, Rule: []uiapi.Count{}, Project: []uiapi.Count{}, Event: []uiapi.Count{}, DecidedBy: []uiapi.Count{}, Agent: []uiapi.Count{}, Subagent: []uiapi.Count{}, Session: []uiapi.Count{}, ConfirmedBy: []uiapi.Count{}}}, nil
 }
 
 func (f *fakeBackend) EventDetail(context.Context, string) (uiapi.EventDetail, error) {

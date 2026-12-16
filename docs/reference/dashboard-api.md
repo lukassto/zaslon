@@ -93,7 +93,9 @@ The sealed audit entry has no field for who decided, for the agent or for the ty
 
 - `decided_by` is `ui` or `cli` when the entry says so (`confirmed_by`), `monitor` for an entry that monitor mode only observed, `release` or `approval` when an approval lowered the ask, `learned` when the entry that created that approval has the reason `learned`, `tool_class` for a call of a tool that a person classified (the entry that created the classification has the reason `tool-class`), `human_yes` for an ask that a later `post` entry with the same tool use shows as run, `human_no` for an ask without one, and `rule` otherwise. The overview counts the same values in `breakdowns.decided_by`.
 - `outcome` is `stopped` for a deny and for an ask that never ran, and `ran` for an allow and for an ask that ran. It is empty for entries that are not calls.
-- The `agent` and `subagent` facets, the `taint_source` of a session and its `subagent_types` are empty lists or empty strings until the log records them.
+- The `agent` facet counts the host program that made the call (the filter is `agent`). The `subagent` facet, the `taint_source` of a session and its `subagent_types` are empty lists or empty strings until the log records them.
+- The `confirmed_by` facet (and filter) counts `ui`, `cli` and `none` for entries that no one confirmed, and the `session` facet counts calls per session.
+- `series` of `GET /api/v1/activity` holds the verdicts per hour of the filtered selection, oldest first, so the chart follows the search, the facets and the range.
 
 A filter with several values writes them separated by commas, for example `verdict=ask,deny`. Every value of one facet is an alternative, different facets must all match.
 

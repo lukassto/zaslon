@@ -216,3 +216,42 @@ func TestSessionsCarryTheTimeOfTheirFirstTaint(t *testing.T) {
 		t.Fatalf("%+v %v", tainted, err)
 	}
 }
+
+func TestSessionAgentAndConfirmedFacets(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Session: "s1", Host: "claude-code", Preview: "ls"})
+	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Session: "s1", Host: "claude-code", Preview: "pwd"})
+	f.add(audit.Entry{Tool: "Bash", Verdict: "ask", Session: "s2", Host: "codex", Preview: "make"})
+	f.refresh()
+	ctx := context.Background()
+	all, err := f.store.Activity(ctx, Filter{}, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := func(cs []uiapi.Count) map[string]int {
+		m := map[string]int{}
+		for _, c := range cs {
+			m[c.Value] = c.Count
+		}
+		return m
+	}
+	// The index keeps the hash of the session id, so the test reads the counts, not the names.
+	if sc := all.Facets.Session; len(sc) != 2 || sc[0].Count != 2 || sc[1].Count != 1 {
+		t.Errorf("session facet: %v", sc)
+	}
+	if got := counts(all.Facets.Agent); got["claude-code"] != 2 || got["codex"] != 1 {
+		t.Errorf("agent facet: %v", got)
+	}
+	if got := counts(all.Facets.ConfirmedBy); got["none"] != 3 || len(got) != 1 {
+		t.Errorf("confirmed_by facet: %v", got)
+	}
+	one, err := f.store.Activity(ctx, Filter{Host: "codex", ConfirmedBy: "none"}, 10)
+	if err != nil || one.Total != 1 || one.Items[0].Preview != "make" {
+		t.Fatalf("host filter: %v %+v", err, one.Items)
+	}
+	// A facet ignores its own filter, so the other agents stay visible.
+	if got := counts(one.Facets.Agent); got["claude-code"] != 2 {
+		t.Errorf("agent facet under its own filter: %v", got)
+	}
+}

@@ -50,7 +50,7 @@ func (b *Backend) Activity(ctx context.Context, q uiapi.Query) (uiapi.ActivityLi
 }
 
 func filterOf(q uiapi.Query) (uidata.Filter, error) {
-	f := uidata.Filter{Verdict: q["verdict"], Tool: q["tool"], Rule: q["rule"], Project: q["project"], Session: q["session"], Event: q["event"], DecidedBy: q["decided_by"], Text: q["q"]}
+	f := uidata.Filter{Verdict: q["verdict"], Tool: q["tool"], Rule: q["rule"], Project: q["project"], Session: q["session"], Event: q["event"], DecidedBy: q["decided_by"], Host: q["agent"], ConfirmedBy: q["confirmed_by"], Text: q["q"]}
 	var err error
 	if f.Before, err = uidata.DecodeCursor(q["cursor"]); err != nil {
 		return f, err
