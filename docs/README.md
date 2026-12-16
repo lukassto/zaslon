@@ -23,6 +23,7 @@ Index of the Zaslon documentation.
 
 - [Use the dashboard](how-to/use-the-dashboard.md): start `zaslon ui`, read the log, allow changes, set the language and export.
 - [Set up notifications](how-to/set-up-notifications.md): add a channel, routes and a test in the dashboard.
+- [Share a verified audit excerpt](how-to/share-a-verified-audit-excerpt.md): export part of the audit log as a bundle that someone else can check offline.
 - [Use the analyst MCP server](how-to/use-the-analyst-mcp-server.md): turn it on, register it and which clients fit.
 
 ## Explanation

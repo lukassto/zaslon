@@ -389,7 +389,7 @@
       "response": "",
       "write": false,
       "presence": false,
-      "summary": "Every event the filters select, newest first, as JSON lines or CSV (format), up to the export cap. The headers X-Zaslon-Export-Total, -Rows and -Truncated say how many match, how many are written and whether the cap cut off the oldest. It holds what the index holds: shapes and redacted previews, never raw command text.",
+      "summary": "Every event the filters select, newest first, as JSON lines, CSV or a verified bundle (format), up to the export cap. The headers X-Zaslon-Export-Total, -Rows and -Truncated say how many match, how many are written and whether the cap cut off the oldest. It holds what the index holds: shapes and redacted previews, never raw command text.",
       "content_type": "application/x-ndjson"
     },
     {

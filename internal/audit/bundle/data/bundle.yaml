@@ -1,0 +1,17 @@
+# Name and limits of the verified audit bundle. Loading validates every value,
+# see config.go.
+
+# The "format" field of every bundle. A file with another name is refused.
+format: zaslon-audit-bundle
+
+limits:
+  # The largest bundle that verify-export reads. A bundle is untrusted input,
+  # so the size is capped before it is parsed.
+  max_bytes: 268435456
+  # The most records (shown entries plus links) of one bundle. The export
+  # refuses to write more, and verify-export refuses to read more.
+  max_records: 1000000
+
+# Characters of a filter value that the manifest keeps. The manifest only
+# describes the export for the reader, nothing is proven by it.
+filter_value_max: 128

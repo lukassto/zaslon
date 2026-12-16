@@ -28,7 +28,7 @@ import { composeExplain, composeLanes, composePalette } from './compose.js';
  * @property {(id: string) => Promise<import('./types.js').SessionDetail | null>} sessionDetail
  * @property {(rangeMs: number) => Promise<readonly import('./types.js').LaneSession[]>} lanes
  * @property {(q: string, group: 'rule' | 'session', page?: { cursor?: string, project?: string }) => Promise<import('./types.js').SearchResult>} search One page of search groups; `next` is the cursor of the following page. `project` narrows the calls of the groups.
- * @property {(query: AuditQuery, format: 'csv' | 'jsonl') => Promise<import('./types.js').ExportFile>} exportAudit Every row the filters select, not only the loaded ones, up to the server's cap.
+ * @property {(query: AuditQuery, format: 'csv' | 'jsonl' | 'bundle') => Promise<import('./types.js').ExportFile>} exportAudit Every row the filters select, not only the loaded ones, up to the server's cap.
  * @property {() => Promise<import('./types.js').PaletteData>} paletteData
  * @property {(onEvent: (event: ServerEvent) => void) => () => void} watch Live decisions and index changes; the return value stops listening.
  */
@@ -128,11 +128,13 @@ export class ApiError extends Error {
    * @param {number} status
    * @param {string} code Code of the contract's Error definition.
    * @param {string} message
+   * @param {string} [reason] The `details.reason` of the error, when the server names one, for a text of its own.
    */
-  constructor(status, code, message) {
+  constructor(status, code, message, reason = '') {
     super(errorText(code, message));
     this.status = status;
     this.code = code;
+    this.reason = reason;
   }
 }
 
@@ -144,6 +146,12 @@ export class ApiError extends Error {
  * @property {(url: string) => { addEventListener: (type: string, fn: (e: { data: string }) => void) => void, close: () => void }} [eventSource]
  * @property {string} [base]
  */
+
+/** @param {Response} res A failed answer. @returns {Promise<ApiError>} The error of its body, with the reason when the server names one. */
+async function failureOf(res) {
+  const failure = await res.json().catch(() => ({}));
+  return new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '', failure.error?.details?.reason ?? '');
+}
 
 /**
  * JSON over fetch: the CSRF header on writes, the contract's error object turned into an `ApiError`.
@@ -162,15 +170,13 @@ export function transport({ fetch: doFetch, csrf, base = '' }) {
   async function call(path, method, body, extra = {}) {
     const res = await doFetch(base + path, request(method, body, extra));
     if (res.ok) return res.status === 204 ? null : res.json();
-    const failure = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
+    throw await failureOf(res);
   }
   /** @param {string} path @returns {Promise<{ text: string, header: (name: string) => string }>} A file, not JSON: the body and the headers. */
   async function download(path) {
     const res = await doFetch(base + path, { ...request('GET', undefined, {}), headers: { [CSRF_HEADER]: csrf() } });
     if (!res.ok) {
-      const failure = await res.json().catch(() => ({}));
-      throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
+      throw await failureOf(res);
     }
     return { text: await res.text(), header: (name) => res.headers.get(name) ?? '' };
   }
@@ -246,7 +252,7 @@ export function createHttpApi(options) {
     },
     async exportAudit(query, format) {
       const { text, header } = await download(`${ROUTES.export}?${exportParams(query, format, now())}`);
-      return { text, filename: `zaslon-activity.${format}`, total: Number(header(EXPORT_HEADERS.total)), rows: Number(header(EXPORT_HEADERS.rows)), truncated: header(EXPORT_HEADERS.truncated) === 'true' };
+      return { text, filename: format === 'bundle' ? 'zaslon-audit-bundle.json' : `zaslon-activity.${format}`, total: Number(header(EXPORT_HEADERS.total)), rows: Number(header(EXPORT_HEADERS.rows)), truncated: header(EXPORT_HEADERS.truncated) === 'true' };
     },
     paletteData: () => composePalette(run),
     watch(onEvent) {

@@ -180,10 +180,22 @@ class FakeServer {
     const rows = this.#filtered(q);
     const held = rows.slice(0, EXPORT_CAP);
     const csv = q.get('format') === 'csv';
-    if (!csv && q.get('format') && q.get('format') !== 'jsonl') return fail(400, 'bad_request', 'format is jsonl or csv');
+    const bundle = q.get('format') === 'bundle';
+    if (!csv && !bundle && q.get('format') && q.get('format') !== 'jsonl') return fail(400, 'bad_request', 'format is jsonl, csv or bundle');
+    if (bundle) return this.#bundle(rows, held);
     const cell = (/** @type {string} */ v) => `"${v.replaceAll('"', '""')}"`;
     const body = csv ? `${['id', 'time', 'session', 'tool', 'verdict', 'rule', 'preview'].join(',')}\n${held.map((e) => [e.id, e.time, e.session, e.tool, e.verdict, e.rule, e.preview].map(cell).join(',')).join('\n')}\n` : held.map((e) => JSON.stringify(e)).join('\n') + (held.length ? '\n' : '');
     return new Response(body, { status: 200, headers: { 'content-type': csv ? 'text/csv; charset=utf-8' : 'application/x-ndjson', 'x-zaslon-export-total': String(rows.length), 'x-zaslon-export-rows': String(held.length), 'x-zaslon-export-truncated': String(rows.length > held.length) } });
+  }
+
+  /**
+   * The fake bundle has the shape of a real one in outline only: no chain and no anchor that anyone could check.
+   * @param {WireEvent[]} rows
+   * @param {WireEvent[]} held
+   */
+  #bundle(rows, held) {
+    const body = `${JSON.stringify({ format: 'zaslon-audit-bundle', version: 1, fake: true, entries: held.map((e) => e.id) })}\n`;
+    return new Response(body, { status: 200, headers: { 'content-type': 'application/json', 'x-zaslon-export-total': String(rows.length), 'x-zaslon-export-rows': String(held.length), 'x-zaslon-export-truncated': String(rows.length > held.length) } });
   }
 
   /** @param {number} days */

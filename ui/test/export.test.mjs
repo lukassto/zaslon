@@ -4,7 +4,7 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { flush, makeContext, spyApi } from './helpers/app.mjs';
 import { render as activity } from '../pages/activity.js';
 import { createFakeServer } from '../api/fake-server.js';
-import { CSRF_HEADER, createHttpApi, exportParams } from '../api/api.js';
+import { ApiError, CSRF_HEADER, createHttpApi, exportParams } from '../api/api.js';
 
 /** @type {ReturnType<typeof installDom>} */ let dom;
 /** @type {ReturnType<typeof fakeClock>} */ let clock;
@@ -54,7 +54,7 @@ test('export: a selection past the cap says it was cut, with both counts', async
 
 test('export: a refusal of the server reaches the caller as an error', async () => {
   const { api } = client();
-  await assert.rejects(() => api.exportAudit({ rangeMs: DAY }, /** @type {any} */ ('xml')), /format is jsonl or csv|rejected|bad/i);
+  await assert.rejects(() => api.exportAudit({ rangeMs: DAY }, /** @type {any} */ ('xml')), /format is jsonl, csv or bundle|rejected|bad/i);
 });
 
 test('Activity page: the export buttons ask the server with the current filters and hand the file to the browser', async () => {
@@ -105,5 +105,48 @@ test('Activity page: a capped export says so in the toast, and a failed one says
   await flush();
   assert.equal(ctx.toasts.at(-1)?.[0], 'Too many requests. Wait a moment.');
   assert.equal(jsonl().hasAttribute('disabled'), false, 'the buttons work again after a failure');
+  page.destroy?.();
+});
+
+test('export: a verified bundle is a JSON file with its own name, over the same route and filters', async () => {
+  const { api, urls } = client();
+  const file = await api.exportAudit({ rangeMs: DAY, filters: { verdict: ['deny'] } }, 'bundle');
+  assert.equal(file.filename, 'zaslon-audit-bundle.json');
+  assert.equal(JSON.parse(file.text).format, 'zaslon-audit-bundle');
+  assert.ok(file.rows > 0 && file.total >= file.rows);
+  assert.match(urls.at(-1) ?? '', /\/api\/v1\/activity\/export\?.*verdict=deny.*format=bundle/);
+});
+
+test('export: the reason of a refusal reaches the caller', async () => {
+  const body = { error: { code: 'conflict', message: 'no anchor exists yet', details: { reason: 'no_anchor' } } };
+  const api = createHttpApi({ fetch: async () => new Response(JSON.stringify(body), { status: 409, headers: { 'content-type': 'application/json' } }), csrf: () => 'tok', now: () => clock.now() });
+  await assert.rejects(() => api.exportAudit({ rangeMs: DAY }, 'bundle'), (e) => e instanceof ApiError && e.status === 409 && e.reason === 'no_anchor');
+});
+
+test('Activity page: the Verified bundle button asks for a bundle with the current filters and saves a JSON file', async () => {
+  const spy = spyApi();
+  const ctx = makeContext({ api: spy.api });
+  /** @type {{ name: string, text: string, mime: string }[]} */
+  const saved = [];
+  ctx.download = (name, text, mime) => void saved.push({ name, text, mime });
+  const page = activity(ctx);
+  document.body.appendChild(page.el);
+  await flush();
+  /** @type {HTMLElement} */ (page.el.querySelector('[data-id="verdict"][data-value="deny"]')).click();
+  await flush();
+  const button = () => /** @type {HTMLElement} */ ([...page.el.querySelectorAll('.z-button')].find((b) => b.textContent === 'Export verified bundle'));
+  assert.ok(button(), 'the button sits next to CSV and JSONL');
+  button().click();
+  await flush();
+  const call = spy.calls.find(([n]) => n === 'exportAudit');
+  assert.deepEqual([call?.[1][0].filters, call?.[1][1]], [{ verdict: ['deny'] }, 'bundle']);
+  assert.deepEqual([saved[0].name, saved[0].mime], ['zaslon-audit-bundle.json', 'application/json']);
+  assert.match(ctx.toasts.at(-1)?.[0] ?? '', /^Exported a verified bundle with [\d,]+ entr/);
+  spy.api.exportAudit = () => Promise.reject(Object.assign(new Error('The server could not do that.'), { reason: 'no_anchor' }));
+  button().click();
+  await flush();
+  assert.equal(ctx.toasts.at(-1)?.[0], 'There is no anchor yet. Run zaslon audit anchor, then export again.');
+  assert.equal(ctx.toasts.at(-1)?.[1].kind, 'warn');
+  assert.equal(button().hasAttribute('disabled'), false);
   page.destroy?.();
 });

@@ -244,6 +244,20 @@ func (f *fakeBackend) Export(_ context.Context, q uiapi.Query) (uiapi.ExportJob,
 	if q["format"] == "bad" {
 		return uiapi.ExportJob{}, uiapi.Fail(uiapi.CodeBadRequest, "format is jsonl or csv")
 	}
+	if q["format"] == "bundle" {
+		if q["verdict"] == "none" {
+			e := uiapi.Fail(uiapi.CodeConflict, "no anchor exists yet")
+			e.Details = map[string]any{"reason": "no_anchor"}
+			return uiapi.ExportJob{}, e
+		}
+		return uiapi.ExportJob{
+			ContentType: "application/json", Filename: "zaslon-audit-bundle.json", Total: 3, Rows: 1, Truncated: true,
+			Write: func(_ context.Context, w io.Writer) error {
+				_, err := io.WriteString(w, "{\"format\":\"bundle\"}\n")
+				return err
+			},
+		}, nil
+	}
 	return uiapi.ExportJob{
 		ContentType: "application/x-ndjson", Filename: "zaslon-activity.jsonl", Total: 3, Rows: 1, Truncated: true,
 		Write: func(_ context.Context, w io.Writer) error {

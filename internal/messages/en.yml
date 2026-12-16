@@ -182,15 +182,20 @@ cli.usage.audit: |
   usage: zaslon audit verify [--file FILE] [--anchor FILE|HASH] [--pubkey FILE]
          zaslon audit anchor [--file FILE] [--to-file FILE | --to-managed] [--to-command CMD] [--no-sign]
          zaslon audit keygen
-         zaslon audit show [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored] [--limit N] [--follow]
-         zaslon audit stats [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
-         zaslon audit export [--file FILE] [--format json|csv|otlp-json] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+         zaslon audit show [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored] [--limit N] [--follow]
+         zaslon audit stats [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+         zaslon audit export [--file FILE] [--format json|csv|otlp-json] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+         zaslon audit export --out BUNDLE [--anchors FILE] [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+         zaslon audit verify-export BUNDLE [--pubkey FILE]
 
   verify walks the audit log and checks every entry and link. Prints the entry
   count, the first break with its line number and the last hash. With --anchor
   it also checks that the anchored head and count are still in the chain.
   Exit 0 when everything holds, 1 otherwise. anchor and keygen refuse inside an
   agent session and ask on the terminal. show, stats and export only read.
+  export --out writes a verified bundle of the selected entries that someone
+  else can check with verify-export, without the log. - as the file name means
+  standard output (export) or standard input (verify-export).
 
 cli.usage.auth: |
   usage: zaslon auth enable [--passphrase]
@@ -981,6 +986,54 @@ cli.audit.stats_entries: "entries: {count}"
 cli.audit.stats_verdict: "verdict {name}: {count}"
 cli.audit.stats_rule: "rule {name}: {count}"
 cli.audit.stats_day: "day {day}: {total} decisions, {ask} asks, ask rate {rate}%"
+cli.audit.bad_until: "cannot read --until {value}: use a duration such as 24h or 7d, a date or an RFC 3339 time"
+cli.audit.export_format_out: "--out writes a bundle, so it cannot be combined with --format"
+cli.audit.export_anchors_out: "--anchors belongs to --out"
+cli.audit.export_no_store: "zaslon: this platform has no managed directory for the anchors, name the anchor file with --anchors"
+cli.audit.export_no_anchor: "zaslon: {path} holds no anchor, so nothing can vouch for an excerpt. Run zaslon audit anchor first."
+cli.audit.export_broken: "zaslon: the audit chain breaks at line {line}, a bundle would carry the damage. Run zaslon audit verify."
+cli.audit.export_none: "zaslon: no entry matches the filters, there is nothing to export"
+cli.audit.export_uncovered: "zaslon: no anchor counts the newest selected entry yet. Run zaslon audit anchor, or select older entries with --until."
+cli.audit.export_mismatch: "zaslon: the log and the covering anchor disagree, the log was changed or replaced. Run zaslon audit verify --anchor FILE."
+cli.audit.export_too_large: "zaslon: the excerpt reaches too far back from its anchor to fit one bundle. Narrow the range."
+cli.audit.export_exists: "zaslon: {path} exists already, name a new file"
+cli.audit.export_done: "bundle: {path}, {entries} entries shown, {omitted} only as commitments, chain positions {first} to {last}"
+cli.audit.bundle_file: "bundle: {path}"
+cli.audit.bundle_entries: "entries: {shown} shown, {omitted} between them and the anchor as commitments only"
+cli.audit.bundle_positions: "positions: {first} to {last} of the chain"
+cli.audit.bundle_times: "shown entries from {first} to {last}"
+cli.audit.bundle_partial: "chain: the excerpt does not start at the first entry of the chain, earlier entries are not covered"
+cli.audit.bundle_anchor: "anchor: counts {count} entries, made {time}"
+cli.audit.bundle_trust_pinned: "anchor_signature: ok, signed by the pinned key {key}"
+cli.audit.bundle_trust_named: "anchor_signature: ok, signed by the key {key} that the bundle names, it is not pinned"
+cli.audit.bundle_trust_unsigned: "anchor_signature: none, the anchor is not signed"
+cli.audit.bundle_head: "head: {hash}"
+cli.audit.bundle_unpinned: >-
+  zaslon: the signature was checked against the key the bundle names, which
+  proves the anchor was not edited but not whose it is. Get the public key of
+  the sender (audit-key.pub) over another channel and pass it with --pubkey.
+cli.audit.bundle_limits: >-
+  zaslon: this shows the entries are the ones the chain held up to the anchor. It does not show that the
+  selection is complete, and says nothing about entries after the anchor.
+cli.audit.bundle_problem.size: "bundle_problem: the file is larger than a bundle may be"
+cli.audit.bundle_problem.parse: "bundle_problem: the file is not a bundle"
+cli.audit.bundle_problem.format: "bundle_problem: the file is not a Zaslon audit bundle"
+cli.audit.bundle_problem.version: "bundle_problem: the bundle has a format version this build does not read, update zaslon or ask for an export with this version"
+cli.audit.bundle_problem.canonical: "bundle_problem: the file was changed, its bytes are not what the exporter wrote"
+cli.audit.bundle_problem.digest: "bundle_problem: the digest does not match, the file was changed"
+cli.audit.bundle_problem.records: "bundle_problem: the records are missing, too many, or start with a commitment instead of an entry"
+cli.audit.bundle_problem.record_shape: "bundle_problem: record {index} is neither an entry nor a commitment"
+cli.audit.bundle_problem.bad_entry: "bundle_problem: record {index} is not a valid audit entry"
+cli.audit.bundle_problem.bad_link: "bundle_problem: record {index} is a malformed commitment"
+cli.audit.bundle_problem.chain_broken: "bundle_problem: record {index} does not follow the one before it, an entry was removed, added or changed"
+cli.audit.bundle_problem.genesis: "bundle_problem: the first record claims a place in the chain that does not fit its previous hash"
+cli.audit.bundle_problem.anchors: "bundle_problem: the bundle needs exactly one valid anchor"
+cli.audit.bundle_problem.head_mismatch: "bundle_problem: the last record is not the head that the anchor states: the entries are not the ones that were anchored"
+cli.audit.bundle_problem.count: "bundle_problem: the anchor counts fewer entries than the bundle holds"
+cli.audit.bundle_problem.manifest: "bundle_problem: the manifest states something the records do not"
+cli.audit.bundle_problem.bad_sig: "bundle_problem: the signature of the anchor does not verify"
+cli.audit.bundle_problem.unsigned: "bundle_problem: a public key is pinned, but the anchor is not signed"
+cli.audit.bundle_problem.wrong_key: "bundle_problem: the anchor is signed by a key other than the pinned one"
 
 doctor.zaslon.audit.protection.title: "Audit log resists a rewrite"
 doctor.zaslon.audit.protection.none.detail: "Protection level {level}: there is no audit log yet."
