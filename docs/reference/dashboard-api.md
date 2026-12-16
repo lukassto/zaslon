@@ -78,7 +78,7 @@ The API belongs to the dashboard and is not a public interface of the guard. It 
 
 ## Language
 
-`GET /api/v1/settings` carries `language`, and `PUT /api/v1/settings` takes it: `system`, `en`, `de` or `ru`. The server stores it in `ui.yml` and refuses any other value with `bad_request`. A missing or unknown value in the file reads as `system`. The value chooses the language of the page and of the sentences that the server words itself: the Needs-you cards (titles, labels, buttons, relative times), the health details and fixes, the learn reasons and the reason and pack texts of an event. Codes, ids, verdicts, enum values, rule ids, paths and every other value are never translated. The page picks its own language, for `system` the first language of the browser that the dashboard speaks, else English. The front end keeps its texts in `ui/i18n/<language>.json`; a text missing in a language is shown in English.
+`GET /api/v1/settings` carries `language`, and `PUT /api/v1/settings` takes it: `system`, `en`, `de` or `ru`. The server stores it in `ui.yml` and refuses any other value with `bad_request`. A missing or unknown value in the file reads as `system`. The value chooses the language of the page and of the sentences that the server words itself: the Needs-you cards (titles, labels, buttons, relative times), the health details and fixes, the learn reasons, the reason and pack texts of an event and the intent and reason of every built-in rule (`summary` in the rule list and search, `summary` and `reason` in the rule detail). Codes, ids, verdicts, enum values, rule ids, paths and every other value are never translated. The page picks its own language, for `system` the first language of the browser that the dashboard speaks, else English. The front end keeps its texts in `ui/i18n/<language>.json`; a text missing in a language is shown in English.
 
 ### Language of a request
 
@@ -89,7 +89,7 @@ Every route accepts the query parameter `lang` (`en`, `de` or `ru`) and reads th
 3. The first language of `Accept-Language`, in the order of its `q` values, that the server has.
 4. English.
 
-A value the server has no catalog for counts as not given, so a new language in the page never breaks a response. A text that a language has not translated is English, key by key. The translations are `internal/messages/de.yml` and `ru.yml`, a plural is written `{n, plural, one {# file} other {# files}}` and Russian gives all four forms `one`, `few`, `many` and `other`.
+A value the server has no catalog for counts as not given, so a new language in the page never breaks a response. A text that a language has not translated is English, key by key. The rule texts are keyed by rule id (`rule.<id>.intent` and `rule.<id>.reason`) in `de.yml` and `ru.yml` only, English is the text of the policy pack, and a test fails when a built-in rule lacks an entry or an entry has no rule. The `yaml` of a rule detail, the examples and the rules of the user's policy file are never translated. The translations are `internal/messages/de.yml` and `ru.yml`, a plural is written `{n, plural, one {# file} other {# files}}` and Russian gives all four forms `one`, `few`, `many` and `other`.
 
 Three kinds of text stay English in every language, on purpose:
 

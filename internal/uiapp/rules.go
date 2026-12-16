@@ -13,6 +13,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uidata"
@@ -27,6 +28,7 @@ func hashOf(b []byte) string {
 // locates that file.
 func (b *Backend) Rules(ctx context.Context) (uiapi.RuleList, error) {
 	out := uiapi.RuleList{Rules: []uiapi.RuleInfo{}, Packs: []uiapi.PackInfo{}}
+	msg := b.msgFor(ctx)
 	list, err := policy.ListRules(nil)
 	if err != nil {
 		return out, uiapi.Fail(uiapi.CodeInternal, "the built-in rules could not be listed")
@@ -42,7 +44,7 @@ func (b *Backend) Rules(ctx context.Context) (uiapi.RuleList, error) {
 			order = append(order, r.Pack)
 		}
 		counts[r.Pack]++
-		out.Rules = append(out.Rules, uiapi.RuleInfo{ID: r.ID, Pack: r.Pack, Verdict: r.Verdict, Summary: r.Intent, Source: "builtin", Layer: layerEmbedded, Hits: hits[r.ID], Locked: r.Locked})
+		out.Rules = append(out.Rules, uiapi.RuleInfo{ID: r.ID, Pack: r.Pack, Verdict: r.Verdict, Summary: ruleText(msg, r.ID, messages.RuleIntent, r.Intent), Source: "builtin", Layer: layerEmbedded, Hits: hits[r.ID], Locked: r.Locked})
 	}
 	for _, n := range order {
 		out.Packs = append(out.Packs, uiapi.PackInfo{Name: n, Source: "builtin", Rules: counts[n]})
@@ -57,6 +59,18 @@ func (b *Backend) Rules(ctx context.Context) (uiapi.RuleList, error) {
 		out.Packs = append(out.Packs, uiapi.PackInfo{Name: layerUser, Source: layerUser, Rules: n})
 	}
 	return out, nil
+}
+
+// ruleText words one text of a built-in rule in the language of the request. A
+// language that does not translate the rule, and English itself, keep the text
+// of the policy pack. The user's own rules are never translated.
+func ruleText(msg messages.Messages, id, field, english string) string {
+	if t, ok := msg.(messages.Translator); ok {
+		if s, found := t.Translation(messages.RuleKey(id, field)); found {
+			return s
+		}
+	}
+	return english
 }
 
 // Layers of a rule.
@@ -119,7 +133,7 @@ func (b *Backend) RuleDetail(ctx context.Context, id string) (uiapi.RuleDetail, 
 	if !found {
 		return out, uiapi.Fail(uiapi.CodeNotFound, "no such rule")
 	}
-	b.describeRule(ctx, &out)
+	b.describeRule(ctx, b.msgFor(ctx), &out)
 	evs, err := b.deps.Index.Activity(ctx, uidata.Filter{Rule: id}, 1)
 	if err != nil {
 		return out, b.wrap(err)
@@ -146,7 +160,7 @@ func (b *Backend) RuleDetail(ctx context.Context, id string) (uiapi.RuleDetail, 
 // describeRule adds what a person reads about a rule: the rule as written, why
 // it exists and its golden examples. A rule whose text cannot be found keeps
 // the summary only.
-func (b *Backend) describeRule(ctx context.Context, out *uiapi.RuleDetail) {
+func (b *Backend) describeRule(ctx context.Context, msg messages.Messages, out *uiapi.RuleDetail) {
 	out.Tags, out.Examples = []string{}, uiapi.RuleExamples{Match: []string{}, NotMatch: []string{}}
 	var doc policy.RuleDoc
 	var err error
@@ -160,6 +174,9 @@ func (b *Backend) describeRule(ctx context.Context, out *uiapi.RuleDetail) {
 		return
 	}
 	out.YAML, out.Reason = doc.YAML, doc.Reason
+	if out.Rule.Layer == layerEmbedded {
+		out.Reason = ruleText(msg, out.Rule.ID, messages.RuleReason, doc.Reason)
+	}
 	out.Examples = uiapi.RuleExamples{Match: nonNil(doc.Examples.Match), NotMatch: nonNil(doc.Examples.NotMatch)}
 	out.Tags = append(out.Tags, out.Rule.Pack)
 	if doc.Blast != "" {

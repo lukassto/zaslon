@@ -436,7 +436,12 @@
   },
   "serverSkip": {
     "release": [
-      "doctor.zaslon.update."
+      "doctor.zaslon.update.",
+      "rule.cloud.helm-uninstall.",
+      "rule.publish.gh-release."
+    ],
+    "pack": [
+      "rule.filesystem.archive-remove-files."
     ],
     "audit": [
       "doctor.zaslon.audit.protection."
