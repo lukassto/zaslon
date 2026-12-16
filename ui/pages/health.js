@@ -7,6 +7,8 @@ import { Loaded, messageOf, note } from './kit.js';
 const LOG_LINES = 40;
 const LOG_REFRESH_MS = 4200;
 const BUDGET_MS = 10;
+/** The index states of the contract; each has a label key, anything else shows as the server wrote it. */
+const INDEX_STATES = Object.freeze(['ready', 'building', 'stale', 'error']);
 const LEVELS = Object.freeze(['info', 'warn', 'error']);
 const STATUS = Object.freeze({ ok: 'pass', warn: 'warn', fail: 'fail' });
 
@@ -21,7 +23,7 @@ function latencyOf(h) {
       ui.Tile({ label: t('health.p50'), value: fmt(h.latency.p50_ms), sub: t('health.samples', { n: h.latency.samples }), tone: 'neutral' }),
       ui.Tile({ label: t('health.p95'), value: fmt(h.latency.p95_ms), sub: t('health.budget', { n: BUDGET_MS }), tone: h.latency.p95_ms !== null && h.latency.p95_ms > BUDGET_MS ? 'ask' : 'allow' }),
       ui.Tile({ label: t('health.chain'), value: h.chain.ok ? t('health.chain_verified') : t('health.chain_check'), sub: t('health.chain_entries', { n: h.chain.entries }), tone: h.chain.ok ? 'allow' : 'deny' }),
-      ui.Tile({ label: t('health.index'), value: h.index.state, sub: h.index.message, tone: h.index.state === 'ready' ? 'allow' : 'ask' }),
+      ui.Tile({ label: t('health.index'), value: INDEX_STATES.includes(h.index.state) ? t(`health.index_state.${h.index.state}`) : h.index.state, sub: h.index.message, tone: h.index.state === 'ready' ? 'allow' : 'ask' }),
     ] }),
     note(t('health.versions', { zaslon: h.zaslon_version, ui: h.version })),
   ] });

@@ -1,13 +1,21 @@
 /** Search: words resolve to rules first, then the audit rows those rules explain. Group by rule or by session. */
 import { clock } from '../lib/clock.js';
-import { formatCount } from '../lib/format.js';
 import { ui } from '../index.js';
 import { t } from '../lib/i18n.js';
 import { entryRow } from '../app/entryrow.js';
 
 const TYPING_DELAY_MS = 150;
-/** Keys, not words: the suggestions follow the language and a translator may pick terms that the synonym table knows. */
-const SUGGESTION_KEYS = Object.freeze(['kubernetes_secrets', 'force_push', 'install', 'deploy_prod', 'dotenv']);
+/**
+ * The label of a suggestion follows the language, the query does not: the synonym table that the server searches with
+ * is English, so a chip in any language runs the English term.
+ */
+const SUGGESTIONS = Object.freeze([
+  { key: 'kubernetes_secrets', words: ['kubernetes', 'secrets'] },
+  { key: 'force_push', words: ['force', 'push'] },
+  { key: 'install', words: ['install'] },
+  { key: 'deploy_prod', words: ['deploy', 'prod'] },
+  { key: 'dotenv', words: ['.env'] },
+]);
 
 /**
  * @param {import('../api/types.js').SearchGroup} g
@@ -45,7 +53,7 @@ export function render(ctx) {
   }
 
   function intro() {
-    const chips = ui.Stack({ dir: 'row', gap: 'sm', children: SUGGESTION_KEYS.map((k) => ui.Button({ label: t(`search.suggestion.${k}`), size: 'sm', onClick: () => { input.value = t(`search.suggestion.${k}`); set(input.value); } })) });
+    const chips = ui.Stack({ dir: 'row', gap: 'sm', children: SUGGESTIONS.map((s) => ui.Button({ label: t(`search.suggestion.${s.key}`), size: 'sm', onClick: () => { input.value = s.words.join(' '); set(input.value); } })) });
     return ui.Empty({ text: t('search.intro'), action: chips });
   }
 
@@ -55,7 +63,7 @@ export function render(ctx) {
     if (mine !== serial) return;
     if (!result) return out.replaceChildren(intro());
     if (!result.groups.length && !result.entries) return out.replaceChildren(ui.Empty({ text: t('search.nothing', { q }) }));
-    return out.replaceChildren(ui.Text({ text: t('search.summary', { rules: formatCount(result.rules), entries: formatCount(result.entries) }), tone: 'dim', num: true, as: 'p' }), ...result.groups.map((g) => groupNode(g, group, ctx)));
+    return out.replaceChildren(ui.Text({ text: t('search.summary', { rules: result.rules, entries: result.entries }), tone: 'dim', num: true, as: 'p' }), ...result.groups.map((g) => groupNode(g, group, ctx)));
   }
 
   void run();

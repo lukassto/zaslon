@@ -45,7 +45,7 @@ function afterAsk(ran) {
 /** @param {import('../api/types.js').Evaluation | null} ev @returns {TraceLine[]} One line per layer that matched. */
 function layerLines(ev) {
   const layers = ev?.layers ?? [];
-  if (!layers.length) return [[t('console.trace.no_layers'), 'dim']];
+  if (!layers.length) return [[`     ${t('console.trace.no_layers')}`, 'dim']];
   return layers.map((l) => [`     ${l.decided ? '=> ' : '   '}${(l.rule || '-').padEnd(28)}${`[${l.name}]`.padEnd(11)}${l.verdict}`, l.decided ? 'win' : 'hit']);
 }
 
@@ -169,7 +169,7 @@ export class ConsoleController {
     const tone = ev.verdict === 'deny' ? 'err' : ev.verdict === 'ask' ? 'warn' : 'ok';
     const decided = ev.layers.find((l) => l.decided);
     this.pane.print(t('console.try.result', { verdict: ev.verdict, rule: ev.rule || t('console.try.no_rule'), layer: decided?.name ?? t('console.try.default_layer') }), tone);
-    for (const x of ev.layers.filter((l) => !l.decided).slice(0, 3)) this.pane.print(t('console.try.also', { rule: x.rule, verdict: x.verdict }), 'dim');
+    for (const x of ev.layers.filter((l) => !l.decided).slice(0, 3)) this.pane.print(`   ${t('console.try.also', { rule: x.rule, verdict: x.verdict })}`, 'dim');
     return undefined;
   }
 

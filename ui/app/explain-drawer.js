@@ -12,7 +12,7 @@ export function createExplainDrawer({ api, go, onConsole }) {
   const mark = (id) => {
     for (const r of document.querySelectorAll('.z-feedrow')) toggleState(/** @type {HTMLElement} */ (r), 'sel', r.getAttribute('data-id') === id);
   };
-  const drawer = ui.Drawer({
+  const build = () => ui.Drawer({
     title: t('console.drawer.title'),
     linkLabel: t('console.drawer.open_in_console'),
     onLink: () => {
@@ -22,17 +22,29 @@ export function createExplainDrawer({ api, go, onConsole }) {
     },
     onClose: () => mark(null),
   });
+  let drawer = build();
+  /** @param {import('../api/types.js').Entry} entry */
+  async function show(entry) {
+    subject = entry;
+    const ex = await api.explain(entry.id);
+    if (!ex) return;
+    drawer.body.replaceChildren(ui.Explain({ explanation: ex, onRule: (id) => go('rules', { rule: id }), onSession: (id) => go('sessions', { session: id }), onSuggest: (x) => go('approvals', { suggest: x.id }) }));
+    drawer.open();
+    mark(entry.id);
+  }
   return {
-    el: drawer.el,
+    get el() {
+      return drawer.el;
+    },
     close: () => drawer.close(),
-    /** @param {import('../api/types.js').Entry} entry */
-    async open(entry) {
-      subject = entry;
-      const ex = await api.explain(entry.id);
-      if (!ex) return;
-      drawer.body.replaceChildren(ui.Explain({ explanation: ex, onRule: (id) => go('rules', { rule: id }), onSession: (id) => go('sessions', { session: id }), onSuggest: (x) => go('approvals', { suggest: x.id }) }));
-      drawer.open();
-      mark(entry.id);
+    open: show,
+    /** Builds the drawer again in the active language, with the open explanation if there was one, and swaps it into the page. */
+    async relabel() {
+      const wasOpen = drawer.isOpen();
+      const old = drawer.el;
+      drawer = build();
+      old.replaceWith(drawer.el);
+      if (wasOpen && subject) await show(subject);
     },
   };
 }

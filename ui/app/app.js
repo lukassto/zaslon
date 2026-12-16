@@ -63,19 +63,40 @@ export async function createApp({ api, admin, env, systemLight, root, storage, p
   const consoleCtl = new ConsoleController({ api, go: services.go, store: consoleStore(storage), onState: ({ open, dock }) => { shell?.setConsole(open, dock); chrome?.setConsoleOpen(open); } });
   const drawer = createExplainDrawer({ api, go: services.go, onConsole: (e) => consoleCtl.show(e) });
   const palette = createPalette({ api, pages, actions: { go: services.go, openEntry: (id) => void api.explain(id).then((x) => x && host.openEntry(x.entry)), enableChanges: () => void services.guard.toggle(true), armed: () => services.guard.isArmed() } });
-  chrome = createChrome({ pages, status, guard: services.guard, onSearch: () => void palette.open(), onConsole: () => consoleCtl.toggle() });
+  const makeChrome = () => createChrome({ pages, status, guard: services.guard, onSearch: () => void palette.open(), onConsole: () => consoleCtl.toggle() });
+  chrome = makeChrome();
   shell = ui.Shell({ sidebar: chrome.sidebar, title: pages[0].title, hint: pages[0].hint, topActions: chrome.topActions, console: consoleCtl.pane.el, drawer: drawer.el });
   shell.setConsole(consoleCtl.isOpen(), consoleCtl.pane.dock());
   chrome.setConsoleOpen(consoleCtl.isOpen());
   services.bindArmbar(chrome.armbar);
   root.appendChild(shell.el);
-  const router = createPageHost({ pages, shell, nav: chrome.nav, services, panels: { close: drawer.close, open: (e) => void drawer.open(e), showInConsole: (e) => consoleCtl.show(e), isConsoleOpen: () => consoleCtl.isOpen(), setSubject: (e) => consoleCtl.set(e) } });
+  const router = createPageHost({ pages, shell, nav: /** @type {ReturnType<typeof ui.Nav>} */ ({ setCurrent: (id) => chrome?.nav.setCurrent(id) }), services, panels: { close: drawer.close, open: (e) => void drawer.open(e), showInConsole: (e) => consoleCtl.show(e), isConsoleOpen: () => consoleCtl.isOpen(), setSubject: (e) => consoleCtl.set(e) } });
   const host = { openEntry: (/** @type {import('../api/types.js').Entry} */ e) => (consoleCtl.isOpen() ? consoleCtl.set(e) : void drawer.open(e)) };
+  /** Swaps in a new sidebar and top bar and hands the live state (write switch, console button, current page, badge) to them. */
+  function rebuildChrome() {
+    const old = chrome;
+    if (!old) return;
+    chrome = makeChrome();
+    old.sidebar.replaceWith(chrome.sidebar);
+    old.topActions.forEach((node, i) => node.replaceWith(chrome?.topActions[i] ?? node));
+    old.destroy();
+    services.bindArmbar(chrome.armbar);
+    services.guard.repaint();
+    chrome.setConsoleOpen(consoleCtl.isOpen());
+    const current = router.page();
+    if (current) chrome.nav.setCurrent(current.id);
+    chrome.nav.setBadge(services.needs.count());
+  }
   const stopNeeds = services.needs.subscribe(() => chrome?.nav.setBadge(services.needs.count()));
   await Promise.all([services.guard.start(), services.needs.refresh()]);
   const stopRoute = router.start();
   // Dates and "ago" are written when a page renders, so a language change renders the open page again.
-  const stopLanguage = i18n.onChange(() => router.refresh());
+  // The frame was built once, so the sidebar, the top actions and the drawer are built again; the page is built again too.
+  const stopLanguage = i18n.onChange(() => {
+    rebuildChrome();
+    void drawer.relabel();
+    router.refresh();
+  });
   const stopKeys = createKeyBindings({ pages, services, router, consoleCtl, drawer, palette, view: shell.view });
   const onResize = () => chrome?.nav.layout();
   window.addEventListener('resize', onResize);

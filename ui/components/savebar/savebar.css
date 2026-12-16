@@ -22,7 +22,11 @@
     transform: none;
   }
   .z-savebar__message {
+    align-items: baseline;
     color: var(--c-text-2);
+    column-gap: var(--sp-4);
+    display: flex;
+    flex-wrap: wrap;
     font-size: var(--fs-12-5);
   }
 }

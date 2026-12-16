@@ -59,4 +59,10 @@
     gap: var(--sp-16);
     padding: var(--sp-8) var(--sp-14);
   }
+  /* The gap between a key and its word is layout, so the texts carry no leading space. */
+  .z-palette__foot > span {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--sp-1);
+  }
 }
