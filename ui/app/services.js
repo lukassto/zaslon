@@ -23,14 +23,15 @@ import { NeedsStore } from './needs.js';
  * @property {Guard} guard
  * @property {NeedsStore} needs
  * @property {(armbar: ReturnType<typeof ui.Armbar>) => void} bindArmbar The guard drives the switch once the frame has built it.
+ * @property {(setting: string) => Promise<void>} setLanguage Applies a saved `language` setting at once: loads its catalogue and renders the page again.
  * @property {() => void} destroy
  */
 
 /**
- * @param {{ api: import('../api/api.js').Api, admin: Services['admin'], theme: Services['theme'], env: Env, storage: Services['storage'] }} o
+ * @param {{ api: import('../api/api.js').Api, admin: Services['admin'], theme: Services['theme'], env: Env, storage: Services['storage'], language?: { apply: (setting: string) => Promise<void> } }} o
  * @returns {Services}
  */
-export function createServices({ api, admin, theme, env, storage }) {
+export function createServices({ api, admin, theme, env, storage, language = { apply: async () => {} } }) {
   const toasts = ui.Toasts();
   document.body.appendChild(toasts.el);
   /** @type {import('./context.js').AppContext['toast']} */
@@ -53,6 +54,7 @@ export function createServices({ api, admin, theme, env, storage }) {
       if (window.location.hash === next) window.dispatchEvent(new window.HashChangeEvent('hashchange'));
       else window.location.hash = next;
     },
+    setLanguage: (setting) => language.apply(setting),
     destroy: () => toasts.el.remove(),
   };
 }

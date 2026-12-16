@@ -67,4 +67,4 @@ function storage() {
 }
 
 await Promise.all([...BASE_SHEETS, ...MANIFEST.map((e) => `components/${e.name}/${e.name}.css`)].map(loadSheet));
-await createApp({ ...(await pickApis()), env: browserEnv(), systemLight: () => window.matchMedia('(prefers-color-scheme: light)').matches, root: document.body, storage: storage() });
+await createApp({ ...(await pickApis()), env: browserEnv(), systemLight: () => window.matchMedia('(prefers-color-scheme: light)').matches, root: document.body, storage: storage(), dev: new URLSearchParams(window.location.search).has('fake') });

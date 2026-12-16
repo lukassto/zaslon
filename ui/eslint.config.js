@@ -36,7 +36,7 @@ export default defineConfig([
   {
     files: ['**/*.{js,mjs}'],
     linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' },
-    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { document: 'readonly', window: 'readonly', globalThis: 'readonly', console: 'readonly', process: 'readonly', matchMedia: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', URL: 'readonly' } },
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { document: 'readonly', window: 'readonly', globalThis: 'readonly', console: 'readonly', process: 'readonly', matchMedia: 'readonly', setTimeout: 'readonly', clearTimeout: 'readonly', URL: 'readonly' } },
     rules: rules(),
   },
   // the catalogue and its helpers are the one place that builds interactive DOM and sets custom properties

@@ -1,3 +1,5 @@
+import { i18n, t } from './i18n.js';
+
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 const MS = 1000;
@@ -11,7 +13,7 @@ const pad = (n) => (n < 10 ? `0${n}` : String(n));
  * @returns {string}
  */
 export function formatLeft(ms) {
-  if (ms <= 0) return 'expired';
+  if (ms <= 0) return t('time.expired');
   const total = Math.floor(ms / MS);
   const hours = Math.floor(total / SECONDS_PER_HOUR);
   const minutes = Math.floor((total % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE);
@@ -35,10 +37,28 @@ export function formatShare(part, total) {
  * @returns {string}
  */
 export function formatCount(n) {
-  return n.toLocaleString('en-GB');
+  return cached('n', {}).format(n);
 }
 
 const MS_PER_DAY = 86400000;
+
+/** @type {Map<string, Intl.NumberFormat | Intl.DateTimeFormat>} Formatters are costly to build, so each locale builds one per kind. */
+const formatters = new Map();
+
+/**
+ * @param {'n' | 'abs' | 'day'} kind
+ * @param {Intl.DateTimeFormatOptions} options
+ * @returns {Intl.NumberFormat & Intl.DateTimeFormat} The formatter of the active locale; it follows a language change because the locale is part of the key.
+ */
+function cached(kind, options) {
+  const id = `${i18n.intl()}|${kind}`;
+  let f = formatters.get(id);
+  if (!f) {
+    f = kind === 'n' ? new Intl.NumberFormat(i18n.intl()) : new Intl.DateTimeFormat(i18n.intl(), options);
+    formatters.set(id, f);
+  }
+  return /** @type {Intl.NumberFormat & Intl.DateTimeFormat} */ (f);
+}
 const SECONDS = 1000;
 const JUST_NOW_S = 10;
 
@@ -62,28 +82,29 @@ export function formatHm(ts) {
  */
 export function formatDay(ts, now) {
   const a = new Date(ts).toDateString();
-  if (a === new Date(now).toDateString()) return 'Today';
-  if (a === new Date(now - MS_PER_DAY).toDateString()) return 'Yesterday';
-  return new Date(ts).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  if (a === new Date(now).toDateString()) return t('time.today');
+  if (a === new Date(now - MS_PER_DAY).toDateString()) return t('time.yesterday');
+  return cached('day', { weekday: 'short', day: 'numeric', month: 'short' }).format(ts);
 }
 
 /** @param {number} ts @returns {string} Date and time for a tooltip or a fact row. */
 export function formatAbs(ts) {
-  return new Date(ts).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  return cached('abs', { dateStyle: 'medium', timeStyle: 'short' }).format(ts);
 }
 
 /**
  * @param {number} ts
  * @param {number} now
- * @returns {string} `just now`, `12 s ago`, `5 min ago`, `3 h ago`, `2 d ago`.
+ * @returns {string} In English `just now`, `12 s ago`, `5 min ago`, `3 h ago`, `2 d ago`. The words are messages, not
+ * `Intl.RelativeTimeFormat`: its short forms read `12 sec. ago`, and the dashboard keeps its compact English forms.
  */
 export function formatAgo(ts, now) {
   const s = Math.max(0, Math.round((now - ts) / SECONDS));
-  if (s < JUST_NOW_S) return 'just now';
-  if (s < SECONDS_PER_MINUTE) return `${s} s ago`;
-  if (s < SECONDS_PER_HOUR) return `${Math.round(s / SECONDS_PER_MINUTE)} min ago`;
-  if (s < MS_PER_DAY / SECONDS) return `${Math.round(s / SECONDS_PER_HOUR)} h ago`;
-  return `${Math.round(s / (MS_PER_DAY / SECONDS))} d ago`;
+  if (s < JUST_NOW_S) return t('time.justNow');
+  if (s < SECONDS_PER_MINUTE) return t('time.ago.seconds', { n: s });
+  if (s < SECONDS_PER_HOUR) return t('time.ago.minutes', { n: Math.round(s / SECONDS_PER_MINUTE) });
+  if (s < MS_PER_DAY / SECONDS) return t('time.ago.hours', { n: Math.round(s / SECONDS_PER_HOUR) });
+  return t('time.ago.days', { n: Math.round(s / (MS_PER_DAY / SECONDS)) });
 }
 
 /** @param {string} id @returns {string} The first characters of a session id, without a `s-` prefix, as the lists show it. */

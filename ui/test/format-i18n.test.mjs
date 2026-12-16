@@ -1,0 +1,75 @@
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { formatAbs, formatAgo, formatCount, formatDay, formatLeft } from '../lib/format.js';
+import { i18n } from '../lib/i18n.js';
+import { installDom } from './helpers/dom.mjs';
+
+for (const l of ['de', 'ru']) i18n.register(l, JSON.parse(readFileSync(new URL(`../i18n/${l}.json`, import.meta.url), 'utf8')));
+
+/** @type {ReturnType<typeof installDom>} */
+let dom;
+beforeEach(() => { dom = installDom(); });
+afterEach(() => { i18n.setLocale('en'); dom.restore(); });
+
+const NOW = new Date(2026, 11, 16, 14, 30, 0).getTime();
+const SEC = 1000;
+const MIN = 60 * SEC;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+/** @param {number} ms @returns {string} `formatAgo` for a time that long ago, with no-break spaces made plain. */
+const ago = (ms) => formatAgo(NOW - ms, NOW).replace(/\s/g, ' ');
+
+test('English output is the compact form the dashboard always showed', () => {
+  assert.deepEqual([3 * SEC, 12 * SEC, 5 * MIN, 3 * HOUR, 2 * DAY].map(ago), ['just now', '12 s ago', '5 min ago', '3 h ago', '2 d ago']);
+  assert.equal(formatCount(1234567), '1,234,567');
+  assert.equal(formatLeft(0), 'expired');
+  assert.equal(formatDay(NOW, NOW), 'Today');
+  assert.equal(formatDay(NOW - DAY, NOW), 'Yesterday');
+  assert.equal(formatDay(NOW - 3 * DAY, NOW).replace(/\s/g, ' '), 'Sun 13 Dec');
+  assert.equal(formatAbs(NOW).replace(/\s/g, ' '), '16 Dec 2026, 14:30');
+});
+
+test('German relative time, dates and numbers', () => {
+  i18n.setLocale('de');
+  assert.deepEqual([3 * SEC, 12 * SEC, 5 * MIN, 3 * HOUR, 1 * DAY, 2 * DAY].map(ago), ['gerade eben', 'vor 12 Sek.', 'vor 5 Min.', 'vor 3 Std.', 'vor 1 Tag', 'vor 2 Tagen']);
+  assert.equal(formatCount(1234567), '1.234.567');
+  assert.equal(formatLeft(0), 'abgelaufen');
+  assert.equal(formatDay(NOW, NOW), 'Heute');
+  assert.equal(formatDay(NOW - DAY, NOW), 'Gestern');
+  assert.equal(formatDay(NOW - 3 * DAY, NOW).replace(/\s/g, ' '), 'So., 13. Dez.');
+  assert.equal(formatAbs(NOW).replace(/\s/g, ' '), '16.12.2026, 14:30');
+});
+
+test('Russian relative time with plural forms, dates and numbers', () => {
+  i18n.setLocale('ru');
+  assert.deepEqual([3 * SEC, 12 * SEC, 5 * MIN, 3 * HOUR].map(ago), ['только что', '12 с назад', '5 мин назад', '3 ч назад']);
+  const days = [1, 2, 4, 5, 11, 21, 22, 25].map((d) => ago(d * DAY));
+  assert.deepEqual(days, ['1 день назад', '2 дня назад', '4 дня назад', '5 дней назад', '11 дней назад', '21 день назад', '22 дня назад', '25 дней назад']);
+  assert.equal(formatCount(1234567).replace(/\s/g, ' '), '1 234 567');
+  assert.equal(formatLeft(0), 'истёк');
+  assert.equal(formatDay(NOW, NOW), 'Сегодня');
+  assert.equal(formatDay(NOW - DAY, NOW), 'Вчера');
+  assert.match(formatAbs(NOW).replace(/\s/g, ' '), /^16 дек\. 2026 г\., 14:30$/);
+});
+
+test('the clock stays 24 hours in every language', () => {
+  for (const l of ['en', 'de', 'ru']) {
+    i18n.setLocale(l);
+    assert.match(formatAbs(new Date(2026, 11, 16, 18, 5).getTime()), /18:05/);
+  }
+});
+
+test('a language change shows in the next call, without a reload', () => {
+  assert.equal(ago(2 * HOUR), '2 h ago');
+  i18n.setLocale('de');
+  assert.equal(ago(2 * HOUR), 'vor 2 Std.');
+  i18n.setLocale('en');
+  assert.equal(ago(2 * HOUR), '2 h ago');
+});
+
+test('the countdown keeps its digits in every language', () => {
+  i18n.setLocale('ru');
+  assert.equal(formatLeft(65 * SEC), '01:05');
+  assert.equal(formatLeft(HOUR + 5 * MIN), '1h 05m');
+});

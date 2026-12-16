@@ -23,6 +23,7 @@ type AboutInfo struct {
 type Settings struct {
 	IdleTimeoutMinutes int                     `json:"idle_timeout_minutes"`
 	LogLevel           string                  `json:"log_level"`
+	Language           string                  `json:"language"`
 	DefaultRangeDays   int                     `json:"default_range_days"`
 	Theme              Theme                   `json:"theme"`
 	Logo               LogoInfo                `json:"logo"`
@@ -41,6 +42,7 @@ type SettingValue struct {
 type SettingsSave struct {
 	IdleTimeoutMinutes int            `json:"idle_timeout_minutes,omitempty"`
 	LogLevel           string         `json:"log_level,omitempty"`
+	Language           string         `json:"language,omitempty"`
 	DefaultRangeDays   int            `json:"default_range_days,omitempty"`
 	Theme              *Theme         `json:"theme,omitempty"`
 	Fields             map[string]any `json:"fields,omitempty"`

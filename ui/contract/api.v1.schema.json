@@ -2356,6 +2356,14 @@
             "debug"
           ]
         },
+        "language": {
+          "enum": [
+            "system",
+            "en",
+            "de",
+            "ru"
+          ]
+        },
         "default_range_days": {
           "type": "integer",
           "minimum": 1
@@ -2409,6 +2417,7 @@
       "required": [
         "idle_timeout_minutes",
         "log_level",
+        "language",
         "default_range_days",
         "theme",
         "logo",
@@ -2430,6 +2439,14 @@
             "warn",
             "info",
             "debug"
+          ]
+        },
+        "language": {
+          "enum": [
+            "system",
+            "en",
+            "de",
+            "ru"
           ]
         },
         "default_range_days": {

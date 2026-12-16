@@ -72,6 +72,10 @@ What each route does is in the `summary` member of its entry in `routes.json`.
 
 The API belongs to the dashboard and is not a public interface of the guard. It is served only on `127.0.0.1` and needs the session cookie, so a script cannot use it without a launch ticket from the terminal of the owner. See [the security of the dashboard](../explanation/dashboard-security.md).
 
+## Language
+
+`GET /api/v1/settings` carries `language`, and `PUT /api/v1/settings` takes it: `system`, `en`, `de` or `ru`. The server stores it in `ui.yml` and refuses any other value with `bad_request`. A missing or unknown value in the file reads as `system`. The value only chooses the language of the page: the server answers in English whatever it is, and the page picks its own language, for `system` the first language of the browser that the dashboard speaks, else English. The front end keeps its texts in `ui/i18n/<language>.json`; a text missing in a language is shown in English.
+
 ## Rule drafts
 
 The server holds no model. `POST /api/v1/rules/draft` answers `available: false` with a message that drafts come from the analyst agent through the MCP `draft_rule` tool. A draft the agent writes is judged like any text: `validate`, `try` and `replay-diff` run the real guard on it under a temporary home, and `PUT /api/v1/rules/policy` saves it after the proof of presence, with the old file kept as a version.

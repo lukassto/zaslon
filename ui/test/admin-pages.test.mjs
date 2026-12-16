@@ -21,6 +21,7 @@ afterEach(() => { clock.restore(); dom.restore(); });
 
 const $ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => /** @type {HTMLElement} */ (root.querySelector(sel));
 const $$ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => [...root.querySelectorAll(sel)].map((e) => /** @type {HTMLElement} */ (e));
+const all = $$;
 const button = (/** @type {ParentNode} */ root, /** @type {string} */ label) => /** @type {HTMLButtonElement} */ ($$(root, 'button').find((b) => b.textContent?.trim().startsWith(label)));
 /** Mounts a page into the document and lets its first loads settle. */
 async function open(/** @type {(ctx: any) => { el: HTMLElement, destroy?: () => void }} */ mount, /** @type {any} */ ctx) {
@@ -395,4 +396,20 @@ test('every interactive element and class on every admin page belongs to the cat
     mounted.destroy?.();
     mounted.el.remove();
   }
+});
+
+test('settings: the language row saves through the confirmation and applies the language at once', async () => {
+  const ctx = adminContext({ params: { tab: 'general' } });
+  const page = await open(settings, ctx);
+  const select = /** @type {HTMLSelectElement} */ (all(page.el, 'select').find((i) => i.getAttribute('aria-label') === 'Language'));
+  assert.deepEqual([...select.options].map((o) => o.textContent), ['System default', 'English', 'Deutsch', 'Русский']);
+  assert.equal(select.value, 'system');
+  select.value = 'de';
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  button($(page.el, '.z-savebar'), 'Save').click();
+  await settle();
+  assert.match(ctx.confirms[0].lines[0], /language: system to de/);
+  assert.equal((await ctx.admin.settings()).language, 'de');
+  assert.deepEqual(ctx.languages, ['de']);
+  page.destroy?.();
 });

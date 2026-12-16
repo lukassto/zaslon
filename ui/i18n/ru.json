@@ -1,0 +1,11 @@
+{
+  "language.system": "Как в системе",
+  "time.ago.days": "{n, plural, one {# день назад} few {# дня назад} many {# дней назад} other {# дня назад}}",
+  "time.ago.hours": "{n} ч назад",
+  "time.ago.minutes": "{n} мин назад",
+  "time.ago.seconds": "{n} с назад",
+  "time.expired": "истёк",
+  "time.justNow": "только что",
+  "time.today": "Сегодня",
+  "time.yesterday": "Вчера"
+}

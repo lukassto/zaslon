@@ -425,6 +425,35 @@ func TestSettingsAndTheme(t *testing.T) {
 	}
 }
 
+// TestLanguageSetting covers the round trip of the language: default, save, a
+// value the build does not offer, and a stale value in ui.yml.
+func TestLanguageSetting(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	r := newRig(t)
+	s, err := r.b.Settings(ctx)
+	if err != nil || s.Language != "system" {
+		t.Fatalf("default language: %+v %v", s, err)
+	}
+	for _, lang := range []string{"de", "ru", "en", "system"} {
+		out, err := r.b.SaveSettings(ctx, actor(), uiapi.SettingsSave{Language: lang})
+		if err != nil || out.Language != lang {
+			t.Fatalf("save %q: %+v %v", lang, out, err)
+		}
+		r.validated(t, "Settings", out)
+	}
+	if _, err := r.b.SaveSettings(ctx, actor(), uiapi.SettingsSave{Language: "xx"}); code(err) != uiapi.CodeBadRequest {
+		t.Fatalf("an unknown language must be refused: %v", err)
+	}
+	// A value saved by another build must not break the page.
+	if err := r.b.writeYAML(r.b.cfg.SettingsFile, uiFile{Language: "xx"}); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := r.b.Settings(ctx); s.Language != "system" {
+		t.Fatalf("a stale language falls back to the default: %q", s.Language)
+	}
+}
+
 func TestThemeIsChecked(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
