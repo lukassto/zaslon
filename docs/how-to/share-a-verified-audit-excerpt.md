@@ -42,6 +42,6 @@ The command prints how many entries it shows, where they sat in the chain, the t
 
 ## How it is built
 
-A bundle is one JSON object: a format name and version, a manifest, one anchor and the records. The reader accepts exactly one spelling of every bundle, so there is no byte that can change unnoticed, and it refuses a version it does not know instead of guessing. A single file travels more easily than a directory, can be signed or hashed by other tools as a whole, and downloads from the dashboard in one request.
+A bundle is one JSON object: a format name and version, a manifest, one anchor and the records. The reader accepts exactly one spelling of every bundle, so there is no byte that can change unnoticed, and it refuses a version it does not know instead of guessing. A single file is simpler to send than a directory, can be signed or hashed by other tools as a whole, and downloads from the dashboard in one request.
 
 The proof reuses the chain and the anchors as they are. Each entry's hash covers the previous hash, so the shown entries and the commitments between them form one unbroken run up to the head hash that the anchor states. A commitment is the state of SHA-256 after the whole blocks of an entry's canonical text up to its previous hash, and the few bytes after them: resuming the hash from it needs the previous hash and gives the entry's hash, and nothing else.
