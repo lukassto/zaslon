@@ -23,9 +23,9 @@ func Merge(base, override map[string]any) map[string]any {
 	}
 	for k, v := range override {
 		bt, bok := out[k].(map[string]any)
-		ot, ook := v.(map[string]any)
+		ov, ook := v.(map[string]any)
 		if bok && ook {
-			out[k] = Merge(bt, ot)
+			out[k] = Merge(bt, ov)
 			continue
 		}
 		out[k] = v

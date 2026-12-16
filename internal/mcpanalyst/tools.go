@@ -73,9 +73,9 @@ func decodeArgs(raw json.RawMessage, into any) error {
 // sourceError words an error of the source. A guard error keeps its message,
 // which is written for a person; anything else is not shown.
 func sourceError(err error) error {
-	var ue *uiapi.Error
-	if errors.As(err, &ue) {
-		return toolError{ue.Message}
+	var apiErr *uiapi.Error
+	if errors.As(err, &apiErr) {
+		return toolError{apiErr.Message}
 	}
 	if err != nil {
 		return toolError{"the request could not be completed"}

@@ -28,9 +28,10 @@ vuln:
 	$(GO_TOOL) govulncheck ./...
 
 # Front end checks: token drift, stylelint, ESLint, types and tests. Needs Node 22 or newer and pnpm.
+# Runs inside ui/ so that corepack picks the pnpm version pinned by ui/package.json.
 ui-check:
-	pnpm --dir ui install --frozen-lockfile
-	pnpm --dir ui run check
+	cd ui && pnpm install --frozen-lockfile
+	cd ui && pnpm run check
 
 # Needs the vale binary: https://vale.sh/docs/install
 docs:

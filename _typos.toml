@@ -14,6 +14,21 @@ extend-exclude = [
   # Vendored and generated data.
   "internal/secrets/third_party/",
   "internal/secrets/data/rules_gen.json",
+  # Translated text: German and Russian catalogs, the generated catalog code, the glossary, the
+  # fake data in the reader's language and the tests that check translated strings.
+  "internal/messages/de.yml",
+  "internal/messages/ru.yml",
+  "internal/messages/generated_locales.go",
+  "internal/messages/locale_test.go",
+  "internal/textcat/marks_test.go",
+  "internal/uiapp/lang_test.go",
+  "ui/i18n/de.json",
+  "ui/i18n/ru.json",
+  "ui/api/fake-text.js",
+  "ui/api/fake-rule-text.js",
+  "ui/scripts/glossary.json",
+  "ui/test/*i18n*.test.mjs",
+  "ui/test/fake-language.test.mjs",
 ]
 
 [default]
