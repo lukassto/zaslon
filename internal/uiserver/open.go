@@ -26,7 +26,7 @@ func WriteLinkFile(prefix, link string) (*LinkFile, error) {
 	}
 	// MkdirTemp makes 0700 already, the explicit mode keeps it true should a
 	// umask or a platform differ.
-	if err := os.Chmod(dir, 0o700); err != nil {
+	if err := os.Chmod(dir, 0o700); err != nil { //nolint:gosec // G302: a directory needs the execute bit, and 0700 is the strictest mode that works
 		_ = os.RemoveAll(dir)
 		return nil, fmt.Errorf("uiserver: link directory: %w", err)
 	}

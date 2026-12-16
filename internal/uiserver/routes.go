@@ -52,6 +52,7 @@ func (s *Server) routes() *mux {
 	s.ruleRoutes(m)
 	s.changeRoutes(m, s.opt.Writes)
 	s.notifyRoutes(m, s.opt.Writes)
+	s.needsRoutes(m, s.opt.Writes)
 	m.HandleFunc("/", s.static)
 	return m
 }
@@ -95,13 +96,6 @@ func (s *Server) changeRoutes(m *mux, ch uiapi.Writes) {
 			return nil, err
 		}
 		return ch.CreateRelease(c, who, in)
-	}))
-	m.HandleFunc("POST /api/v1/needs-you/{id}/later", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
-		in, err := decode[uiapi.Snooze](r, maxBody)
-		if err != nil {
-			return nil, err
-		}
-		return ch.Later(c, who, r.PathValue("id"), in.Hours)
 	}))
 	m.HandleFunc("DELETE /api/v1/approvals/{id}", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
 		return ch.Revoke(c, who, r.PathValue("id"))
@@ -153,6 +147,19 @@ func (s *Server) changeRoutes(m *mux, ch uiapi.Writes) {
 			return nil, err
 		}
 		return ch.SaveSettings(c, who, in)
+	}))
+}
+
+// needsRoutes registers the one change of the needs list. Putting an item off
+// is a write of the dashboard's own state, so it needs the armed session.
+func (s *Server) needsRoutes(m *mux, ch uiapi.Writes) {
+	maxBody := s.opt.Config.Limits.MaxBodyBytes
+	m.HandleFunc("POST /api/v1/needs-you/{id}/later", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.Snooze](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.Later(c, who, r.PathValue("id"), in.Hours)
 	}))
 }
 

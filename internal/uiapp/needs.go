@@ -84,11 +84,7 @@ func (b *Backend) Later(ctx context.Context, _ *uiapi.Actor, id string, hours in
 		return uiapi.NeedsYou{}, uiapi.Fail(uiapi.CodeNotFound, "no such item waits for you")
 	}
 	st := b.readNeeds()
-	for k, until := range st.Snoozed {
-		if t, err := time.Parse(time.RFC3339, until); err != nil || !now.Before(t) || !live[k] {
-			delete(st.Snoozed, k)
-		}
-	}
+	dropStale(st.Snoozed, live, now)
 	st.Snoozed[id] = now.Add(time.Duration(hours) * time.Hour).UTC().Format(time.RFC3339)
 	raw, err := json.Marshal(st)
 	if err != nil {
@@ -98,6 +94,16 @@ func (b *Backend) Later(ctx context.Context, _ *uiapi.Actor, id string, hours in
 		return uiapi.NeedsYou{}, uiapi.Fail(uiapi.CodeUnavailable, "the state file could not be written")
 	}
 	return b.NeedsYou(ctx)
+}
+
+// dropStale forgets the entries that hide nothing: the time has passed, it does
+// not parse, or no such item waits any more.
+func dropStale(snoozed map[string]string, live map[string]bool, now time.Time) {
+	for k, until := range snoozed {
+		if t, err := time.Parse(time.RFC3339, until); err != nil || !now.Before(t) || !live[k] {
+			delete(snoozed, k)
+		}
+	}
 }
 
 // ReleasePreview counts the asks of the last 7 days that a release would lower.

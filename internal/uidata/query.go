@@ -131,16 +131,11 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(s.cfg.Query.TimeoutMs)*time.Millisecond)
 	defer cancel()
 	start := s.now()
-	conn, err := db.Conn(ctx)
+	conn, err := s.limitedConn(ctx, db)
 	if err != nil {
-		return out, wrap(err)
+		return out, err
 	}
 	defer func() { _ = conn.Close() }()
-	// The limit is per connection and SQLite checks it before it builds a value,
-	// so a huge cell fails as a statement error instead of filling the memory.
-	if _, err := sqlite.Limit(conn, sqlite3.SQLITE_LIMIT_LENGTH, s.cfg.Query.MaxCellBytes); err != nil {
-		return out, wrap(err)
-	}
 	rows, err := conn.QueryContext(ctx, q)
 	if err != nil {
 		return out, fmt.Errorf("%w: %w", ErrRefused, err)
@@ -149,6 +144,34 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 	if out.Columns, err = rows.Columns(); err != nil {
 		return out, wrap(err)
 	}
+	if err := s.collect(rows, &out, limit); err != nil {
+		return out, err
+	}
+	out.ElapsedMs = int(s.now().Sub(start).Milliseconds())
+	if err := rows.Err(); err != nil {
+		return out, fmt.Errorf("%w: %w", ErrRefused, err)
+	}
+	return out, nil
+}
+
+// limitedConn takes the connection and sets SQLite's length limit on it. The
+// limit is per connection and SQLite checks it before it builds a value, so a
+// huge cell fails as a statement error instead of filling the memory.
+func (s *Store) limitedConn(ctx context.Context, db *sql.DB) (*sql.Conn, error) {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return nil, wrap(err)
+	}
+	if _, err := sqlite.Limit(conn, sqlite3.SQLITE_LIMIT_LENGTH, s.cfg.Query.MaxCellBytes); err != nil {
+		_ = conn.Close()
+		return nil, wrap(err)
+	}
+	return conn, nil
+}
+
+// collect reads the rows into out: at most limit of them and at most
+// max_result_bytes of text, and says in Truncated when it stopped early.
+func (s *Store) collect(rows *sql.Rows, out *uiapi.QueryResult, limit int) error {
 	size := 0
 	for rows.Next() {
 		if len(out.Rows) == limit {
@@ -157,7 +180,7 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 		}
 		row, err := scanAny(rows, len(out.Columns))
 		if err != nil {
-			return out, err
+			return err
 		}
 		if size += rowBytes(row); size > s.cfg.Query.MaxResultBytes {
 			out.Truncated = true
@@ -165,11 +188,7 @@ func (s *Store) Query(ctx context.Context, q string, limit int) (uiapi.QueryResu
 		}
 		out.Rows = append(out.Rows, row)
 	}
-	out.ElapsedMs = int(s.now().Sub(start).Milliseconds())
-	if err := rows.Err(); err != nil {
-		return out, fmt.Errorf("%w: %w", ErrRefused, err)
-	}
-	return out, nil
+	return nil
 }
 
 // rowBytes is the size of the text of a row, what the answer will carry.
