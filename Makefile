@@ -32,15 +32,16 @@ docs:
 	vale README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs
 
 # Same prose lint as `docs`, in a container: no local Vale needed. The repo is mounted read-only.
-VALE_IMAGE := jdkato/vale@sha256:6cc1dc7b094ff1d93cee6af6a7ae7e46edf5a81fa4eb775e01e05bda0f2260a9
-LYCHEE_IMAGE := lycheeverse/lychee@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+# Pinned images, see scripts/images.env.
+include scripts/images.env
+IMAGE_PREFIX = $(or $(ZASLON_IMAGE_REGISTRY),$(IMAGE_REGISTRY))
 
 docs-docker:
-	docker run --rm -v "$(CURDIR):/work:ro" -w /work $(VALE_IMAGE) README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs
+	docker run --rm -v "$(CURDIR):/work:ro" -w /work $(IMAGE_PREFIX)/$(VALE_IMAGE) README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs
 
 # Offline link and anchor check with the flags CI uses.
 links-docker:
-	docker run --rm -v "$(CURDIR):/work:ro" -w /work $(LYCHEE_IMAGE) --offline --no-progress --include-fragments README.md docs
+	docker run --rm -v "$(CURDIR):/work:ro" -w /work $(IMAGE_PREFIX)/$(LYCHEE_IMAGE) --offline --no-progress --include-fragments README.md docs
 
 # Builds the release of HEAD twice in the pinned GoReleaser image (root and
 # uid 1001) and compares the hashes, see scripts/release-rehearsal.sh.

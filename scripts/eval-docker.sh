@@ -23,7 +23,9 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
-IMAGE='golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34'
+# shellcheck source=scripts/images.sh
+. "$HERE/images.sh"
+IMAGE=$(image_ref "$GOLANG_IMAGE")
 NAME=zaslon-it-eval-$$
 # Without EVAL_GUARDS every guard of the config runs, which is the one full run
 # of a sealed corpus. EVAL_GUARDS limits the run to guard ids or profile keys

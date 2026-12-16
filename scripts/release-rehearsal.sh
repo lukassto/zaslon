@@ -17,10 +17,10 @@
 # The host part keeps to bash 3.2, the version macOS ships.
 set -euo pipefail
 
-# goreleaser/goreleaser:v2.20.3, the GoReleaser version of the release
-# workflow, pinned by the digest of its multi-platform index. The image brings
-# go, git, syft and cosign.
-IMAGE="goreleaser/goreleaser:v2.20.3@sha256:3019e0e61c99808e42ce60c9cf77f7882685ffd2bd09d18ef6da8f9c9810e71c"
+# The GoReleaser image of the release workflow, pinned in scripts/images.env.
+# shellcheck source=scripts/images.sh
+. "$(cd "$(dirname "$0")" && pwd)/images.sh"
+IMAGE=$(image_ref "$GORELEASER_IMAGE")
 
 die() {
   echo "release-rehearsal: $*" >&2
