@@ -372,7 +372,16 @@
       "response": "SearchResults",
       "write": false,
       "presence": false,
-      "summary": "Search over rules, command shapes, reasons and sessions. The matching events come grouped by rule or by session (group), one page of groups at a time (cursor, limit)."
+      "summary": "One page of the groups of a search. The words are widened by the synonym table. group=rule (the default) lists the rules whose text holds a word, best match first, each with its calls; group=session lists the sessions with a matching call, newest first. cursor and limit page through the groups."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/search/synonyms",
+      "request": null,
+      "response": "SearchSynonyms",
+      "write": false,
+      "presence": false,
+      "summary": "The table of words that a search treats as one, which the command palette ranks with too."
     },
     {
       "method": "POST",

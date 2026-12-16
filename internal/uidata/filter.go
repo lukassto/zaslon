@@ -15,7 +15,10 @@ const EventAll = "*"
 // Filter selects events. Empty members select everything.
 type Filter struct {
 	Verdict, Tool, Rule, Project, Session, Event, Shape, DecidedBy, Host, ConfirmedBy, Text string
-	Since, Until                                                                            time.Time
+	// AnyText selects the calls that match at least one of these words, where
+	// Text selects the calls that match all of its words.
+	AnyText      []string
+	Since, Until time.Time
 	// Before is the cursor: only events with a smaller sequence number.
 	Before int
 }
@@ -56,13 +59,23 @@ func (f Filter) where(cfg Config, skip string) (string, []any) {
 	}
 	rc, ra := f.rangeConds()
 	conds, args = append(conds, rc...), append(args, ra...)
-	if match := ftsQuery(cfg, f.Text); match != "" {
-		conds, args = append(conds, "seq IN (SELECT rowid FROM events_fts WHERE events_fts MATCH ?)"), append(args, match)
-	}
+	tc, ta := f.textConds(cfg)
+	conds, args = append(conds, tc...), append(args, ta...)
 	if len(conds) == 0 {
 		return "1 = 1", nil
 	}
 	return strings.Join(conds, " AND "), args
+}
+
+// textConds are the full-text conditions: one for the words that must all
+// match and one for the words of which one must match.
+func (f Filter) textConds(cfg Config) (conds []string, args []any) {
+	for _, match := range []string{ftsQuery(cfg, f.Text), ftsAny(cfg, f.AnyText)} {
+		if match != "" {
+			conds, args = append(conds, "seq IN (SELECT rowid FROM events_fts WHERE events_fts MATCH ?)"), append(args, match)
+		}
+	}
+	return conds, args
 }
 
 // rangeConds are the conditions on time and on the page cursor.

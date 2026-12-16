@@ -39,21 +39,6 @@ type DraftReply struct {
 	Message   string `json:"message"`
 }
 
-// SearchRule is a rule in a search result.
-type SearchRule struct {
-	ID      string `json:"id"`
-	Verdict string `json:"verdict"`
-	Summary string `json:"summary"`
-	Hits    int    `json:"hits"`
-}
-
-// SearchShape is a command shape in a search result.
-type SearchShape struct {
-	Shape   string `json:"shape"`
-	Project string `json:"project"`
-	Count   int    `json:"count"`
-}
-
 // RuleExamples are the commands a rule must match and must leave alone.
 type RuleExamples struct {
 	Match    []string `json:"match"`

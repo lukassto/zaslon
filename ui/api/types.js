@@ -289,15 +289,14 @@
  * @property {string} key Rule id or session id.
  * @property {{ id: string, verdict: Verdict, source: string, summary: string } | null} rule
  * @property {Session | null} session
- * @property {string} why Sentence that says which words matched.
+ * @property {readonly { term: string, via: string }[]} matched The words that matched the rule: typed ones, and synonyms with the word they stand for (`via`). Empty for a session.
  * @property {number} count
  * @property {readonly Entry[]} entries A few examples.
  */
 
 /**
  * @typedef {object} SearchResult
- * @property {number} rules
- * @property {number} entries Entries of the groups on this page.
+ * @property {number} rules Rules that the words match, not only the ones on this page.
  * @property {readonly SearchGroup[]} groups
  * @property {string} next Cursor of the next page of groups, empty on the last one.
  * @property {number} total Groups that match, not only the returned ones.

@@ -53,6 +53,16 @@ export function sessionOf(s, now) {
 }
 
 /**
+ * One group of a search answer: a rule with its calls and the words that matched it, or a session with its matching calls.
+ * @param {any} g A `SearchGroup` of the contract.
+ * @param {number} now
+ * @returns {import('./types.js').SearchGroup}
+ */
+export function searchGroupOf(g, now) {
+  return { key: g.key, rule: g.rule, session: g.session ? sessionOf(g.session, now) : null, matched: g.matched, count: g.count, entries: g.items.map(entryOf) };
+}
+
+/**
  * What an approval is about. The server leaves `scope` empty for a release and names the place in `release`.
  * @param {import('./types.js').WireApproval} a
  * @returns {string}

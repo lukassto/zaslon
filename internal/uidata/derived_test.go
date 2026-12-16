@@ -144,37 +144,27 @@ func TestExportIsJSONLinesOfTheFilteredRange(t *testing.T) {
 	}
 }
 
-func TestSearchGroupsByRuleAndSession(t *testing.T) {
+func TestSessionGroupsMatchAnyWordAndRuleCallsCountTheRule(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	f.seedDecisions()
 	ctx := context.Background()
-	r, err := f.store.Search(ctx, "git", SearchPage{})
-	if err != nil {
-		t.Fatal(err)
+	page, err := f.store.SessionGroups(ctx, []string{"force", "nothing-like-this"}, 0, 0)
+	if err != nil || page.Total != 1 || len(page.Groups) != 1 || page.Groups[0].Count != 1 || len(page.Groups[0].Items) != 1 || page.Next != "" {
+		t.Fatalf("%+v %v", page, err)
 	}
-	if len(r.Rules) < 2 || len(r.Shapes) != 1 || r.Shapes[0].Count != 2 || len(r.Groups) == 0 {
-		t.Fatalf("%+v", r)
-	}
-	for _, kind := range []string{GroupRule, GroupSession} {
-		got, err := f.store.Search(ctx, "git", SearchPage{Group: kind})
-		if err != nil || len(got.Groups) == 0 || got.TotalGroups != len(got.Groups) {
-			t.Fatalf("%s: %+v %v", kind, got, err)
-		}
-		for _, g := range got.Groups {
-			if g.Kind != kind || g.Count < len(g.Items) {
-				t.Errorf("group %s %s counts %d for %d items", g.Kind, g.Key, g.Count, len(g.Items))
-			}
+	// Words of a question that have a meaning in FTS or LIKE stay plain text.
+	for _, w := range []string{"%", "_", `\`, "'", `a" OR "b`, "*", "NEAR(a b)"} {
+		if got, err := f.store.SessionGroups(ctx, []string{w}, 0, 0); err != nil || got.Total != 0 {
+			t.Errorf("%q: %v %+v", w, err, got)
 		}
 	}
-	// Characters with a meaning in LIKE stay plain text.
-	for _, q := range []string{"%", "_", `\`, "'", `a" OR "b`} {
-		if got, err := f.store.Search(ctx, q, SearchPage{}); err != nil || len(got.Shapes) != 0 {
-			t.Errorf("%q: %v %+v", q, err, got.Shapes)
-		}
+	if none, err := f.store.SessionGroups(ctx, nil, 0, 0); err != nil || none.Total != 1 {
+		t.Fatalf("no words select every session: %+v %v", none, err)
 	}
-	if empty, _ := f.store.Search(ctx, "  ", SearchPage{}); len(empty.Groups) != 0 || empty.Rules == nil {
-		t.Fatalf("%+v", empty)
+	n, items, err := f.store.RuleCalls(ctx, "git.reset-hard")
+	if err != nil || n != 4 || len(items) != 3 || items[0].Rule != "git.reset-hard" {
+		t.Fatalf("%d %+v %v", n, items, err)
 	}
 }
 

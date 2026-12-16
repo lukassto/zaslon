@@ -54,40 +54,37 @@ func TestSessionsPageByCursorAndStayPutWhenNewOnesArrive(t *testing.T) {
 	}
 }
 
-func TestSearchGroupsPageByCursor(t *testing.T) {
+func TestSessionGroupsPageByCursor(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
 	ctx := context.Background()
 	for i := 1; i <= 5; i++ {
-		f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: fmt.Sprintf("r.%d", i), Session: "sx", Preview: "git status"})
+		f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: "r.one", Session: fmt.Sprintf("s%d", i), Preview: "git status"})
 	}
+	f.add(audit.Entry{Tool: "Bash", Verdict: "allow", Rule: "r.one", Session: "other", Preview: "ls"})
 	f.refresh()
-	first, err := f.store.Search(ctx, "git", SearchPage{Group: GroupRule, Limit: 2})
-	if err != nil || len(first.Groups) != 2 || first.NextCursor == "" || first.TotalGroups != 5 {
+	first, err := f.store.SessionGroups(ctx, []string{"git"}, 0, 2)
+	if err != nil || len(first.Groups) != 2 || first.Next == "" || first.Total != 5 {
 		t.Fatalf("%+v %v", first, err)
 	}
-	if first.Groups[0].Key != "r.5" || len(first.Groups[0].Items) != 1 {
-		t.Fatalf("groups are newest first: %+v", first.Groups)
-	}
-	var keys []string
-	page := first
-	for len(keys) < 10 {
+	seen := map[string]bool{}
+	for page := first; ; {
 		for _, g := range page.Groups {
-			keys = append(keys, g.Key)
+			if seen[g.Key] || g.Kind != GroupSession || len(g.Items) != 1 {
+				t.Errorf("group %+v repeated or malformed", g)
+			}
+			seen[g.Key] = true
 		}
-		if page.NextCursor == "" {
+		if page.Next == "" {
 			break
 		}
-		page, err = f.store.Search(ctx, "git", SearchPage{Group: GroupRule, Before: mustCursor(t, page.NextCursor), Limit: 2})
-		if err != nil {
+		var err error
+		if page, err = f.store.SessionGroups(ctx, []string{"git"}, mustCursor(t, page.Next), 2); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if got := strings.Join(keys, " "); got != "r.5 r.4 r.3 r.2 r.1" {
-		t.Fatalf("keys %q", got)
-	}
-	if _, err := f.store.Search(ctx, "git", SearchPage{Group: "tool; DROP"}); err == nil {
-		t.Error("an unknown group kind was accepted")
+	if len(seen) != 5 {
+		t.Fatalf("pages hold %d sessions", len(seen))
 	}
 }
 

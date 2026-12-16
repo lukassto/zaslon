@@ -28,6 +28,9 @@ const SUGGESTIONS = Object.freeze([
   { key: 'dotenv', words: ['.env'] },
 ]);
 
+/** @param {import('../api/types.js').SearchGroup} g @returns {string} Which words matched the rule, worded in the language of the page. */
+const whyOf = (g) => t('search.why', { terms: g.matched.map((m) => (m.via ? t('search.why.via', { term: m.term, via: m.via }) : t('search.why.term', { term: m.term }))).join(', '), summary: g.rule?.summary ?? '' });
+
 /**
  * @param {import('../api/types.js').SearchGroup} g
  * @param {'rule' | 'session'} group
@@ -36,7 +39,7 @@ const SUGGESTIONS = Object.freeze([
 function groupNode(g, group, ctx) {
   const rows = g.entries.map((e) => entryRow(e, { onOpen: ctx.openEntry }));
   if (group === 'rule' && g.rule) {
-    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.source], count: t('search.entries', { n: g.count }), why: g.why, rows, actions: [
+    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.source], count: t('search.entries', { n: g.count }), why: whyOf(g), rows, actions: [
       ui.Button({ label: t('search.open_rule'), size: 'sm', onClick: () => ctx.go('rules', { rule: g.key }) }),
       ui.Button({ label: t('search.all_in_activity'), size: 'sm', onClick: () => ctx.go('activity', { rule: g.key }) }),
     ] });

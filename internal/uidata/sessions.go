@@ -71,6 +71,19 @@ func (s *Store) Sessions(ctx context.Context, before, limit int) (uiapi.SessionL
 	return out, wrap(rows.Err())
 }
 
+// SessionRow returns the summary of one session.
+func (s *Store) SessionRow(ctx context.Context, id string) (uiapi.SessionRow, error) {
+	row, _, err := scanSession(s.db.QueryRowContext(ctx, sessionSelect+` AND session = ? GROUP BY session`, id).Scan)
+	if err != nil {
+		return row, ErrNotFound
+	}
+	return row, nil
+}
+
+// PageLimit is the page length for a requested limit: the configured default
+// for none, at most the configured maximum.
+func (s *Store) PageLimit(n int) int { return s.limit(n) }
+
 // Session returns one session with its lanes and its newest events.
 func (s *Store) Session(ctx context.Context, id string) (uiapi.SessionDetail, error) {
 	out := uiapi.SessionDetail{Lanes: []uiapi.Lane{}, Events: []uiapi.Event{}}

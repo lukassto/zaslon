@@ -118,10 +118,10 @@ test('Sessions page: the auto-load cap is the same 500 as on the Activity page',
 function manualSearch(spy, groups) {
   /** @type {{ q: string, cursor: string | undefined, ok: () => void }[]} */
   const calls = [];
-  const group = (/** @type {number} */ n) => ({ key: `r.${n}`, rule: { id: `r.${n}`, verdict: /** @type {const} */ ('ask'), source: 'builtin', summary: '' }, session: null, why: 'Matched "x" in rule text.', count: 1, entries: [] });
+  const group = (/** @type {number} */ n) => ({ key: `r.${n}`, rule: { id: `r.${n}`, verdict: /** @type {const} */ ('ask'), source: 'builtin', summary: '' }, session: null, matched: [{ term: 'x', via: '' }], count: 1, entries: [] });
   spy.api.search = (q, _group, page = {}) => new Promise((resolve) => {
     const at = Number(page.cursor ?? 0);
-    calls.push({ q, cursor: page.cursor, ok: () => resolve({ rules: groups, entries: groups, groups: Array.from({ length: Math.min(3, groups - at) }, (_, i) => group(at + i)), next: at + 3 < groups ? String(at + 3) : '', total: groups }) });
+    calls.push({ q, cursor: page.cursor, ok: () => resolve({ rules: groups, groups: Array.from({ length: Math.min(3, groups - at) }, (_, i) => group(at + i)), next: at + 3 < groups ? String(at + 3) : '', total: groups }) });
   });
   return calls;
 }

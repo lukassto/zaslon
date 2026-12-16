@@ -9,32 +9,89 @@ import (
 	"github.com/lukassto/zaslon/internal/uidata"
 )
 
-// Search looks through rules, shapes, reasons and sessions of the index, and
-// names each rule the way the rule list does. The groups come one page at a
-// time: group picks rule or session, cursor and limit page through them.
+// Search answers a question with one page of groups. The words are widened by
+// the synonym table of the configuration. A rule group is a rule whose text
+// holds a word, with the calls the rule decided, the best match first. A
+// session group is a session with a call that matches any word. group picks
+// rule (the default) or session, cursor and limit page through the groups.
 func (b *Backend) Search(ctx context.Context, q uiapi.Query) (uiapi.SearchResults, error) {
-	before, err := uidata.DecodeCursor(q["cursor"])
+	out := uiapi.SearchResults{Query: q["q"], Groups: []uiapi.SearchGroup{}}
+	at, err := uidata.DecodeCursor(q["cursor"])
 	if err != nil {
-		return uiapi.SearchResults{}, uiapi.Fail(uiapi.CodeBadRequest, err.Error())
+		return out, uiapi.Fail(uiapi.CodeBadRequest, err.Error())
 	}
-	if g := q["group"]; g != "" && g != uidata.GroupRule && g != uidata.GroupSession {
-		return uiapi.SearchResults{}, uiapi.Fail(uiapi.CodeBadRequest, "group is rule or session")
+	group := q["group"]
+	if group != "" && group != uidata.GroupRule && group != uidata.GroupSession {
+		return out, uiapi.Fail(uiapi.CodeBadRequest, "group is rule or session")
 	}
 	limit, _ := strconv.Atoi(q["limit"])
-	out, err := b.deps.Index.Search(ctx, q["q"], uidata.SearchPage{Group: q["group"], Before: before, Limit: limit})
+	words := expandTerms(searchTerms(q["q"], b.cfg.Search.MinTermBytes), b.cfg.Search.Synonyms)
+	if len(words) == 0 {
+		return out, nil
+	}
+	list, err := b.Rules(ctx)
+	if err != nil {
+		return out, err
+	}
+	ranked := rankRules(words, list.Rules)
+	out.Rules = len(ranked)
+	if group == uidata.GroupSession {
+		return b.sessionGroups(ctx, out, words, at, limit)
+	}
+	return b.ruleGroups(ctx, out, ranked, at, b.deps.Index.PageLimit(limit))
+}
+
+// ruleGroups fills one page of the ranked rules. The cursor is the position in
+// the ranking, which only changes when the rules do.
+func (b *Backend) ruleGroups(ctx context.Context, out uiapi.SearchResults, ranked []rankedRule, at, limit int) (uiapi.SearchResults, error) {
+	out.TotalGroups = len(ranked)
+	end := min(at+limit, len(ranked))
+	if at >= len(ranked) {
+		return out, nil
+	}
+	for _, m := range ranked[at:end] {
+		n, items, err := b.deps.Index.RuleCalls(ctx, m.Rule.ID)
+		if err != nil {
+			return out, b.wrap(err)
+		}
+		g := uiapi.SearchGroup{
+			Kind: uidata.GroupRule, Key: m.Rule.ID, Count: n, Items: items,
+			Rule:    &uiapi.SearchRuleRef{ID: m.Rule.ID, Verdict: m.Rule.Verdict, Source: m.Rule.Source, Summary: m.Rule.Summary},
+			Matched: []uiapi.SearchMatch{},
+		}
+		for _, w := range m.Matched[:min(len(m.Matched), b.cfg.Search.WhyTerms)] {
+			g.Matched = append(g.Matched, uiapi.SearchMatch{Term: w.Term, Via: w.Via})
+		}
+		out.Groups = append(out.Groups, g)
+	}
+	if end < len(ranked) {
+		out.NextCursor = uidata.EncodeCursor(end)
+	}
+	return out, nil
+}
+
+// sessionGroups fills one page of the sessions that have a matching call.
+func (b *Backend) sessionGroups(ctx context.Context, out uiapi.SearchResults, words []searchWord, before, limit int) (uiapi.SearchResults, error) {
+	page, err := b.deps.Index.SessionGroups(ctx, termsOf(words), before, limit)
 	if err != nil {
 		return out, b.wrap(err)
 	}
-	if list, lerr := b.Rules(ctx); lerr == nil {
-		info := map[string]uiapi.RuleInfo{}
-		for _, r := range list.Rules {
-			info[r.ID] = r
+	for _, g := range page.Groups {
+		row, err := b.deps.Index.SessionRow(ctx, g.Key)
+		if err != nil {
+			return out, b.wrap(err)
 		}
-		for i, r := range out.Rules {
-			out.Rules[i].Summary = info[r.ID].Summary
-		}
+		g.Session = &row
+		out.Groups = append(out.Groups, g)
 	}
+	out.NextCursor, out.TotalGroups = page.Next, page.Total
 	return out, nil
+}
+
+// SearchSynonyms returns the table that Search widens words with, so the
+// command palette ranks with the same words.
+func (b *Backend) SearchSynonyms(context.Context) (uiapi.SearchSynonyms, error) {
+	return uiapi.SearchSynonyms{Synonyms: b.cfg.Search.Synonyms}, nil
 }
 
 // exportType maps an export format to its content type and file extension.

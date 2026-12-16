@@ -144,6 +144,7 @@ type Reads interface {
 	Subscribe(ctx context.Context) (<-chan LiveMessage, error)
 	// Search takes q, group (rule or session), cursor and limit.
 	Search(ctx context.Context, q Query) (SearchResults, error)
+	SearchSynonyms(ctx context.Context) (SearchSynonyms, error)
 	// Export prepares the download of every event the filters select, up to
 	// the export cap. It counts first, so the server can state the size in
 	// headers before the first row is written.

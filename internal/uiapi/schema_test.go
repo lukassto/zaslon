@@ -120,7 +120,7 @@ func zeroDocs() map[string]any {
 		"LogTail": LogTail{}, "Settings": Settings{}, "LiveEvent": LiveEvent{}, "LiveStatus": LiveStatus{},
 		"CreateRelease": CreateRelease{ForSeconds: 60}, "RuleTryRequest": RuleTryRequest{Text: "", Command: ""}, "ReplayDiffRequest": ReplayDiffRequest{},
 		"PolicySave": PolicySave{}, "QueryRequest": QueryRequest{}, "SettingsSave": SettingsSave{}, "Snooze": Snooze{Hours: 1}, "Arm": Arm{}, "DismissRequest": DismissRequest{},
-		"RuleDraft": RuleDraft{}, "SearchResults": SearchResults{}, "Hour": Hour{}, "Error": ErrorBody{}, "LogoResult": LogoResult{}, "ThemePresets": ThemePresets{}, "CreateApproval": CreateApproval{ExpiresSeconds: 60},
+		"RuleDraft": RuleDraft{}, "SearchResults": SearchResults{}, "SearchSynonyms": SearchSynonyms{}, "Hour": Hour{}, "Error": ErrorBody{}, "LogoResult": LogoResult{}, "ThemePresets": ThemePresets{}, "CreateApproval": CreateApproval{ExpiresSeconds: 60},
 		"ReleasePreview": ReleasePreview{}, "PolicyVersions": PolicyVersions{}, "PolicyRestore": PolicyRestore{}, "RuleDetail": RuleDetail{}, "DraftReply": DraftReply{}, "SettingValue": SettingValue{Value: "x"},
 	}
 }

@@ -215,7 +215,11 @@ func (f *fakeBackend) UploadLogo(_ context.Context, _ *uiapi.Actor, ct string, _
 }
 
 func (f *fakeBackend) Search(context.Context, uiapi.Query) (uiapi.SearchResults, error) {
-	return uiapi.SearchResults{Rules: []uiapi.SearchRule{}, Shapes: []uiapi.SearchShape{}, Reasons: []uiapi.SearchReason{}, Sessions: []uiapi.SearchSession{}, Groups: []uiapi.SearchGroup{}}, nil
+	return uiapi.SearchResults{Groups: []uiapi.SearchGroup{}}, nil
+}
+
+func (f *fakeBackend) SearchSynonyms(context.Context) (uiapi.SearchSynonyms, error) {
+	return uiapi.SearchSynonyms{Synonyms: map[string][]string{"k8s": {"kubectl"}}}, nil
 }
 
 func (f *fakeBackend) Export(_ context.Context, q uiapi.Query) (uiapi.ExportJob, error) {

@@ -2967,100 +2967,8 @@
           "type": "string"
         },
         "rules": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "verdict": {
-                "$ref": "#/$defs/Verdict"
-              },
-              "summary": {
-                "type": "string"
-              },
-              "hits": {
-                "type": "integer",
-                "minimum": 0
-              }
-            },
-            "required": [
-              "id",
-              "verdict",
-              "summary",
-              "hits"
-            ]
-          }
-        },
-        "shapes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "shape": {
-                "type": "string"
-              },
-              "project": {
-                "type": "string"
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 0
-              }
-            },
-            "required": [
-              "shape",
-              "project",
-              "count"
-            ]
-          }
-        },
-        "reasons": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "reason": {
-                "type": "string"
-              },
-              "count": {
-                "type": "integer",
-                "minimum": 0
-              }
-            },
-            "required": [
-              "reason",
-              "count"
-            ]
-          }
-        },
-        "sessions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "last": {
-                "$ref": "#/$defs/Time"
-              },
-              "calls": {
-                "type": "integer",
-                "minimum": 0
-              }
-            },
-            "required": [
-              "id",
-              "last",
-              "calls"
-            ]
-          }
+          "type": "integer",
+          "minimum": 0
         },
         "groups": {
           "type": "array",
@@ -3086,13 +2994,76 @@
                 "items": {
                   "$ref": "#/$defs/Event"
                 }
+              },
+              "rule": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "verdict": {
+                        "$ref": "#/$defs/Verdict"
+                      },
+                      "source": {
+                        "type": "string"
+                      },
+                      "summary": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "verdict",
+                      "source",
+                      "summary"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "session": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/SessionRow"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "matched": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "term": {
+                      "type": "string"
+                    },
+                    "via": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "term",
+                    "via"
+                  ]
+                }
               }
             },
             "required": [
               "kind",
               "key",
               "count",
-              "items"
+              "items",
+              "rule",
+              "session",
+              "matched"
             ]
           }
         },
@@ -3107,9 +3078,6 @@
       "required": [
         "query",
         "rules",
-        "shapes",
-        "reasons",
-        "sessions",
         "groups",
         "next_cursor",
         "total_groups"
@@ -3170,6 +3138,24 @@
         "by",
         "created",
         "ended"
+      ]
+    },
+    "SearchSynonyms": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "synonyms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "synonyms"
       ]
     }
   }

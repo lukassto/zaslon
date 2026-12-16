@@ -82,6 +82,7 @@ func (s *Server) ruleRoutes(m *mux) {
 		return uiapi.DraftReply{Available: false, Message: s.opt.Config.Messages.Draft}, nil
 	})
 	get("/api/v1/search", func(c context.Context, r *http.Request) (any, error) { return rd.Search(c, queryOf(r)) })
+	get("/api/v1/search/synonyms", func(c context.Context, _ *http.Request) (any, error) { return rd.SearchSynonyms(c) })
 	m.HandleFunc("GET /api/v1/activity/export", s.export)
 	m.HandleFunc("POST /api/v1/session/grace/end", s.endGrace)
 	get("/api/v1/health", func(c context.Context, _ *http.Request) (any, error) { return rd.Health(c) })

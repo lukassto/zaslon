@@ -3,8 +3,8 @@
  * JSON API of the contract (`ui/contract/api.v1.schema.json`) over `fetch`; the fake server in `fake-server.js` answers
  * the same routes, so the pages run on either. Routes live in `ROUTES`: a change of the server's paths is a change here.
  */
-import { DECISION_EVENT, countMap, entryOf, errorText, evaluationOf, needOf, releaseOf, runningRelease, sessionOf } from './contract.js';
-import { composeExplain, composeLanes, composePalette, composeSearch } from './compose.js';
+import { DECISION_EVENT, countMap, entryOf, errorText, evaluationOf, needOf, releaseOf, runningRelease, searchGroupOf, sessionOf } from './contract.js';
+import { composeExplain, composeLanes, composePalette } from './compose.js';
 
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').AuditQuery} AuditQuery */
@@ -47,6 +47,7 @@ export const ROUTES = Object.freeze({
   event: `${V1}/activity/{id}`,
   sessions: `${V1}/sessions`,
   export: `${V1}/activity/export`,
+  search: `${V1}/search`,
   sessionDetail: `${V1}/sessions/{id}`,
   learn: `${V1}/learn`,
   learnApply: `${V1}/learn/{id}/apply`,
@@ -72,8 +73,8 @@ export const ROUTES = Object.freeze({
 /** Header that carries the anti-forgery token on every write; the token is in a `meta` tag of the page. */
 export const CSRF_HEADER = 'X-Zaslon-CSRF';
 const NOT_A_DECISION_HOURS = 168;
-const SEARCH_ROWS = 200;
-const DAY_MS = 86400000;
+/** Groups per page of a search. */
+const SEARCH_GROUPS = 8;
 
 /**
  * @param {string} template
@@ -230,7 +231,12 @@ export function createHttpApi(options) {
     },
     sessionDetail: (id) => detailOf(run, id, missing),
     lanes: (rangeMs) => composeLanes(run, rangeMs),
-    search: (q, group, page) => composeSearch({ ...run, rows: SEARCH_ROWS, since: DAY_MS * 14 }, q, group, page),
+    async search(q, group, { cursor } = {}) {
+      const p = new URLSearchParams({ q, group, limit: String(SEARCH_GROUPS) });
+      if (cursor) p.set('cursor', cursor);
+      const r = await get(`${ROUTES.search}?${p}`);
+      return { rules: r.rules, groups: r.groups.map((/** @type {any} */ g) => searchGroupOf(g, now())), next: r.next_cursor, total: r.total_groups };
+    },
     async exportAudit(query, format) {
       const { text, header } = await download(`${ROUTES.export}?${exportParams(query, format, now())}`);
       return { text, filename: `zaslon-activity.${format}`, total: Number(header(EXPORT_HEADERS.total)), rows: Number(header(EXPORT_HEADERS.rows)), truncated: header(EXPORT_HEADERS.truncated) === 'true' };
