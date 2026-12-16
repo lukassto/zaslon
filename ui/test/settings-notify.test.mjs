@@ -252,3 +252,16 @@ test('the fake and the HTTP client agree on the notification calls', async () =>
   await assert.rejects(fake.testNotify('ghost'), (e) => /** @type {any} */ (e).status === 404);
   assert.deepEqual(await fake.testNotify('phone'), { ok: true, message: '' });
 });
+
+test('the min_wait setting is worded as a delay and says it does not cancel when the ask was answered', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const cat = async (/** @type {string} */ l) => JSON.parse(await readFile(new URL(`../i18n/${l}.json`, import.meta.url), 'utf8'));
+  const [en, de, ru] = await Promise.all([cat('en'), cat('de'), cat('ru')]);
+  assert.match(en['settings.notify.min_wait.label'], /^Delay/);
+  assert.match(de['settings.notify.min_wait.label'], /^Verzögerung/);
+  assert.match(ru['settings.notify.min_wait.label'], /^Задержка/);
+  for (const [lang, c] of [['en', en], ['de', de], ['ru', ru]]) {
+    assert.doesNotMatch(c['settings.notify.min_wait.label'], /decision|Entscheidung|решени/i, `${lang}: the label must not promise to wait for a decision`);
+  }
+  assert.match(en['settings.notify.min_wait.hint'], /even if you answered/);
+});
