@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"path/filepath"
@@ -172,15 +173,35 @@ func releaseEnd(a approval.Approval) (notify.ReleaseEnd, bool) {
 	return notify.ReleaseEnd{ID: a.ID, Project: project, Expires: exp}, true
 }
 
+// testDoc is the answer of `notify test --format json`, which the dashboard
+// reads. Reason is the failure kind and never an address, a header or a body.
+type testDoc struct {
+	Schema  int    `json:"schema"`
+	Channel string `json:"channel"`
+	OK      bool   `json:"ok"`
+	Reason  string `json:"reason"`
+}
+
+// testArgs reads CHANNEL and the optional --format json.
+func testArgs(args []string) (name string, asJSON, ok bool) {
+	switch {
+	case len(args) == 1:
+		return args[0], false, true
+	case len(args) == 3 && args[1] == "--format" && args[2] == "json":
+		return args[0], true, true
+	}
+	return "", false, false
+}
+
 func (c notifyCmd) test(ctx context.Context, sd notify.Sender, args []string, res config.Resolved) int {
-	if len(args) != 1 {
+	name, asJSON, ok := testArgs(args)
+	if !ok {
 		c.print(c.Err, "cli.notify.test_usage")
 		return ExitUsage
 	}
 	if c.refuseAgent("notify test", res.Config) {
 		return ExitFail
 	}
-	name := args[0]
 	result, err := sd.Test(ctx, name)
 	switch {
 	case errors.Is(err, notify.ErrUnknownChannel):
@@ -191,11 +212,26 @@ func (c notifyCmd) test(ctx context.Context, sd notify.Sender, args []string, re
 		return ExitFail
 	case err != nil:
 		return c.fail(err)
+	case asJSON:
+		return c.printTestJSON(testDoc{Schema: 1, Channel: name, OK: result.OK, Reason: string(result.Kind)})
 	case result.OK:
 		c.printf(c.Out, "cli.notify.test_ok", "channel", name)
 		return ExitOK
 	}
 	c.printf(c.Err, "cli.notify.test_fail", "channel", name, "reason", c.Msg.Text("cli.notify.reason."+string(result.Kind)))
+	return ExitFail
+}
+
+func (c notifyCmd) printTestJSON(d testDoc) int {
+	if d.OK {
+		d.Reason = ""
+	}
+	if err := json.NewEncoder(c.Out).Encode(d); err != nil {
+		return c.fail(err)
+	}
+	if d.OK {
+		return ExitOK
+	}
 	return ExitFail
 }
 

@@ -285,7 +285,7 @@ cli.usage.migrate: |
 
 cli.usage.notify: |
   usage: zaslon notify flush
-         zaslon notify test CHANNEL
+         zaslon notify test CHANNEL [--format json]
          zaslon notify status
 
   Sends the events that the hook queued to the channels named in notify.yml.
@@ -295,7 +295,8 @@ cli.usage.notify: |
              host's Notification hook can run it as it is.
     test     send a fixed test message to one channel and show the result. A
              success lifts a pause that an earlier failure caused. Only a person
-             runs it, it refuses in an agent session.
+             runs it, it refuses in an agent session. --format json prints
+             the result as one document.
     status   show the queue and the last result of every channel. It sends
              nothing and reads no credential.
 

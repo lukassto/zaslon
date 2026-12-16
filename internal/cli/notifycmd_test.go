@@ -327,6 +327,30 @@ func TestNotifyTest(t *testing.T) {
 	}
 }
 
+func TestNotifyTestJSON(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		code   int
+		want   string
+	}{
+		{"accepted", 200, ExitOK, `"ok":true,"reason":""`},
+		{"forbidden", 403, ExitFail, `"ok":false,"reason":"forbidden"`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newNotifyHarness(t)
+			address := h.configure()
+			h.tr.status = tc.status
+			if code := h.run("notify", "test", "phone", "--format", "json"); code != tc.code {
+				t.Errorf("exit %d, want %d: %s %s", code, tc.code, h.out, h.errb)
+			}
+			h.mustContain("out", h.out.String(), tc.want, `"channel":"phone"`)
+			h.mustNotContain("output", h.out.String()+h.errb.String(), address, "ADDRESS-CANARY")
+		})
+	}
+}
+
 func TestNotifyStatus(t *testing.T) {
 	h := newNotifyHarness(t)
 	h.configure()

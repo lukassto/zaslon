@@ -469,7 +469,7 @@ Brings `config.yml`, the user policy and the project policy to the file format o
 
 ```sh
 zaslon notify flush
-zaslon notify test CHANNEL
+zaslon notify test CHANNEL [--format json]
 zaslon notify status
 ```
 
@@ -478,7 +478,7 @@ Sends the events that the hook queued to the remote channels named in `notify.ym
 | Subcommand | Meaning |
 |---|---|
 | `flush` | Send what is queued and due, announce releases that end soon, and print how many messages were sent, failed, wait, repeat an earlier one or were dropped. It reads no standard input and does not refuse in an agent session, so the host's `Notification` hook can run it as it is. Exit 0 also when nothing is configured. |
-| `test CHANNEL` | Send a fixed test message to one channel and show the result. A success lifts the pause that an earlier permanent failure caused. Only a person runs it, it refuses in an agent session. Exit 1 when the channel is unknown, disabled or did not take the message. |
+| `test CHANNEL` | Send a fixed test message to one channel and show the result. A success lifts the pause that an earlier permanent failure caused. Only a person runs it, it refuses in an agent session. Exit 1 when the channel is unknown, disabled or did not take the message. `--format json` prints one document with `channel`, `ok` and the failure kind in `reason`, which the dashboard reads. |
 | `status` | Show the number of queued events, the last flush and, per channel, its type, whether it is enabled or paused, the event kinds routed to it and the result of the last try. It sends nothing and reads no credential. |
 
 A broken `notify.yml` makes every subcommand exit 1 and name the keys at fault. The message never quotes a value, so a secret in the wrong place is not echoed. A second `flush` that starts while one runs does nothing and says so.
