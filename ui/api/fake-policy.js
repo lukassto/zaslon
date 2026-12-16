@@ -30,16 +30,30 @@ function ruleProblems(r) {
   if (!ID.test(r.id)) out.push(`id ${r.id} must be user.name or project.name (lowercase, dashes)`);
   if (!VERDICTS.has(r.verdict)) out.push('verdict must be allow, ask or deny');
   if (!r.reason) out.push('reason is required');
-  if (!r.commands && !r.words) out.push('a rule needs commands or words');
+  if (!hasMatcher(r)) out.push('a rule needs commands or words');
   if (!r.match.length || !r.notMatch.length) out.push('a rule needs one match and one not_match example');
   for (const ex of r.match.filter((x) => !rulesMatch(r, x))) out.push(`match example does not match: ${ex}`);
   for (const ex of r.notMatch.filter((x) => rulesMatch(r, x))) out.push(`not_match example matches: ${ex}`);
   return out;
 }
 
+/** @param {import('../lib/policyfile.js').RuleFields} r @returns {boolean} The rule names what it matches: commands, words, tools or an exact command. */
+const hasMatcher = (r) => Boolean(r.commands || r.words || ['tools', 'exact'].some((k) => listOf(r, k).length));
+
+/** @param {import('../lib/policyfile.js').RuleFields} r @param {string} key @returns {string[]} The items of a flow list that the form keeps as written. */
+function listOf(r, key) {
+  const line = (r.rest?.top ?? []).find((l) => l.trim().startsWith(`${key}:`));
+  return line ? line.slice(line.indexOf('[') + 1, line.lastIndexOf(']')).split(',').map((x) => x.trim().replace(/^"|"$/g, '')).filter(Boolean) : [];
+}
+
 /** @param {import('../lib/policyfile.js').RuleFields} r @param {string} command */
 function rulesMatch(r, command) {
+  const tools = listOf(r, 'tools');
+  if (tools.length) return tools.some((t) => command.startsWith(`${t}:`));
   const words = command.trim().split(/\s+/);
+  const exact = listOf(r, 'exact');
+  if (exact.length) return words.join(' ') === exact.join(' ');
+  if (!listOf(r, 'flags_all').every((f) => words.includes(f))) return false;
   const commands = r.commands.split(',').map((x) => x.trim()).filter(Boolean);
   const need = r.words.split(',').map((x) => x.trim()).filter(Boolean);
   return (!commands.length || commands.includes(words[0])) && need.every((w) => words.includes(w));

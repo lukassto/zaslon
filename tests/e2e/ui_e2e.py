@@ -284,6 +284,30 @@ def main():
     for path in ("/api/v1/activity?limit=100", "/api/v1/search?q=secrets", "/api/v1/sessions"):
         check("no secret in " + path.split("?")[0], secret.encode() not in cl.req("GET", path)[2])
 
+    # A rule drafted from a recorded call: built from the shape, text only, and nothing is written.
+    def draft_for(doc):
+        status, _, body = cl.req("POST", "/api/v1/rules/from-event", headers=dict(jh, Origin=origin), body=json.dumps(doc))
+        return status, (json.loads(body) if status == 200 else {}), body
+
+    status, page = cl.json("/api/v1/activity?limit=100")
+    asks = [e for e in page.get("items", []) if e["rule"] == "git.force-push-protected" and e["shape"]]
+    check("the audit keeps a shape for the force push that asked", len(asks) == 1, asks)
+    event = asks[0]["id"] if asks else "0"
+    status, draft, _ = draft_for({"event": event, "verdict": "ask", "scope": "project", "width": "shape"})
+    block = draft.get("block", "")
+    check("a rule is drafted from a recorded call",
+          status == 200 and draft.get("refusal") == "" and 'commands: ["git"]' in block and 'flags_all: ["--force"]' in block, draft)
+    check("the draft names the project and no operand of the call",
+          'applies_in: ["' in block and os.path.basename(project) in block and "origin main" not in block, block)
+    status, refused, _ = draft_for({"event": event, "verdict": "allow"})
+    check("an allow with variable parts is refused in words", status == 200 and refused["block"] == "" and refused["refusal"] != "", refused)
+    for e in page.get("items", []):
+        status, _, body = draft_for({"event": e["id"]})
+        check("the draft for event %s holds no secret" % e["id"], status == 200 and secret.encode() not in body, status)
+    check("drafting wrote no policy file", not any(f == "policy.yml" for _, _, fs in os.walk(home) for f in fs))
+    status, _, _ = draft_for({"event": event, "verdict": "bogus"})
+    check("a draft with an unknown choice is a 400", status == 400, status)
+
     # Notifications: nothing configured, so no channel and no file.
     status, nt = cl.json("/api/v1/notify")
     check("notify reads as off without a file", status == 200 and nt["present"] is False and nt["channels"] == [], nt)

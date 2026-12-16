@@ -18,11 +18,14 @@ function ruleForm(/** @type {(f: import('../lib/policyfile.js').RuleFields) => v
     id: mk(t('rules.editor.input.id')), verdict: mk(t('common.verdict'), { kind: 'select', options: ['allow', 'ask', 'deny'] }), commands: mk(t('rules.editor.input.commands')), words: mk(t('rules.editor.input.words')),
     reason: mk(t('rules.editor.input.reason')), alternative: mk(t('rules.editor.input.alternative')), match: mk(t('rules.editor.input.match'), { kind: 'textarea' }), notMatch: mk(t('rules.editor.input.not_match'), { kind: 'textarea' }),
   };
-  const read = () => ({ id: f.id.value, verdict: f.verdict.value, commands: f.commands.value, words: f.words.value, reason: f.reason.value, alternative: f.alternative.value, match: lines(f.match.value), notMatch: lines(f.notMatch.value) });
+  /** The lines that the form has no field for, kept so that editing the form never drops a scope or a match limit. */
+  let rest = /** @type {import('../lib/policyfile.js').RuleFields['rest']} */ (undefined);
+  const read = () => ({ id: f.id.value, verdict: f.verdict.value, commands: f.commands.value, words: f.words.value, reason: f.reason.value, alternative: f.alternative.value, match: lines(f.match.value), notMatch: lines(f.notMatch.value), ...(rest ? { rest } : {}) });
   const fields = [[t('rules.editor.field.id'), f.id], [t('common.verdict'), f.verdict], [t('rules.editor.field.commands'), f.commands], [t('rules.editor.field.words'), f.words], [t('rules.editor.field.reason'), f.reason], [t('rules.editor.field.alternative'), f.alternative], [t('rules.editor.field.match'), f.match], [t('rules.editor.field.not_match'), f.notMatch]];
   return {
     el: ui.Stack({ dir: 'split', children: fields.map(([label, control]) => ui.Field({ label: /** @type {string} */ (label), control: /** @type {Node} */ (control) })) }),
     fill(/** @type {import('../lib/policyfile.js').RuleFields} */ r) {
+      rest = r.rest;
       f.id.value = r.id; f.verdict.value = r.verdict; f.commands.value = r.commands; f.words.value = r.words; f.reason.value = r.reason; f.alternative.value = r.alternative;
       f.match.value = r.match.join('\n'); f.notMatch.value = r.notMatch.join('\n');
     },

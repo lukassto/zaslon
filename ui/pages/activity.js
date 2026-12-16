@@ -66,7 +66,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   const list = createRowList({
     feed,
     dayOf,
-    makeRow: (e, run) => entryRow(e, { onOpen: ctx.openEntry, day: true, repeat: run ? { count: run.count, since: formatHm(run.oldest) } : undefined }),
+    makeRow: (e, run) => entryRow(e, { onOpen: ctx.openEntry, onRule: (x) => ctx.go('rules', { from: x.id }), day: true, repeat: run ? { count: run.count, since: formatHm(run.oldest) } : undefined }),
     makeEmpty: () => ui.Empty({ text: t('activity.empty'), action: ui.Cli({ text: 'zaslon audit --since 7d' }) }),
   });
   const pager = createPager({ fetchPage: (cursor, signal) => fetchRows(ctx, state, { cursor, signal }), onChange: paint });

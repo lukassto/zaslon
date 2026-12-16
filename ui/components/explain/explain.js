@@ -17,6 +17,7 @@ import { Text } from '../text/index.js';
  * @property {(ruleId: string) => void} onRule Opens the rule.
  * @property {(sessionId: string) => void} onSession Opens the session.
  * @property {(entry: import('../../api/types.js').Entry) => void} onSuggest Starts an approval for this shape (a write, asked for elsewhere).
+ * @property {(entry: import('../../api/types.js').Entry) => void} onMakeRule Opens the Rules page with a draft rule for this call (text only, saved elsewhere).
  */
 
 /** @param {import('../../api/types.js').Explanation} x */
@@ -89,6 +90,6 @@ export function Explain(props) {
     layerList(x),
     Facts({ rows: factRows(props) }),
     change(props),
-    h('div', { class: 'z-explain__actions' }, [Cli({ text: `zaslon explain ${e.id}` }), e.rule ? Button({ label: t('explain.open_rules'), size: 'sm', onClick: () => onRule(e.rule) }) : null]),
+    h('div', { class: 'z-explain__actions' }, [Cli({ text: `zaslon explain ${e.id}` }), e.rule ? Button({ label: t('explain.open_rules'), size: 'sm', onClick: () => onRule(e.rule) }) : null, Button({ label: t('explain.make_rule'), size: 'sm', onClick: () => props.onMakeRule(e) })]),
   ]);
 }
