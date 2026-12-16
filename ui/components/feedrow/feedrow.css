@@ -81,18 +81,45 @@
   .z-card .z-feedrow,
   .z-searchgroup .z-feedrow,
   .z-feedrow {
-    grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
+    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
   }
   .z-section .z-feedrow {
-    grid-template-columns: var(--sz-58) minmax(var(--sz-48), auto) minmax(0, var(--sz-130)) minmax(0, 1fr);
+    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-130)) minmax(0, 1fr);
   }
   .z-section .z-feedrow .z-feedrow__by,
   .z-section .z-feedrow .z-feedrow__session {
     display: none;
   }
   .z-feed__audit .z-feedrow {
-    /* Every row is its own grid, so the chip column starts at the width of the widest chip (allow, deny): the command then starts at one x in all rows. */
-    grid-template-columns: var(--sz-58) minmax(var(--sz-64), auto) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+    /* Every row is its own grid, so the chip column is one fixed width, the widest chip of the language (here English): the command then starts at one x in all rows. */
+    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+  }
+  /*
+   * German and Russian chips are wider ("blockiert", "запрещено"). The chip column grows by that much and the rule
+   * column, which holds an English id that rarely fills it, gives the same width back, so the command keeps the width it
+   * has in English. :where() keeps the specificity of the rules above, so the narrow layout below still wins.
+   */
+  .z-card .z-feedrow:where(:lang(de)),
+  .z-searchgroup .z-feedrow:where(:lang(de)),
+  .z-feedrow:where(:lang(de)) {
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-150) - var(--sz-22))) minmax(0, 1fr) var(--sz-100);
+  }
+  .z-card .z-feedrow:where(:lang(ru)),
+  .z-searchgroup .z-feedrow:where(:lang(ru)),
+  .z-feedrow:where(:lang(ru)) {
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-150) - var(--sz-38))) minmax(0, 1fr) var(--sz-100);
+  }
+  .z-section .z-feedrow:where(:lang(de)) {
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-130) - var(--sz-22))) minmax(0, 1fr);
+  }
+  .z-section .z-feedrow:where(:lang(ru)) {
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-130) - var(--sz-38))) minmax(0, 1fr);
+  }
+  .z-feed__audit .z-feedrow:where(:lang(de)) {
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-190) - var(--sz-22))) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+  }
+  .z-feed__audit .z-feedrow:where(:lang(ru)) {
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-190) - var(--sz-38))) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
   }
   @media (max-width: 760px) {
     .z-feedrow,
