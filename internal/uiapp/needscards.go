@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lukassto/zaslon/internal/approval"
+	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uidata"
 )
@@ -30,6 +31,7 @@ func (b *Backend) rows(kv ...string) []uiapi.EvidenceRow {
 }
 
 func (b *Backend) learnCards(ctx context.Context, now time.Time) []uiapi.NeedItem {
+	msg := b.msgFor(ctx)
 	l, err := b.Learn(ctx)
 	if err != nil {
 		return nil
@@ -37,10 +39,9 @@ func (b *Backend) learnCards(ctx context.Context, now time.Time) []uiapi.NeedIte
 	var out []uiapi.NeedItem
 	for _, s := range l.Suggestions {
 		if s.Classify != "" {
-			out = append(out, b.classCard(s, now))
+			out = append(out, b.classCard(msg, s, now))
 			continue
 		}
-		msg := b.deps.Msg
 		days := itoa(s.SuggestedLifetimeSeconds / 86400)
 		project := s.Project
 		if project == "" {
@@ -53,7 +54,7 @@ func (b *Backend) learnCards(ctx context.Context, now time.Time) []uiapi.NeedIte
 			Evidence: b.rows(
 				msg.Text("ui.need.label.allowed"), msg.Text("ui.need.value.times_days", "runs", itoa(s.Runs), "days", itoa(s.DistinctDays)),
 				msg.Text("ui.need.label.project"), project, msg.Text("ui.need.label.rule"), s.Rule,
-				msg.Text("ui.need.label.last_seen"), b.agoText(parseTime(s.LastSeen), now), msg.Text("ui.need.label.why"), s.WhySuggested.Text),
+				msg.Text("ui.need.label.last_seen"), agoText(msg, parseTime(s.LastSeen), now), msg.Text("ui.need.label.why"), s.WhySuggested.Text),
 			Sample: s.Shape, Rule: s.Rule,
 			Approve: msg.Text("ui.need.learn.approve", "days", days), Dismiss: msg.Text("ui.need.learn.dismiss"), Loosens: msg.Text("ui.need.learn.loosens"),
 		})
@@ -63,8 +64,7 @@ func (b *Backend) learnCards(ctx context.Context, now time.Time) []uiapi.NeedIte
 
 // classCard is the card of a suggestion to classify an unlisted tool. The
 // shape starts with the tool name, the classification names the class.
-func (b *Backend) classCard(s uiapi.Suggestion, now time.Time) uiapi.NeedItem {
-	msg := b.deps.Msg
+func (b *Backend) classCard(msg messages.Messages, s uiapi.Suggestion, now time.Time) uiapi.NeedItem {
 	tool, _, _ := strings.Cut(s.Shape, " ")
 	standIn := b.classes[s.Classify].StandIn
 	var field string
@@ -90,7 +90,7 @@ func (b *Backend) classCard(s uiapi.Suggestion, now time.Time) uiapi.NeedItem {
 			msg.Text("ui.need.label.allowed"), msg.Text("ui.need.value.times_days", "runs", itoa(s.Runs), "days", itoa(s.DistinctDays)),
 			msg.Text("ui.need.label.class"), msg.Text("ui.need.value.class_like", "class", s.Classify, "stand_in", standIn),
 			msg.Text("ui.need.label.project"), project, msg.Text("ui.need.label.sample"), s.Shape,
-			msg.Text("ui.need.label.last_seen"), b.agoText(parseTime(s.LastSeen), now), msg.Text("ui.need.label.question"), msg.Text("ui.need.value.question", "stand_in", standIn)),
+			msg.Text("ui.need.label.last_seen"), agoText(msg, parseTime(s.LastSeen), now), msg.Text("ui.need.label.question"), msg.Text("ui.need.value.question", "stand_in", standIn)),
 		Sample: s.Shape, Rule: s.Rule,
 		Approve: msg.Text("ui.need.class.approve", "tool", tool, "stand_in", standIn), Dismiss: msg.Text("ui.need.class.dismiss"),
 		Loosens: msg.Text("ui.need.class.loosens", "tool", tool, "stand_in", standIn),
@@ -100,6 +100,7 @@ func (b *Backend) classCard(s uiapi.Suggestion, now time.Time) uiapi.NeedItem {
 // approvalCards are the releases that end soon and the approvals that the
 // probation suspended.
 func (b *Backend) approvalCards(ctx context.Context, now time.Time) []uiapi.NeedItem {
+	msg := b.msgFor(ctx)
 	list, err := b.deps.Approvals.List()
 	if err != nil {
 		return nil
@@ -111,18 +112,17 @@ func (b *Backend) approvalCards(ctx context.Context, now time.Time) []uiapi.Need
 		it := b.itemOf(a)
 		switch {
 		case a.Suspended != nil && a.Active(now):
-			out = append(out, b.probationCard(a, it, uses[a.ID], now))
+			out = append(out, b.probationCard(msg, a, it, uses[a.ID], now))
 		case a.Kind == approval.KindRelease && it.InForce && it.SecondsLeft <= limit:
-			ending = append(ending, b.expiringCard(it, uses[a.ID], now))
+			ending = append(ending, b.expiringCard(msg, it, uses[a.ID], now))
 		}
 	}
 	// A suspension is news, a release that ends soon is a reminder: it goes first.
 	return append(out, ending...)
 }
 
-func (b *Backend) probationCard(a approval.Approval, it uiapi.ApprovalItem, use uidata.ApprovalUse, now time.Time) uiapi.NeedItem {
-	msg := b.deps.Msg
-	signal := strings.TrimSuffix(b.signalText(a.Suspended.Signal), ".")
+func (b *Backend) probationCard(msg messages.Messages, a approval.Approval, it uiapi.ApprovalItem, use uidata.ApprovalUse, now time.Time) uiapi.NeedItem {
+	signal := strings.TrimSuffix(signalText(msg, a.Suspended.Signal), ".")
 	scope := it.Shape
 	if scope == "" {
 		scope = it.Scope.Value
@@ -134,13 +134,12 @@ func (b *Backend) probationCard(a approval.Approval, it uiapi.ApprovalItem, use 
 		Evidence: b.rows(
 			msg.Text("ui.need.label.scope"), scope, msg.Text("ui.need.label.project"), it.Project,
 			msg.Text("ui.need.label.ran"), msg.Text("ui.need.value.ran", "calls", itoa(use.Lowered)),
-			msg.Text("ui.need.label.saw"), signal, msg.Text("ui.need.label.created"), b.agoText(parseTime(a.Created), now)),
+			msg.Text("ui.need.label.saw"), signal, msg.Text("ui.need.label.created"), agoText(msg, parseTime(a.Created), now)),
 		Sample: it.Shape, Rule: a.Scope.Value, Dismiss: msg.Text("ui.need.probation.dismiss"),
 	}
 }
 
-func (b *Backend) expiringCard(it uiapi.ApprovalItem, use uidata.ApprovalUse, now time.Time) uiapi.NeedItem {
-	msg := b.deps.Msg
+func (b *Backend) expiringCard(msg messages.Messages, it uiapi.ApprovalItem, use uidata.ApprovalUse, now time.Time) uiapi.NeedItem {
 	what := it.Shape
 	if r := it.Release; r != nil {
 		what = "directory " + r.Dir
@@ -150,7 +149,7 @@ func (b *Backend) expiringCard(it uiapi.ApprovalItem, use uidata.ApprovalUse, no
 	}
 	return uiapi.NeedItem{
 		ID: "release:" + it.ID, Kind: "release_expiring", Severity: sevInfo, Project: it.Project, Created: now.UTC().Format(time.RFC3339),
-		Title:  msg.Text("ui.need.expiring.title", "what", what, "left", b.leftText(it.SecondsLeft)),
+		Title:  msg.Text("ui.need.expiring.title", "what", what, "left", leftText(msg, it.SecondsLeft)),
 		Detail: what, Ref: uiapi.NeedRef{Type: "approval", ID: it.ID}, Actions: []string{"open", "dismiss", "later"},
 		Evidence: b.rows(
 			msg.Text("ui.need.label.id"), it.ID, msg.Text("ui.need.label.scope"), what,
@@ -170,12 +169,12 @@ func shortID(id string) string {
 }
 
 func (b *Backend) taintCards(ctx context.Context, now time.Time) []uiapi.NeedItem {
+	msg := b.msgFor(ctx)
 	since := now.Add(-time.Duration(b.cfg.Needs.TaintDays) * 24 * time.Hour).UnixMilli()
 	list, err := b.deps.Index.TaintedSessions(ctx, since, b.cfg.Needs.TaintMax)
 	if err != nil {
 		return nil
 	}
-	msg := b.deps.Msg
 	var out []uiapi.NeedItem
 	for _, s := range list {
 		last := time.UnixMilli(s.LastMs)
@@ -185,7 +184,7 @@ func (b *Backend) taintCards(ctx context.Context, now time.Time) []uiapi.NeedIte
 			Detail: msg.Text("ui.need.value.effect"), Ref: uiapi.NeedRef{Type: "session", ID: s.ID}, Actions: []string{"open", "dismiss", "later"},
 			Evidence: b.rows(
 				msg.Text("ui.need.label.directory"), s.Project, msg.Text("ui.need.label.calls"), msg.Text("ui.need.value.calls", "calls", itoa(s.Calls)),
-				msg.Text("ui.need.label.last_call"), b.agoText(last, now), msg.Text("ui.need.label.effect"), msg.Text("ui.need.value.effect")),
+				msg.Text("ui.need.label.last_call"), agoText(msg, last, now), msg.Text("ui.need.label.effect"), msg.Text("ui.need.value.effect")),
 			Sample: "session " + shortID(s.ID), Dismiss: msg.Text("ui.need.taint.dismiss"),
 		})
 	}
@@ -193,11 +192,11 @@ func (b *Backend) taintCards(ctx context.Context, now time.Time) []uiapi.NeedIte
 }
 
 func (b *Backend) healthCards(ctx context.Context, now time.Time) []uiapi.NeedItem {
+	msg := b.msgFor(ctx)
 	checks, err := b.checks(ctx)
 	if err != nil {
 		return nil
 	}
-	msg := b.deps.Msg
 	var out []uiapi.NeedItem
 	for _, c := range checks {
 		if c.Status == "ok" {
@@ -228,6 +227,6 @@ func cut(text string, n int) string {
 }
 
 // signalText is the sentence for a drift signal of the probation.
-func (b *Backend) signalText(signal string) string {
-	return b.deps.Msg.Text("app.probation.signal." + signal)
+func signalText(msg messages.Messages, signal string) string {
+	return msg.Text("app.probation.signal." + signal)
 }

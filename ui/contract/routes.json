@@ -2,6 +2,7 @@
   "version": 1,
   "schema": "api.v1.schema.json",
   "errors": "Every failure is the Error definition with the HTTP status of its code.",
+  "language": "Every route accepts the optional query parameter lang (en, de or ru) and reads the Accept-Language header. It chooses the language of the sentences in the answer that the server words itself (need cards, relative times, health and learn texts). Codes, ids and enum values are never translated. An unknown value gives English.",
   "routes": [
     {
       "method": "GET",

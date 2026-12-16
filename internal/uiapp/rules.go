@@ -215,7 +215,7 @@ func (b *Backend) ValidateRules(ctx context.Context, text string) (uiapi.RuleVal
 		if err != nil {
 			return err
 		}
-		for _, c := range parseDoctor(res.Stdout) {
+		for _, c := range b.rewordChecks(b.msgFor(ctx), parseDoctor(res.Stdout)) {
 			if strings.HasPrefix(c.ID, "zaslon.policy") && c.Status == "fail" {
 				out.Errors = append(out.Errors, uiapi.RuleError{Message: c.Message})
 			}

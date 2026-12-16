@@ -172,7 +172,7 @@ func (s *Server) read(f reader) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), secs(s.opt.Config.Limits.RequestTimeoutSecs))
 		defer cancel()
-		out, err := f(ctx, r)
+		out, err := f(withLang(ctx, r), r)
 		s.respond(w, out, err)
 	}
 }
@@ -187,9 +187,15 @@ func (s *Server) change(f changer) http.HandlerFunc {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), secs(s.opt.Config.Limits.RequestTimeoutSecs))
 		defer cancel()
-		out, err := f(ctx, s.st.actor(sess), r)
+		out, err := f(withLang(ctx, r), s.st.actor(sess), r)
 		s.respond(w, out, err)
 	}
+}
+
+// withLang hands the language wish of the request to the backend, which words
+// the texts that the pages show. The hook and the CLI never see it.
+func withLang(ctx context.Context, r *http.Request) context.Context {
+	return uiapi.WithLang(ctx, uiapi.Lang{Param: r.URL.Query().Get("lang"), Accept: r.Header.Get("Accept-Language")})
 }
 
 func (s *Server) respond(w http.ResponseWriter, out any, err error) {

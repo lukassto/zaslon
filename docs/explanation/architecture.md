@@ -41,6 +41,8 @@ Packages do not reach for the outside world. The environment, the clock, the fil
 
 Rules, defaults, wording and palettes are embedded YAML, not Go code: the secret catalogue in `internal/secrets`, defaults in `internal/config`, text in `internal/messages` and `internal/update`, and the layer matrix in `internal/archtest/data/layers.yml`. A change to behaviour that is only data is a change to a YAML file with a test, not to logic.
 
+The message catalog is English. The dashboard words a few of its texts in German and Russian (`de.yml` and `ru.yml` next to `en.yml`, see [the dashboard API](../reference/dashboard-api.md#language)). That path is separate: `Catalog.Text`, which the hook, the CLI and the log use, never reads a translation, and a test proves it.
+
 The built-in YAML (packs, shared lists, defaults, access data and the message catalog) is the authoring format. `make generate` compiles it into Go literals (`generated_*.go` in `internal/policy` and `internal/messages`), and the hook process runs on those, so it parses no YAML for built-in data. Only a user, project or managed policy file is parsed at run time. `make generate-check` fails when the generated files differ from the YAML, and a test proves that the generated tables and the YAML give the same rules and the same verdicts for the whole development corpus.
 
 ## How the rules are enforced

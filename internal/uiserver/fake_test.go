@@ -13,6 +13,8 @@ type fakeBackend struct {
 	changes      int
 	lastLogoType string
 	draftSeen    string
+	// lang is the language wish of the last needs-you request.
+	lang uiapi.Lang
 }
 
 var (
@@ -44,7 +46,8 @@ func (f *fakeBackend) Overview(context.Context, int) (uiapi.Overview, error) {
 	}, nil
 }
 
-func (f *fakeBackend) NeedsYou(context.Context) (uiapi.NeedsYou, error) {
+func (f *fakeBackend) NeedsYou(ctx context.Context) (uiapi.NeedsYou, error) {
+	f.lang = uiapi.LangFrom(ctx)
 	return uiapi.NeedsYou{Items: []uiapi.NeedItem{{ID: "n1", Kind: "learn_suggestion", Severity: "info", Created: ts, Actions: []string{"approve"}, Evidence: []uiapi.EvidenceRow{}}}}, nil
 }
 

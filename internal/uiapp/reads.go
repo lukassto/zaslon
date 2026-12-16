@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uidata"
 )
@@ -79,7 +80,8 @@ func (b *Backend) EventDetail(ctx context.Context, id string) (uiapi.EventDetail
 	if err != nil {
 		return uiapi.EventDetail{}, b.wrap(err)
 	}
-	ex := uiapi.Explain{Rule: e.Rule, Reason: e.Reason, Related: rel, RuleSummary: ruleSummary(e.Rule), ReasonText: reasonText(e.Reason)}
+	msg := b.msgFor(ctx)
+	ex := uiapi.Explain{Rule: e.Rule, Reason: e.Reason, Related: rel, RuleSummary: ruleSummary(msg, e.Rule), ReasonText: reasonText(msg, e.Reason)}
 	if e.Verdict == uiapi.VerdictAsk {
 		ran := false
 		for _, r := range rel {
@@ -92,10 +94,10 @@ func (b *Backend) EventDetail(ctx context.Context, id string) (uiapi.EventDetail
 }
 
 // ruleSummary names the pack of a rule id, which is what the id itself says.
-func ruleSummary(rule string) string {
+func ruleSummary(msg messages.Messages, rule string) string {
 	for i := 0; i < len(rule); i++ {
 		if rule[i] == '.' {
-			return "pack " + rule[:i]
+			return msg.Text("ui.rule.pack", "pack", rule[:i])
 		}
 	}
 	return ""
@@ -103,12 +105,12 @@ func ruleSummary(rule string) string {
 
 // reasonText turns a stable reason code into words. A code it does not know is
 // shown as it is, never guessed.
-func reasonText(code string) string {
+func reasonText(msg messages.Messages, code string) string {
 	switch {
 	case code == "":
 		return ""
 	case len(code) > 8 && code[:8] == "release.":
-		return "A scoped release lowered this ask (" + code + ")."
+		return msg.Text("ui.reason.release", "code", code)
 	}
 	return code
 }

@@ -74,7 +74,26 @@ The API belongs to the dashboard and is not a public interface of the guard. It 
 
 ## Language
 
-`GET /api/v1/settings` carries `language`, and `PUT /api/v1/settings` takes it: `system`, `en`, `de` or `ru`. The server stores it in `ui.yml` and refuses any other value with `bad_request`. A missing or unknown value in the file reads as `system`. The value only chooses the language of the page: the server answers in English whatever it is, and the page picks its own language, for `system` the first language of the browser that the dashboard speaks, else English. The front end keeps its texts in `ui/i18n/<language>.json`; a text missing in a language is shown in English.
+`GET /api/v1/settings` carries `language`, and `PUT /api/v1/settings` takes it: `system`, `en`, `de` or `ru`. The server stores it in `ui.yml` and refuses any other value with `bad_request`. A missing or unknown value in the file reads as `system`. The value chooses the language of the page and of the sentences that the server words itself: the Needs-you cards (titles, labels, buttons, relative times), the health details and fixes, the learn reasons and the reason and pack texts of an event. Codes, ids, verdicts, enum values, rule ids, paths and every other value are never translated. The page picks its own language, for `system` the first language of the browser that the dashboard speaks, else English. The front end keeps its texts in `ui/i18n/<language>.json`; a text missing in a language is shown in English.
+
+### Language of a request
+
+Every route accepts the query parameter `lang` (`en`, `de` or `ru`) and reads the `Accept-Language` header. The server picks the language in this order:
+
+1. The `lang` parameter, which is the language the page shows.
+2. The saved `language` of `ui.yml`, unless it is `system`.
+3. The first language of `Accept-Language`, in the order of its `q` values, that the server has.
+4. English.
+
+A value the server has no catalog for counts as not given, so a new language in the page never breaks a response. A text that a language has not translated is English, key by key. The translations are `internal/messages/de.yml` and `ru.yml`, a plural is written `{n, plural, one {# file} other {# files}}` and Russian gives all four forms `one`, `few`, `many` and `other`.
+
+Three kinds of text stay English in every language, on purpose:
+
+- The `message` of an `error` object. The page shows its own text for the stable `code`.
+- Text that a guard command prints and that no catalog template produced, such as a YAML parser error in a rule draft.
+- The sentences that the hook gives the agent, the output of every command and the log. They are the interface of the agent and of the documentation. The hook and the commands never read the language of a request.
+
+The health and learn sentences come from the commands `zaslon doctor` and `zaslon learn`, which the dashboard runs in English. The server finds the catalog template that produced a sentence and words it again, and a sentence it cannot place stays English.
 
 ## Rule drafts
 

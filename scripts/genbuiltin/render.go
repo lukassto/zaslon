@@ -36,6 +36,13 @@ func render() (map[string][]byte, error) {
 		return nil, err
 	}
 	out["internal/messages/generated_catalog.go"] = src
+	loc, err := messages.SourceLocales()
+	if err != nil {
+		return nil, err
+	}
+	if out["internal/messages/generated_locales.go"], err = renderLocales(loc); err != nil {
+		return nil, err
+	}
 	if err := renderMCP(out); err != nil {
 		return nil, err
 	}
@@ -119,6 +126,33 @@ func renderMessages(tpl map[string]string) ([]byte, error) {
 	b.WriteString("func generatedTemplates() map[string]string {\n\treturn map[string]string{\n")
 	for _, k := range keys {
 		fmt.Fprintf(&b, "\t\t%s: %s,\n", strconv.Quote(k), strconv.Quote(tpl[k]))
+	}
+	b.WriteString("\t}\n}\n")
+	return finish(b.Bytes(), "messages")
+}
+
+// renderLocales compiles the translations of the dashboard texts. The hook
+// never calls the generated function, so its start-up does not build the maps.
+func renderLocales(byTag map[string]map[string]string) ([]byte, error) {
+	tags := make([]string, 0, len(byTag))
+	for t := range byTag {
+		tags = append(tags, t)
+	}
+	sort.Strings(tags)
+	var b bytes.Buffer
+	b.WriteString("// generatedLocales returns the translations compiled from the language files.\n")
+	b.WriteString("func generatedLocales() map[string]map[string]string {\n\treturn map[string]map[string]string{\n")
+	for _, t := range tags {
+		fmt.Fprintf(&b, "\t\t%s: {\n", strconv.Quote(t))
+		keys := make([]string, 0, len(byTag[t]))
+		for k := range byTag[t] {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			fmt.Fprintf(&b, "\t\t\t%s: %s,\n", strconv.Quote(k), strconv.Quote(byTag[t][k]))
+		}
+		b.WriteString("\t\t},\n")
 	}
 	b.WriteString("\t}\n}\n")
 	return finish(b.Bytes(), "messages")
