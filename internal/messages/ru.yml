@@ -5,8 +5,12 @@
 # {n, plural, one {# день} few {# дня} many {# дней} other {# дня}} picks the
 # form for a number: Russian needs all four.
 #
-# Glossary: одобрение (approval), временное разрешение (release), вопрос (ask),
-# шаблон (shape), правило (rule), сессия (session), испытательный срок (probation).
+# Glossary: the one in ui/scripts/glossary.json, which the front end shares and
+# glossary_test.go enforces here: одобрение (approval), допуск (release),
+# ограниченный допуск (scoped release), вопрос (ask), запрет (deny), шаблон
+# (shape), правило (rule), политика (policy), сессия (session), испытательный
+# срок (probation), taint, вердикт (verdict). The reader is addressed with "вы",
+# as in the front end.
 
 # ---- Needs-you cards ------------------------------------------------------------
 ui.need.learn.title: 'Вы разрешили «{shape}» {runs, plural, one {# раз} few {# раза} many {# раз} other {# раза}}'
@@ -25,8 +29,8 @@ ui.need.probation.title: "Одобрение {id} приостановлено"
 ui.need.probation.dismiss: "Оставить приостановленным и убрать эту карточку"
 ui.need.expiring.title: "{what} закончится через {left}"
 ui.need.expiring.dismiss: "Пусть закончится, не напоминать"
-ui.need.taint.title: "Сессия {session} помечена как недоверенная"
-ui.need.taint.dismiss: "Оставить пометку, не напоминать"
+ui.need.taint.title: "Сессия {session} с taint"
+ui.need.taint.dismiss: "Оставить taint, не напоминать"
 ui.need.health.title: "{check}: {detail}"
 ui.need.health.dismiss: "Скрыть это уведомление и больше не показывать"
 ui.need.label.allowed: "Разрешено"
@@ -57,7 +61,7 @@ ui.need.value.class_like: "{class}, оценивается как {stand_in}"
 ui.need.value.question: "Оценивать как {stand_in}?"
 ui.need.value.ran: "{calls, plural, one {# вызов смягчён} few {# вызова смягчены} many {# вызовов смягчены} other {# вызова смягчены}} с момента создания"
 ui.need.value.calls: "{calls, plural, one {# вызов} few {# вызова} many {# вызовов} other {# вызова}}"
-ui.need.value.effect: "вопросы остаются вопросами, временные разрешения не действуют"
+ui.need.value.effect: "вопросы остаются вопросами, допуски не действуют"
 ui.need.value.all_projects: "все проекты"
 ui.time.now: "только что"
 ui.time.min_ago: "{n} мин назад"
@@ -65,7 +69,7 @@ ui.time.hour_ago: "{n} ч назад"
 ui.time.day_ago: "{n} дн. назад"
 ui.time.left_min: "{n} мин"
 ui.time.left_hm: "{h} ч {m} мин"
-ui.reason.release: "Этот вопрос снят ограниченным временным разрешением ({code})."
+ui.reason.release: "Этот вопрос снят ограниченным допуском ({code})."
 ui.rule.pack: "пакет {pack}"
 
 # ---- why an approval was suspended (shown on the cards) --------------------------
@@ -87,7 +91,7 @@ doctor.zaslon.config.default.detail: "Файла конфигурации в {pa
 doctor.zaslon.config.file.detail: "Файл конфигурации {path} загружен."
 doctor.zaslon.policy.fix: "Исправьте файл политики или файл обёрток, названный в ошибке, или выполните zaslon explain, чтобы увидеть, какое правило не срабатывает."
 doctor.zaslon.policy.ok.detail: "Встроенные правила и файлы политики загружаются, пресет {preset}."
-doctor.zaslon.policy.files.fix: "Закрепите незакреплённый файл командой zaslon trust PATH, исправьте или удалите файл, который не загружается. Сбойный файл пользователя или доверенного дерева заставляет хук спрашивать при каждом вызове."
+doctor.zaslon.policy.files.fix: "Закрепите незакреплённый файл командой zaslon trust PATH, исправьте или удалите файл, который не загружается. Сбойный файл пользователя или доверенного дерева заставляет hook спрашивать при каждом вызове."
 doctor.zaslon.policy.files.none.detail: "Файлов политики, кроме встроенных правил, не найдено."
 doctor.zaslon.facts.fix: "Файл, которому нельзя доверять, делает его факт неизвестным, поэтому ни одно правило на него не опирается. Пусть инструмент владельца перепишет его как обычный собственный файл, который больше никто не может изменить, или исправьте объявление."
 doctor.zaslon.facts.none.detail: "Ни один файловый факт не объявлен."
@@ -108,7 +112,7 @@ doctor.zaslon.user.root.detail: "Процесс запущен от root. Zaslon
 doctor.zaslon.user.root.fix: "Запускайте агента от обычного пользователя или держите проект вне /root."
 doctor.zaslon.canary.ok.detail: "Зарегистрировано приманок: {count}, каждая запись читается."
 doctor.zaslon.canary.corrupt.detail: "Реестр приманок повреждён: {error}"
-doctor.zaslon.canary.corrupt.fix: "Пока это не исправлено, каждый вызов сопровождается вопросом. Удалите повреждённую запись, названную выше, из папки canary в каталоге состояния и разместите приманку заново."
+doctor.zaslon.canary.corrupt.fix: "Пока это не исправлено, каждый вызов сопровождается вопросом. Удалите повреждённую запись, названную выше, из каталога canary в каталоге состояния и разместите приманку заново."
 doctor.zaslon.update.unavailable.detail: "Способ связаться с сервером релизов не настроен."
 doctor.zaslon.update.unavailable.fix: "Проверьте вручную."
 doctor.zaslon.update.failed.detail: "Проверка релиза не удалась: {error}"
@@ -124,18 +128,18 @@ doctor.zaslon.monitor.all.fix: "Просмотрите их командой `za
 doctor.zaslon.monitor.rules.fix: "Просмотрите их командой `zaslon monitor report`, затем задайте режим enforce и очистите monitor_rules (config.yml и список monitor в файлах политики)."
 doctor.zaslon.mcp-trust.ok.detail: "файл доверия загружается. Записей: {records}, серверов из конфигурации хоста без доверия: {untrusted}."
 doctor.zaslon.mcp-trust.warn.fix: "Выполните `zaslon mcp status`, чтобы увидеть записи. `zaslon mcp trust SERVER` снова доверяет серверу, `zaslon mcp trust --prune` удаляет записи, которые больше не учитываются."
-doctor.zaslon.mcp-trust.fail.detail: "файл доверия MCP не загружается ({error}). Хук игнорирует все записи и спрашивает про инструменты доверенных серверов."
+doctor.zaslon.mcp-trust.fail.detail: "файл доверия MCP не загружается ({error}). Hook игнорирует все записи и спрашивает про инструменты доверенных серверов."
 doctor.zaslon.mcp-trust.fail.fix: "Удалите mcp-trust.json из каталога состояния и снова доверьте серверы командой `zaslon mcp trust --configured`."
 doctor.zaslon.mcp.ok.detail: "файлы политики MCP (пользователя, проекта, управляемый) загружаются."
-doctor.zaslon.mcp.broken.detail: "файл политики MCP повреждён ({error}). Хук не может его прочитать и спрашивает при вызовах инструментов MCP."
+doctor.zaslon.mcp.broken.detail: "файл политики MCP повреждён ({error}). Hook не может его прочитать и спрашивает при вызовах инструментов MCP."
 doctor.zaslon.mcp.broken.fix: "Исправьте файл, названный в ошибке, затем выполните `zaslon mcp status`. Файл пользователя называется mcp.yml и лежит рядом с config.yml, файл проекта называется mcp.yml и лежит рядом с policy.yml, он учитывается только после `zaslon trust`, управляемый файл называется zaslon-managed-mcp.yml и лежит рядом с управляемой конфигурацией."
-doctor.zaslon.managed.ok.detail: "{path} применяется после всех остальных уровней, блокировка: {lock}."
-doctor.zaslon.managed.unreadable.detail: "{path} существует, но не читается ({error}). Хук не может загрузить свою конфигурацию и спрашивает при каждом вызове."
+doctor.zaslon.managed.ok.detail: "{path} применяется после всех остальных слоёв, блокировка: {lock}."
+doctor.zaslon.managed.unreadable.detail: "{path} существует, но не читается ({error}). Hook не может загрузить свою конфигурацию и спрашивает при каждом вызове."
 doctor.zaslon.managed.unreadable.fix: "Сделайте файл доступным для чтения всем пользователям и допустимым YAML с ключами config.yml, плюс необязательный lock: true."
 doctor.zaslon.managed.writable.detail: "{path} доступен для записи всем пользователям, поэтому любой процесс мог бы изменить то, что задал администратор."
 doctor.zaslon.managed.writable.fix: "Выполните `sudo chmod 644 {path}` и убедитесь, что каталогом владеет только администратор."
 doctor.zaslon.home.ok.detail: "ZASLON_HOME равен {path}. Конфигурация, состояние, журнал аудита и политики по умолчанию лежат внутри него."
-doctor.zaslon.home.fix: "Задайте ZASLON_HOME абсолютным путём настоящего каталога, которым вы владеете и в который можете писать только вы, в команде запуска хука, но не в блоке env файла настроек."
+doctor.zaslon.home.fix: "Задайте ZASLON_HOME абсолютным путём настоящего каталога, которым вы владеете и в который можете писать только вы, в команде запуска hook, но не в блоке env файла настроек."
 doctor.zaslon.audit.protection.none.detail: "Уровень защиты {level}: журнала аудита пока нет."
 doctor.zaslon.audit.protection.chain.detail: "Уровень защиты {level}: цепочка хешей доказывает только согласованность. Выполняйте zaslon audit anchor --to-managed от имени администратора или по расписанию, чтобы обрезание или переписывание было заметно."
 doctor.zaslon.audit.protection.ok.detail: "Уровень защиты {level}: якоря в {path} совпадают с цепочкой."
@@ -155,7 +159,7 @@ doctor.zaslon.auth.weak.fix: "Используйте компьютер со с�
 doctor.zaslon.auth.required_off.detail: "Управляемая конфигурация требует фактор владения, а он не включён, поэтому команды, ослабляющие защиту, отклоняются."
 doctor.zaslon.auth.required_off.fix: "Выполните zaslon auth enable."
 doctor.zaslon.redirect.ask.detail: "Перенаправление включено для {rules}. Хост показывает переписанную команду и спрашивает. Файлы, которые удалил бы rm, перемещаются в {trash}. Хост, игнорирующий updatedInput, спросит про исходную команду."
-doctor.zaslon.redirect.ask.fix: "Задайте redirect.enabled равным false или очистите redirect.rules, чтобы вернуть обычные решения."
+doctor.zaslon.redirect.ask.fix: "Задайте redirect.enabled равным false или очистите redirect.rules, чтобы вернуть обычные вердикты."
 doctor.zaslon.redirect.run.detail: "Перенаправление включено для {rules} и выполняет переписанную команду без вопроса (redirect.auto_run). Хост, игнорирующий updatedInput, выполнил бы исходную команду. Файлы, которые удалил бы rm, перемещаются в {trash}."
 doctor.zaslon.redirect.run.fix: "Задайте redirect.auto_run равным false, чтобы хост спрашивал, или redirect.enabled равным false, и используйте версию Claude Code, которая применяет updatedInput, прежде чем на это полагаться."
 doctor.zaslon.rules.ok.detail: "Набор {version} установлен ({age}), накладывается поверх встроенных правил."

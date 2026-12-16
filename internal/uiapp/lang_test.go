@@ -81,7 +81,7 @@ func TestNeedCardsAreWordedInTheLanguageOfTheRequest(t *testing.T) {
 	de := cardsOf(t, r, param("de"))
 	checkDE := map[string]string{
 		"tool_classification": "Das Tool „xy_run“ wurde 5-mal erlaubt und hat ein Befehlsfeld",
-		"taint":               "Sitzung ",
+		"taint":               "Session ",
 		"probation_result":    "Genehmigung ",
 		"release_expiring":    "directory /work/p endet in 30 Min.",
 	}
@@ -219,7 +219,7 @@ func TestReasonAndRuleSummaryFollowTheLanguage(t *testing.T) {
 	cases := map[string][2]string{
 		"en": {"pack git", "A scoped release lowered this ask (release.dir)."},
 		"de": {"Paket git", "Eine begrenzte Freigabe hat diese Rückfrage entschärft (release.dir)."},
-		"ru": {"пакет git", "Этот вопрос снят ограниченным временным разрешением (release.dir)."},
+		"ru": {"пакет git", "Этот вопрос снят ограниченным допуском (release.dir)."},
 	}
 	for lang, want := range cases {
 		msg := r.b.msgFor(param(lang))
