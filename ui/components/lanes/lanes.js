@@ -1,7 +1,7 @@
 import { clear, h, setLocal } from '../../lib/dom.js';
 import { formatClock, formatDay, formatHm, shortSession } from '../../lib/format.js';
 import { clock } from '../../lib/clock.js';
-import { hostLabel } from '../../lib/audit.js';
+import { hostLabel, projectName } from '../../lib/audit.js';
 import { t } from '../../lib/i18n.js';
 import { Input } from '../input/index.js';
 import { LiveDot } from '../livedot/index.js';
@@ -50,8 +50,9 @@ function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
     setLocal(tick, 'at', percent(k.ts, from, range));
     track.appendChild(tick);
   }
-  const label = h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: t('lanes.open', { id: session.id }) }, on: { click: () => props.onSelect(session.id) } }, [
-    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: hostLabel(session.hosts[0]) }), session.live ? LiveDot() : null,
+  const label = h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: [t('lanes.open', { id: session.id }), hostLabel(session.hosts[0]), session.projects[0]].filter(Boolean).join(' · ') }, on: { click: () => props.onSelect(session.id) } }, [
+    // The folder tells two lanes of one agent apart; the agent name stays in the tooltip, and is the label when no folder is known.
+    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: projectName(session.projects[0]) || hostLabel(session.hosts[0]) }), session.live ? LiveDot() : null,
   ]);
   return h('div', { class: 'z-lanes__lane' }, [label, track]);
 }
