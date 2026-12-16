@@ -242,7 +242,7 @@ test('the fake and the HTTP client agree on the notification calls', async () =>
   await api.testNotify('phone');
   assert.deepEqual(calls.map((c) => `${c.init.method} ${c.url}`), ['GET /api/v1/notify', 'PUT /api/v1/notify', 'POST /api/v1/notify/test']);
   assert.deepEqual(JSON.parse(calls[2].init.body), { channel: 'phone' });
-  assert.equal(calls[0].init.headers['X-Zaslon-CSRF'], undefined);
+  assert.equal(calls[0].init.headers['X-Zaslon-CSRF'], 'tok');
   assert.equal(calls[1].init.headers['X-Zaslon-CSRF'], 'tok');
   const fake = (await import('../api/fake-admin.js')).createFakeAdminApi();
   const doc = await fake.notify();

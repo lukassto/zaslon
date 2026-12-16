@@ -75,6 +75,7 @@ func New(opt Options) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{opt: opt, st: newState(opt.Config, opt.Now, opt.Rand), contract: contract, port: opt.Port, started: opt.Now(), secret: secret}
+	s.st.idle = s.idleLimit()
 	s.mux = s.routes()
 	return s, nil
 }

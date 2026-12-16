@@ -6,14 +6,15 @@ network:
   port_max: 47699
   port_tries: 20
 ticket:
-  ttl_seconds: 60
-  refresh_ttl_seconds: 30
+  ttl_seconds: 20
+  refresh_ttl_seconds: 15
   bytes: 32
 session:
   cookie: zaslon_ui
   bytes: 32
   idle_minutes: 30
   max_failures: 5
+  failure_window_seconds: 60
   max_sessions: 16
 limits:
   max_body_bytes: 1048576
@@ -43,6 +44,7 @@ static:
   index: index.html
 control:
   header: X-Zaslon-Control
+  nonce_header: X-Zaslon-Nonce
   path: /_control/ticket
   secret_bytes: 32
 messages:

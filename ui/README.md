@@ -4,7 +4,7 @@ The front end of the dashboard: plain ES modules and plain CSS, no build step in
 
 ## Served by Go
 
-`embed.go` in this folder embeds the files that ship and `zaslon-ui` serves exactly those, except the `contract` folder. The one `go:embed` line is the only list: a folder or entry file that the pages add joins it, and nothing else changes. The server adds the CSRF meta tag and the theme sheet to `index.html` when it serves it. The API contract is in `contract/`, see [the dashboard API](../docs/reference/dashboard-api.md).
+`embed.go` in this folder embeds the files that ship and `zaslon-ui` serves exactly those, except the `contract` folder. The one `go:embed` line is the only list: a folder or entry file that the pages add joins it, and nothing else changes. The server adds the theme sheet to `index.html` when it serves it. The page holds no secret: the session key comes in the fragment of the redirect after the ticket exchange, `main.js` keeps it in `sessionStorage`, and every API request sends it as `X-Zaslon-CSRF`. The API contract is in `contract/`, see [the dashboard API](../docs/reference/dashboard-api.md).
 
 ## Layout
 

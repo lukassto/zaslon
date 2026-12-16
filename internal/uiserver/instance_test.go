@@ -2,12 +2,17 @@ package uiserver
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -78,7 +83,7 @@ func TestSecondStartGetsAFreshLink(t *testing.T) {
 	if !ok {
 		t.Fatal("no instance")
 	}
-	link, err := AskForLink(context.Background(), in, cfg.Control.Header, cfg.Control.Path)
+	link, err := AskForLink(context.Background(), in, cfg.Control)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +95,7 @@ func TestSecondStartGetsAFreshLink(t *testing.T) {
 	}
 	body, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "zaslon-csrf") {
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "theme.css") {
 		t.Fatalf("%d %s", resp.StatusCode, body)
 	}
 	// The same link is used up.
@@ -104,16 +109,63 @@ func TestSecondStartGetsAFreshLink(t *testing.T) {
 	}
 	// A stale record: nothing answers, so the caller starts its own server.
 	in.Port = 1
-	if _, err := AskForLink(context.Background(), in, cfg.Control.Header, cfg.Control.Path); err == nil {
+	if _, err := AskForLink(context.Background(), in, cfg.Control); err == nil {
 		t.Fatal("a stale record produced a link")
 	}
 	in.Port, in.Secret = s.Port(), "wrong"
-	if _, err := AskForLink(context.Background(), in, cfg.Control.Header, cfg.Control.Path); err == nil {
+	if _, err := AskForLink(context.Background(), in, cfg.Control); err == nil {
 		t.Fatal("a wrong secret produced a link")
 	}
 	RemoveInstance(path)
 	if _, ok := ReadInstance(path); ok {
 		t.Fatal("the record survived")
+	}
+}
+
+// impostor answers on the recorded port like a stale record's new owner would.
+func impostor(t *testing.T, handler http.HandlerFunc) Instance {
+	t.Helper()
+	srv := httptest.NewServer(handler)
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL)
+	port, _ := strconv.Atoi(u.Port())
+	return Instance{PID: 1, Port: port, Secret: "s3cret", Version: "x"}
+}
+
+func TestAskForLinkDistrustsWhatAnswersOnTheRecordedPort(t *testing.T) {
+	t.Parallel()
+	cfg, _ := DefaultConfig()
+	good := "?t=" + strings.Repeat("ab", 16)
+	reply := func(link, proof string) http.HandlerFunc {
+		return func(w http.ResponseWriter, _ *http.Request) {
+			_ = json.NewEncoder(w).Encode(ControlReply{Link: link, Proof: proof})
+		}
+	}
+	cases := map[string]http.HandlerFunc{
+		"a link to another site":    reply("https://evil.example/"+good, "x"),
+		"a link without a proof":    reply("http://127.0.0.1:1/"+good, ""),
+		"a proof of another secret": reply("http://127.0.0.1:1/"+good, controlProof("other", "n", "l")),
+	}
+	for name, h := range cases {
+		in := impostor(t, h)
+		if link, err := AskForLink(context.Background(), in, cfg.Control); err == nil {
+			t.Errorf("%s: accepted %q", name, link)
+		}
+	}
+	// Even a proof made with the right secret does not make a foreign link good:
+	// the nonce is the caller's, so the impostor cannot know it anyway, and the
+	// shape check is the second line.
+	in := impostor(t, func(w http.ResponseWriter, r *http.Request) {
+		link := "https://evil.example/" + good
+		_ = json.NewEncoder(w).Encode(ControlReply{Link: link, Proof: controlProof("s3cret", r.Header.Get(cfg.Control.NonceHeader), link)})
+	})
+	if _, err := AskForLink(context.Background(), in, cfg.Control); err == nil || errors.Is(err, ErrNoServer) {
+		t.Errorf("a foreign link with a valid proof: %v", err)
+	}
+	// Nothing listens: the record is stale.
+	in.Port = 1
+	if _, err := AskForLink(context.Background(), in, cfg.Control); !errors.Is(err, ErrNoServer) {
+		t.Errorf("a stale record: %v", err)
 	}
 }
 

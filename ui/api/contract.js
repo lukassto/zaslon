@@ -137,7 +137,7 @@ const ERROR_TEXT = Object.freeze({
   rate_limited: 'Too many requests. Wait a moment.',
   unavailable: 'The dashboard server is busy. Try again.',
   timeout: 'The server took too long. Nothing was changed.',
-  csrf: 'The page is out of date. Reload it.',
+  csrf: 'The page lost its session key. Open the link from the terminal again.',
   unauthorized: 'The session ended. Open the link from the terminal again.',
 });
 

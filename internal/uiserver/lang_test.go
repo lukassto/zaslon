@@ -11,7 +11,7 @@ import (
 // backend decides. Reads and changes both carry it.
 func TestLanguageWishReachesTheBackend(t *testing.T) {
 	r := newRig(t)
-	ck, _ := r.login()
+	ck, key := r.login()
 	cases := []struct {
 		name string
 		path string
@@ -24,7 +24,11 @@ func TestLanguageWishReachesTheBackend(t *testing.T) {
 		{"both", "/api/v1/needs-you?lang=ru", map[string]string{"Accept-Language": "de"}, uiapi.Lang{Param: "ru", Accept: "de"}},
 	}
 	for _, c := range cases {
-		rec := r.do(req{method: http.MethodGet, path: c.path, cookie: ck, hdr: c.hdr})
+		hdr := map[string]string{"X-Zaslon-CSRF": key}
+		for k, v := range c.hdr {
+			hdr[k] = v
+		}
+		rec := r.do(req{method: http.MethodGet, path: c.path, cookie: ck, hdr: hdr})
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s: %d %s", c.name, rec.Code, rec.Body)
 		}

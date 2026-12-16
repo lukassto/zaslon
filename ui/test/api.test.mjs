@@ -184,7 +184,7 @@ test('live events: decisions arrive on the clock, other events are not decisions
   assert.equal(seen.length, 2);
 });
 
-test('errors: the contract error becomes a plain sentence, 404 is an answer, writes carry the token', async () => {
+test('errors: the contract error becomes a plain sentence, 404 is an answer, every call carries the session key', async () => {
   assert.equal(errorText('presence_denied', 'x'), 'The system prompt was not confirmed. Nothing was changed.');
   assert.equal(errorText('bad_request', 'Field x is wrong.'), 'Field x is wrong.');
   assert.equal(errorText('bad_request', ''), 'The server could not do that.');
@@ -193,7 +193,7 @@ test('errors: the contract error becomes a plain sentence, 404 is an answer, wri
   const { api, log } = client();
   await api.sessionDetail('nope');
   await api.setChanges(true);
-  assert.deepEqual(log.map((c) => [c.method, c.token]).slice(-2), [['GET', null], ['POST', 'tok']]);
+  assert.deepEqual(log.map((c) => [c.method, c.token]).slice(-2), [['GET', 'tok'], ['POST', 'tok']]);
   assert.equal(fill('/api/v1/x/{id}', { id: 'a/b' }), '/api/v1/x/a%2Fb');
 });
 

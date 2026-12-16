@@ -93,7 +93,8 @@ func orDefault(s, d string) string {
 	return s
 }
 
-// login trades a ticket for a cookie and reads the CSRF token from the page.
+// login trades a ticket for a cookie and reads the session key from the
+// fragment of the redirect, the way the page does.
 func (r *rig) login() (*http.Cookie, string) {
 	r.t.Helper()
 	link, err := r.s.NewTicket(time.Minute)
@@ -113,12 +114,16 @@ func (r *rig) login() (*http.Cookie, string) {
 	if ck == nil {
 		r.t.Fatal("no session cookie")
 	}
-	page := r.do(req{method: http.MethodGet, path: "/", cookie: ck})
-	m := regexp.MustCompile(`name="zaslon-csrf" content="([0-9a-f]+)"`).FindStringSubmatch(page.Body.String())
+	m := regexp.MustCompile(`^/#zk=([0-9a-f]+)$`).FindStringSubmatch(rec.Header().Get("Location"))
 	if m == nil {
-		r.t.Fatalf("no CSRF meta tag in the page: %s", page.Body)
+		r.t.Fatalf("no session key in the redirect: %q", rec.Header().Get("Location"))
 	}
 	return ck, m[1]
+}
+
+// read is a GET with the cookie and the session key.
+func (r *rig) read(path string, ck *http.Cookie, key string) *httptest.ResponseRecorder {
+	return r.do(req{method: http.MethodGet, path: path, cookie: ck, hdr: map[string]string{"X-Zaslon-CSRF": key}})
 }
 
 func (r *rig) write(method, path, body string, ck *http.Cookie, csrf string) *httptest.ResponseRecorder {
@@ -202,7 +207,7 @@ func TestLaunchTicket(t *testing.T) {
 		link, _ := r.s.NewTicket(time.Minute)
 		path := strings.TrimPrefix(link, r.s.Origin())
 		rec := r.do(req{method: http.MethodGet, path: path})
-		if rec.Code != 303 || rec.Header().Get("Location") != "/" {
+		if rec.Code != 303 || !strings.HasPrefix(rec.Header().Get("Location"), "/#zk=") {
 			t.Fatalf("%d %v", rec.Code, rec.Header())
 		}
 		c := rec.Result().Cookies()[0]
@@ -217,15 +222,15 @@ func TestLaunchTicket(t *testing.T) {
 		t.Parallel()
 		r := newRig(t)
 		link, _ := r.s.NewTicket(r.s.LaunchTTL())
-		r.clk.add(61 * time.Second)
+		r.clk.add(r.s.LaunchTTL() + time.Second)
 		if rec := r.do(req{method: http.MethodGet, path: strings.TrimPrefix(link, r.s.Origin())}); rec.Code != 401 {
 			t.Fatalf("an old ticket answered %d", rec.Code)
 		}
 	})
-	t.Run("a refresh link lives 30 seconds", func(t *testing.T) {
+	t.Run("the links are short lived", func(t *testing.T) {
 		t.Parallel()
 		r := newRig(t)
-		if r.RefreshTTLSeconds() != 30 || r.s.LaunchTTL() != time.Minute {
+		if r.RefreshTTLSeconds() != 15 || r.s.LaunchTTL() != 20*time.Second {
 			t.Fatalf("ttl %v %v", r.s.RefreshTTL(), r.s.LaunchTTL())
 		}
 	})
@@ -241,20 +246,119 @@ func TestLaunchTicket(t *testing.T) {
 			}
 		}
 	})
-	t.Run("five wrong attempts lock the server", func(t *testing.T) {
-		t.Parallel()
-		r := newRig(t)
-		for i := 0; i < 5; i++ {
-			r.do(req{method: http.MethodGet, path: "/?t=wrong"})
+}
+
+func TestWrongGuessesNeverLockOutTheOwner(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	ck, key := r.login()
+	// A stranger sends many wrong tickets, wrong cookies and requests with no cookie at all.
+	for i := 0; i < 20; i++ {
+		r.do(req{method: http.MethodGet, path: "/?t=wrong"})
+		r.do(req{method: http.MethodGet, path: "/api/v1/overview"})
+		r.do(req{method: http.MethodGet, path: "/api/v1/overview", cookie: &http.Cookie{Name: "zaslon_ui", Value: "stale"}})
+	}
+	if rec := r.read("/api/v1/session", ck, key); rec.Code != 200 {
+		t.Fatalf("a valid session was refused: %d", rec.Code)
+	}
+	if rec := r.do(req{method: http.MethodGet, path: "/?t=wrong"}); rec.Code != 429 {
+		t.Fatalf("a wrong ticket while throttled answered %d", rec.Code)
+	}
+	// A valid ticket still works while guesses are throttled.
+	link, _ := r.s.NewTicket(time.Minute)
+	if rec := r.do(req{method: http.MethodGet, path: strings.TrimPrefix(link, r.s.Origin())}); rec.Code != 303 {
+		t.Fatalf("a valid ticket was refused while throttled: %d", rec.Code)
+	}
+	// The right control secret works as well, a wrong one is refused.
+	if rec := r.do(req{method: "POST", path: "/_control/ticket", hdr: map[string]string{"X-Zaslon-Control": r.s.Secret()}}); rec.Code != 200 {
+		t.Fatalf("the control secret was refused: %d", rec.Code)
+	}
+	if rec := r.do(req{method: "POST", path: "/_control/ticket", hdr: map[string]string{"X-Zaslon-Control": "nope"}}); rec.Code != 429 {
+		t.Fatalf("a wrong control secret while throttled: %d", rec.Code)
+	}
+	// The window slides: after it, a wrong guess is a plain 401 again.
+	r.clk.add(61 * time.Second)
+	if rec := r.do(req{method: http.MethodGet, path: "/?t=wrong"}); rec.Code != 401 {
+		t.Fatalf("the throttle did not heal: %d", rec.Code)
+	}
+}
+
+func TestMissingOrStaleCookieIsNotAFailure(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	for i := 0; i < 50; i++ {
+		r.do(req{method: http.MethodGet, path: "/api/v1/overview"})
+	}
+	if r.s.st.throttled() {
+		t.Fatal("requests without a cookie throttled the server")
+	}
+}
+
+func TestCookieAloneIsNotEnough(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	ck, key := r.login()
+	// What another web app on 127.0.0.1 can do: the browser sends it the cookie,
+	// it fetches the page, but the key is only in the fragment of the redirect.
+	page := r.do(req{method: http.MethodGet, path: "/", cookie: ck})
+	if page.Code != 200 || strings.Contains(page.Body.String(), key) {
+		t.Fatalf("the page holds the key or fails: %d", page.Code)
+	}
+	for _, p := range []string{"/api/v1/session", "/api/v1/overview", "/api/v1/activity/export", "/api/v1/query/views"} {
+		for name, hdr := range map[string]map[string]string{"no key": nil, "wrong key": {"X-Zaslon-CSRF": "x"}} {
+			rec := r.do(req{method: http.MethodGet, path: p, cookie: ck, hdr: hdr})
+			if rec.Code != 403 || code(t, rec) != "csrf" {
+				t.Errorf("%s with %s: %d %q", p, name, rec.Code, code(t, rec))
+			}
 		}
-		if rec := r.do(req{method: http.MethodGet, path: "/"}); rec.Code != 429 {
-			t.Fatalf("got %d", rec.Code)
-		}
-		link, _ := r.s.NewTicket(time.Minute)
-		if rec := r.do(req{method: http.MethodGet, path: strings.TrimPrefix(link, r.s.Origin())}); rec.Code != 429 {
-			t.Fatalf("a valid ticket worked while locked: %d", rec.Code)
-		}
-	})
+	}
+	if rec := r.read("/api/v1/session", ck, key); rec.Code != 200 {
+		t.Fatalf("the right key: %d", rec.Code)
+	}
+	// The key of another session is no key.
+	_, other := r.login()
+	if rec := r.read("/api/v1/session", ck, other); rec.Code != 403 {
+		t.Fatalf("a key of another session: %d", rec.Code)
+	}
+	// The live feed takes the key as a query parameter, and nothing else does.
+	if rec := r.do(req{method: http.MethodGet, path: "/api/v1/events?csrf=x", cookie: ck}); rec.Code != 403 {
+		t.Fatalf("the feed with a wrong key: %d", rec.Code)
+	}
+	if rec := r.do(req{method: http.MethodGet, path: "/api/v1/session?csrf=" + key, cookie: ck}); rec.Code != 403 {
+		t.Fatalf("a query key was accepted outside the feed: %d", rec.Code)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	q := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/events?csrf="+key, nil)
+	q.RemoteAddr, q.Host = "127.0.0.1:50000", "127.0.0.1:"+strconv.Itoa(testPort)
+	q.AddCookie(ck)
+	rec := httptest.NewRecorder()
+	r.s.Handler().ServeHTTP(rec, q)
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "text/event-stream" {
+		t.Fatalf("the feed with the key: %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+}
+
+func TestSessionsExpireAndTheTableIsCapped(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	ck, key := r.login()
+	r.clk.add(31 * time.Minute)
+	if rec := r.read("/api/v1/session", ck, key); rec.Code != 401 {
+		t.Fatalf("an idle session still works: %d", rec.Code)
+	}
+	var last *http.Cookie
+	var lastKey string
+	for i := 0; i < 40; i++ {
+		last, lastKey = r.login()
+		r.clk.add(time.Second)
+	}
+	if n := len(r.s.st.sessions); n > r.s.opt.Config.Session.MaxSessions {
+		t.Fatalf("%d sessions", n)
+	}
+	if rec := r.read("/api/v1/session", last, lastKey); rec.Code != 200 {
+		t.Fatalf("the newest session was evicted: %d", rec.Code)
+	}
 }
 
 func (r *rig) RefreshTTLSeconds() int { return int(r.s.RefreshTTL() / time.Second) }
@@ -316,7 +420,7 @@ func TestReadOnlyByDefault(t *testing.T) {
 		t.Fatalf("%d %q changes=%d", rec.Code, code(t, rec), r.fb.changes)
 	}
 	var info uiapi.SessionInfo
-	_ = json.Unmarshal(r.do(req{method: http.MethodGet, path: "/api/v1/session", cookie: ck}).Body.Bytes(), &info)
+	_ = json.Unmarshal(r.read("/api/v1/session", ck, csrf).Body.Bytes(), &info)
 	if !info.ReadOnly || info.ChangesEnabled {
 		t.Fatalf("session info %+v", info)
 	}
@@ -365,8 +469,11 @@ func TestStaticFiles(t *testing.T) {
 		}
 	}
 	page := r.do(req{method: http.MethodGet, path: "/", cookie: ck}).Body.String()
-	if !strings.Contains(page, `<meta name="zaslon-csrf" content="`+csrf+`">`) || !strings.Contains(page, `href="/theme.css"`) || strings.Index(page, "zaslon-csrf") > strings.Index(page, "</head>") {
-		t.Error("the index does not carry the session token and the theme sheet in its head")
+	if strings.Contains(page, csrf) || strings.Contains(page, "zaslon-csrf") {
+		t.Error("the index carries the session key")
+	}
+	if !strings.Contains(page, `href="/theme.css"`) || strings.Index(page, "theme.css") > strings.Index(page, "</head>") {
+		t.Error("the index does not carry the theme sheet in its head")
 	}
 	if strings.Contains(page, "<script>") || strings.Contains(page, "style=") {
 		t.Error("the index holds inline script or style")
@@ -431,10 +538,10 @@ func TestIdleShutdown(t *testing.T) {
 func TestLiveFeed(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
-	ck, _ := r.login()
+	ck, key := r.login()
 	ctx, cancel := context.WithCancel(context.Background())
 	rec := httptest.NewRecorder()
-	httpReq := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/events", nil)
+	httpReq := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/events?csrf="+key, nil)
 	httpReq.RemoteAddr, httpReq.Host = "127.0.0.1:1", "127.0.0.1:"+strconv.Itoa(testPort)
 	httpReq.AddCookie(ck)
 	done := make(chan struct{})
@@ -446,7 +553,7 @@ func TestLiveFeed(t *testing.T) {
 	if !strings.Contains(body, "event: audit") || rec.Header().Get("Content-Type") != "text/event-stream" {
 		t.Fatalf("%q %v", body, rec.Header())
 	}
-	if bad := r.do(req{method: http.MethodGet, path: "/api/v1/events", hdr: map[string]string{"Origin": "https://evil.example"}, cookie: ck}); bad.Code != 403 {
+	if bad := r.do(req{method: http.MethodGet, path: "/api/v1/events?csrf=" + key, hdr: map[string]string{"Origin": "https://evil.example"}, cookie: ck}); bad.Code != 403 {
 		t.Fatalf("the feed skipped the origin check: %d", bad.Code)
 	}
 }
@@ -514,7 +621,7 @@ func TestResponsesMatchSchema(t *testing.T) {
 		}
 		var rec *httptest.ResponseRecorder
 		if rt.Method == http.MethodGet {
-			rec = r.do(req{method: http.MethodGet, path: path, cookie: ck})
+			rec = r.read(path, ck, csrf)
 		} else {
 			rec = r.do(req{method: rt.Method, path: path, body: body, cookie: ck, hdr: map[string]string{
 				"X-Zaslon-CSRF": csrf, "Origin": r.s.Origin(), "Content-Type": ctype,

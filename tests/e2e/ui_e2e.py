@@ -54,11 +54,14 @@ class Client:
         self.cookie = ""
         self.csrf = ""
 
-    def req(self, method, path, headers=None, body=None, host=None):
+    def req(self, method, path, headers=None, body=None, host=None, nokey=False):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
         h = {"Host": host or "127.0.0.1:%d" % self.port}
         if self.cookie:
             h["Cookie"] = self.cookie
+        # The session key goes on every request, like the page does, unless a scenario leaves it out.
+        if self.csrf and not nokey:
+            h["X-Zaslon-CSRF"] = self.csrf
         h.update(headers or {})
         c.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
         for k, v in h.items():
@@ -160,10 +163,13 @@ def main():
 
     # The ticket is swapped once for the session cookie, then it is used up.
     status, hdrs, _ = cl.req("GET", ticket_path)
-    check("the ticket is traded for a redirect", status == 303 and hdrs.get("location") == "/", (status, hdrs))
+    km = re.fullmatch(r"/#zk=([0-9a-f]+)", hdrs.get("location", ""))
+    check("the ticket is traded for a redirect that carries the session key in the fragment", status == 303 and bool(km), (status, hdrs))
     set_cookie = hdrs.get("set-cookie", "")
     check("the cookie is HttpOnly and SameSite=Strict", "HttpOnly" in set_cookie and "SameSite=Strict" in set_cookie, set_cookie)
     cl.cookie = set_cookie.split(";")[0]
+    cl.csrf = km.group(1) if km else ""
+    check("the key is not in the cookie", bool(km) and km.group(1) not in set_cookie, set_cookie)
     status, _, _ = Client(PORT).req("GET", ticket_path)
     check("the ticket works only once", status == 401, status)
 
@@ -176,25 +182,34 @@ def main():
     check("the index holds every audit entry", info["index"]["entries"] == total, info["index"])
     check("the audit chain verifies", info["index"]["chain_ok"] is True, info["index"])
 
-    # The page loads with the CSRF token in a meta tag and the strict headers.
+    # The page loads with the strict headers and holds no secret.
     status, hdrs, body = cl.req("GET", "/")
     page = body.decode(errors="replace")
-    m = re.search(r'<meta name="zaslon-csrf" content="([^"]+)"', page)
     check("the page loads", status == 200 and "<html" in page.lower(), status)
-    check("the page carries the CSRF token", bool(m))
+    check("the page holds no key and no token", cl.csrf not in page and "zaslon-csrf" not in page)
     check("the page has a strict CSP", "default-src 'none'" in hdrs.get("content-security-policy", ""), hdrs)
-    cl.csrf = m.group(1) if m else ""
     check("static files load", cl.req("GET", "/index.js")[0] == 200 or cl.req("GET", "/main.js")[0] == 200)
+
+    # What another web app on 127.0.0.1 can do: the browser sends it the cookie, but it has no key.
+    for path in ("/api/v1/session", "/api/v1/overview", "/api/v1/activity/export?format=jsonl", "/api/v1/query/views"):
+        status, _, body = cl.req("GET", path, nokey=True)
+        check("the cookie alone does not read " + path.split("?")[0], status == 403 and b"csrf" in body, (status, body))
+        status, _, body = cl.req("GET", path, headers={"X-Zaslon-CSRF": "wrong"})
+        check("a wrong key does not read " + path.split("?")[0], status == 403, status)
+    status, _, _ = cl.req("GET", "/api/v1/events?csrf=wrong", nokey=True)
+    check("the live feed refuses a wrong key", status == 403, status)
+    status, _, _ = cl.req("GET", "/api/v1/session?csrf=" + cl.csrf, nokey=True)
+    check("a key in the query is no key outside the live feed", status == 403, status)
 
     # Writes: no token, foreign origin, wrong token. None of them reaches a handler.
     origin = "http://127.0.0.1:%d" % PORT
     jh = {"Content-Type": "application/json"}
-    status, _, body = cl.req("POST", "/api/v1/session/changes", headers=dict(jh, Origin=origin), body="{}")
+    status, _, body = cl.req("POST", "/api/v1/session/changes", headers=dict(jh, Origin=origin), body="{}", nokey=True)
     check("a write without the CSRF token is refused", status == 403 and b"csrf" in body, (status, body))
-    status, _, body = cl.req("POST", "/api/v1/session/changes", headers=dict(jh, **{"X-Zaslon-CSRF": cl.csrf}), body="{}")
+    status, _, body = cl.req("POST", "/api/v1/session/changes", headers=dict(jh), body="{}")
     check("a write without an Origin is refused", status == 403 and b"origin" in body, (status, body))
     status, _, body = cl.req("POST", "/api/v1/session/changes",
-                             headers=dict(jh, Origin="http://evil.example", **{"X-Zaslon-CSRF": cl.csrf}), body="{}")
+                             headers=dict(jh, Origin="http://evil.example"), body="{}")
     check("a write from a foreign origin is refused", status == 403, (status, body))
     status, _, body = cl.req("PUT", "/api/v1/settings", headers=dict(jh, Origin=origin, **{"X-Zaslon-CSRF": "wrong"}), body="{}")
     check("a write with a wrong token is refused", status == 403 and b"csrf" in body, (status, body))
@@ -273,9 +288,18 @@ def main():
     status, nt = cl.json("/api/v1/notify")
     check("notify reads as off without a file", status == 200 and nt["present"] is False and nt["channels"] == [], nt)
 
-    # Wrong cookies count as failures and lock the server after five, so this goes last.
-    status, _, _ = Client(PORT).req("GET", "/api/v1/session")
+    # Anyone who reaches the port can send wrong tickets and requests without a cookie (a web page needs only
+    # an image tag). That must not lock the owner out.
+    stranger = Client(PORT)
+    for _ in range(30):
+        stranger.req("GET", "/?t=wrong")
+        stranger.req("GET", "/api/v1/session")
+    status, _, _ = stranger.req("GET", "/api/v1/session")
     check("a request without the cookie is refused", status == 401, status)
+    status, _, _ = stranger.req("GET", "/?t=wrong")
+    check("wrong tickets are throttled", status == 429, status)
+    status, info = cl.json("/api/v1/session")
+    check("the owner's session still works after many wrong guesses", status == 200 and "index" in info, (status, info))
 
     # Shutdown: Ctrl-C on the terminal, like a person would. The process and the record go.
     os.write(fd, b"\x03")

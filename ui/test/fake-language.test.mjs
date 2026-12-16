@@ -10,7 +10,7 @@ beforeEach(() => { dom = installDom(); clock = fakeClock(); });
 afterEach(() => { i18n.setLocale('en'); clock.restore(); dom.restore(); });
 
 /** @param {ReturnType<typeof createFakeServer>} server @param {string} path */
-const get = async (server, path) => (await server.fetch(path, { method: 'GET' })).json();
+const get = async (server, path) => (await server.fetch(path, { method: 'GET', headers: { 'X-Zaslon-CSRF': 't' } })).json();
 
 test('the fake words its needs, health and learn texts in the language of the request', { timeout: 20000 }, async () => {
   const server = createFakeServer({ live: false });

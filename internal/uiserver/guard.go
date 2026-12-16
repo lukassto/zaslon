@@ -44,7 +44,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 // gate runs the checks in the order of cost and of what they reveal: peer, host,
-// origin, lockout, then the ticket or the cookie. Nothing before the cookie
+// origin, then the ticket or the cookie and the key. Nothing before the cookie
 // check tells a stranger more than a status code.
 func (s *Server) gate(w http.ResponseWriter, r *http.Request) {
 	start := s.opt.Now()
@@ -58,8 +58,6 @@ func (s *Server) gate(w http.ResponseWriter, r *http.Request) {
 		s.fail(rec, uiapi.CodeHost, "unexpected host")
 	case !s.originOK(r):
 		s.fail(rec, uiapi.CodeOrigin, "unexpected origin")
-	case s.st.locked():
-		s.fail(rec, uiapi.CodeRateLimited, "too many wrong tickets or cookies, restart the dashboard")
 	case r.URL.Path == s.opt.Config.Control.Path:
 		s.control(rec, r)
 	case r.URL.Path == "/" && r.URL.Query().Has("t"):
@@ -96,11 +94,13 @@ func (s *Server) setHeaders(w http.ResponseWriter) {
 	h.Set("Cache-Control", hd.CacheControl)
 }
 
-// authed checks the cookie, then the rules for changes, then dispatches.
+// authed checks the cookie, then the session key of the API, then the rules for
+// changes, then dispatches. A missing or stale cookie is not counted as a
+// failed guess: the browser sends the cookie of an earlier run, and a cookie
+// cannot be guessed.
 func (s *Server) authed(w http.ResponseWriter, r *http.Request) {
 	c, err := r.Cookie(s.opt.Config.Session.Cookie)
 	if err != nil {
-		s.st.fail()
 		s.fail(w, uiapi.CodeUnauthorized, "open the dashboard from the link of zaslon ui")
 		return
 	}
@@ -109,26 +109,48 @@ func (s *Server) authed(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, uiapi.CodeUnauthorized, "open the dashboard from the link of zaslon ui")
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, apiPrefix) && !equal(s.keyOf(r), sess.key) {
+		s.fail(w, uiapi.CodeCSRF, "missing or wrong session key, open the dashboard from the link of zaslon ui")
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		if code, msg := s.changeProblem(r, sess); code != "" {
+		if code, msg := s.changeProblem(r); code != "" {
 			s.fail(w, code, msg)
 			return
 		}
 	}
-	if r.URL.Path != "/api/v1/events" {
-		s.st.touch()
+	if r.URL.Path != eventsPath {
+		s.st.touch(sess)
 	}
 	r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, sess))
 	s.mux.ServeHTTP(w, r)
 }
 
-// changeProblem is the check every request that is not a read passes: the
-// CSRF header of the session, an Origin that is the dashboard (a missing
-// Origin fails), Sec-Fetch-Site when the browser sends it, and a JSON body.
-func (s *Server) changeProblem(r *http.Request, sess *session) (code, msg string) {
+const (
+	apiPrefix  = "/api/v1/"
+	eventsPath = "/api/v1/events"
+	// keyHeader carries the session key on every API request. It also is the
+	// anti-forgery token: a page of another site cannot set it.
+	keyHeader = "X-Zaslon-CSRF"
+	// keyParam is the same key for the live feed, because an EventSource cannot
+	// set a header. The query string is never logged.
+	keyParam = "csrf"
+)
+
+// keyOf reads the session key of a request: the header, and for the live feed
+// only, the query parameter.
+func (s *Server) keyOf(r *http.Request) string {
+	if k := r.Header.Get(keyHeader); k != "" || r.URL.Path != eventsPath {
+		return k
+	}
+	return r.URL.Query().Get(keyParam)
+}
+
+// changeProblem is the check every request that is not a read passes besides
+// the session key: an Origin that is the dashboard (a missing Origin fails),
+// Sec-Fetch-Site when the browser sends it, and a JSON body.
+func (s *Server) changeProblem(r *http.Request) (code, msg string) {
 	switch {
-	case !equal(r.Header.Get("X-Zaslon-CSRF"), sess.csrf):
-		return uiapi.CodeCSRF, "missing or wrong CSRF header"
 	case !slices.Contains(s.origins(), r.Header.Get("Origin")):
 		return uiapi.CodeOrigin, "a change needs the Origin of the dashboard"
 	case r.Header.Get("Sec-Fetch-Site") != "" && r.Header.Get("Sec-Fetch-Site") != "same-origin":

@@ -237,7 +237,7 @@ class FakeServer {
   handle(method, url, body, hasToken) {
     const hit = this.#routes.map(([mth, re, handler, write]) => ({ mth, m: re.exec(url.pathname), handler, write })).find((r) => r.mth === method && r.m);
     if (!hit?.m) return fail(404, 'not_found', 'No such route.');
-    if (method !== 'GET' && !hasToken) return fail(403, 'csrf', 'Missing token.');
+    if (!hasToken) return fail(403, 'csrf', 'Missing token.');
     if (hit.write && !this.state.armed) return fail(403, 'read_only', 'Changes are not enabled.');
     return hit.handler({ q: url.searchParams, body, m: hit.m, lang: requestLang(url.searchParams) });
   }

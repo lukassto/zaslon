@@ -73,7 +73,10 @@ export const ROUTES = Object.freeze({
 });
 
 /** Header that carries the anti-forgery token on every write; the token is in a `meta` tag of the page. */
+/** The session key, sent on every API request: the cookie alone is not enough (see api/session-key.js). */
 export const CSRF_HEADER = 'X-Zaslon-CSRF';
+/** The same key for the live feed, because an EventSource cannot set a header. */
+export const KEY_PARAM = 'csrf';
 const NOT_A_DECISION_HOURS = 168;
 /** Groups per page of a search. */
 const SEARCH_GROUPS = 8;
@@ -136,7 +139,7 @@ export class ApiError extends Error {
 /**
  * @typedef {object} HttpOptions
  * @property {typeof fetch} fetch
- * @property {() => string} csrf Current anti-forgery token.
+ * @property {() => string} csrf The session key, also the anti-forgery token.
  * @property {() => number} now
  * @property {(url: string) => { addEventListener: (type: string, fn: (e: { data: string }) => void) => void, close: () => void }} [eventSource]
  * @property {string} [base]
@@ -151,7 +154,7 @@ export function transport({ fetch: doFetch, csrf, base = '' }) {
   const request = (method, body, { raw, signal }) => ({
     signal,
     method,
-    headers: { accept: 'application/json', ...(method === 'GET' ? {} : { [CSRF_HEADER]: csrf() }), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: { accept: 'application/json', [CSRF_HEADER]: csrf(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
     credentials: /** @type {RequestCredentials} */ ('same-origin'),
   });
@@ -164,7 +167,7 @@ export function transport({ fetch: doFetch, csrf, base = '' }) {
   }
   /** @param {string} path @returns {Promise<{ text: string, header: (name: string) => string }>} A file, not JSON: the body and the headers. */
   async function download(path) {
-    const res = await doFetch(base + path, { ...request('GET', undefined, {}), headers: {} });
+    const res = await doFetch(base + path, { ...request('GET', undefined, {}), headers: { [CSRF_HEADER]: csrf() } });
     if (!res.ok) {
       const failure = await res.json().catch(() => ({}));
       throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
@@ -199,7 +202,7 @@ function failed(e) {
  */
 export function createHttpApi(options) {
   const { get, post, download } = transport(options);
-  const { now, eventSource, base = '' } = options;
+  const { now, eventSource, base = '', csrf } = options;
   /** @type {() => Promise<import('./types.js').WireApproval[]>} */
   const approvals = async () => (await get(ROUTES.approvals)).items;
   const sessions = async () => (await get(`${ROUTES.sessions}?limit=100`)).items.map((/** @type {any} */ s) => sessionOf(s, now()));
@@ -245,7 +248,7 @@ export function createHttpApi(options) {
     },
     paletteData: () => composePalette(run),
     watch(onEvent) {
-      const source = eventSource?.(base + ROUTES.events);
+      const source = eventSource?.(`${base}${ROUTES.events}?${KEY_PARAM}=${encodeURIComponent(csrf())}`);
       source?.addEventListener('audit', (e) => onEvent({ type: 'entry', entry: entryOf(JSON.parse(e.data).event) }));
       source?.addEventListener('status', (e) => onEvent({ type: 'status', index: JSON.parse(e.data).index }));
       return () => source?.close();

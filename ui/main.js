@@ -6,6 +6,7 @@ import { ui } from './index.js';
 import { MANIFEST } from './manifest.js';
 import { createAdminHttpApi } from './api/admin.js';
 import { createHttpApi } from './api/api.js';
+import { takeSessionKey } from './api/session-key.js';
 import { createApp } from './app/app.js';
 
 const BASE_SHEETS = Object.freeze(['css/layers.css', 'css/tokens.css', 'css/base.css', 'css/motion.css']);
@@ -28,7 +29,7 @@ async function pickApis() {
     const [{ createFakeApi }, { createFakeAdminApi }] = await Promise.all([import('./api/fake-server.js'), import('./api/fake-admin.js')]);
     return { api: createFakeApi(), admin: createFakeAdminApi() };
   }
-  const csrf = document.querySelector('meta[name="zaslon-csrf"]')?.getAttribute('content') ?? '';
+  const csrf = takeSessionKey({ hash: window.location.hash, store: window.sessionStorage, clear: () => window.history.replaceState(null, '', window.location.pathname + window.location.search) });
   const fetchIt = window.fetch.bind(window);
   return { api: createHttpApi({ fetch: fetchIt, csrf: () => csrf, now: () => Date.now(), eventSource: (url) => new EventSource(url) }), admin: createAdminHttpApi({ fetch: fetchIt, csrf: () => csrf }) };
 }

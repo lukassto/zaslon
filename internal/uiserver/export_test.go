@@ -8,8 +8,8 @@ import (
 func TestExportStatesItsSizeInHeaders(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
-	ck, _ := r.login()
-	rec := r.do(req{method: http.MethodGet, path: "/api/v1/activity/export", cookie: ck})
+	ck, key := r.login()
+	rec := r.read("/api/v1/activity/export", ck, key)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
@@ -30,8 +30,8 @@ func TestExportStatesItsSizeInHeaders(t *testing.T) {
 func TestExportRefusesBeforeItWrites(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
-	ck, _ := r.login()
-	rec := r.do(req{method: http.MethodGet, path: "/api/v1/activity/export?format=bad", cookie: ck})
+	ck, key := r.login()
+	rec := r.read("/api/v1/activity/export?format=bad", ck, key)
 	if rec.Code != http.StatusBadRequest || code(t, rec) != "bad_request" {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}

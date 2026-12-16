@@ -32,7 +32,9 @@ type Config struct {
 		Bytes       int    `yaml:"bytes"`
 		IdleMinutes int    `yaml:"idle_minutes"`
 		MaxFailures int    `yaml:"max_failures"`
-		MaxSessions int    `yaml:"max_sessions"`
+		// FailureWindowSeconds is how long a wrong guess counts.
+		FailureWindowSeconds int `yaml:"failure_window_seconds"`
+		MaxSessions          int `yaml:"max_sessions"`
 	} `yaml:"session"`
 	Limits struct {
 		MaxBodyBytes       int64 `yaml:"max_body_bytes"`
@@ -65,11 +67,18 @@ type Config struct {
 	Messages struct {
 		Draft string `yaml:"draft"`
 	} `yaml:"messages"`
-	Control struct {
-		Header      string `yaml:"header"`
-		Path        string `yaml:"path"`
-		SecretBytes int    `yaml:"secret_bytes"`
-	} `yaml:"control"`
+	Control ControlConfig `yaml:"control"`
+}
+
+// ControlConfig is the control endpoint a second `zaslon ui` uses.
+type ControlConfig struct {
+	Header string `yaml:"header"`
+	// NonceHeader carries a random value of the caller. The server answers with
+	// a proof over it, made with the control secret, so the caller can tell the
+	// real server from another program that listens on the recorded port.
+	NonceHeader string `yaml:"nonce_header"`
+	Path        string `yaml:"path"`
+	SecretBytes int    `yaml:"secret_bytes"`
 }
 
 // DefaultConfig decodes the embedded configuration.
@@ -112,7 +121,7 @@ func (c Config) Validate() error {
 
 func (c Config) staticBad() bool {
 	return len(c.Static.Hidden) == 0 || c.Static.Index == "" ||
-		c.Control.Header == "" || c.Control.Path == "" || c.Control.SecretBytes < 16
+		c.Control.Header == "" || c.Control.NonceHeader == "" || c.Control.Path == "" || c.Control.SecretBytes < 16
 }
 
 func (c Config) portsBad() bool {
@@ -123,7 +132,7 @@ func (c Config) portsBad() bool {
 
 func (c Config) sessionBad() bool {
 	s := c.Session
-	return s.Bytes < 16 || s.IdleMinutes < 1 || s.MaxFailures < 1 || s.MaxSessions < 1 || s.Cookie == ""
+	return s.Bytes < 16 || s.IdleMinutes < 1 || s.MaxFailures < 1 || s.FailureWindowSeconds < 1 || s.MaxSessions < 1 || s.Cookie == ""
 }
 
 func (c Config) limitsBad() bool {

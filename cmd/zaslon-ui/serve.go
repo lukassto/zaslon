@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -34,8 +35,13 @@ func serve(ctx context.Context, o options, out, errw io.Writer) error {
 	// A second start asks the running server for a fresh link and stops.
 	instPath := filepath.Join(o.stateDir, scfg.Files.Instance)
 	if in, ok := uiserver.ReadInstance(instPath); ok {
-		if link, err := uiserver.AskForLink(ctx, in, scfg.Control.Header, scfg.Control.Path); err == nil {
+		link, err := uiserver.AskForLink(ctx, in, scfg.Control)
+		if err == nil {
 			return present(ctx, link, o, out, errw)
+		}
+		if errors.Is(err, uiserver.ErrNoServer) {
+			// A crash left the record behind. Its secret is dead, so it goes.
+			uiserver.RemoveInstance(instPath)
 		}
 	}
 	b, closer, err := buildBackend(ctx, o)
@@ -116,11 +122,17 @@ func presentFile(ctx context.Context, link string, o options, out, errw io.Write
 	if !o.noOpen {
 		opened = uiserver.OpenBrowser(ctx, lf.Path(), os.Getenv)
 	}
+	if !opened {
+		// Nothing reads the file, and a file with a live ticket in the temp folder
+		// is only a risk: the link is printed to a terminal instead.
+		lf.Remove()
+	}
+	valid := fmt.Sprintf("valid once, for %d seconds", scfg.Ticket.TTLSeconds)
 	if isTerminal(os.Stdout) {
 		if opened {
-			_, _ = fmt.Fprintln(out, "Opening the dashboard in your browser. If it did not open, use this link (valid once, for a minute):")
+			_, _ = fmt.Fprintf(out, "Opening the dashboard in your browser. If it did not open, use this link (%s):\n", valid)
 		} else {
-			_, _ = fmt.Fprintln(out, "Open this link in your browser (valid once, for a minute):")
+			_, _ = fmt.Fprintf(out, "Open this link in your browser (%s):\n", valid)
 		}
 		_, _ = fmt.Fprintln(out, link)
 	} else if !opened {

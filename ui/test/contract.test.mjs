@@ -66,7 +66,8 @@ test('the fake refuses writes while the session is read-only, and a write withou
   assert.deepEqual(check(schema.$defs.Error, body, schema), []);
   assert.equal(body.error.code, 'read_only');
   assert.equal((await write({})).status, 403);
-  assert.equal((await server.fetch('/api/v1/activity/e-none')).status, 404);
+  assert.equal((await server.fetch('/api/v1/activity/e-none', { headers: { 'X-Zaslon-CSRF': 't' } })).status, 404);
+  assert.equal((await server.fetch('/api/v1/activity/e-none')).status, 403, 'a read needs the key as well');
 });
 
 test('the routes the client uses exist in the contract with the same method', opts, () => {

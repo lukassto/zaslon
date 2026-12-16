@@ -23,8 +23,8 @@ func contentTypes() map[string]string {
 }
 
 // static serves the embedded front end. Only the configured folders and files
-// are served, never a path with a dot segment, and the index gets the CSRF
-// token of the session in its meta tag.
+// are served, never a path with a dot segment. The pages hold no secret: the
+// session key reaches the page through the ticket exchange only.
 func (s *Server) static(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		s.fail(w, uiapi.CodeBadRequest, "GET only")
@@ -67,17 +67,16 @@ func (s *Server) servable(name string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-// serveIndex sends the index of the front end with two additions before the end
-// of the head: the CSRF token of the session in a meta tag, and the theme
-// sheet. The theme sheet is not in a layer, so it wins over the token sheets
+// serveIndex sends the index of the front end with the theme sheet added before
+// the end of the head. The theme sheet is not in a layer, so it wins over the token sheets
 // whatever the order in which the page loads them.
-func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
+func (s *Server) serveIndex(w http.ResponseWriter, _ *http.Request) {
 	data, err := fs.ReadFile(s.opt.Static, s.opt.Config.Static.Index)
 	if err != nil {
 		s.fail(w, uiapi.CodeInternal, "index missing")
 		return
 	}
-	extra := `<meta name="zaslon-csrf" content="` + sessionOf(r).csrf + `"><link rel="stylesheet" href="/theme.css">`
+	extra := `<link rel="stylesheet" href="/theme.css">`
 	page := strings.Replace(string(data), "</head>", extra+"</head>", 1)
 	w.Header().Set("Content-Type", contentTypes()[".html"])
 	_, _ = w.Write([]byte(page))

@@ -24,6 +24,12 @@ func WriteLinkFile(prefix, link string) (*LinkFile, error) {
 	if err != nil {
 		return nil, fmt.Errorf("uiserver: link directory: %w", err)
 	}
+	// MkdirTemp makes 0700 already, the explicit mode keeps it true should a
+	// umask or a platform differ.
+	if err := os.Chmod(dir, 0o700); err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, fmt.Errorf("uiserver: link directory: %w", err)
+	}
 	p := filepath.Join(dir, "open.html")
 	page := `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=` + html.EscapeString(link) + `">` + "\n"
 	if err := os.WriteFile(p, []byte(page), 0o600); err != nil {

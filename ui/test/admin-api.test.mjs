@@ -16,7 +16,7 @@ function recorder(status = 200, body = {}) {
   return { calls, fetch: /** @type {any} */ (fetch) };
 }
 
-test('the HTTP client sends each call to its route; writes carry the anti-forgery header, reads do not', async () => {
+test('the HTTP client sends each call to its route; every call carries the session key', async () => {
   const r = recorder();
   const api = createAdminHttpApi({ fetch: r.fetch, csrf: () => 'tok' });
   await api.approvals(true);
@@ -27,7 +27,7 @@ test('the HTTP client sends each call to its route; writes carry the anti-forger
   await api.logTail('warn', 40);
   const seen = r.calls.map((c) => `${c.init.method} ${c.url}`);
   assert.deepEqual(seen, ['GET /api/v1/approvals?all=1', 'DELETE /api/v1/approvals/a%20b', 'POST /api/v1/releases', 'PUT /api/v1/rules/policy', 'POST /api/v1/learn/ln-1/dismiss', 'GET /api/v1/health/log?level=warn&lines=40']);
-  assert.equal(r.calls[0].init.headers[CSRF_HEADER], undefined);
+  assert.equal(r.calls[0].init.headers[CSRF_HEADER], 'tok');
   assert.equal(r.calls[1].init.headers[CSRF_HEADER], 'tok');
   assert.deepEqual(JSON.parse(r.calls[4].init.body), { for_days: 0 });
   assert.ok(Object.values(ROUTES).every((p) => p.startsWith('/api/v1/')));
