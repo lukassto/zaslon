@@ -136,7 +136,7 @@ test('sessions, one session and the lanes put together from sessions and their e
 
 test('search: rules first with the reason, entries grouped by rule or by session, nothing for no words', async () => {
   const { api } = client();
-  assert.deepEqual(await api.search('', 'rule'), { rules: 0, entries: 0, groups: [] });
+  assert.deepEqual(await api.search('', 'rule'), { rules: 0, entries: 0, groups: [], next: '', total: 0 });
   const byRule = await api.search('kubernetes secrets', 'rule');
   const k8s = byRule.groups.find((g) => g.key === 'k8s.read-secret');
   assert.match(k8s?.why ?? '', /synonym of "kubernetes"/);

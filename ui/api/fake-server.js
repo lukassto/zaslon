@@ -17,6 +17,10 @@ const DAY = 86400000;
 const TOP = 4;
 const DEFAULT_LIMIT = 50;
 const MAX_EVENTS = 200;
+/** The fake export holds at most this many rows, so the page can show what it says when the server's cap cuts rows off. */
+const EXPORT_CAP = 2000;
+const SEARCH_EXAMPLES = 3;
+const SEARCH_PAGE = 8;
 /** Filter parameter to the value of an event it is compared with; the server counts `confirmed_by` as `none` when nobody confirmed. */
 const FACET_VALUES = Object.freeze(/** @type {Record<string, (e: WireEvent) => string>} */ ({
   verdict: (e) => e.verdict, tool: (e) => e.tool, rule: (e) => e.rule, project: (e) => e.project, session: (e) => e.session, decided_by: (e) => e.decided_by,
@@ -81,8 +85,10 @@ class FakeServer {
       ['POST', /^\/api\/v1\/learn\/([^/]+)\/apply$/, ({ m }) => this.#apply(decodeURIComponent(m[1])), true],
       ['POST', /^\/api\/v1\/learn\/([^/]+)\/dismiss$/, ({ m, lang }) => { this.state.dismissed.add(decodeURIComponent(m[1])); return json(this.#learn(lang)); }, true],
       ['GET', /^\/api\/v1\/activity$/, ({ q }) => json(this.#activity(q)), false],
+      ['GET', /^\/api\/v1\/activity\/export$/, ({ q }) => this.#export(q), false],
       ['GET', /^\/api\/v1\/activity\/([^/]+)$/, ({ m, lang }) => this.#event(decodeURIComponent(m[1]), lang), false],
-      ['GET', /^\/api\/v1\/sessions$/, () => json({ items: [...this.world.sessions].sort((a, b) => b.last.localeCompare(a.last)), next_cursor: '' }), false],
+      ['GET', /^\/api\/v1\/sessions$/, ({ q }) => json(this.#sessions(q)), false],
+      ['GET', /^\/api\/v1\/search$/, ({ q }) => json(this.#search(q)), false],
       ['GET', /^\/api\/v1\/sessions\/([^/]+)$/, ({ m }) => this.#sessionDetail(decodeURIComponent(m[1])), false],
       ['GET', /^\/api\/v1\/rules$/, () => json({ rules: this.world.rules, packs: [], policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: 'abcdef', pinned: null } }), false],
       ['GET', /^\/api\/v1\/rules\/([^/]+)$/, ({ m }) => { const r = RULES.find((x) => x.id === decodeURIComponent(m[1])); return r ? json(wireRuleDetail(r)) : json({ error: { code: 'not_found', message: 'No such rule.' } }, 404); }, false],
@@ -158,6 +164,37 @@ class FakeServer {
     const at = Number(q.get('cursor') || 0);
     const facet = (/** @type {string} */ f, /** @type {(e: WireEvent) => string} */ key) => counts(this.#filtered(q, f), key);
     return { items: rows.slice(at, at + limit), next_cursor: at + limit < rows.length ? String(at + limit) : '', total: rows.length, facets: { verdict: facet('verdict', (e) => e.verdict), tool: facet('tool', (e) => e.tool), rule: facet('rule', (e) => e.rule), project: facet('project', (e) => e.project), event: counts(this.#filtered(q, 'event'), (e) => e.event), decided_by: facet('decided_by', (e) => e.decided_by), agent: facet('agent', FACET_VALUES.agent), subagent: [], session: facet('session', FACET_VALUES.session), confirmed_by: facet('confirmed_by', FACET_VALUES.confirmed_by) }, index: this.#index(), series: hourly(rows) };
+  }
+
+  /** @param {URLSearchParams} q A page of sessions, newest first; the cursor is the offset after the page. */
+  #sessions(q) {
+    const all = [...this.world.sessions].sort((a, b) => b.last.localeCompare(a.last));
+    const limit = Number(q.get('limit') ?? DEFAULT_LIMIT);
+    const at = Number(q.get('cursor') || 0);
+    return { items: all.slice(at, at + limit), next_cursor: at + limit < all.length ? String(at + limit) : '', total: all.length };
+  }
+
+  /** @param {URLSearchParams} q Every row the filters select, newest first, cut at the cap. */
+  #export(q) {
+    const rows = this.#filtered(q);
+    const held = rows.slice(0, EXPORT_CAP);
+    const csv = q.get('format') === 'csv';
+    if (!csv && q.get('format') && q.get('format') !== 'jsonl') return fail(400, 'bad_request', 'format is jsonl or csv');
+    const cell = (/** @type {string} */ v) => `"${v.replaceAll('"', '""')}"`;
+    const body = csv ? `${['id', 'time', 'session', 'tool', 'verdict', 'rule', 'preview'].join(',')}\n${held.map((e) => [e.id, e.time, e.session, e.tool, e.verdict, e.rule, e.preview].map(cell).join(',')).join('\n')}\n` : held.map((e) => JSON.stringify(e)).join('\n') + (held.length ? '\n' : '');
+    return new Response(body, { status: 200, headers: { 'content-type': csv ? 'text/csv; charset=utf-8' : 'application/x-ndjson', 'x-zaslon-export-total': String(rows.length), 'x-zaslon-export-rows': String(held.length), 'x-zaslon-export-truncated': String(rows.length > held.length) } });
+  }
+
+  /** @param {URLSearchParams} q One page of groups, by rule or by session; the cursor is the offset after the page. */
+  #search(q) {
+    const text = (q.get('q') ?? '').trim().toLowerCase();
+    const bySession = q.get('group') === 'session';
+    const hits = text ? this.world.events.filter((e) => e.event === 'pre' && `${e.preview} ${e.shape} ${e.rule}`.toLowerCase().includes(text)) : [];
+    const keyOf = (/** @type {WireEvent} */ e) => (bySession ? e.session : e.rule);
+    const groups = counts(hits.filter((e) => keyOf(e)), keyOf).map(({ value, count }) => ({ kind: bySession ? 'session' : 'rule', key: value, count, items: hits.filter((e) => keyOf(e) === value).slice(0, SEARCH_EXAMPLES) }));
+    const limit = Number(q.get('limit') ?? SEARCH_PAGE);
+    const at = Number(q.get('cursor') || 0);
+    return { query: q.get('q') ?? '', rules: [], shapes: [], reasons: [], sessions: [], groups: groups.slice(at, at + limit), next_cursor: at + limit < groups.length ? String(at + limit) : '', total_groups: groups.length };
   }
 
   /** @param {number} days */

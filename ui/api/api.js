@@ -23,10 +23,12 @@ import { composeExplain, composeLanes, composePalette, composeSearch } from './c
  * @property {(query: AuditQuery) => Promise<import('./types.js').AuditResult>} audit Decisions only; the facets come from the server.
  * @property {(subject: string | Entry) => Promise<import('./types.js').Explanation | null>} explain An entry that the log does not hold is explained from a dry run.
  * @property {(cmd: string) => Promise<import('./types.js').Evaluation>} evaluate Dry run: no audit entry is written.
- * @property {() => Promise<readonly import('./types.js').Session[]>} sessions
+ * @property {() => Promise<readonly import('./types.js').Session[]>} sessions The newest sessions in one go, for the lanes and the palette.
+ * @property {(page?: { cursor?: string, limit?: number, signal?: AbortSignal }) => Promise<import('./types.js').SessionPage>} sessionsPage One page of the session list over the server's cursor.
  * @property {(id: string) => Promise<import('./types.js').SessionDetail | null>} sessionDetail
  * @property {(rangeMs: number) => Promise<readonly import('./types.js').LaneSession[]>} lanes
- * @property {(q: string, group: 'rule' | 'session') => Promise<import('./types.js').SearchResult>} search
+ * @property {(q: string, group: 'rule' | 'session', page?: { cursor?: string }) => Promise<import('./types.js').SearchResult>} search One page of search groups; `next` is the cursor of the following page.
+ * @property {(query: AuditQuery, format: 'csv' | 'jsonl') => Promise<import('./types.js').ExportFile>} exportAudit Every row the filters select, not only the loaded ones, up to the server's cap.
  * @property {() => Promise<import('./types.js').PaletteData>} paletteData
  * @property {(onEvent: (event: ServerEvent) => void) => () => void} watch Live decisions and index changes; the return value stops listening.
  */
@@ -44,6 +46,7 @@ export const ROUTES = Object.freeze({
   activity: `${V1}/activity`,
   event: `${V1}/activity/{id}`,
   sessions: `${V1}/sessions`,
+  export: `${V1}/activity/export`,
   sessionDetail: `${V1}/sessions/{id}`,
   learn: `${V1}/learn`,
   learnApply: `${V1}/learn/{id}/apply`,
@@ -97,6 +100,22 @@ export function activityParams(q, now) {
   return p.toString();
 }
 
+/**
+ * Query string of an export: the filters of the list, without a page.
+ * @param {AuditQuery} q
+ * @param {string} format
+ * @param {number} now
+ * @returns {string} Without the leading `?`.
+ */
+export function exportParams(q, format, now) {
+  const p = new URLSearchParams(activityParams({ ...q, limit: undefined, cursor: undefined }, now));
+  p.set('format', format);
+  return p.toString();
+}
+
+/** Headers of an export answer, named in `internal/uiserver/export.go`. */
+const EXPORT_HEADERS = Object.freeze({ total: 'x-zaslon-export-total', rows: 'x-zaslon-export-rows', truncated: 'x-zaslon-export-truncated' });
+
 /** Raised for a failed request; `message` is safe to show. */
 export class ApiError extends Error {
   /**
@@ -140,7 +159,17 @@ export function transport({ fetch: doFetch, csrf, base = '' }) {
     const failure = await res.json().catch(() => ({}));
     throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
   }
+  /** @param {string} path @returns {Promise<{ text: string, header: (name: string) => string }>} A file, not JSON: the body and the headers. */
+  async function download(path) {
+    const res = await doFetch(base + path, { ...request('GET', undefined, {}), headers: {} });
+    if (!res.ok) {
+      const failure = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
+    }
+    return { text: await res.text(), header: (name) => res.headers.get(name) ?? '' };
+  }
   return {
+    download,
     get: (/** @type {string} */ path, /** @type {AbortSignal | undefined} */ signal = undefined) => call(path, 'GET', undefined, { signal }),
     post: (/** @type {string} */ path, /** @type {unknown} */ body = {}) => call(path, 'POST', body),
     put: (/** @type {string} */ path, /** @type {unknown} */ body) => call(path, 'PUT', body),
@@ -166,7 +195,7 @@ function failed(e) {
  * @returns {Api}
  */
 export function createHttpApi(options) {
-  const { get, post } = transport(options);
+  const { get, post, download } = transport(options);
   const { now, eventSource, base = '' } = options;
   /** @type {() => Promise<import('./types.js').WireApproval[]>} */
   const approvals = async () => (await get(ROUTES.approvals)).items;
@@ -192,9 +221,20 @@ export function createHttpApi(options) {
     explain: (subject) => composeExplain(run, api, subject, missing),
     evaluate: async (cmd) => evaluationOf(await post(ROUTES.rulesTry, { text: cmd, command: cmd, tool: 'Bash' })),
     sessions,
+    async sessionsPage({ cursor, limit, signal } = {}) {
+      const p = new URLSearchParams();
+      if (limit) p.set('limit', String(limit));
+      if (cursor) p.set('cursor', cursor);
+      const r = await get(`${ROUTES.sessions}?${p}`, signal);
+      return { rows: r.items.map((/** @type {any} */ x) => sessionOf(x, now())), total: r.total, next: r.next_cursor };
+    },
     sessionDetail: (id) => detailOf(run, id, missing),
     lanes: (rangeMs) => composeLanes(run, rangeMs),
-    search: (q, group) => composeSearch({ ...run, rows: SEARCH_ROWS, since: DAY_MS * 14 }, q, group),
+    search: (q, group, page) => composeSearch({ ...run, rows: SEARCH_ROWS, since: DAY_MS * 14 }, q, group, page),
+    async exportAudit(query, format) {
+      const { text, header } = await download(`${ROUTES.export}?${exportParams(query, format, now())}`);
+      return { text, filename: `zaslon-activity.${format}`, total: Number(header(EXPORT_HEADERS.total)), rows: Number(header(EXPORT_HEADERS.rows)), truncated: header(EXPORT_HEADERS.truncated) === 'true' };
+    },
     paletteData: () => composePalette(run),
     watch(onEvent) {
       const source = eventSource?.(base + ROUTES.events);

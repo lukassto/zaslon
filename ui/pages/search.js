@@ -3,8 +3,19 @@ import { clock } from '../lib/clock.js';
 import { ui } from '../index.js';
 import { t } from '../lib/i18n.js';
 import { entryRow } from '../app/entryrow.js';
+import { AUTO_LOAD_CAP } from './activity-model.js';
+import { createPager } from './activity-pager.js';
+import { createAutoLoad, footOf } from './pager-foot.js';
 
 const TYPING_DELAY_MS = 150;
+
+/** The words below the groups: they name groups. A function, so they follow the language. */
+const footWords = () => ({
+  cap: (/** @type {number} */ n) => t('search.cap.note', { n }),
+  capMore: t('search.cap.more'),
+  more: (/** @type {number} */ n) => t('search.show_more', { n }),
+  end: (/** @type {number} */ n) => t('search.end', { n }),
+});
 /**
  * The label of a suggestion follows the language, the query does not: the synonym table that the server searches with
  * is English, so a chip in any language runs the English term.
@@ -33,18 +44,40 @@ function groupNode(g, group, ctx) {
   return ui.Searchgroup({ title: g.key, meta: [g.session?.hosts[0] ?? '', g.session?.projects[0] ?? ''], count: t('search.entries', { n: g.count }), rows });
 }
 
+/** @param {(words: string) => void} pick @returns {HTMLElement} What shows before anything is searched: the way it works and a few starting points. */
+function intro(pick) {
+  const chips = ui.Stack({ dir: 'row', gap: 'sm', children: SUGGESTIONS.map((s) => ui.Button({ label: t(`search.suggestion.${s.key}`), size: 'sm', onClick: () => pick(s.words.join(' ')) })) });
+  return ui.Empty({ text: t('search.intro'), action: chips });
+}
+
+/** @param {number} rules @param {readonly import('../api/types.js').SearchGroup[]} loaded @returns {HTMLElement} */
+const summary = (rules, loaded) => ui.Text({ text: t('search.summary', { rules, entries: loaded.reduce((n, g) => n + g.count, 0) }), tone: 'dim', num: true, as: 'p' });
+
 /**
  * @param {import('../app/context.js').AppContext} ctx
+ * @param {{ autoLoadCap?: number }} [options] The group count after which loading needs a click; tests lower it.
  * @returns {import('../app/context.js').PageInstance}
  */
-export function render(ctx) {
+export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   let group = /** @type {'rule' | 'session'} */ ('rule');
   let q = ctx.params.q ?? '';
-  let serial = 0;
   /** @type {unknown} */ let typing = null;
-  const out = ui.Stack({ gap: 'sm', children: [] });
+  let epoch = -1;
+  let shown = 0;
+  const [head, groupsEl, foot] = [ui.Stack({ gap: 'sm', children: [] }), ui.Stack({ gap: 'sm', children: [] }), ui.Stack({ children: [] })];
+  const out = ui.Stack({ gap: 'sm', children: [head, groupsEl, foot] });
   const input = ui.Input({ kind: 'search', size: 'lg', label: t('search.label'), value: q, placeholder: t('search.placeholder'), onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => set(v), TYPING_DELAY_MS); } });
   const seg = ui.Segmented({ value: group, items: [{ value: 'rule', label: t('search.group_rule') }, { value: 'session', label: t('search.group_session') }], onChange: (v) => { group = /** @type {'rule' | 'session'} */ (v); void run(); } });
+  const pager = createPager({
+    fetchPage: async (cursor) => {
+      const r = await ctx.api.search(q, group, { cursor });
+      return { rows: r.groups, total: r.total, next: r.next, rules: r.rules };
+    },
+    keyOf: (g) => g.key,
+    onChange: paint,
+  });
+  const auto = createAutoLoad({ pager, cap: autoLoadCap });
+  auto.watch(foot);
 
   /** @param {string} text */
   function set(text) {
@@ -52,18 +85,37 @@ export function render(ctx) {
     void run();
   }
 
-  function intro() {
-    const chips = ui.Stack({ dir: 'row', gap: 'sm', children: SUGGESTIONS.map((s) => ui.Button({ label: t(`search.suggestion.${s.key}`), size: 'sm', onClick: () => { input.value = s.words.join(' '); set(input.value); } })) });
-    return ui.Empty({ text: t('search.intro'), action: chips });
+  /**
+   * @param {import('./activity-pager.js').PagerState<import('../api/types.js').SearchGroup>} s
+   * @param {{ rules: number } | null} result The page that was just applied, if any.
+   */
+  function paint(s, result) {
+    if (result && s.epoch !== epoch) {
+      epoch = s.epoch;
+      shown = 0;
+      groupsEl.replaceChildren();
+      head.replaceChildren(s.rows.length ? summary(result.rules, s.rows) : ui.Empty({ text: t('search.nothing', { q }) }));
+    }
+    if (result) {
+      groupsEl.append(...s.rows.slice(shown).map((g) => groupNode(g, group, ctx)));
+      shown = s.rows.length;
+      if (s.rows.length) head.replaceChildren(summary(result.rules, s.rows));
+    }
+    foot.replaceChildren(...[s.rows.length || s.status === 'error' ? footOf(s, { observed: auto.observed, cap: autoLoadCap, more: () => void pager.more(), retry: () => void pager.retry() }, footWords()) : null].filter((n) => n !== null));
+    auto.refresh();
   }
 
   async function run() {
-    const mine = ++serial;
-    const result = q.trim() ? await ctx.api.search(q, group) : null;
-    if (mine !== serial) return;
-    if (!result) return out.replaceChildren(intro());
-    if (!result.groups.length && !result.entries) return out.replaceChildren(ui.Empty({ text: t('search.nothing', { q }) }));
-    return out.replaceChildren(ui.Text({ text: t('search.summary', { rules: result.rules, entries: result.entries }), tone: 'dim', num: true, as: 'p' }), ...result.groups.map((g) => groupNode(g, group, ctx)));
+    if (!q.trim()) {
+      pager.dispose();
+      shown = 0;
+      epoch = -1;
+      groupsEl.replaceChildren();
+      foot.replaceChildren();
+      head.replaceChildren(intro((words) => { input.value = words; set(words); }));
+      return;
+    }
+    await pager.reset();
   }
 
   void run();
@@ -71,6 +123,6 @@ export function render(ctx) {
   return {
     el: ui.Stack({ children: [ui.Stack({ dir: 'row', gap: 'snug', align: 'stretch', children: [input, seg.el] }), out] }),
     focusSearch: () => input.focus(),
-    destroy: () => clock().clearTimeout(typing),
+    destroy: () => { clock().clearTimeout(typing); pager.dispose(); auto.dispose(); },
   };
 }

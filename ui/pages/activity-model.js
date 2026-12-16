@@ -81,15 +81,6 @@ export function queryOf({ selected, q, rangeMs }, page = {}) {
 }
 
 /**
- * The rows as JSON lines, one object per decision, with the names of the audit log.
- * @param {readonly import('../api/types.js').Entry[]} rows
- * @returns {string}
- */
-export function jsonLines(rows) {
-  return `${rows.map((e) => JSON.stringify({ id: e.id, time: new Date(e.ts).toISOString(), session: e.session, tool: e.tool, rule: e.rule, verdict: e.deferred ? 'defer' : e.verdict, project: e.project, approval: e.approval })).join('\n')}\n`;
-}
-
-/**
  * Consecutive rows that say the same thing (same verdict, rule, command, session, decider and day) fold into one
  * with a count, so a repeated call reads as one event. The row stands for the newest of them.
  * @param {readonly import('../api/types.js').Entry[]} rows Newest first.
