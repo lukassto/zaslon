@@ -56,6 +56,16 @@ zaslon try       # shows what it stops and what it lets through, runs nothing
 
 Start a Claude Code session and ask the agent to run `cat .env`. You get a question instead of the secret. Update later with `zaslon update`, which verifies the release before it replaces anything.
 
+## Dashboard
+
+`zaslon ui` opens a local web page for reading the audit log, the rules and the approvals. It runs on `127.0.0.1`, starts read-only and needs the system prompt for every change.
+
+<p align="center">
+  <img src="assets/dashboard-activity.png" alt="The Activity page of the dashboard: filters on the left, a chart of asks and denies over time and the list of calls with their verdict and rule." width="760">
+</p>
+
+Install the dashboard with `sh install.sh --with-ui` or `zaslon ui install`, then run `zaslon ui`. The steps are in [use the dashboard](docs/how-to/use-the-dashboard.md).
+
 ## Why asking less can protect more
 
 A reviewer who is asked all day stops reading. After the tenth prompt in a row most people answer yes without looking, so a guard that asks about everything ends up asking a tired person about the one dangerous call too. Zaslon asks only on calls that are hard to undo or touch a secret. The chart below comes from a small simulation of that effect.

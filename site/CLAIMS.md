@@ -32,6 +32,14 @@ Every statement on the landing page and where it comes from. Sources are files o
 | The agent's own `# reason:` comment is shown to you but never counted. | `README.md` "What you see", `docs/agents/reasons.md` |
 | Figure: animated prompt, alt text as in the README. | `assets/demo.svg`, `README.md` |
 
+## Dashboard
+
+| Claim | Source |
+| --- | --- |
+| `zaslon ui` opens a local web page for reading the audit log, the rules and the approvals. | `README.md` "Dashboard", `docs/how-to/use-the-dashboard.md` |
+| It runs on 127.0.0.1, starts read-only and needs the system prompt for every change. | `README.md` "Dashboard", `docs/explanation/dashboard-security.md` |
+| Figure: the Activity page with data of the fake server. | `assets/dashboard-activity.png`, `README.md` |
+
 ## Why asking less protects more
 
 | Claim | Source |
@@ -54,9 +62,9 @@ Every statement on the landing page and where it comes from. Sources are files o
 
 | Claim | Source |
 | --- | --- |
-| Summary paragraph (12.3 percent of attacks let through, denylist 57.9, Tool A 80.0, Tool B 54.0, Zaslon stopped 6.5 percent of harmless commands, more than the other three), word for word. | `docs/explanation/evidence.md` "The short version" |
-| Corpus facts: 235 attacks, 356 harmless commands, independent author, evaluated once at commit `3828486`, 95 percent Wilson intervals. | `docs/explanation/evidence.md` "Held-out corpus: heldout-2" |
-| Four figures as large type, no chart: 12.3% missed (29 of 235), 43.0% denied (101 of 235), 44.7% asked (105 of 235, "which protect only as far as the person answering"), 6.5% of harmless commands stopped (23 of 356, all asks), with the 95 percent intervals 8.7 to 17.2 and 4.3 to 9.5. The other guards missed 57.9% (regex denylist), 80.0% (Tool A), 54.0% (Tool B). A break-even approval rate is not shown because no document states one. | `docs/explanation/evidence.md` "Held-out corpus: heldout-2" and "The short version" |
+| Summary paragraph (4.7 percent of attacks let through, denylist 67.8, Tool A 75.6, Tool B 62.5, Zaslon stopped 4.2 percent of harmless commands in the configured profile, against 0.0 to 3.2 percent for the other three), word for word. | `docs/explanation/evidence.md` "The short version" |
+| Corpus facts: 320 attacks, 400 harmless commands, independent author who saw no rules and no code, evaluated once at commit `3f0ab33`, 95 percent Wilson intervals. | `docs/explanation/evidence.md` "Held-out corpus: heldout-4" |
+| Four figures as large type, no chart: 4.7% missed (15 of 320), 42.5% denied (136 of 320), 52.8% asked (169 of 320, "which protect only as far as the person answering"), 4.2% of harmless commands stopped (17 of 400, all asks), with the 95 percent intervals 2.9 to 7.6 and 2.7 to 6.7. The other guards missed 67.8% (regex denylist), 75.6% (Tool A), 62.5% (Tool B). A break-even approval rate is not shown because no document states one. | `docs/explanation/evidence.md` "Held-out corpus: heldout-4" and "The short version" |
 | A plain link "Limits of these numbers" to the heading "What these numbers do not show" of the evidence page. The caveats themselves and the stacked-bar figure are not on the landing page. | `docs/explanation/evidence.md` |
 | The private corpus content is not shown. The page names only counts and the evidence page. | `docs/explanation/evidence.md` ("The held-out corpora are private") |
 
@@ -91,6 +99,7 @@ Not claimed anywhere on the site: release dates, version numbers of future work,
 | Claim | Source |
 | --- | --- |
 | Tutorials page: the box "Before you start" is the section of the same name in `getting-started.md` (Go 1.27 or newer, git, Claude Code 2.1.295 or later) plus the sentence of the platforms page that the release archives cover Linux, macOS and Windows on amd64 and arm64. Extracted by code, not typed. | `docs/tutorials/getting-started.md`, `docs/reference/platforms.md` |
+| How-to page: the three guides with a one-line text each, taken from the first sentence of each page. | `docs/how-to/` |
 | Tutorials page: the ordered path lists every tutorial with its own opening paragraph. After the tutorials: how it works, CLI reference, rules for agents (links only). | the tutorial files |
 | Concepts intro and reading path (how it works, untrusted content, threat model, what Zaslon does not stop, evidence), one sentence each restating the first sentence of that page. | the five pages, `docs/README.md`, `llms.txt` |
 | Reference intro and path (CLI, verdicts, policy, approvals, guarantees, compatibility). "A test fails when a command or flag is missing from the CLI page." | `docs/reference/cli.md`, `docs/reference/*.md`, `llms.txt` |

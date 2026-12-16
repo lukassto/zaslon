@@ -1,0 +1,11 @@
+---
+import { href } from '../../config/site.ts';
+import { LINKS } from '../../data/landing.ts';
+import Figure from './Figure.astro';
+import Section from './Section.astro';
+---
+
+<Section id="dashboard" eyebrow="Dashboard" title="Read the audit log in a local web page." lead="zaslon ui opens a local web page for reading the audit log, the rules and the approvals. It runs on 127.0.0.1, starts read-only and needs the system prompt for every change." layout="stack">
+  <a slot="aside" class="text-link" href={href(LINKS.dashboard)}>Use the dashboard</a>
+  <Figure file="dashboard-activity.png" width={1440} height={900} alt="The Activity page of the dashboard: filters on the left, a chart of asks and denies over time and the list of calls with their verdict and rule." />
+</Section>

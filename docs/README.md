@@ -19,6 +19,12 @@ Index of the Zaslon documentation.
 - [Get notified on your phone](tutorials/get-notified-on-your-phone.md): send a message to Telegram or ntfy when an ask is waiting.
 - [Check the audit log](tutorials/check-the-audit-log.md): verify the hash chain, write anchors and see a broken chain.
 
+## How-to guides
+
+- [Use the dashboard](how-to/use-the-dashboard.md): start `zaslon ui`, read the log, allow changes, set the language and export.
+- [Set up notifications](how-to/set-up-notifications.md): add a channel, routes and a test in the dashboard.
+- [Use the analyst MCP server](how-to/use-the-analyst-mcp-server.md): turn it on, register it and which clients fit.
+
 ## Explanation
 
 - [How it works](explanation/how-it-works.md): the flow of a tool call and why errors fail closed.
