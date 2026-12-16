@@ -349,3 +349,10 @@ test('back to top: no animation when the system asks for less motion', () => {
   assert.deepEqual(scrolls, [{ top: 0, behavior: 'auto' }]);
   top.dispose();
 });
+
+test('back to top: the list keeps a gutter for the icon button at every width, so the button never covers a row', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../components/feed/feed.css', import.meta.url), 'utf8');
+  assert.match(css, /:is\(\.z-feed__list, \.z-feed__audit\):has\(\+ \.z-feed__top\)\s*\{[^}]*padding-inline-end:\s*calc\(var\(--sz-30\)/, 'a list with the control reserves its width');
+  assert.match(css.split('@media')[0], /\.z-feed__toplabel\s*\{\s*display:\s*none/, 'icon only on every width, a wide label would need a wide gutter');
+});
