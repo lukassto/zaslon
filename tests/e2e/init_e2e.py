@@ -167,6 +167,26 @@ rules:
     code, out = run(["test", "--rules", packs], env)
     check("test --rules fails on a wrong example", code == 1 and "FAIL user.deploy-bad" in out, out)
 
+    # remote notifications: off without notify.yml, a local command channel is tested without any network
+    # (the container has none), the JSON form names the result, and an agent session cannot test.
+    env, _ = fresh_home()
+    code, out = run(["notify", "status"], env)
+    check("notify status without notify.yml says it is off", code == 0 and "remote notifications are off" in out, out)
+    conf = os.path.join(env["HOME"], ".config", "zaslon")
+    os.makedirs(conf, exist_ok=True)
+    with open(os.path.join(conf, "notify.yml"), "w") as f:
+        f.write("version: 1\nchannels:\n  local:\n    type: command\n    enabled: true\n    command: /bin/true\n"
+                "  off:\n    type: command\n    enabled: false\n    command: /bin/true\nroutes:\n  ask_waiting: {to: [local], min_wait: 1m}\n")
+    code, out = run(["notify", "test", "local", "--format", "json"], env)
+    check("notify test --format json reports the channel as accepted", code == 0 and '"ok":true' in out and '"channel":"local"' in out, out)
+    code, out = run(["notify", "test", "off"], env)
+    check("notify test refuses a channel that is off", code == 1 and "disabled" in out, out)
+    code, out = run(["notify", "status"], env)
+    check("notify status lists the channels", code == 0 and "local (command)" in out and "off (command)" in out, out)
+    agent = dict(env, CLAUDECODE="1")
+    code, out = run(["notify", "test", "local"], agent)
+    check("notify test is refused inside an agent session", code != 0 and "agent" in out.lower(), out)
+
     # refused inside an agent session.
     env, path = fresh_home({"theme": "dark"})
     before = open(path).read()
