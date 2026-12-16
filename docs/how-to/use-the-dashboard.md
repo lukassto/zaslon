@@ -1,0 +1,47 @@
+# Use the dashboard
+
+The dashboard is a local web page for reading the audit log, the rules and the approvals of Zaslon. It runs on your machine, listens only on `127.0.0.1` and starts read-only. This page shows how to start it, how to allow changes, how to set the language and how to export the log. Why the server is safe to run is in [the security of the dashboard](../explanation/dashboard-security.md).
+
+## Start it
+
+The dashboard is a second program, `zaslon-ui`, that lives next to `zaslon`. Install both with the installer:
+
+```sh
+sh install.sh --with-ui
+```
+
+An existing install gets it with `zaslon ui install`. Then run it from a terminal:
+
+```sh
+zaslon ui
+```
+
+Your browser opens on the dashboard. If it does not, the terminal prints a link that works once, for one minute. Over SSH, or on Linux without a display, only the link is printed. `zaslon ui --no-open` never opens a browser, and `--port N` picks the port you want to bookmark. Stop it with Ctrl-C. It also stops after 30 idle minutes.
+
+`zaslon ui` refuses inside an agent session, on purpose. Run it in a terminal of your own. A second `zaslon ui` finds the running dashboard and prints a fresh link for it. The flags are in the [CLI reference](../reference/cli.md#ui).
+
+## Read the log
+
+The pages are Overview, Activity, Asks and approvals, Learn, Query, Rules and policy, Sessions and taint, Search, Health and Settings. Press `Cmd K` or `Ctrl K` to jump to a page or to search. Activity loads the log while you scroll, so a long log stays fast. Search takes a word such as `force` or `kubernetes` and also finds rules and sessions that use a related word.
+
+All of it is read-only. The pages change nothing until you allow changes.
+
+## Allow changes
+
+1. Switch on "Enable changes" in the top bar. This only arms the page.
+2. Make the change, for example approve a suggestion on Learn or save a rule.
+3. Confirm with the system prompt that appears: Touch ID or your account password on macOS, polkit on Linux.
+
+The same prompt protects the commands on the terminal, so a script cannot answer it for you. After a strong proof, further changes in a short window do not ask again. Every change is logged with `confirmed_by: ui`. What a change needs is described in [what a change needs](../explanation/dashboard-security.md#what-a-change-needs).
+
+## Set the language
+
+Open Settings, General, and pick English, Deutsch, Russian or the language of the system. The page and the sentences that the server words itself follow it: the Needs-you cards, the health notes, the reasons of the built-in rules. Codes, rule ids, paths and the output of commands stay as they are. The details are in [the dashboard API](../reference/dashboard-api.md#language).
+
+## Export the log
+
+Activity has the buttons "Export CSV" and "Export JSONL". An export holds every event that the current search, facets and time range select, not only the rows on the screen, and the newest events come first. The page says so when the size cap cut the oldest rows off. The file holds what the audit log holds, so it has no command text and no secrets. The route and its limits are in [the dashboard API](../reference/dashboard-api.md).
+
+## Set up notifications
+
+Settings has a Notifications tab, see [set up notifications](set-up-notifications.md).

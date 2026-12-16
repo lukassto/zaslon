@@ -33,6 +33,8 @@ Dependencies point down only. A package imports a package of a lower layer, and 
 
 Nothing imports `cmd`.
 
+The dashboard is a second program, `cmd/zaslon-ui`, and its packages are linked by that binary only, never by the hook. `internal/uiapi` (the API types) and `internal/uilog` (the diagnostic log) are leaf packages. `internal/uidata`, the audit index, is app layer code. `internal/uiapp`, the backend that answers the routes, and `internal/uiserver`, the HTTP server with its host, origin and session checks, sit in the cli layer, and `cmd/zaslon-ui` wires them together like `cmd/zaslon` does for the commands. The routes are in the [dashboard API](../reference/dashboard-api.md).
+
 The analyst MCP server, `internal/mcpanalyst`, is app layer code that only `zaslon-ui` links, like the dashboard packages. It imports the API types and nothing else, and `zaslon-ui` hands it the dashboard backend.
 
 ## Dependency injection and the composition root
@@ -51,7 +53,7 @@ The built-in YAML (packs, shared lists, defaults, access data, the message catal
 
 | Mechanism | What it checks |
 |---|---|
-| depguard (`.golangci.strict.yml`) | The same layer rules per package at lint time, `testing` outside test files, and `net` and `net/http` outside `internal/update`, `internal/notifysend` and `cmd/zaslon`. |
+| depguard (`.golangci.strict.yml`) | The same layer rules per package at lint time, `testing` outside test files, and `net` and `net/http` outside `internal/update`, `internal/notifysend` and the dashboard server `internal/uiserver`. |
 | forbidigo | No `os.Getenv`, `time.Now`, `os.Exit`, `fmt.Print` or `log.Print` outside the composition root. |
 | `internal/archtest` | The real import graph against `layers.yml`, including transitive dependencies. A new package under `internal/` without an entry fails the test. |
 | Strict lint | Small functions, no globals, no init functions, wrapped errors, typed code. |
@@ -60,12 +62,12 @@ depguard sees direct imports in source files. `archtest` sees the whole dependen
 
 ## The network, precisely
 
-The hook path never touches the network. Only three things do: the explicit `zaslon update` and `zaslon rules update` commands, the opt-in version check in `zaslon doctor`, and `zaslon notify flush` and `zaslon notify test`, which send the queued [remote notifications](../reference/notify.md). A person or the host's `Notification` hook starts them, and the guard hook never does: it only appends a small file to a local outbox.
+The hook path never touches the network. Only four things do: the explicit `zaslon update` and `zaslon rules update` commands, the opt-in version check in `zaslon doctor`, `zaslon notify flush` and `zaslon notify test`, which send the queued [remote notifications](../reference/notify.md), and the dashboard server of `zaslon-ui`, which listens on `127.0.0.1` only and makes no outgoing connection. A person or the host's `Notification` hook starts the first three, and the guard hook never does: it only appends a small file to a local outbox.
 
 The binary does link `net/http`, because the update command and the notification sender live in the same binary. What matters is what the hook can reach. The packages on the hook evaluation path (`hook`, `policy`, `shell`, `secrets`, `fingerprint`, `taint`, `audit`, `canary`, `untrusted`, `app`, `settings`, `doctor`, `config`, `messages`, `osfs`, `blast`, `ctxfacts`, `trust`, `rulestore`, `semver`, `slashpath`, `notify`) must not depend, directly or through any dependency, on `net`, `net/http` or `crypto/tls`. Two tests prove it:
 
 - One checks that list of packages against the dependency graph and prints the import chain of any offender.
-- One checks the claim from the other side: across the whole module, only `internal/update`, `internal/notifysend` and `cmd` reach the network, and `internal/cli` reaches it only through `internal/update`. `internal/notify` holds the outbox, the routes and every channel request as plain data and has no network import, so it is on the hook path list. `internal/notifysend` is the HTTP transport it is given, and only `cmd` imports it.
+- One checks the claim from the other side: across the whole module, only `internal/update`, `internal/notifysend`, `cmd` and the dashboard packages `internal/uiserver`, `internal/uidata` and `internal/uiapp` reach the network, and `internal/cli` reaches it only through `internal/update`. `internal/notify` holds the outbox, the routes and every channel request as plain data and has no network import, so it is on the hook path list. `internal/notifysend` is the HTTP transport it is given, and only `cmd` imports it.
 
 `internal/cli` is a single package that wires both the hook command and the update command, so the hook files cannot be checked alone. The stronger property, no network at all, is asserted for the packages the hook calls.
 
