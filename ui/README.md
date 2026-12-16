@@ -41,6 +41,8 @@ Pages create DOM only through `ui.*`. A component takes plain props, no `class`,
 
 `pnpm --dir ui gallery` serves this folder on 127.0.0.1: `/gallery/` is the component gallery and `/index.html?fake` is the whole dashboard on the fake API, so it runs without a server.
 
+`node scripts/smoke.mjs` is a browser smoke test for a developer machine, not for CI. It builds both binaries, seeds a throwaway home through the real hook, starts the real `zaslon-ui`, visits every page in English, German and Russian in headless Chromium and fails on a console error, a page error or a failed request. It needs `playwright-core`: set `ZASLON_SMOKE_PLAYWRIGHT` to the `package.json` of an install that has it, and without it the script skips with a message. `ZASLON_SMOKE_CHROMIUM`, `ZASLON_SMOKE_OUT` and `ZASLON_SMOKE_URL` (a dashboard that already runs, for example the fake one) are optional.
+
 `make ui-check` runs `pnpm --dir ui run check`: token drift, stylelint, ESLint, `tsc --checkJs` and the tests. Run `pnpm --dir ui install --frozen-lockfile` first. `pnpm --dir ui gallery` serves the gallery on 127.0.0.1.
 
 - stylelint: no raw colour, length or time outside `tokens.css`, logical properties only, `z-<block>` class names, layer names, the three page-level breakpoints (980, 760 and 560 px; components use container queries).
