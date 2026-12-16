@@ -10,15 +10,8 @@ import (
 	"github.com/lukassto/zaslon/internal/popup"
 )
 
-// Environment variables of the popup. The home folder moves the popup's
-// state, the other two replace the macOS tools, which is how the end to end
-// tests run without a window or a sound.
-const (
-	envPopupHome      = "ZASLON_POPUP_HOME"
-	envPopupOsascript = "ZASLON_POPUP_OSASCRIPT"
-	envPopupAfplay    = "ZASLON_POPUP_AFPLAY"
-	popupFolder       = "popup"
-)
+// popupFolder is the name of the popup's state directory below the config root.
+const popupFolder = "popup"
 
 // popupCmd is `zaslon popup`: the macOS permission popup. It is a separate
 // hook from `zaslon hook`, registered by the person (never by this program).
@@ -41,14 +34,14 @@ func (c popupCmd) Run(ctx context.Context, args []string) int {
 }
 
 func (c popupCmd) popupEnv(ctx context.Context) popup.Env {
-	state := c.Getenv(envPopupHome)
+	state, osascript, afplay := popupOverrides(c.Getenv)
 	if state == "" {
 		state = filepath.Join(c.configRoot(), popupFolder)
 	}
 	return popup.Env{
 		Getenv: c.Getenv, Now: c.Now, Home: c.Platform.Home, StateDir: state,
 		Stdin: c.In, Stdout: c.Out, Stderr: c.Err, Binary: c.Platform.Binary,
-		Osascript: c.Getenv(envPopupOsascript), Afplay: c.Getenv(envPopupAfplay),
+		Osascript: osascript, Afplay: afplay,
 		Matcher: c.popupMatcher(ctx),
 	}
 }

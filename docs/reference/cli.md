@@ -658,8 +658,6 @@ The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the h
 
 The popup keeps its own files in `<config dir>/popup`, readable only by you. An optional `config.toml` and `tokens.toml` there are merged over the packaged defaults, and an unknown key is an error. Learn suggestions in the window are off by default: set `[learn] enabled = true` to let the window ask `zaslon learn --match` for a suggestion. The popup runs only on macOS and has no network code.
 
-Three environment variables replace parts of the setup for tests: `ZASLON_POPUP_HOME` (the state directory), `ZASLON_POPUP_OSASCRIPT` and `ZASLON_POPUP_AFPLAY` (the window and sound programs). Set them only in a test, never in the environment of an agent.
-
 ## scan-text
 
 ```sh

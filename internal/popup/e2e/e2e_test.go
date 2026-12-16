@@ -1,7 +1,9 @@
-// Package e2e runs the real zaslon binary as the popup hook. The macOS tools
-// are replaced by fake executables through ZASLON_POPUP_OSASCRIPT and
-// ZASLON_POPUP_AFPLAY, so no window opens, no sound plays and no input event
-// is created. What these tests prove is the whole path: hook JSON on stdin,
+// Package e2e runs the real zaslon binary as the popup hook. It is built with
+// the zaslon_e2e tag, which lets the macOS tools be replaced by fake
+// executables through ZASLON_POPUP_OSASCRIPT and ZASLON_POPUP_AFPLAY, so no
+// window opens, no sound plays and no input event is created. One test builds
+// the normal binary and proves that it ignores those variables. What these
+// tests prove is the whole path: hook JSON on stdin,
 // the decision, the state files, and what Claude Code gets on stdout.
 package e2e
 
@@ -41,35 +43,38 @@ echo "$@" >> "$FAKE_DIR/afplay.log"
 `
 
 var (
-	buildOnce sync.Once
-	binary    string
-	errBuild  error
+	buildMu sync.Mutex
+	builds  = map[string]string{} // tags to binary path
 )
 
-func zaslon(t *testing.T) string {
+// zaslon builds the binary with the e2e seam.
+func zaslon(t *testing.T) string { t.Helper(); return build(t, "zaslon_e2e") }
+
+// build compiles cmd/zaslon with the given tags (none for a release build) once per tag set.
+func build(t *testing.T, tags string) string {
 	t.Helper()
-	buildOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "zaslon-popup-e2e-")
-		if err != nil {
-			errBuild = err
-			return
-		}
-		binary = filepath.Join(dir, "zaslon")
-		cmd := exec.CommandContext(context.Background(), "go", "build", "-o", binary, "./cmd/zaslon")
-		cmd.Dir = filepath.Join("..", "..", "..")
-		if out, berr := cmd.CombinedOutput(); berr != nil {
-			errBuild = &buildError{string(out)}
-		}
-	})
-	if errBuild != nil {
-		t.Fatalf("build: %v", errBuild)
+	buildMu.Lock()
+	defer buildMu.Unlock()
+	if bin, ok := builds[tags]; ok {
+		return bin
 	}
-	return binary
+	dir, err := os.MkdirTemp("", "zaslon-popup-e2e-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(dir, "zaslon")
+	args := []string{"build", "-o", bin}
+	if tags != "" {
+		args = append(args, "-tags", tags)
+	}
+	cmd := exec.CommandContext(context.Background(), "go", append(args, "./cmd/zaslon")...)
+	cmd.Dir = filepath.Join("..", "..", "..")
+	if out, berr := cmd.CombinedOutput(); berr != nil {
+		t.Fatalf("build: %v\n%s", berr, out)
+	}
+	builds[tags] = bin
+	return bin
 }
-
-type buildError struct{ out string }
-
-func (e *buildError) Error() string { return e.out }
 
 type rig struct {
 	t       *testing.T
@@ -451,5 +456,27 @@ func TestTheRealStateIsNeverTouched(t *testing.T) {
 	info, err := os.Stat(r.state)
 	if err != nil || info.Mode().Perm() != 0o700 {
 		t.Errorf("state dir: %v %v", info, err)
+	}
+}
+
+// A release build ignores the three seam variables: the doctor of a normal
+// binary must not start the fake program nor create the state directory the
+// variable names. The doctor runs offline and opens no window.
+func TestANormalBuildIgnoresTheTestSeam(t *testing.T) {
+	r := newRig(t)
+	r.bin = build(t, "")
+	fakeState := filepath.Join(filepath.Dir(r.dir), "fake-state")
+	r.env = append(r.env, "ZASLON_POPUP_HOME="+fakeState)
+	r.run("", "doctor")
+	for _, name := range []string{"payload.json", "window-runs", "notifications"} {
+		if _, err := os.Stat(filepath.Join(r.dir, name)); err == nil {
+			t.Errorf("the fake osascript was started (%s exists)", name)
+		}
+	}
+	if _, err := os.Stat(fakeState); err == nil {
+		t.Error("ZASLON_POPUP_HOME moved the state directory")
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(r.dir), "zhome", "popup")); err != nil {
+		t.Errorf("the normal state directory was not used: %v", err)
 	}
 }
