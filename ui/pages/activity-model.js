@@ -18,7 +18,6 @@ export const RANGES = Object.freeze([
   { value: 14 * 86400000, label: 'Last 14 days' },
 ]);
 export const DEFAULT_RANGE_MS = RANGES[1].value;
-export const PAGE_SIZE = 120;
 /** The bars show at least this many days, so the 24 h range still draws a shape. */
 export const MIN_BAR_DAYS = 7;
 
@@ -53,7 +52,7 @@ export function chipsOf(selected) {
 
 /**
  * @param {{ selected: Selection, q: string, rangeMs: number }} state
- * @param {{ limit?: number, cursor?: string }} [page]
+ * @param {{ limit?: number, cursor?: string, signal?: AbortSignal }} [page]
  * @returns {import('../api/types.js').AuditQuery}
  */
 export function queryOf({ selected, q, rangeMs }, page = {}) {

@@ -377,3 +377,46 @@ func TestConfigRejectsBadValues(t *testing.T) {
 		t.Fatal("a default limit above the maximum was accepted")
 	}
 }
+
+func TestActivityCursorWalksAFilteredSelectionOnce(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	ctx := context.Background()
+	for i := 0; i < 11; i++ {
+		v := "allow"
+		if i%2 == 0 {
+			v = "ask"
+		}
+		f.add(audit.Entry{Tool: "Bash", Verdict: v, Project: "/work/p", Preview: fmt.Sprintf("cmd number %d", i), Shape: "Bash ls"})
+	}
+	f.refresh()
+	sel := Filter{Verdict: "ask"}
+	seen := map[string]bool{}
+	for page := 0; page < 10; page++ {
+		out, err := f.store.Activity(ctx, sel, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The total describes the selection, so it is the same on every page.
+		if out.Total != 6 {
+			t.Fatalf("page %d: total %d, want 6", page, out.Total)
+		}
+		for _, e := range out.Items {
+			if seen[e.ID] {
+				t.Fatalf("page %d repeats %s", page, e.ID)
+			}
+			seen[e.ID] = true
+		}
+		if out.NextCursor == "" {
+			break
+		}
+		cur, err := DecodeCursor(out.NextCursor)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sel.Before = cur
+	}
+	if len(seen) != 6 {
+		t.Fatalf("walked %d events, want 6", len(seen))
+	}
+}
