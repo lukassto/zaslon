@@ -23,7 +23,7 @@ export function Approvalrow({ id, title, sub, createdAt, expiresAt, until, onRev
   const ring = Ring({ createdAt, expiresAt, onExpired });
   const el = h('div', { class: 'z-approvalrow', data: { id } }, [
     ring.el,
-    h('div', { class: 'z-approvalrow__main' }, [h('div', { class: 'z-approvalrow__title', data: { mono: true }, text: title }), h('div', { class: 'z-approvalrow__sub', text: sub })]),
+    h('div', { class: 'z-approvalrow__main' }, [h('div', { class: 'z-approvalrow__title', data: { mono: true }, attrs: { title }, text: title }), h('div', { class: 'z-approvalrow__sub', text: sub })]),
     h('span', { class: 'z-approvalrow__until', text: t('approvalrow.until', { until }) }),
     Button({ label: t('common.revoke'), size: 'sm', variant: 'danger', write: true, onClick: onRevoke }),
   ]);

@@ -11,8 +11,8 @@ const HIT_DAYS = 30;
 function statsOf(ctx, r, d) {
   const examples = d ? d.examples.match.length + d.examples.not_match.length : 0;
   return ui.Stack({ dir: 'row', gap: 'md', children: [
-    richText('rules.browser.hits', { days: HIT_DAYS }, { hits: ui.Text({ text: String(r.hits), num: true }) }),
-    d ? richText('rules.browser.golden_examples', {}, { n: ui.Text({ text: String(examples), num: true }) }) : null,
+    richText('rules.browser.hits', { days: HIT_DAYS, count: r.hits }, { hits: ui.Text({ text: String(r.hits), num: true }) }),
+    d ? richText('rules.browser.golden_examples', { count: examples }, { n: ui.Text({ text: String(examples), num: true }) }) : null,
     ui.Link({ label: t('rules.browser.open_hits'), onClick: () => ctx.go('activity', { rule: r.id }) }),
   ] });
 }

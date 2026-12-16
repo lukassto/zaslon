@@ -5,6 +5,7 @@ import { adminContext, settle } from './helpers/admin.mjs';
 import { flush, makeContext } from './helpers/app.mjs';
 import { fakeClock, installDom } from './helpers/dom.mjs';
 import { render as health } from '../pages/health.js';
+import { render as rules } from '../pages/rules.js';
 import { render as search } from '../pages/search.js';
 import { lifetime } from '../pages/kit.js';
 import { i18n } from '../lib/i18n.js';
@@ -50,5 +51,15 @@ test('Health: the index state is shown through its label', async () => {
   assert.match(page.el.textContent ?? '', /Suchindex/);
   assert.match(page.el.textContent ?? '', /veraltet/);
   assert.doesNotMatch(page.el.textContent ?? '', /\bstale\b/);
+  page.destroy?.();
+});
+
+test('Rules: a number set in its own element still counts the noun in Russian', async () => {
+  i18n.setLocale('ru');
+  const page = rules(adminContext());
+  document.body.appendChild(page.el);
+  await settle();
+  assert.match(page.el.textContent ?? '', /\d+ срабатыва\S+ за 30 дней/);
+  assert.match(page.el.textContent ?? '', /\d+ эталонн\S+ пример\S*/);
   page.destroy?.();
 });

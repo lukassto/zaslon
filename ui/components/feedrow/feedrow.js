@@ -27,11 +27,11 @@ export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = fals
   return h('button', { class: 'z-feedrow', data: { id, state: states || undefined }, attrs: { type: 'button' }, on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {} }, [
     h('span', { class: 'z-feedrow__time', data: { num: true }, text: time }),
     Chip(chip),
-    h('span', { class: 'z-feedrow__rule', text: rule }),
+    h('span', { class: 'z-feedrow__rule', attrs: { title: rule }, text: rule }),
     repeat
-      ? h('span', { class: 'z-feedrow__cmd', data: { mono: true } }, [h('span', { class: 'z-feedrow__cmdtext', text: cmd }), h('span', { class: 'z-feedrow__count', attrs: { title: t('feedrow.repeat_title', { count: repeat.count, since: repeat.since }) }, text: `x${repeat.count}` })])
-      : h('span', { class: 'z-feedrow__cmd', data: { mono: true }, text: cmd }),
-    h('span', { class: 'z-feedrow__by', text: by }),
+      ? h('span', { class: 'z-feedrow__cmd', data: { mono: true } }, [h('span', { class: 'z-feedrow__cmdtext', attrs: { title: cmd }, text: cmd }), h('span', { class: 'z-feedrow__count', attrs: { title: t('feedrow.repeat_title', { count: repeat.count, since: repeat.since }) }, text: `x${repeat.count}` })])
+      : h('span', { class: 'z-feedrow__cmd', data: { mono: true }, attrs: { title: cmd }, text: cmd }),
+    h('span', { class: 'z-feedrow__by', attrs: { title: by }, text: by }),
     h('span', { class: 'z-feedrow__session', data: { mono: true }, text: session }),
   ]);
 }
