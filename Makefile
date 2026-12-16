@@ -32,8 +32,8 @@ docs:
 	vale README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs
 
 # Same prose lint as `docs`, in a container: no local Vale needed. The repo is mounted read-only.
-VALE_IMAGE := jdkato/vale@sha256:6cc1dc7b094ff1d93cee6af6a7ae7e46edf5a81fa4eb775e01e05bda0f2260a9
-LYCHEE_IMAGE := lycheeverse/lychee@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+# Pinned images, see scripts/images.env.
+include scripts/images.env
 
 docs-docker:
 	docker run --rm -v "$(CURDIR):/work:ro" -w /work $(VALE_IMAGE) README.md CONTRIBUTING.md SECURITY.md SUPPORT.md docs
