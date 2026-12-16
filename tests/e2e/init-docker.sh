@@ -9,9 +9,9 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$HERE/../..
-# shellcheck source=scripts/images.sh
-. "$ROOT/scripts/images.sh"
-IMAGE=$(image_ref "$PYTHON_IMAGE")
+# shellcheck source=scripts/images.env
+. "$ROOT/scripts/images.env"
+IMAGE=$PYTHON_IMAGE
 NAME=zaslon-it-e2e-$$
 WORK=$(mktemp -d)
 

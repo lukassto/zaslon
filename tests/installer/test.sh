@@ -14,10 +14,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 W=$HERE/.work
 INSTALLER=${INSTALLER:-$HERE/../../scripts/install.sh}
 
-# shellcheck source=scripts/images.sh
-. "$HERE/../../scripts/images.sh"
-ALPINE=$(image_ref "$ALPINE_IMAGE")    # 3.20
-DEBIAN=$(image_ref "$DEBIAN_IMAGE")    # 12-slim
+# shellcheck source=scripts/images.env
+. "$HERE/../../scripts/images.env"
+ALPINE=$ALPINE_IMAGE    # 3.20
+DEBIAN=$DEBIAN_IMAGE    # 12-slim
 IMG_ALPINE_CURL=zaslon-it-alpine-curl
 IMG_DEBIAN_CURL=zaslon-it-debian-curl
 IMG_WGET=$ALPINE # busybox wget only, no curl

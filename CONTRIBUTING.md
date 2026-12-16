@@ -26,7 +26,7 @@ Every line a pull request adds or changes must also meet the stricter limits in 
 
 Docker is enough for these, nothing else has to be installed. `make docs-docker` runs the prose lint (Vale) and `make links-docker` the offline link check, both with images pinned by digest and the repository mounted read-only. `make e2e-docker` builds a Linux binary and runs `init`, `doctor` and `uninstall` on a pty in a throwaway container with a clean home directory. CI runs the last one as the job `e2e-docker`.
 
-The images of these checks, the installer tests, the release rehearsal and the evaluation are pinned in `scripts/images.env`. They are pulled through `mirror.gcr.io`, a cache of Docker Hub, because anonymous pulls from shared CI runners hit the Docker Hub rate limit. The digest fixes the content. `ZASLON_IMAGE_REGISTRY=docker.io` pulls from Docker Hub directly.
+The images of these checks, the installer tests, the release rehearsal and the evaluation are pinned in `scripts/images.env`. Anonymous pulls from shared CI runners hit the Docker Hub rate limit, so they come from `ghcr.io` where the project publishes there, and Docker Hub official images through `mirror.gcr.io`, a cache of Docker Hub. The digest fixes the content.
 
 ## Release changes
 

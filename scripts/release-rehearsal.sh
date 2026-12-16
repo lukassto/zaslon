@@ -18,9 +18,9 @@
 set -euo pipefail
 
 # The GoReleaser image of the release workflow, pinned in scripts/images.env.
-# shellcheck source=scripts/images.sh
-. "$(cd "$(dirname "$0")" && pwd)/images.sh"
-IMAGE=$(image_ref "$GORELEASER_IMAGE")
+# shellcheck source=scripts/images.env
+. "$(cd "$(dirname "$0")" && pwd)/images.env"
+IMAGE=$GORELEASER_IMAGE
 
 die() {
   echo "release-rehearsal: $*" >&2
