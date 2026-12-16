@@ -170,3 +170,34 @@ test('Resolved: line with undo, drop collapses, no collapse delay without motion
 test('every manifest entry has a sample the renderer accepts', () => {
   for (const e of MANIFEST) assert.ok(e.render(e.sample), e.name);
 });
+
+/** @param {number} left @param {number} width @returns {any} */
+const box = (left, width) => ({ offsetLeft: left, offsetWidth: width });
+
+test('Nav strip: the start moves to the beginning of a link, so no label is cut at the edge, and the active one stays in view', async () => {
+  const { stripStart } = await import('../components/nav/nav.js');
+  // Six links of 100 px in a 250 px strip.
+  const links = [0, 100, 200, 300, 400, 500].map((l) => box(l, 100));
+  for (const [i, link] of links.entries()) {
+    const start = stripStart(links, link, 250);
+    assert.ok(links.some((l) => l.offsetLeft === start), `link ${i}: starts on a link, not between two`);
+    assert.ok(start <= link.offsetLeft && start + 250 >= link.offsetLeft + 100, `link ${i}: fully in view`);
+  }
+  assert.equal(stripStart(links, links[3], 250), 200, 'centred as far as it goes');
+  assert.equal(stripStart(links, links[0], 250), 0);
+});
+
+test('Nav strip: it marks content hidden before its start as well as after its end', async () => {
+  const { scrollHint } = await import('../lib/scrollhint.js');
+  const el = document.createElement('div');
+  Object.defineProperty(el, 'scrollWidth', { value: 600 });
+  Object.defineProperty(el, 'clientWidth', { value: 300 });
+  const repaint = scrollHint(el);
+  assert.deepEqual([hasState(el, 'more'), hasState(el, 'before')], [true, false]);
+  el.scrollLeft = 150;
+  repaint();
+  assert.deepEqual([hasState(el, 'more'), hasState(el, 'before')], [true, true]);
+  el.scrollLeft = 300;
+  repaint();
+  assert.deepEqual([hasState(el, 'more'), hasState(el, 'before')], [false, true]);
+});
