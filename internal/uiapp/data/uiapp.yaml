@@ -32,6 +32,11 @@ run:
 live:
   poll_ms: 1000
   buffer: 64
+# Texts that other programs render in English from the message catalog and that
+# the dashboard words again in the language of its reader: a catalog key
+# belongs to the set when it starts with one of these prefixes.
+texts:
+  retranslate: [doctor.zaslon., cli.learn.json_]
 settings:
   idle_timeout_minutes: 30
   default_range_days: 7

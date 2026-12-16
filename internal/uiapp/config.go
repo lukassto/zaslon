@@ -56,6 +56,10 @@ type Config struct {
 		PollMs int `yaml:"poll_ms"`
 		Buffer int `yaml:"buffer"`
 	} `yaml:"live"`
+	// Texts says which rendered English texts the dashboard may word again.
+	Texts struct {
+		Retranslate []string `yaml:"retranslate"`
+	} `yaml:"texts"`
 	Settings struct {
 		IdleTimeoutMinutes int      `yaml:"idle_timeout_minutes"`
 		DefaultRangeDays   int      `yaml:"default_range_days"`

@@ -712,6 +712,8 @@ func generatedTemplates() map[string]string {
 		"ui.need.value.question":                           "Judge it like {stand_in}?",
 		"ui.need.value.ran":                                "{calls} calls lowered since it was created",
 		"ui.need.value.times_days":                         "{runs} times on {days} days",
+		"ui.reason.release":                                "A scoped release lowered this ask ({code}).",
+		"ui.rule.pack":                                     "pack {pack}",
 		"ui.time.day_ago":                                  "{n} d ago",
 		"ui.time.hour_ago":                                 "{n} h ago",
 		"ui.time.left_hm":                                  "{h} h {m} min",

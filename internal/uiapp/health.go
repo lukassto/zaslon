@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uilog"
 )
@@ -38,7 +39,16 @@ func (b *Backend) checks(ctx context.Context) ([]uiapi.Check, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseDoctor(res.Stdout), nil
+	return b.rewordChecks(b.msgFor(ctx), parseDoctor(res.Stdout)), nil
+}
+
+// rewordChecks words the details and fixes of the doctor in the language of
+// the request. The ids and statuses are codes and stay as they are.
+func (b *Backend) rewordChecks(msg messages.Messages, checks []uiapi.Check) []uiapi.Check {
+	for i := range checks {
+		checks[i].Message, checks[i].Fix = b.reword(msg, checks[i].Message), b.reword(msg, checks[i].Fix)
+	}
+	return checks
 }
 
 // Health runs the doctor and adds the index, the chain and the hook latency.

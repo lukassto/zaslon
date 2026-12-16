@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/lukassto/zaslon/ui/contract/api.v1.schema.json",
   "title": "Zaslon dashboard API, version 1",
+  "description": "Texts that the server words itself follow the language of the request (lang query parameter, the saved setting, then Accept-Language): English, German or Russian. Codes, ids and enum values stay English in every language.",
   "$defs": {
     "Verdict": {
       "enum": [

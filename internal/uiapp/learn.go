@@ -7,6 +7,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/learn"
+	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uidata"
 )
@@ -20,11 +21,13 @@ func (b *Backend) learnList(ctx context.Context) (learn.ListOut, error) {
 	return out, decodeCLI(res, &out)
 }
 
-func suggestionOf(d learn.SuggestionDoc) uiapi.Suggestion {
+// suggestionOf maps a suggestion of the learn command. Its two sentences are
+// worded again in the language of the request.
+func (b *Backend) suggestionOf(msg messages.Messages, d learn.SuggestionDoc) uiapi.Suggestion {
 	return uiapi.Suggestion{
 		ID: d.ID, Rule: d.Rule, Pack: d.Pack, Shape: d.Shape, Tool: d.Tool, Project: d.Project, Runs: d.Runs, DistinctDays: d.DistinctDays,
-		FirstSeen: d.FirstSeen, LastSeen: d.LastSeen, SuggestedLifetimeSeconds: d.LifetimeSeconds, Reason: d.Reason,
-		WhySuggested: uiapi.WhySuggested{Text: d.WhySuggested.Text, MinRuns: d.WhySuggested.MinRuns, MinDistinctDays: d.WhySuggested.MinDays, WindowDays: d.WhySuggested.WindowDays},
+		FirstSeen: d.FirstSeen, LastSeen: d.LastSeen, SuggestedLifetimeSeconds: d.LifetimeSeconds, Reason: b.reword(msg, d.Reason),
+		WhySuggested: uiapi.WhySuggested{Text: b.reword(msg, d.WhySuggested.Text), MinRuns: d.WhySuggested.MinRuns, MinDistinctDays: d.WhySuggested.MinDays, WindowDays: d.WhySuggested.WindowDays},
 		Classify:     d.Classify,
 	}
 }
@@ -35,9 +38,10 @@ func (b *Backend) Learn(ctx context.Context) (uiapi.LearnState, error) {
 	if err != nil {
 		return uiapi.LearnState{}, err
 	}
+	msg := b.msgFor(ctx)
 	out := uiapi.LearnState{Suggestions: []uiapi.Suggestion{}, Dismissed: []uiapi.Dismissed{}, Approvals: []uiapi.ApprovalItem{}, HeldBack: []uiapi.HeldBack{}}
 	for _, s := range l.Suggestions {
-		out.Suggestions = append(out.Suggestions, suggestionOf(s))
+		out.Suggestions = append(out.Suggestions, b.suggestionOf(msg, s))
 	}
 	for _, d := range l.Dismissed {
 		out.Dismissed = append(out.Dismissed, uiapi.Dismissed{ID: d.ID, Rule: d.Rule, Shape: d.Shape, Project: d.Project, At: d.At, Until: d.Until, Active: d.Active})
@@ -62,7 +66,7 @@ func (b *Backend) LearnEvidence(ctx context.Context, id string) (uiapi.LearnEvid
 	}
 	for _, d := range l.Suggestions {
 		if d.ID == id {
-			return b.evidenceOf(ctx, suggestionOf(d))
+			return b.evidenceOf(ctx, b.suggestionOf(b.msgFor(ctx), d))
 		}
 	}
 	return uiapi.LearnEvidence{}, uiapi.Fail(uiapi.CodeNotFound, "no such suggestion")
