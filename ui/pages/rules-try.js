@@ -9,7 +9,7 @@ import { messageOf, note } from './kit.js';
  * @returns {{ el: HTMLElement, focus: () => void }}
  */
 export function tryBox(ctx, draft) {
-  const hint = t('rules.try.hint');
+  const hint = t('rules.try.empty');
   const out = ui.Stack({ gap: 'sm', children: [note(hint)] });
   let taint = false;
   let useDraft = false;

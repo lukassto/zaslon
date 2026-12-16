@@ -37,6 +37,9 @@
     font-size: var(--fs-11);
     font-weight: var(--fw-600);
   }
+  .z-datagrid__sort[data-mono] {
+    font-family: var(--ff-mono);
+  }
   .z-datagrid__sort:hover {
     color: var(--c-text);
   }
