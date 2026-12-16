@@ -99,7 +99,8 @@ def main():
 
     # An edit that keeps the file well formed still fails.
     doc = json.loads(raw)
-    doc["records"][0]["entry"]["verdict"] = "allow"
+    first = doc["records"][0]["entry"]
+    first["verdict"] = "deny" if first.get("verdict") == "allow" else "allow"
     forged = os.path.join(work, "forged.json")
     open(forged, "w").write(json.dumps(doc, separators=(",", ":")) + "\n")
     code, out, _ = run(["audit", "verify-export", "--pubkey", pub, forged], env)
