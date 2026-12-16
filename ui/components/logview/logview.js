@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 
 export const LEVELS = Object.freeze({ info: 1, warn: 1, error: 1 });
@@ -15,7 +16,7 @@ export const LEVELS = Object.freeze({ info: 1, warn: 1, error: 1 });
  * @param {{ lines: readonly LogLine[] }} props
  */
 export function Logview({ lines }) {
-  const el = h('div', { class: 'z-logview', attrs: { role: 'log', tabindex: 0, 'aria-label': 'Diagnostic log' } });
+  const el = h('div', { class: 'z-logview', attrs: { role: 'log', tabindex: 0, 'aria-label': t('logview.label') } });
   /** @param {readonly LogLine[]} next */
   const set = (next) => {
     const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;

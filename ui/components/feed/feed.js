@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h, toggleState } from '../../lib/dom.js';
 import { Button } from '../button/index.js';
 import { LiveDot } from '../livedot/index.js';
@@ -18,14 +19,14 @@ const LIST_CLASS = Object.freeze({ live: 'z-feed__list', audit: 'z-feed__audit',
  * Live list: newest first, no auto-scroll, a pill when entries wait.
  * @param {FeedProps} [props]
  */
-export function Feed({ variant = 'live', status = 'Live', onFlush, onPause } = {}) {
+export function Feed({ variant = 'live', status = t('feed.live'), onFlush, onPause } = {}) {
   const dot = LiveDot();
   const statusEl = h('span', { class: 'z-feed__status', text: status });
   const pill = h('button', { class: 'z-feed__new', attrs: { type: 'button' }, on: { click: () => onFlush?.() } });
   pill.hidden = true;
   const list = h('ul', { class: LIST_CLASS[variant], data: { variant } });
   let isPaused = false;
-  const pauseButton = onPause ? Button({ label: 'Pause', size: 'sm', onClick: () => onPause(!isPaused) }) : null;
+  const pauseButton = onPause ? Button({ label: t('feed.pause'), size: 'sm', onClick: () => onPause(!isPaused) }) : null;
   /** @type {HTMLElement | null} */
   let footEl = null;
   const el = h('div', { class: 'z-feed', data: { variant } }, [h('div', { class: 'z-feed__bar' }, [dot, statusEl, pill, pauseButton ? Spacer() : null, pauseButton]), list]);
@@ -87,14 +88,14 @@ export function Feed({ variant = 'live', status = 'Live', onFlush, onPause } = {
     /** @param {boolean} paused */
     setPaused(paused) {
       isPaused = paused;
-      if (pauseButton) pauseButton.firstChild && (pauseButton.firstChild.textContent = paused ? 'Resume' : 'Pause');
+      if (pauseButton) pauseButton.firstChild && (pauseButton.firstChild.textContent = paused ? t('feed.resume') : t('feed.pause'));
       toggleState(el, 'paused', paused);
-      statusEl.textContent = paused ? 'Paused' : status;
+      statusEl.textContent = paused ? t('feed.paused') : status;
     },
     /** @param {number} count */
     setPending(count) {
       pill.hidden = !count;
-      pill.textContent = count ? `${count} new` : '';
+      pill.textContent = count ? t('feed.new_count', { count }) : '';
     },
   };
 }

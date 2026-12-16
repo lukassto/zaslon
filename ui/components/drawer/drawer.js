@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h, hasState, toggleState } from '../../lib/dom.js';
 import { IconButton } from '../iconbutton/index.js';
 import { Link } from '../link/index.js';
@@ -21,7 +22,7 @@ export function Drawer({ title, linkLabel, onLink, onClose }) {
     h('div', { class: 'z-drawer__head' }, [
       h('b', { text: title }),
       linkLabel ? Link({ label: linkLabel, variant: 'quiet', onClick: () => onLink?.() }) : null,
-      IconButton({ label: `Close ${title.toLowerCase()}`, onClick: () => api.close() }),
+      IconButton({ label: t('drawer.close', { title: title.toLowerCase() }), onClick: () => api.close() }),
     ]),
     body,
   ]);

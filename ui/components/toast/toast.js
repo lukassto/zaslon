@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clock } from '../../lib/clock.js';
 import { h, setLocal, toggleState } from '../../lib/dom.js';
 import { motionOn } from '../../lib/motion.js';
@@ -53,9 +54,9 @@ export function Toasts() {
     };
     if (options.undo) {
       const undo = options.undo;
-      toast.appendChild(h('button', { class: 'z-toast__undo', attrs: { type: 'button' }, text: 'Undo', on: { click: () => { undo(); close(); } } }));
+      toast.appendChild(h('button', { class: 'z-toast__undo', attrs: { type: 'button' }, text: t('common.undo'), on: { click: () => { undo(); close(); } } }));
     }
-    toast.appendChild(h('button', { class: 'z-toast__close', attrs: { type: 'button', 'aria-label': 'Dismiss' }, text: '×', on: { click: close } }));
+    toast.appendChild(h('button', { class: 'z-toast__close', attrs: { type: 'button', 'aria-label': t('toast.dismiss') }, text: '×', on: { click: close } }));
     if (options.undo) {
       const bar = h('span', { class: 'z-toast__bar' });
       setLocal(bar, 'life', `${life}ms`);

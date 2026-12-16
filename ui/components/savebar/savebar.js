@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h, toggleState } from '../../lib/dom.js';
 import { Button } from '../button/index.js';
 import { Spacer } from '../spacer/index.js';
@@ -16,10 +17,10 @@ import { Spacer } from '../spacer/index.js';
 export function Savebar({ onSave, onDiscard }) {
   const count = h('b', { data: { num: true } });
   const el = h('div', { class: 'z-savebar', attrs: { 'aria-hidden': 'true' } }, [
-    h('span', { class: 'z-savebar__message' }, [count, ' unsaved change(s)']),
+    h('span', { class: 'z-savebar__message' }, [count, t('savebar.unsaved')]),
     Spacer(),
-    Button({ label: 'Discard', size: 'sm', onClick: () => onDiscard() }),
-    Button({ label: 'Save', size: 'sm', variant: 'primary', write: true, onClick: () => onSave() }),
+    Button({ label: t('common.discard'), size: 'sm', onClick: () => onDiscard() }),
+    Button({ label: t('common.save'), size: 'sm', variant: 'primary', write: true, onClick: () => onSave() }),
   ]);
   return {
     el,

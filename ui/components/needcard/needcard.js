@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 import { Kbd } from '../kbd/index.js';
 
@@ -27,7 +28,7 @@ export const TYPES = Object.freeze({ probation: 1, taint: 1, learn: 1, toolclass
  * @param {boolean} opens
  */
 function promises(item, offers, opens) {
-  return [opens ? null : h('div', {}, [h('b', { text: 'Approve: ' }), item.approve]), offers.includes('dismiss') ? h('div', {}, [h('b', { text: 'Dismiss: ' }), item.dismiss]) : null].filter(Boolean);
+  return [opens ? null : h('div', {}, [h('b', { text: t('needcard.approve_prefix') }), item.approve]), offers.includes('dismiss') ? h('div', {}, [h('b', { text: t('needcard.dismiss_prefix') }), item.dismiss]) : null].filter(Boolean);
 }
 
 /** Types whose card shows no command block. */
@@ -50,14 +51,14 @@ export function NeedCard({ item, onAct, onDetails, body }) {
   const offers = item.actions ?? ['approve', 'dismiss', 'later'];
   const opens = !offers.includes('approve');
   const armFill = h('span', { class: 'z-needcard__armfill' });
-  const approve = h('button', { class: 'z-button z-needcard__approve', data: { variant: 'primary', size: 'md', write: !opens }, attrs: { type: 'button' }, on: { click: () => onAct('approve') } }, [armFill, h('span', { text: opens ? 'Open' : 'Approve' }), Kbd('a')]);
-  const dismiss = h('button', { class: 'z-button z-needcard__dismiss', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, on: { click: () => onAct('dismiss') } }, ['Dismiss', Kbd('d')]);
-  const later = h('button', { class: 'z-button', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, on: { click: () => onAct('later') } }, ['Later', Kbd('l')]);
+  const approve = h('button', { class: 'z-button z-needcard__approve', data: { variant: 'primary', size: 'md', write: !opens }, attrs: { type: 'button' }, on: { click: () => onAct('approve') } }, [armFill, h('span', { text: opens ? t('common.open') : t('common.approve') }), Kbd('a')]);
+  const dismiss = h('button', { class: 'z-button z-needcard__dismiss', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, on: { click: () => onAct('dismiss') } }, [t('common.dismiss'), Kbd('d')]);
+  const later = h('button', { class: 'z-button', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, on: { click: () => onAct('later') } }, [t('common.later'), Kbd('l')]);
   const will = promises(item, offers, opens);
   return h('article', { class: 'z-needcard', data: { id: item.id, type: item.type } }, [
-    h('div', { class: 'z-needcard__top' }, [h('span', { class: 'z-needcard__kick', data: { state: item.type }, text: item.kicker }), h('span', { class: 'z-needcard__note', text: 'not time-critical' })]),
-    h('h3', { class: 'z-needcard__intent', data: { clickable: true }, attrs: { title: 'Open details' }, text: item.title, on: { click: open } }),
-    h('dl', { class: 'z-needcard__evidence', data: { clickable: true }, attrs: { title: 'Open details' }, on: { click: open } }, item.evidence.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
+    h('div', { class: 'z-needcard__top' }, [h('span', { class: 'z-needcard__kick', data: { state: item.type }, text: item.kicker }), h('span', { class: 'z-needcard__note', text: t('needcard.not_time_critical') })]),
+    h('h3', { class: 'z-needcard__intent', data: { clickable: true }, attrs: { title: t('needcard.open_details') }, text: item.title, on: { click: open } }),
+    h('dl', { class: 'z-needcard__evidence', data: { clickable: true }, attrs: { title: t('needcard.open_details') }, on: { click: open } }, item.evidence.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
     item.sample && !NO_SAMPLE.has(item.type) ? h('pre', { class: 'z-codeblock', data: { variant: 'card', mono: true }, text: item.sample }) : null,
     body ? h('div', { class: 'z-needcard__case' }, body) : null,
     will.length ? h('div', { class: 'z-needcard__will' }, will) : null,

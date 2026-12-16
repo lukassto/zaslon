@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clear, h, setLocal } from '../../lib/dom.js';
 
 /** @typedef {{ allow: number, ask: number, deny: number }} Hour */
@@ -9,7 +10,7 @@ import { clear, h, setLocal } from '../../lib/dom.js';
  */
 export function Hourbars({ labels }) {
   const bars = h('div', { class: 'z-hourbars__bars' });
-  const axis = h('div', { class: 'z-hourbars__axis' }, labels.map((t) => h('span', { text: t })));
+  const axis = h('div', { class: 'z-hourbars__axis' }, labels.map((label) => h('span', { text: label })));
   const el = h('div', { class: 'z-hourbars' }, [bars, axis]);
   return {
     el,
@@ -25,7 +26,7 @@ export function Hourbars({ labels }) {
       clear(bars);
       const max = Math.max(1, ...hours.map((x) => x.allow + x.ask + x.deny));
       hours.forEach((x, i) => {
-        const bin = h('div', { class: 'z-hourbars__bin', attrs: { title: `${when(hours.length - 1 - i, step)}: ${x.allow} allow, ${x.ask} ask, ${x.deny} deny` } });
+        const bin = h('div', { class: 'z-hourbars__bin', attrs: { title: t('hourbars.tooltip', { when: when(hours.length - 1 - i, step), allow: x.allow, ask: x.ask, deny: x.deny }) } });
         for (const verdict of /** @type {const} */ (['deny', 'ask', 'allow'])) {
           const part = h('i', { data: { verdict } });
           setLocal(part, 'h', `${(x[verdict] / max) * 100}%`);
@@ -43,5 +44,5 @@ export function Hourbars({ labels }) {
  * @returns {string} Where a bar sits in time, for its tooltip.
  */
 function when(back, step) {
-  return step === 1 ? `${back} h ago` : `${back * step} to ${(back + 1) * step} h ago`;
+  return step === 1 ? t('hourbars.ago', { back }) : t('hourbars.ago_range', { from: back * step, to: (back + 1) * step });
 }

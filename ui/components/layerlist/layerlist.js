@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 
 /**
@@ -14,5 +15,5 @@ import { h } from '../../lib/dom.js';
  * @returns {HTMLOListElement}
  */
 export function Layerlist(hits) {
-  return h('ol', { class: 'z-layerlist' }, hits.map((x) => h('li', { class: 'z-layerlist__item', data: { state: x.wins ? 'win' : undefined } }, [h('span', { data: { mono: true }, text: x.id }), x.chip, h('span', { class: 'z-layerlist__layer', text: x.wins ? `${x.layer}, wins` : x.layer })])));
+  return h('ol', { class: 'z-layerlist' }, hits.map((x) => h('li', { class: 'z-layerlist__item', data: { state: x.wins ? 'win' : undefined } }, [h('span', { data: { mono: true }, text: x.id }), x.chip, h('span', { class: 'z-layerlist__layer', text: x.wins ? t('layerlist.wins', { layer: x.layer }) : x.layer })])));
 }

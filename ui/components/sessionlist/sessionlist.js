@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clear, h, toggleState } from '../../lib/dom.js';
 import { formatAgo } from '../../lib/format.js';
 import { clock } from '../../lib/clock.js';
@@ -22,10 +23,10 @@ function item(s, on, props) {
       LiveDot({ variant: s.live ? 'live' : 'off' }),
       h('b', { data: { mono: true }, attrs: { title: s.id }, text: `s-${shortSession(s.id)}` }),
       h('span', { class: 'z-sessionlist__agent', text: hostLabel(s.hosts[0]) }),
-      s.tainted ? h('span', { class: 'z-sessionlist__badge', text: 'tainted' }) : null,
+      s.tainted ? h('span', { class: 'z-sessionlist__badge', text: t('sessionlist.tainted') }) : null,
     ]),
     h('span', { class: 'z-sessionlist__cwd', data: { mono: true }, text: s.projects[0] ?? '' }),
-    h('span', { class: 'z-sessionlist__stats', data: { num: true }, text: `${calls} calls · ${asks} asks · ${denies} denies · ${formatAgo(s.first, clock().now())}` }),
+    h('span', { class: 'z-sessionlist__stats', data: { num: true }, text: t('sessionlist.stats', { calls, asks, denies, ago: formatAgo(s.first, clock().now()) }) }),
   ]);
   toggleState(btn, 'on', on);
   return btn;

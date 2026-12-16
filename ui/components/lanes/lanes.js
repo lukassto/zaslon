@@ -2,6 +2,7 @@ import { clear, h, setLocal } from '../../lib/dom.js';
 import { formatClock, formatDay, formatHm, shortSession } from '../../lib/format.js';
 import { clock } from '../../lib/clock.js';
 import { hostLabel } from '../../lib/audit.js';
+import { t } from '../../lib/i18n.js';
 import { Input } from '../input/index.js';
 import { LiveDot } from '../livedot/index.js';
 import { Spacer } from '../spacer/index.js';
@@ -34,7 +35,7 @@ const percent = (at, from, range) => `${((at - from) / range) * PERCENT}%`;
 function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
   const track = h('div', { class: 'z-lanes__track' });
   if (taintAt != null) {
-    const flag = h('span', { class: 'z-lanes__taint', attrs: { title: 'Taint started here' }, text: 'taint' });
+    const flag = h('span', { class: 'z-lanes__taint', attrs: { title: t('lanes.taint_title') }, text: t('lanes.taint') });
     setLocal(flag, 'at', percent(Math.max(from, taintAt), from, range));
     track.appendChild(flag);
   }
@@ -44,12 +45,12 @@ function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
     setLocal(span, 'w', `${Math.max(MIN_SPAN_PERCENT, ((r.to - r.from) / range) * PERCENT)}%`);
     track.appendChild(span);
   }
-  for (const t of ticks) {
-    const tick = h('button', { class: 'z-lanes__tick', data: { verdict: t.verdict, state: [t.outcome === 'stopped' ? 'stopped' : '', t.sub && t.sub !== 'main' ? 'sub' : ''].filter(Boolean).join(' ') || undefined }, attrs: { type: 'button', title: `${formatClock(t.ts)} ${t.verdict} ${t.cmd}` }, on: { click: () => props.onTick(t.id) } });
-    setLocal(tick, 'at', percent(t.ts, from, range));
+  for (const k of ticks) {
+    const tick = h('button', { class: 'z-lanes__tick', data: { verdict: k.verdict, state: [k.outcome === 'stopped' ? 'stopped' : '', k.sub && k.sub !== 'main' ? 'sub' : ''].filter(Boolean).join(' ') || undefined }, attrs: { type: 'button', title: `${formatClock(k.ts)} ${k.verdict} ${k.cmd}` }, on: { click: () => props.onTick(k.id) } });
+    setLocal(tick, 'at', percent(k.ts, from, range));
     track.appendChild(tick);
   }
-  const label = h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: `Open ${session.id}` }, on: { click: () => props.onSelect(session.id) } }, [
+  const label = h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: t('lanes.open', { id: session.id }) }, on: { click: () => props.onSelect(session.id) } }, [
     h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: hostLabel(session.hosts[0]) }), session.live ? LiveDot() : null,
   ]);
   return h('div', { class: 'z-lanes__lane' }, [label, track]);
@@ -61,9 +62,9 @@ function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
  */
 export function Lanes(props) {
   const rows = h('div', { class: 'z-lanes__rows' });
-  const select = Input({ kind: 'select', label: 'Lane range', options: props.ranges.map((r) => r.label), value: props.ranges.find((r) => r.value === props.range)?.label, onInput: (label) => props.onRange(props.ranges.find((r) => r.label === label)?.value ?? props.range) });
+  const select = Input({ kind: 'select', label: t('lanes.range'), options: props.ranges.map((r) => r.label), value: props.ranges.find((r) => r.value === props.range)?.label, onInput: (label) => props.onRange(props.ranges.find((r) => r.label === label)?.value ?? props.range) });
   const el = h('div', { class: 'z-lanes' }, [
-    h('div', { class: 'z-lanes__head' }, [h('h3', { text: 'Session lanes' }), h('span', { class: 'z-lanes__hint', text: 'tick = call, colour = verdict, hollow = ask that was stopped' }), Spacer(), select]),
+    h('div', { class: 'z-lanes__head' }, [h('h3', { text: t('lanes.title') }), h('span', { class: 'z-lanes__hint', text: t('lanes.hint') }), Spacer(), select]),
     rows,
   ]);
   return {
@@ -74,8 +75,8 @@ export function Lanes(props) {
       const from = to - range;
       clear(rows);
       const axis = h('div', { class: 'z-lanes__lane z-lanes__axis' }, [h('div'), h('div', { class: 'z-lanes__track' }, Array.from({ length: AXIS_STEPS + 1 }, (_, i) => {
-        const t = from + (range * i) / AXIS_STEPS;
-        const mark = h('span', { class: 'z-lanes__mark', data: { num: true }, text: range > DAY_AXIS_FROM_MS ? formatDay(t, to) : formatHm(t) });
+        const at = from + (range * i) / AXIS_STEPS;
+        const mark = h('span', { class: 'z-lanes__mark', data: { num: true }, text: range > DAY_AXIS_FROM_MS ? formatDay(at, to) : formatHm(at) });
         setLocal(mark, 'at', `${(i / AXIS_STEPS) * PERCENT}%`);
         return mark;
       }))]);

@@ -1,8 +1,8 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 
 /** Copy-as-CLI chip. */
 const PREFIX = '$';
-const COPY = 'copy';
 
 /**
  * @typedef {object} CliProps
@@ -17,7 +17,7 @@ const COPY = 'copy';
 export function Cli({ text, onCopy }) {
   return h('button', {
     class: 'z-cli',
-    attrs: { type: 'button', title: 'Copy as CLI' },
+    attrs: { type: 'button', title: t('cli.copy_title') },
     on: { click: () => onCopy?.(text) },
-  }, [h('span', { class: 'z-cli__prefix', text: PREFIX }), h('code', { text }), h('span', { class: 'z-cli__copy', text: COPY })]);
+  }, [h('span', { class: 'z-cli__prefix', text: PREFIX }), h('code', { text }), h('span', { class: 'z-cli__copy', text: t('cli.copy') })]);
 }

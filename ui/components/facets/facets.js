@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clear, h, toggleState } from '../../lib/dom.js';
 import { formatCount } from '../../lib/format.js';
 import { Chip } from '../chip/index.js';
@@ -36,7 +37,7 @@ const PANEL = '*panel';
  * Facet filters with counts. A group opens when it has a selection; "Other" opens when it holds a selection.
  * @param {FacetsProps} props
  */
-export function Facets({ title = 'Facets', topN, open = [], onToggle }) {
+export function Facets({ title = t('facets.title'), topN, open = [], onToggle }) {
   const el = h('div', { class: 'z-facets' });
   /** @type {Set<string>} */ const opened = new Set(open);
   /** @type {Set<string>} */ const otherOpen = new Set();
@@ -57,14 +58,14 @@ export function Facets({ title = 'Facets', topN, open = [], onToggle }) {
   function body(g) {
     const limit = topN && g.options.length > topN + 1 ? topN : DEFAULT_SHOWN;
     const [head, rest] = [g.options.slice(0, limit), g.options.slice(limit)];
-    if (!g.options.length) return h('div', { class: 'z-facets__body' }, h('span', { class: 'z-facets__empty', text: 'None recorded' }));
+    if (!g.options.length) return h('div', { class: 'z-facets__body' }, h('span', { class: 'z-facets__empty', text: t('facets.none_recorded') }));
     const box = h('div', { class: 'z-facets__body' }, head.map((o) => option(g, o)));
     if (!rest.length) return box;
     const key = g.id;
     const expanded = otherOpen.has(key) || rest.some((o) => (selected[key] ?? []).includes(o.value));
     box.appendChild(h('button', { class: 'z-facets__other', data: { id: g.id, value: OTHER_KEY }, attrs: { type: 'button', 'aria-expanded': String(expanded) }, on: { click: () => { toggleSet(otherOpen, key); paint(); } } }, [
       h('span', { class: 'z-facets__chevron' }),
-      h('span', { class: 'z-facets__text', text: `Other (${rest.length})` }),
+      h('span', { class: 'z-facets__text', text: t('facets.other_count', { count: rest.length }) }),
       h('span', { class: 'z-facets__num', data: { num: true }, text: formatCount(rest.reduce((n, o) => n + o.count, 0)) }),
     ]));
     if (expanded) box.appendChild(h('div', { class: 'z-facets__rest' }, rest.map((o) => option(g, o))));
@@ -117,7 +118,7 @@ export function Facets({ title = 'Facets', topN, open = [], onToggle }) {
  */
 function filtersButton(picks, expanded, onClick) {
   return h('button', { class: 'z-facets__filters', data: { id: '*filters', value: '' }, attrs: { type: 'button', 'aria-expanded': String(expanded) }, on: { click: onClick } }, [
-    h('span', { text: 'Filters' }),
+    h('span', { text: t('facets.filters') }),
     h('span', { class: 'z-facets__picks', data: { num: true }, text: picks ? String(picks) : '' }),
     h('span', { class: 'z-facets__chevron' }),
   ]);

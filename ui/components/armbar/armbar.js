@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h, retrigger, toggleState } from '../../lib/dom.js';
 import { Switch } from '../switch/index.js';
 
@@ -11,16 +12,16 @@ import { Switch } from '../switch/index.js';
  * @param {ArmbarProps} props
  */
 export function Armbar({ onToggle }) {
-  const sw = Switch({ label: 'Enable changes', onChange: (next) => {
+  const sw = Switch({ label: t('armbar.enable_changes'), onChange: (next) => {
     sw.set(!next);
     onToggle(next);
   } });
-  const state = h('span', { class: 'z-armbar__state', text: 'Read-only' });
+  const state = h('span', { class: 'z-armbar__state', text: t('armbar.read_only') });
   const idle = h('span', { class: 'z-armbar__idle', data: { num: true } });
   const el = h('div', { class: 'z-armbar' }, [
     h('span', { class: 'z-armbar__lock', attrs: { 'aria-hidden': 'true' } }),
     state,
-    h('span', { class: 'z-armbar__label' }, [sw.el, h('span', { text: 'Enable changes' })]),
+    h('span', { class: 'z-armbar__label' }, [sw.el, h('span', { text: t('armbar.enable_changes') })]),
     idle,
   ]);
   // The whole pill is the target: a click anywhere outside the switch itself presses the switch.
@@ -32,7 +33,7 @@ export function Armbar({ onToggle }) {
     /** @param {boolean} armed */
     setArmed(armed) {
       sw.set(armed);
-      state.textContent = armed ? 'Changes enabled' : 'Read-only';
+      state.textContent = armed ? t('armbar.changes_enabled') : t('armbar.read_only');
       toggleState(el, 'armed', armed);
     },
     /** @param {string} text */

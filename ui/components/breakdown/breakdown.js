@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { formatCount, formatShare } from '../../lib/format.js';
 import { h, setLocal, toggleState } from '../../lib/dom.js';
 
@@ -47,7 +48,7 @@ export function Breakdown({ title, rows, topN = DEFAULT_TOP, unit = '', onSelect
    * @param {string} slot
    * @param {boolean} [sub]
    */
-  const row = (r, slot, sub = false) => h('button', { class: 'z-breakdown__row', data: { state: sub ? 'sub' : undefined }, attrs: { type: 'button', title: `Open in Activity: ${r.label}` }, on: { click: () => onSelect?.(r.key) } }, [
+  const row = (r, slot, sub = false) => h('button', { class: 'z-breakdown__row', data: { state: sub ? 'sub' : undefined }, attrs: { type: 'button', title: t('breakdown.open_in_activity', { label: r.label }) }, on: { click: () => onSelect?.(r.key) } }, [
     h('i', { class: 'z-breakdown__swatch', data: { slot } }),
     h('span', { class: 'z-breakdown__label', text: r.label }),
     h('span', { class: 'z-breakdown__percent', data: { num: true }, text: formatShare(r.count, total) }),
@@ -63,9 +64,9 @@ export function Breakdown({ title, rows, topN = DEFAULT_TOP, unit = '', onSelect
     setLocal(i, 'grow', count);
     return i;
   };
-  const bar = h('div', { class: 'z-breakdown__bar', attrs: { role: 'img', 'aria-label': `${title} proportions` } }, [
+  const bar = h('div', { class: 'z-breakdown__bar', attrs: { role: 'img', 'aria-label': t('breakdown.proportions', { title }) } }, [
     top.map((r, i) => segment(r.count, r.other ? OTHER : SLOTS[i % SLOTS.length], r.label)),
-    rest.length ? segment(restSum, OTHER, 'Other') : null,
+    rest.length ? segment(restSum, OTHER, t('breakdown.other')) : null,
   ]);
   const list = h('div', { class: 'z-breakdown__list' }, top.map((r, i) => row(r, r.other ? OTHER : SLOTS[i % SLOTS.length])));
   if (rest.length) {
@@ -73,7 +74,7 @@ export function Breakdown({ title, rows, topN = DEFAULT_TOP, unit = '', onSelect
     const wrap = h('div', { class: 'z-breakdown__rest' }, h('div', { class: 'z-section__collapse' }, h('div', { class: 'z-section__collapsein' }, inner)));
     const other = h('button', { class: 'z-breakdown__row z-breakdown__other', attrs: { type: 'button', 'aria-expanded': 'false' } }, [
       h('i', { class: 'z-breakdown__swatch', data: { slot: OTHER } }),
-      h('span', { class: 'z-breakdown__label' }, [h('span', { class: 'z-section__chevron', attrs: { 'aria-hidden': 'true' } }), `Other (${rest.length})`]),
+      h('span', { class: 'z-breakdown__label' }, [h('span', { class: 'z-section__chevron', attrs: { 'aria-hidden': 'true' } }), t('breakdown.other_count', { count: rest.length })]),
       h('span', { class: 'z-breakdown__percent', data: { num: true }, text: formatShare(restSum, total) }),
       h('span', { class: 'z-breakdown__count', data: { num: true }, text: formatCount(restSum) }),
     ]);

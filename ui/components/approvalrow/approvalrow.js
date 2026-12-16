@@ -1,5 +1,6 @@
 import { h, toggleState } from '../../lib/dom.js';
 import { Button } from '../button/index.js';
+import { t } from '../../lib/i18n.js';
 import { Ring } from '../ring/index.js';
 
 /**
@@ -23,8 +24,8 @@ export function Approvalrow({ id, title, sub, createdAt, expiresAt, until, onRev
   const el = h('div', { class: 'z-approvalrow', data: { id } }, [
     ring.el,
     h('div', { class: 'z-approvalrow__main' }, [h('div', { class: 'z-approvalrow__title', data: { mono: true }, text: title }), h('div', { class: 'z-approvalrow__sub', text: sub })]),
-    h('span', { class: 'z-approvalrow__until', text: `until ${until}` }),
-    Button({ label: 'Revoke', size: 'sm', variant: 'danger', write: true, onClick: onRevoke }),
+    h('span', { class: 'z-approvalrow__until', text: t('approvalrow.until', { until }) }),
+    Button({ label: t('common.revoke'), size: 'sm', variant: 'danger', write: true, onClick: onRevoke }),
   ]);
   return { el, destroy: ring.destroy, leave: () => toggleState(el, 'leaving', true) };
 }

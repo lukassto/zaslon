@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 
 const HEX = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
@@ -15,7 +16,7 @@ const HEX = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
  */
 export function Colortoken({ label, value, onChange }) {
   const swatch = h('input', { class: 'z-colortoken__swatch', attrs: { type: 'color', 'aria-label': label } });
-  const hex = h('input', { class: 'z-colortoken__hex', attrs: { type: 'text', maxlength: 9, 'aria-label': `${label} hex`, spellcheck: 'false' } });
+  const hex = h('input', { class: 'z-colortoken__hex', attrs: { type: 'text', maxlength: 9, 'aria-label': t('colortoken.hex_label', { label }), spellcheck: 'false' } });
   swatch.addEventListener('input', () => onChange(swatch.value));
   hex.addEventListener('change', () => {
     if (HEX.test(hex.value)) onChange(hex.value);
