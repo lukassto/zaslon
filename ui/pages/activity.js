@@ -1,11 +1,12 @@
 /** Activity: the audit with facets, a search box, a range, a chart and the explain drawer on every row. */
 import { clock } from '../lib/clock.js';
 import { formatCount, formatDay, formatHm } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 import { ui } from '../index.js';
 import { entryRow } from '../app/entryrow.js';
 import { createPager } from './activity-pager.js';
 import { createRowList } from './activity-list.js';
-import { DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, fromParams, histogram, jsonLines, queryOf, toggle, valueLabel } from './activity-model.js';
+import { DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, facetLabel, fromParams, histogram, jsonLines, queryOf, rangeLabel, toggle, valueLabel } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
 const FACET_TOP = 4;
@@ -20,9 +21,9 @@ const dayOf = (ts) => formatDay(ts, clock().now());
  * @param {() => readonly import('../api/types.js').Entry[]} loaded
  */
 function exportButton(ctx, loaded) {
-  return ui.Button({ label: 'Export JSONL', size: 'sm', href: '#', download: 'zaslon-audit-filtered.jsonl', onClick: (e) => {
+  return ui.Button({ label: t('activity.export'), size: 'sm', href: '#', download: 'zaslon-audit-filtered.jsonl', onClick: (e) => {
     /** @type {HTMLAnchorElement} */ (e.currentTarget).href = URL.createObjectURL(new Blob([jsonLines(loaded())], { type: 'application/x-ndjson' }));
-    ctx.toast(`Exported ${formatCount(loaded().length)} loaded rows (read-only, nothing written to state)`, { kind: 'info' });
+    ctx.toast(t('activity.exported', { n: formatCount(loaded().length) }), { kind: 'info' });
   } });
 }
 
@@ -55,10 +56,10 @@ async function fetchRows(ctx, state, { cursor, signal }) {
  * @returns {Node | null}
  */
 function footOf(s, on) {
-  if (s.status === 'error') return ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: s.error, tone: 'note' }), ui.Button({ label: 'Retry', size: 'sm', onClick: on.retry })] });
-  if (s.status === 'loading') return ui.Text({ text: 'Loading', tone: 'dim' });
-  if (s.next) return on.observed ? null : ui.Button({ label: `Show more (${formatCount(s.total - s.rows.length)})`, onClick: on.more });
-  return s.rows.length ? ui.Text({ text: `End of the log, ${formatCount(s.total)} entries`, tone: 'dim' }) : null;
+  if (s.status === 'error') return ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: s.error, tone: 'note' }), ui.Button({ label: t('common.retry'), size: 'sm', onClick: on.retry })] });
+  if (s.status === 'loading') return ui.Text({ text: t('common.loading'), tone: 'dim' });
+  if (s.next) return on.observed ? null : ui.Button({ label: t('activity.show_more', { n: formatCount(s.total - s.rows.length) }), onClick: on.more });
+  return s.rows.length ? ui.Text({ text: t('activity.end', { n: formatCount(s.total) }), tone: 'dim' }) : null;
 }
 
 /**
@@ -75,14 +76,14 @@ export function render(ctx) {
   const bars = ui.Hourbars({ labels: axisLabels(DEFAULT_RANGE_MS, 4) });
   const feed = ui.Feed({ variant: 'audit' });
   const count = ui.Text({ text: '', num: true, tone: 'dim' });
-  const search = ui.Input({ kind: 'search', label: 'Search audit', placeholder: 'Search commands and rules ( / )', onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => change(() => { state.q = v; }), SEARCH_DELAY_MS); } });
-  const range = ui.Input({ kind: 'select', label: 'Time range', options: RANGES.map((r) => r.label), value: RANGES.find((r) => r.value === state.rangeMs)?.label, onInput: (label) => change(() => { state.rangeMs = RANGES.find((r) => r.label === label)?.value ?? state.rangeMs; }) });
+  const search = ui.Input({ kind: 'search', label: t('activity.search.label'), placeholder: t('activity.search.placeholder'), onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => change(() => { state.q = v; }), SEARCH_DELAY_MS); } });
+  const range = ui.Input({ kind: 'select', label: t('activity.range.label'), options: RANGES.map((r) => ({ value: String(r.value), label: rangeLabel(r) })), value: String(state.rangeMs), onInput: (v) => change(() => { state.rangeMs = RANGES.find((r) => String(r.value) === v)?.value ?? state.rangeMs; }) });
   const exporter = exportButton(ctx, () => rows);
   const list = createRowList({
     feed,
     dayOf,
     makeRow: (e, run) => entryRow(e, { onOpen: ctx.openEntry, day: true, repeat: run ? { count: run.count, since: formatHm(run.oldest) } : undefined }),
-    makeEmpty: () => ui.Empty({ text: 'No entries match these filters.', action: ui.Cli({ text: 'zaslon audit --since 7d' }) }),
+    makeEmpty: () => ui.Empty({ text: t('activity.empty'), action: ui.Cli({ text: 'zaslon audit --since 7d' }) }),
   });
   const pager = createPager({ fetchPage: (cursor, signal) => fetchRows(ctx, state, { cursor, signal }), onChange: paint });
   /** The page near the end of the list asks for the next one before the reader gets there. */
@@ -111,7 +112,7 @@ export function render(ctx) {
       epoch = s.epoch;
     } else if (result) list.extend(s.rows);
     rows = s.rows;
-    if (result) count.textContent = `${formatCount(s.total)} entries`;
+    if (result) count.textContent = t('activity.count', { n: formatCount(s.total) });
     feed.foot(footOf(s, { observed: Boolean(watcher), more: () => void pager.more(), retry: () => void pager.retry() }));
     // A fresh look at the end marker: it may still be in view after a short page, which the observer would not report again.
     if (watcher && watched) { watcher.unobserve(watched); watcher.observe(watched); }
@@ -119,12 +120,12 @@ export function render(ctx) {
 
   /** @param {import('../api/types.js').AuditResult['facets']} counts */
   function paintFacets(counts) {
-    facets.update(FACETS.map((f) => ({ id: f.id, label: f.label, options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: valueLabel(f.id, value), count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
+    facets.update(FACETS.map((f) => ({ id: f.id, label: facetLabel(f.id), options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: valueLabel(f.id, value), count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })) })), state.selected);
   }
 
   const toolbar = ui.Stack({ dir: 'row', gap: 'sm', children: [search, range, exporter, count] });
   const main = ui.Stack({ gap: 'xs', children: [toolbar, chips.el, bars.el, feed.el] });
-  watched = feed.foot(ui.Text({ text: 'Loading', tone: 'dim' }));
+  watched = feed.foot(ui.Text({ text: t('common.loading'), tone: 'dim' }));
   watcher?.observe(watched);
   void pager.reset();
   return {

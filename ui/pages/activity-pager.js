@@ -3,6 +3,8 @@
  * so a filter change, a search or a range change can never be overtaken by a slow answer from the old question.
  */
 
+import { t } from '../lib/i18n.js';
+
 /**
  * @typedef {object} PagerState
  * @property {readonly import('../api/types.js').Entry[]} rows Everything loaded so far, newest first, no id twice.
@@ -53,7 +55,7 @@ export function createPager({ fetchPage, onChange }) {
       set({ rows: [...old, ...fresh], total: result.total, next: result.next, status: 'idle', epoch: first ? state.epoch + 1 : state.epoch, loaded: true }, result);
     } catch (e) {
       if (mine !== serial) return;
-      set({ status: 'error', error: e instanceof Error && e.message ? e.message : 'The request failed.' });
+      set({ status: 'error', error: e instanceof Error && e.message ? e.message : t('activity.pager.failed') });
     }
   }
 

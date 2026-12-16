@@ -2,8 +2,10 @@
 import { frag } from '../lib/dom.js';
 import { formatCount } from '../lib/format.js';
 import { releaseOf, runningRelease } from '../api/contract.js';
-import { BY_LABELS } from '../lib/audit.js';
+import { t } from '../lib/i18n.js';
 import { ui } from '../index.js';
+import { decidedByLabel } from './activity-labels.js';
+import { richText } from './rich-text.js';
 
 const STORAGE_KEY = 'zaslon-ui-sections';
 const DECIDED_TOP = 3;
@@ -26,6 +28,14 @@ function readOpen(raw) {
 const running = ({ approvals }) => approvals.filter(runningRelease).map(releaseOf).sort((a, b) => a.expiresAt - b.expiresAt);
 
 /**
+ * @param {number} count Releases that are running.
+ * @param {{ el: Node } | null} ring The countdown of the next one to end.
+ */
+function releasesStat(count, ring) {
+  return ring ? richText('overview.today.releases_next', { n: count }, { ring: ring.el }) : frag([t('overview.today.releases', { n: count })]);
+}
+
+/**
  * @param {{ ctx: import('../app/context.js').AppContext, data: OverviewData }} o
  * @param {{ rings: { destroy: () => void }[] }} own
  */
@@ -36,10 +46,10 @@ function todayBody({ ctx, data }, own) {
   if (ring) own.rings.push(ring);
   const verdicts = /** @type {const} */ (['allow', 'ask', 'deny']).map((v) => frag([ui.Chip({ verdict: v }), ` ${formatCount(totals[v])}`]));
   const p50 = data.health.latency.p50_ms;
-  const rows = breakdowns.decided_by.buckets.map((b) => ({ key: b.key, label: b.other ? 'Other' : (BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (b.key)] ?? b.key), count: b.count, other: b.other }));
+  const rows = breakdowns.decided_by.buckets.map((b) => ({ key: b.key, label: b.other ? t('overview.today.other') : (decidedByLabel(b.key) ?? b.key), count: b.count, other: b.other }));
   const stats = ui.Stats({
-    items: [...verdicts, frag([`releases ${running(data).length}`, ring ? [' next ends ', ring.el] : null]), frag([`tainted ${tainted}`]), ...(p50 === null ? [] : [frag([`hook p50 ${p50.toFixed(P50_DIGITS)} ms`])])],
-    by: ui.Breakdown({ title: 'Decided by, last 24 h', unit: 'decisions', topN: DECIDED_TOP, rows, onSelect: (key) => ctx.go('activity', rows.find((r) => r.key === key)?.other ? {} : { decided_by: key }) }),
+    items: [...verdicts, releasesStat(running(data).length, ring), frag([t('overview.today.tainted', { n: tainted })]), ...(p50 === null ? [] : [frag([t('overview.today.hook_p50', { ms: p50.toFixed(P50_DIGITS) })])])],
+    by: ui.Breakdown({ title: t('overview.today.decided_by'), unit: t('overview.today.decisions_unit'), topN: DECIDED_TOP, rows, onSelect: (key) => ctx.go('activity', rows.find((r) => r.key === key)?.other ? {} : { decided_by: key }) }),
   });
   const stops = topStops(ctx, data);
   return stops ? ui.Stack({ gap: 'sm', children: [stats, stops] }) : stats;
@@ -55,16 +65,16 @@ function topStops(ctx, data) {
   const top = Object.entries(data.stops).filter(([rule]) => rule).sort((a, b) => b[1] - a[1]).slice(0, TOP_STOPS);
   if (!top.length) return null;
   return ui.Stack({ dir: 'row', gap: 'sm', children: [
-    ui.Text({ text: 'Top stops', tone: 'dim' }),
+    ui.Text({ text: t('overview.stops.title'), tone: 'dim' }),
     ...top.map(([rule, n]) => ui.Link({ label: `${rule} ${formatCount(n)}`, onClick: () => ctx.go('activity', { verdict: 'deny', rule }) })),
-    ui.Link({ label: `All ${formatCount(data.overview.totals.deny)} denies`, onClick: () => ctx.go('activity', { verdict: 'deny' }) }),
+    ui.Link({ label: t('overview.stops.all', { n: formatCount(data.overview.totals.deny) }), onClick: () => ctx.go('activity', { verdict: 'deny' }) }),
   ] });
 }
 
 /** @param {OverviewData} data @param {{ rings: { destroy: () => void }[] }} own */
 function releasesBody(data, own) {
   const list = running(data);
-  if (!list.length) return ui.Text({ text: 'No active releases.', tone: 'note' });
+  if (!list.length) return ui.Text({ text: t('overview.releases.none'), tone: 'note' });
   const rows = list.map((r) => {
     const ring = ui.Ring({ createdAt: r.createdAt, expiresAt: r.expiresAt });
     own.rings.push(ring);
@@ -76,7 +86,7 @@ function releasesBody(data, own) {
 /** @param {OverviewData} data */
 function healthBody({ health }) {
   const notices = health.checks.filter((c) => c.status !== 'ok');
-  return ui.Stack({ gap: 'sm', children: [...notices.map((c) => ui.Checkrow({ status: c.status === 'ok' ? 'pass' : c.status, title: c.id, detail: c.message, actions: c.fix ? [ui.Cli({ text: c.fix })] : [] })), ui.Link({ label: 'Open Health', href: '#/health' })] });
+  return ui.Stack({ gap: 'sm', children: [...notices.map((c) => ui.Checkrow({ status: c.status === 'ok' ? 'pass' : c.status, title: c.id, detail: c.message, actions: c.fix ? [ui.Cli({ text: c.fix })] : [] })), ui.Link({ label: t('overview.health.open'), href: '#/health' })] });
 }
 
 /**
@@ -91,10 +101,10 @@ export function secondarySections({ ctx, data, live, storage }) {
   /** @param {string} id @param {{ title: string, summary: string, body: Node, open: boolean }} o */
   const section = (id, o) => ui.Section({ ...o, open: id in open ? Boolean(open[id]) : o.open, onToggle: (on) => { open[id] = on; storage.set(STORAGE_KEY, JSON.stringify(open)); } }).el;
   const el = ui.Stack({ gap: 'xs', children: [
-    section('today', { title: 'Today', summary: `${formatCount(total)} decisions in 24 h`, body: todayBody({ ctx, data }, own), open: true }),
-    section('live', { title: 'Live decisions', summary: live.summary, body: live.el, open: false }),
-    section('releases', { title: 'Running releases', summary: `${running(data).length} active`, body: releasesBody(data, own), open: false }),
-    section('health', { title: 'Health', summary: notices ? `${notices} notice${notices > 1 ? 's' : ''}` : 'all good', body: healthBody(data), open: false }),
+    section('today', { title: t('overview.section.today'), summary: t('overview.section.today_summary', { n: formatCount(total) }), body: todayBody({ ctx, data }, own), open: true }),
+    section('live', { title: t('overview.section.live'), summary: live.summary, body: live.el, open: false }),
+    section('releases', { title: t('overview.section.releases'), summary: t('overview.section.releases_summary', { n: running(data).length }), body: releasesBody(data, own), open: false }),
+    section('health', { title: t('overview.section.health'), summary: t('overview.section.health_summary', { n: notices }), body: healthBody(data), open: false }),
   ] });
   return { el, destroy: () => own.rings.forEach((r) => r.destroy()) };
 }

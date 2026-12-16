@@ -1,4 +1,5 @@
 import { ui } from '../index.js';
+import { t } from '../lib/i18n.js';
 import { FILE_HEAD, upsertRule } from '../lib/policyfile.js';
 import { Loaded } from './kit.js';
 import { draftPanel } from './rules-draft.js';
@@ -27,12 +28,12 @@ export function render(ctx) {
       draft.set(text);
       editor.el.scrollIntoView?.({ block: 'start' });
     };
-    const browser = rulesBrowser(ctx, { select: ctx.params.rule, onStart: (r) => load(upsertRule(draft.text(), { id: `user.${r.id.split('.')[1] ?? 'rule'}-local`, verdict: r.verdict, commands: '', words: '', reason: `Override of ${r.id} for this machine.`, alternative: '', match: [], notMatch: [] })) });
+    const browser = rulesBrowser(ctx, { select: ctx.params.rule, onStart: (r) => load(upsertRule(draft.text(), { id: `user.${r.id.split('.')[1] ?? 'rule'}-local`, verdict: r.verdict, commands: '', words: '', reason: t('rules.override_reason', { id: r.id }), alternative: '', match: [], notMatch: [] })) });
     if (ctx.params.try) queueMicrotask(tryIt.focus);
     return ui.Stack({ gap: 'lg', children: [
-      ui.Card({ title: 'Try a command', body: tryIt.el }),
-      ui.Card({ title: 'Rule browser', body: browser.el }),
-      ui.Card({ title: 'Draft with an agent', body: draftPanel(ctx, load).el }),
+      ui.Card({ title: t('rules.card.try'), body: tryIt.el }),
+      ui.Card({ title: t('rules.card.browser'), body: browser.el }),
+      ui.Card({ title: t('rules.card.draft'), body: draftPanel(ctx, load).el }),
       ui.Stack({ dir: 'split', children: [editor.el, replay.el] }),
     ] });
   });

@@ -2,6 +2,7 @@ import { ui } from '../index.js';
 import { clock } from '../lib/clock.js';
 import { newRelease } from './approvals-release.js';
 import { formatAgo, formatHm } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 import { approvalTitle } from '../api/contract.js';
 import { Loaded, messageOf } from './kit.js';
 
@@ -9,24 +10,21 @@ const UNDO_MS = 10000;
 const EMPTY_CLI = Object.freeze({ release: 'zaslon allow --dir ~/work/app --for 4h', typed: 'zaslon allow --rule git.push-force --for 24h' });
 const HOUR_MS = 3600000;
 
-/** @param {number} n @param {string} word @returns {string} */
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** @param {any} a @returns {string} How long it runs, in hours or minutes. */
 function span(a) {
   const ms = Date.parse(a.expires) - Date.parse(a.created);
-  return ms >= HOUR_MS ? `${Math.round(ms / HOUR_MS)} h` : `${Math.round(ms / 60000)} min`;
+  return ms >= HOUR_MS ? t('approvals.span.hours', { n: Math.round(ms / HOUR_MS) }) : t('approvals.span.minutes', { n: Math.round(ms / 60000) });
 }
 
 /** @param {any} a @returns {string} What the approval covers, in a few words. */
 function coverOf(a) {
-  if (a.release) return [a.release.scope === 'dir' ? 'directory' : a.release.scope, span(a), `subagents ${a.release.subagents ? 'on' : 'off'}`].join(', ');
-  if (a.kind === 'learned') return `learned from ${plural(a.evidence?.runs ?? 0, 'ask')}, ${a.project || 'all projects'}`;
-  return [`${a.scope.kind} ${a.scope.value}`.trim(), a.project ? `project ${a.project}` : ''].filter(Boolean).join(', ');
+  if (a.release) return [a.release.scope === 'dir' ? t('approvals.scope.directory') : a.release.scope, span(a), t('approvals.subagents', { on: a.release.subagents ? 'on' : 'off' })].join(', ');
+  if (a.kind === 'learned') return t('approvals.learned_from', { n: a.evidence?.runs ?? 0, project: a.project || t('approvals.all_projects') });
+  return [`${a.scope.kind} ${a.scope.value}`.trim(), a.project ? t('approvals.project', { project: a.project }) : ''].filter(Boolean).join(', ');
 }
 
 /** @param {any} a @returns {string} The line under an approval: id, what it covers, who made it and what it did. */
-const subOf = (a) => [a.id, coverOf(a), a.by ? `by ${a.by}` : '', `lowered ${plural(a.lowered ?? 0, 'call')}`].filter(Boolean).join(' · ');
+const subOf = (a) => [a.id, coverOf(a), a.by ? t('approvals.by', { by: a.by }) : '', t('approvals.lowered', { n: a.lowered ?? 0 })].filter(Boolean).join(' · ');
 
 /**
  * @typedef {object} SectionOptions
@@ -43,16 +41,16 @@ const subOf = (a) => [a.id, coverOf(a), a.by ? `by ${a.by}` : '', `lowered ${plu
 function sectionOf({ title, hint, items, cli, action, rowOf, copy }) {
   return ui.Stack({ gap: 'sm', children: [
     ui.Heading({ text: title, variant: 'section', hint, action }),
-    items.length ? ui.Stack({ gap: 'xs', children: items.map(rowOf) }) : ui.Empty({ text: 'None active.', action: ui.Cli({ text: cli, onCopy: copy }) }),
+    items.length ? ui.Stack({ gap: 'xs', children: items.map(rowOf) }) : ui.Empty({ text: t('approvals.none_active'), action: ui.Cli({ text: cli, onCopy: copy }) }),
   ] });
 }
 
 /** @param {any[]} gone Approvals that ended, newest first. */
 function historyOf(gone) {
-  const row = (/** @type {any} */ h) => ui.Historyrow({ state: h.state, title: h.title, sub: `${h.id} · lowered ${h.lowered}${h.by ? ` · by ${h.by}` : ''} · ${formatAgo(Date.parse(h.ended), clock().now())}` });
+  const row = (/** @type {any} */ h) => ui.Historyrow({ state: h.state, title: h.title, sub: t(h.by ? 'approvals.history_sub_by' : 'approvals.history_sub', { id: h.id, lowered: h.lowered, by: h.by, ago: formatAgo(Date.parse(h.ended), clock().now()) }) });
   return ui.Stack({ gap: 'sm', children: [
-    ui.Heading({ text: 'Expired and revoked', variant: 'section', hint: 'Read-only history' }),
-    gone.length ? ui.Stack({ gap: 'xs', children: gone.map(row) }) : ui.Empty({ text: 'Nothing expired or revoked yet.' }),
+    ui.Heading({ text: t('approvals.history.title'), variant: 'section', hint: t('approvals.history.hint') }),
+    gone.length ? ui.Stack({ gap: 'xs', children: gone.map(row) }) : ui.Empty({ text: t('approvals.history.empty') }),
   ] });
 }
 
@@ -74,7 +72,7 @@ export function render(ctx) {
       await ctx.admin.revoke(id);
       ctx.onWrite?.();
     } catch (e) {
-      ctx.toast(`Revoke failed: ${messageOf(e)}`, { kind: 'warn' });
+      ctx.toast(t('approvals.revoke_failed', { message: messageOf(e) }), { kind: 'warn' });
     }
     await reloadAll();
   }
@@ -84,11 +82,11 @@ export function render(ctx) {
     const run = () => sendRevoke(a.id);
     const timer = clock().setTimeout(run, UNDO_MS);
     pending.set(a.id, { timer, run });
-    ctx.toast(`Revoked ${a.id}`, { kind: 'info', life: UNDO_MS, undo: () => {
+    ctx.toast(t('approvals.revoked', { id: a.id }), { kind: 'info', life: UNDO_MS, undo: () => {
       clock().clearTimeout(timer);
       pending.delete(a.id);
       reloadAll();
-      ctx.toast('Restored with the same expiry', { kind: 'ok' });
+      ctx.toast(t('approvals.restored'), { kind: 'ok' });
     } });
   }
   const rowOf = (/** @type {any} */ a) => {
@@ -102,10 +100,10 @@ export function render(ctx) {
     for (const r of rows.splice(0)) r.destroy();
     const active = items.filter((/** @type {any} */ a) => a.in_force && !pending.has(a.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(a.expires) - Date.parse(b.expires));
     const gone = history.filter((/** @type {any} */ h) => !pending.has(h.id));
-    const newReleaseButton = ui.Button({ label: 'New release', variant: 'primary', size: 'sm', write: true, onClick: () => newRelease(ctx, live.reload) });
+    const newReleaseButton = ui.Button({ label: t('approvals.new_release'), variant: 'primary', size: 'sm', write: true, onClick: () => newRelease(ctx, live.reload) });
     return ui.Stack({ gap: 'xl', children: [
-      section({ title: 'Scoped releases', hint: 'Directory or session, max 24 h, not extendable', items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release, action: newReleaseButton }),
-      section({ title: 'Typed approvals', hint: 'Shape-based, time limited', items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
+      section({ title: t('approvals.releases.title'), hint: t('approvals.releases.hint'), items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release, action: newReleaseButton }),
+      section({ title: t('approvals.typed.title'), hint: t('approvals.typed.hint'), items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
       historyOf(gone),
     ] });
   });

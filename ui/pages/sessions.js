@@ -1,13 +1,15 @@
 /** Sessions and taint: one lane per session over time, a list to pick from, and the detail of the picked one. */
 import { ui } from '../index.js';
+import { t } from '../lib/i18n.js';
 import { sessionDetail } from './session-detail.js';
 
 const HOUR_MS = 3600000;
-const LANE_RANGES = Object.freeze([
-  { value: 6 * HOUR_MS, label: 'Last 6 h' },
-  { value: 24 * HOUR_MS, label: 'Last 24 h' },
-  { value: 168 * HOUR_MS, label: 'Last 7 days' },
-]);
+/** A function, not a constant: the labels follow the active language. */
+const laneRanges = () => [
+  { value: 6 * HOUR_MS, label: t('sessions.range.hours', { n: 6 }) },
+  { value: 24 * HOUR_MS, label: t('sessions.range.hours', { n: 24 }) },
+  { value: 168 * HOUR_MS, label: t('sessions.range.days', { n: 7 }) },
+];
 const DEFAULT_RANGE = 24 * HOUR_MS;
 
 /**
@@ -22,7 +24,7 @@ export async function render(ctx) {
   const detail = ui.Stack({ children: [] });
   const list = ui.SessionList({ onSelect: (id) => void select(id) });
   const lanes = ui.Lanes({
-    ranges: LANE_RANGES, range, onRange: (next) => { range = next; void loadLanes(); },
+    ranges: laneRanges(), range, onRange: (next) => { range = next; void loadLanes(); },
     onSelect: (id) => void select(id),
     onTick: (id) => void ctx.api.explain(id).then((ex) => ex && ctx.openEntry(ex.entry)),
   });
@@ -39,7 +41,7 @@ export async function render(ctx) {
     if (mine !== serial) return;
     own.rings.forEach((r) => r.destroy());
     own.rings.length = 0;
-    detail.replaceChildren(...(d ? [sessionDetail(d, ctx, own)] : [ui.Empty({ text: 'This session is not in the audit any more.' })]));
+    detail.replaceChildren(...(d ? [sessionDetail(d, ctx, own)] : [ui.Empty({ text: t('sessions.gone') })]));
   }
 
   const first = sessions.find((s) => s.id === ctx.params.session)?.id ?? sessions[0]?.id;
@@ -48,8 +50,8 @@ export async function render(ctx) {
   await loadLanes();
   return {
     el: ui.Stack({ children: [
-      ui.Card({ title: 'Lanes', body: lanes.el }),
-      ui.Stack({ dir: 'duo', children: [ui.Card({ title: 'Sessions', body: list.el }), ui.Card({ title: 'Detail', body: detail })] }),
+      ui.Card({ title: t('sessions.lanes'), body: lanes.el }),
+      ui.Stack({ dir: 'duo', children: [ui.Card({ title: t('sessions.title'), body: list.el }), ui.Card({ title: t('sessions.detail'), body: detail })] }),
     ] }),
     destroy: () => own.rings.forEach((r) => r.destroy()),
   };

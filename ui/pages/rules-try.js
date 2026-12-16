@@ -1,4 +1,5 @@
 import { ui } from '../index.js';
+import { t } from '../lib/i18n.js';
 import { messageOf, note } from './kit.js';
 
 /**
@@ -8,21 +9,21 @@ import { messageOf, note } from './kit.js';
  * @returns {{ el: HTMLElement, focus: () => void }}
  */
 export function tryBox(ctx, draft) {
-  const hint = 'Type a command to see the verdict, the deciding rule and every layer that matched.';
+  const hint = t('rules.try.hint');
   const out = ui.Stack({ gap: 'sm', children: [note(hint)] });
   let taint = false;
   let useDraft = false;
-  const input = ui.Input({ kind: 'command', label: 'Try a command', placeholder: 'Try a command, e.g. git push --force origin main' });
+  const input = ui.Input({ kind: 'command', label: t('rules.try.label'), placeholder: t('rules.try.placeholder') });
   async function run() {
     const command = input.value.trim();
     if (!command) return out.replaceChildren(note(hint));
     try {
       const r = await ctx.admin.tryRule({ text: useDraft ? draft.text() : '', command, taint: taint ? 'untrusted' : 'none' });
-      out.replaceChildren(ui.Card({ title: 'Verdict', body: ui.Stack({ gap: 'sm', children: [
-        ui.Layerlist([{ id: r.rule, chip: ui.Chip({ verdict: r.verdict }), layer: useDraft ? 'with the draft' : 'current policy', wins: true }, { id: r.current_rule, chip: ui.Chip({ verdict: r.current_verdict }), layer: 'current policy' }]),
+      out.replaceChildren(ui.Card({ title: t('common.verdict'), body: ui.Stack({ gap: 'sm', children: [
+        ui.Layerlist([{ id: r.rule, chip: ui.Chip({ verdict: r.verdict }), layer: useDraft ? t('rules.try.layer_draft') : t('rules.try.layer_current'), wins: true }, { id: r.current_rule, chip: ui.Chip({ verdict: r.current_verdict }), layer: t('rules.try.layer_current') }]),
         ui.Codeblock({ text: command }),
         r.reason ? note(r.reason) : null,
-        r.changed ? ui.Notice({ tone: 'warn', body: `The draft changes this verdict from ${r.current_verdict} to ${r.verdict}.` }) : null,
+        r.changed ? ui.Notice({ tone: 'warn', body: t('rules.try.changed', { from: r.current_verdict, to: r.verdict }) }) : null,
         ui.Cli({ text: `zaslon try ${JSON.stringify(command)}`, onCopy: ctx.copy }),
       ] }) }));
     } catch (e) {
@@ -32,10 +33,10 @@ export function tryBox(ctx, draft) {
   input.addEventListener('input', run);
   draft.onChange((source) => { if (source !== 'try') run(); });
   const el = ui.Stack({ gap: 'sm', children: [
-    ui.Stack({ dir: 'row', gap: 'sm', align: 'start', children: [ui.Text({ text: 'try', mono: true, tone: 'accent' }), input] }),
+    ui.Stack({ dir: 'row', gap: 'sm', align: 'start', children: [ui.Text({ text: t('rules.try.prefix'), mono: true, tone: 'accent' }), input] }),
     ui.Stack({ dir: 'row', gap: 'md', justify: 'between', children: [
-      ui.Stack({ dir: 'row', gap: 'md', children: [ui.Check({ label: 'Session is tainted', onChange: (v) => { taint = v; run(); } }), ui.Check({ label: 'Include draft rules', checked: false, onChange: (v) => { useDraft = v; run(); } })] }),
-      ui.Pill({ variant: 'dry', text: 'dry run, no audit entry' }),
+      ui.Stack({ dir: 'row', gap: 'md', children: [ui.Check({ label: t('rules.try.tainted'), onChange: (v) => { taint = v; run(); } }), ui.Check({ label: t('rules.try.include_draft'), checked: false, onChange: (v) => { useDraft = v; run(); } })] }),
+      ui.Pill({ variant: 'dry', text: t('rules.try.pill') }),
     ] }),
     out,
   ] });

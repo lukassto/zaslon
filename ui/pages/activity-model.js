@@ -1,25 +1,21 @@
 /** Filter state of the Activity page: which facet values are on, the chips for them and the query for the server. */
-import { BY_LABELS, hostLabel } from '../lib/audit.js';
+import { hostLabel } from '../lib/audit.js';
 import { shortSession } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
+import { decidedByLabel } from './activity-labels.js';
 
 /** @typedef {Record<string, readonly string[]>} Selection Facet id to the selected values. */
 
 /** The facets the server counts, in display order. The server owns the values; the page owns the words. */
-export const FACETS = Object.freeze([
-  { id: 'verdict', label: 'Verdict' },
-  { id: 'decided_by', label: 'Decided by' },
-  { id: 'agent', label: 'Agent' },
-  { id: 'subagent', label: 'Subagent type' },
-  { id: 'session', label: 'Session' },
-  { id: 'tool', label: 'Tool' },
-  { id: 'rule', label: 'Rule' },
-  { id: 'confirmed_by', label: 'Confirmed via' },
-]);
+export const FACETS = Object.freeze(['verdict', 'decided_by', 'agent', 'subagent', 'session', 'tool', 'rule', 'confirmed_by'].map((id) => ({ id })));
+
+/** @param {string} id A facet id. @returns {string} The heading of the facet. */
+export const facetLabel = (id) => t(`activity.facet.${id}`);
 
 /** The groups that start open; the others start folded. */
 export const OPEN_FACETS = Object.freeze(['verdict', 'decided_by']);
 
-const CONFIRMED_LABELS = Object.freeze(/** @type {Record<string, string>} */ ({ ui: 'ui', cli: 'cli', none: 'no approval' }));
+const CONFIRMED = Object.freeze(['ui', 'cli', 'none']);
 
 /**
  * @param {string} facet
@@ -28,19 +24,22 @@ const CONFIRMED_LABELS = Object.freeze(/** @type {Record<string, string>} */ ({ 
  */
 export function valueLabel(facet, value) {
   switch (facet) {
-    case 'decided_by': return BY_LABELS[/** @type {keyof typeof BY_LABELS} */ (value)] ?? value;
+    case 'decided_by': return decidedByLabel(value) ?? value;
     case 'agent': return hostLabel(value) || value;
     case 'session': return shortSession(value);
-    case 'confirmed_by': return CONFIRMED_LABELS[value] ?? value;
+    case 'confirmed_by': return CONFIRMED.includes(value) ? t(`activity.confirmed.${value}`) : value;
     default: return value;
   }
 }
 
 export const RANGES = Object.freeze([
-  { value: 86400000, label: 'Last 24 h' },
-  { value: 7 * 86400000, label: 'Last 7 days' },
-  { value: 14 * 86400000, label: 'Last 14 days' },
+  { value: 86400000, id: 'day' },
+  { value: 7 * 86400000, id: 'week' },
+  { value: 14 * 86400000, id: 'fortnight' },
 ]);
+
+/** @param {{ id: string }} range @returns {string} The words of a range choice. */
+export const rangeLabel = (range) => t(`activity.range.${range.id}`);
 export const DEFAULT_RANGE_MS = RANGES[1].value;
 
 /**
@@ -69,7 +68,7 @@ export function fromParams(params) {
 
 /** @param {Selection} selected @returns {{ id: string, label: string }[]} */
 export function chipsOf(selected) {
-  return FACETS.flatMap((f) => (selected[f.id] ?? []).map((v) => ({ id: `${f.id}\u0000${v}`, label: `${f.label}: ${valueLabel(f.id, v)}` })));
+  return FACETS.flatMap((f) => (selected[f.id] ?? []).map((v) => ({ id: `${f.id}\u0000${v}`, label: t('activity.chip', { facet: facetLabel(f.id), value: valueLabel(f.id, v) }) })));
 }
 
 /**
@@ -148,6 +147,6 @@ export function histogram(hours, now, rangeMs) {
  */
 export function axisLabels(rangeMs, step) {
   const hours = rangeMs / HOUR_MS;
-  const back = hours <= 24 ? `${hours} h ago` : `${hours / 24} days ago`;
-  return [back, `asks and denies per ${step === 1 ? 'hour' : `${step} hours`}`, 'now'];
+  const back = hours <= 24 ? t('activity.axis.hours_ago', { n: hours }) : t('activity.axis.days_ago', { n: hours / 24 });
+  return [back, t('activity.axis.per_bar', { step }), t('activity.axis.now')];
 }

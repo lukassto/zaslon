@@ -1,6 +1,7 @@
 import { ui } from '../index.js';
 import { clock } from '../lib/clock.js';
 import { formatHm } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 import { Loaded, messageOf, note } from './kit.js';
 
 const LOG_LINES = 40;
@@ -14,15 +15,15 @@ const checkOf = (c, copy) => ui.Checkrow({ variant: 'line', status: STATUS[/** @
 
 /** @param {any} h @returns {Node} */
 function latencyOf(h) {
-  const fmt = (/** @type {number | null} */ v) => (v === null ? 'n/a' : `${v} ms`);
+  const fmt = (/** @type {number | null} */ v) => (v === null ? t('health.na') : t('health.ms', { n: v }));
   return ui.Stack({ gap: 'sm', children: [
     ui.Stack({ dir: 'tiles', children: [
-      ui.Tile({ label: 'Hook p50', value: fmt(h.latency.p50_ms), sub: `${h.latency.samples} samples`, tone: 'neutral' }),
-      ui.Tile({ label: 'Hook p95', value: fmt(h.latency.p95_ms), sub: `budget ${BUDGET_MS} ms`, tone: h.latency.p95_ms !== null && h.latency.p95_ms > BUDGET_MS ? 'ask' : 'allow' }),
-      ui.Tile({ label: 'Audit chain', value: h.chain.ok ? 'verified' : 'check', sub: `${h.chain.entries} entries`, tone: h.chain.ok ? 'allow' : 'deny' }),
-      ui.Tile({ label: 'Search index', value: h.index.state, sub: h.index.message, tone: h.index.state === 'ready' ? 'allow' : 'ask' }),
+      ui.Tile({ label: t('health.p50'), value: fmt(h.latency.p50_ms), sub: t('health.samples', { n: h.latency.samples }), tone: 'neutral' }),
+      ui.Tile({ label: t('health.p95'), value: fmt(h.latency.p95_ms), sub: t('health.budget', { n: BUDGET_MS }), tone: h.latency.p95_ms !== null && h.latency.p95_ms > BUDGET_MS ? 'ask' : 'allow' }),
+      ui.Tile({ label: t('health.chain'), value: h.chain.ok ? t('health.chain_verified') : t('health.chain_check'), sub: t('health.chain_entries', { n: h.chain.entries }), tone: h.chain.ok ? 'allow' : 'deny' }),
+      ui.Tile({ label: t('health.index'), value: h.index.state, sub: h.index.message, tone: h.index.state === 'ready' ? 'allow' : 'ask' }),
     ] }),
-    note(`zaslon ${h.zaslon_version}, ui ${h.version}`),
+    note(t('health.versions', { zaslon: h.zaslon_version, ui: h.version })),
   ] });
 }
 
@@ -42,7 +43,7 @@ export function groupRepeats(lines) {
       last.line = l;
     } else runs.push({ line: l, count: 1 });
   }
-  return runs.map(({ line, count }) => (count > 1 ? { ...line, text: `${line.text} (x${count})` } : line));
+  return runs.map(({ line, count }) => (count > 1 ? { ...line, text: t('health.repeat', { text: line.text, n: count }) } : line));
 }
 
 /** The log tail with its level toggles and text filter. */
@@ -58,13 +59,13 @@ function logPane(/** @type {import('../app/context.js').AppContext} */ ctx) {
       lines = (await ctx.admin.logTail('info', LOG_LINES)).lines;
       paint();
     } catch (e) {
-      ctx.toast(`Log: ${messageOf(e)}`, { kind: 'warn' });
+      ctx.toast(t('health.log_failed', { message: messageOf(e) }), { kind: 'warn' });
     }
   }
   const timer = clock().setInterval(refresh, LOG_REFRESH_MS);
   refresh();
-  const bar = ui.Stack({ dir: 'row', gap: 'sm', children: [...LEVELS.map((k) => ui.Quickchip({ label: k, pressed: true, onClick: () => { if (levels.has(k)) levels.delete(k); else levels.add(k); paint(); } })), ui.Input({ label: 'Filter log', placeholder: 'Filter log', onInput: (v) => { query = v.toLowerCase(); paint(); } })] });
-  return { el: ui.Stack({ gap: 'sm', children: [note('zaslon.log, warn by default, no command text, local only.'), bar, view.el] }), refresh, stop: () => clock().clearInterval(timer) };
+  const bar = ui.Stack({ dir: 'row', gap: 'sm', children: [...LEVELS.map((k) => ui.Quickchip({ label: t(`health.level.${k}`), pressed: true, onClick: () => { if (levels.has(k)) levels.delete(k); else levels.add(k); paint(); } })), ui.Input({ label: t('health.filter'), placeholder: t('health.filter'), onInput: (v) => { query = v.toLowerCase(); paint(); } })] });
+  return { el: ui.Stack({ gap: 'sm', children: [note(t('health.log_note')), bar, view.el] }), refresh, stop: () => clock().clearInterval(timer) };
 }
 
 /**
@@ -76,15 +77,15 @@ export function render(ctx) {
   const log = logPane(ctx);
   const doctor = Loaded(() => ctx.admin.health(), (h) => ui.Stack({ gap: 'lg', children: [
     ui.Stack({ gap: 'sm', children: h.checks.map((/** @type {any} */ c) => checkOf(c, ctx.copy)) }),
-    ui.Card({ title: 'Hook latency and index', body: latencyOf(h) }),
+    ui.Card({ title: t('health.latency_title'), body: latencyOf(h) }),
   ] }));
-  const rerun = ui.Button({ label: 'Re-run doctor', size: 'sm', onClick: async () => {
+  const rerun = ui.Button({ label: t('health.rerun'), size: 'sm', onClick: async () => {
     await doctor.reload();
-    ctx.toast('Doctor ran again', { kind: 'info' });
+    ctx.toast(t('health.reran'), { kind: 'info' });
   } });
   const el = ui.Stack({ dir: 'split', children: [
-    ui.Card({ title: 'Doctor', actions: rerun, body: doctor.el }),
-    ui.Card({ title: 'Diagnostic log', body: log.el }),
+    ui.Card({ title: t('health.doctor'), actions: rerun, body: doctor.el }),
+    ui.Card({ title: t('health.log_title'), body: log.el }),
   ] });
   return { el, destroy: log.stop };
 }
