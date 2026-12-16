@@ -87,6 +87,7 @@ func (s *Server) ruleRoutes(m *mux) {
 	get("/api/v1/health", func(c context.Context, _ *http.Request) (any, error) { return rd.Health(c) })
 	get("/api/v1/health/log", func(c context.Context, r *http.Request) (any, error) { return rd.LogTail(c, queryOf(r)) })
 	get("/api/v1/settings", func(c context.Context, _ *http.Request) (any, error) { return rd.Settings(c) })
+	get("/api/v1/notify", func(c context.Context, _ *http.Request) (any, error) { return rd.Notify(c) })
 	m.HandleFunc("GET /api/v1/events", s.events)
 }
 
@@ -150,6 +151,20 @@ func (s *Server) changeRoutes(m *mux, ch uiapi.Writes) {
 			return nil, err
 		}
 		return ch.SaveSettings(c, who, in)
+	}))
+	m.HandleFunc("PUT /api/v1/notify", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.NotifySave](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.SaveNotify(c, who, in)
+	}))
+	m.HandleFunc("POST /api/v1/notify/test", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.NotifyTestRequest](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.TestNotify(c, who, in.Channel)
 	}))
 }
 

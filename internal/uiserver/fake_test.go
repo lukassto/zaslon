@@ -163,6 +163,23 @@ func (f *fakeBackend) LearnReplay(context.Context, string) (uiapi.LearnReplay, e
 	return uiapi.LearnReplay{Examples: []uiapi.Event{}}, nil
 }
 
+func (f *fakeBackend) Notify(context.Context) (uiapi.Notify, error) {
+	return uiapi.Notify{
+		NotifyDoc: uiapi.NotifyDoc{Channels: []uiapi.NotifyChannel{}, Routes: []uiapi.NotifyRoute{}, Quiet: uiapi.NotifyQuiet{Allow: []string{}}, Rate: uiapi.NotifyRate{Max: 10, PerSeconds: 3600}},
+		State:     []uiapi.NotifyChannelState{}, Kinds: []string{}, Types: []uiapi.NotifyType{},
+	}, nil
+}
+
+func (f *fakeBackend) SaveNotify(ctx context.Context, _ *uiapi.Actor, _ uiapi.NotifySave) (uiapi.Notify, error) {
+	f.changes++
+	return f.Notify(ctx)
+}
+
+func (f *fakeBackend) TestNotify(context.Context, *uiapi.Actor, string) (uiapi.NotifyTestResult, error) {
+	f.changes++
+	return uiapi.NotifyTestResult{OK: true}, nil
+}
+
 func (f *fakeBackend) CreateRelease(context.Context, *uiapi.Actor, uiapi.CreateRelease) (uiapi.ApprovalResult, error) {
 	f.changes++
 	return uiapi.ApprovalResult{Approval: appr()}, nil

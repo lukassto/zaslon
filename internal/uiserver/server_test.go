@@ -491,7 +491,8 @@ func TestResponsesMatchSchema(t *testing.T) {
 		"Arm": `{"enabled":true}`, "Snooze": `{"hours":2}`, "CreateRelease": `{"dir":"/work","for_seconds":3600,"subagents":false}`, "DismissRequest": `{"for_days":3}`,
 		"RuleDraft": `{"text":"rules: []"}`, "RuleTryRequest": `{"text":"","command":"ls"}`, "ReplayDiffRequest": `{"text":""}`, "QueryRequest": `{"sql":"select 1"}`,
 		"PolicySave": `{"text":"","base_hash":"h"}`, "SettingsSave": `{"idle_timeout_minutes":10}`, "CreateApproval": `{"shape":"Bash ls","rule":"x","project":"/p","expires_seconds":3600}`,
-		"PolicyRestore": `{"id":"v1"}`,
+		"PolicyRestore": `{"id":"v1"}`, "NotifySave": `{"channels":[],"routes":[],"quiet":{"enabled":false,"from":"","to":"","allow":[]},"rate_limit":{"max":10,"per_seconds":3600},"dedupe_seconds":600,"timeout_ms":5000,"base_hash":"h"}`,
+		"NotifyTestRequest": `{"channel":"phone"}`,
 	}
 	for _, rt := range c.Routes {
 		if rt.Path == "/api/v1/events" {

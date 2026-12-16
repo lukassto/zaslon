@@ -151,6 +151,7 @@ type Reads interface {
 	PolicyVersions(ctx context.Context) (PolicyVersions, error)
 	RuleDetail(ctx context.Context, id string) (RuleDetail, error)
 	LearnReplay(ctx context.Context, id string) (LearnReplay, error)
+	Notify(ctx context.Context) (Notify, error)
 }
 
 // Writes is what the pages change. Each call goes through the guard commands
@@ -166,6 +167,8 @@ type Writes interface {
 	CreateApproval(ctx context.Context, who *Actor, in CreateApproval) (ApprovalResult, error)
 	RestorePolicy(ctx context.Context, who *Actor, id string) (PolicySaved, error)
 	UploadLogo(ctx context.Context, who *Actor, contentType string, body []byte) (LogoResult, error)
+	SaveNotify(ctx context.Context, who *Actor, in NotifySave) (Notify, error)
+	TestNotify(ctx context.Context, who *Actor, channel string) (NotifyTestResult, error)
 }
 
 // LiveMessage is one message of the live feed. Exactly one member is set.

@@ -57,6 +57,9 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `GET /api/v1/activity/export` |  | application/x-ndjson | no |
 | `GET /api/v1/search` |  | SearchResults | no |
 | `POST /api/v1/session/grace/end` |  | SessionInfo | no |
+| `GET /api/v1/notify` |  | Notify | no |
+| `PUT /api/v1/notify` | NotifySave | Notify | presence |
+| `POST /api/v1/notify/test` | NotifyTestRequest | NotifyTestResult | presence |
 
 What each route does is in the `summary` member of its entry in `routes.json`.
 
@@ -102,6 +105,15 @@ The health and learn sentences come from the commands `zaslon doctor` and `zaslo
 ## Rule drafts
 
 The server holds no model. `POST /api/v1/rules/draft` answers `available: false` with a message that drafts come from the analyst agent through the MCP `draft_rule` tool. A draft the agent writes is judged like any text: `validate`, `try` and `replay-diff` run the real guard on it under a temporary home, and `PUT /api/v1/rules/policy` saves it after the proof of presence, with the old file kept as a version.
+
+## Notifications
+
+The Notifications tab of Settings edits `notify.yml`, the file of [remote notifications](notify.md). `GET /api/v1/notify` returns the channels, the routes of the four event kinds, the quiet hours, the rate limit, the dedupe window and the timeout, the allowed ranges, and per channel whether it is paused and how its last send ended. Nothing is on until a channel is enabled, and a missing file reads as no channels.
+
+- A credential (`url`, `token`) is a reference: `kind` is `none`, `keychain` or `file`, and `ref` is the keychain entry name or the path. The server never reads a credential file or the keychain for this route, accepts no secret value, and stores none. The keychain entry is made with the tool of the platform, see [credentials](notify.md#credentials).
+- `PUT /api/v1/notify` replaces the whole file after the proof of presence. The server writes the document in the order of the examples, then checks it with the parser of `zaslon notify`, so a saved file is one that the guard accepts. A refused document answers `bad_request` with the key paths at fault and no value. `base_hash` is the `hash` of the read: a file that changed since answers `conflict`, and a file that has a problem answers `refused` and is not overwritten. Comments in the file are not kept.
+- `POST /api/v1/notify/test` runs `zaslon notify test CHANNEL --format json` and answers `ok` and, on a failure, the failure kind in `message` (`transient`, `rate_limited`, `forbidden`, `not_found`, `bad_request`, `ambiguous` or `credential`). The dashboard process opens no connection of its own. The channel must be saved and enabled, otherwise the answer is `refused` or `not_found`. The test message holds no event data.
+- The events and the message text are the ones of `zaslon notify`: the settings never add a command, a path or a secret to a message.
 
 ## Logo upload
 
