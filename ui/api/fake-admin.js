@@ -9,6 +9,7 @@ import { DAY, FAKE_VERSION, HOUR, makeAudit, makeReleases } from './fake-data.js
 import { CHECKS, DRAFT_EXAMPLES, HELD_BACK, USER_POLICY, makeLog, makeSuggestions } from './fake-admin-data.js';
 import { draftFromText, judge, validatePolicy } from './fake-policy.js';
 import { runSql } from './fake-sql.js';
+import { createNotifyWorld, notifyMethods } from './fake-notify.js';
 import { requestLang } from './fake-text.js';
 
 const MAX_ROWS = 1000;
@@ -53,6 +54,7 @@ const viewsOf = (views) => Object.entries(views).map(([name, v]) => ({ name, des
 /**
  * @typedef {object} FakeAdminOptions
  * @property {boolean} [failSave] Answer policy and settings saves with a conflict, to test the error path.
+ * @property {string} [failTest] Let every notification test fail with this failure kind.
  */
 
 /** @param {number} ms */
@@ -192,7 +194,8 @@ function systemMethods(w) {
 }
 
 /** @param {FakeAdminOptions} [options] @returns {import('./admin.js').AdminApi} */
-export function createFakeAdminApi({ failSave = false } = {}) {
+export function createFakeAdminApi({ failSave = false, failTest = '' } = {}) {
   const w = createWorld(failSave);
-  return { ...approvalMethods(w), ...learnMethods(w), ...policyMethods(w), ...systemMethods(w) };
+  const notify = createNotifyWorld(w.now());
+  return { ...approvalMethods(w), ...learnMethods(w), ...policyMethods(w), ...systemMethods(w), ...notifyMethods(notify, { now: w.now, failSave, failTest }) };
 }

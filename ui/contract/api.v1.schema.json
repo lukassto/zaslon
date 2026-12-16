@@ -3157,6 +3157,443 @@
         "created",
         "ended"
       ]
+    },
+    "NotifyCred": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "keychain",
+            "file"
+          ]
+        },
+        "ref": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ]
+    },
+    "NotifyLast": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "ok",
+        "reason"
+      ]
+    },
+    "NotifyChannel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "webhook",
+            "slack",
+            "ntfy",
+            "telegram",
+            "command"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "url": {
+          "$ref": "#/$defs/NotifyCred"
+        },
+        "token": {
+          "$ref": "#/$defs/NotifyCred"
+        },
+        "allow_http": {
+          "type": "boolean"
+        },
+        "server": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "chat_id": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "enabled",
+        "url",
+        "token",
+        "allow_http",
+        "server",
+        "topic",
+        "chat_id",
+        "command"
+      ]
+    },
+    "NotifyChannelState": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "last": {
+          "$ref": "#/$defs/NotifyLast"
+        }
+      },
+      "required": [
+        "name",
+        "paused",
+        "last"
+      ]
+    },
+    "NotifyRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "ask_waiting",
+            "secret_redacted",
+            "release_expiring",
+            "approval_suspended"
+          ]
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lead_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_wait_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "kind",
+        "to",
+        "lead_seconds",
+        "min_wait_seconds"
+      ]
+    },
+    "NotifyQuiet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "allow": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ask_waiting",
+              "secret_redacted",
+              "release_expiring",
+              "approval_suspended"
+            ]
+          }
+        }
+      },
+      "required": [
+        "enabled",
+        "from",
+        "to",
+        "allow"
+      ]
+    },
+    "NotifyRate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "per_seconds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "max",
+        "per_seconds"
+      ]
+    },
+    "NotifyType": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "optional": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "required",
+        "optional"
+      ]
+    },
+    "NotifyRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ]
+    },
+    "NotifyBounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rate_max": {
+          "$ref": "#/$defs/NotifyRange"
+        },
+        "min_wait_seconds": {
+          "$ref": "#/$defs/NotifyRange"
+        },
+        "lead_seconds": {
+          "$ref": "#/$defs/NotifyRange"
+        },
+        "timeout_ms": {
+          "$ref": "#/$defs/NotifyRange"
+        }
+      },
+      "required": [
+        "rate_max",
+        "min_wait_seconds",
+        "lead_seconds",
+        "timeout_ms"
+      ]
+    },
+    "Notify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyChannel"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyRoute"
+          }
+        },
+        "quiet": {
+          "$ref": "#/$defs/NotifyQuiet"
+        },
+        "rate_limit": {
+          "$ref": "#/$defs/NotifyRate"
+        },
+        "dedupe_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "path": {
+          "type": "string"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "state": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyChannelState"
+          }
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyType"
+          }
+        },
+        "bounds": {
+          "$ref": "#/$defs/NotifyBounds"
+        },
+        "queued": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_flush": {
+          "type": "string"
+        },
+        "dropped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "keychain_service": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "channels",
+        "routes",
+        "quiet",
+        "rate_limit",
+        "dedupe_seconds",
+        "timeout_ms",
+        "path",
+        "present",
+        "problem",
+        "hash",
+        "state",
+        "kinds",
+        "types",
+        "bounds",
+        "queued",
+        "last_flush",
+        "dropped",
+        "keychain_service"
+      ]
+    },
+    "NotifySave": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyChannel"
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NotifyRoute"
+          }
+        },
+        "quiet": {
+          "$ref": "#/$defs/NotifyQuiet"
+        },
+        "rate_limit": {
+          "$ref": "#/$defs/NotifyRate"
+        },
+        "dedupe_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "base_hash": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "channels",
+        "routes",
+        "quiet",
+        "rate_limit",
+        "dedupe_seconds",
+        "timeout_ms",
+        "base_hash"
+      ]
+    },
+    "NotifyTestRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "channel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel"
+      ]
+    },
+    "NotifyTestResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ok",
+        "message"
+      ]
     }
   }
 }

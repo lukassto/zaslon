@@ -60,6 +60,7 @@ func buildEnv(managedDir string) (cli.Env, error) {
 		TempDir:    makeTempDir,
 		Runner:     doctor.ExecRunner{},
 		Fetcher:    newFetcher(newHTTPClient()),
+		Notify:     cli.NotifyWorld{FS: osfs.FS{}, Transport: newNotifyTransport(), Rand: rand.Reader},
 		Platform:   plat,
 		StateDir:   func() (string, error) { return taint.DefaultDirUnder(os.Getenv, homeState) },
 		// The repository's settings can put ZASLON_STATE_DIR into the hook's environment.

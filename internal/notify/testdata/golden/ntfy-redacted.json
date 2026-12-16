@@ -1,0 +1,15 @@
+{
+  "allow_http": false,
+  "body": {
+    "message": "project myapp, 14:32",
+    "priority": 4,
+    "title": "Zaslon: secret redacted",
+    "topic": "zaslon-topic"
+  },
+  "headers": {
+    "Authorization": "Bearer {{secret}}",
+    "Content-Type": "application/json"
+  },
+  "method": "POST",
+  "url": "https://ntfy.example.test"
+}

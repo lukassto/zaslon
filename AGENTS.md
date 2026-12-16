@@ -8,7 +8,7 @@ Zaslon is a Go guard for AI coding agents. It must be fail-closed: any internal 
 
 ## Rules
 
-- Go only, standard library first. The hook path has no network code: no network code outside `internal/update`, checked by depguard and by `internal/archtest`. Do not add `net`, `net/http` or `crypto/tls` imports, directly or through a dependency, to the hook path packages.
+- Go only, standard library first. The hook path has no network code: no network code outside `internal/update` and `internal/notifysend`, checked by depguard and by `internal/archtest`. Do not add `net`, `net/http` or `crypto/tls` imports, directly or through a dependency, to the hook path packages.
 - Never log matched secret text. Log rule ids and hashes.
 - Every new rule ships with golden test cases (match, no-match, and a benign twin).
 - Bypass classes go into the public corpus, including ones we do not stop (`known_gap`).
@@ -24,11 +24,11 @@ Dependencies point down only. The matrix is data in `internal/archtest/data/laye
 | Layer | Packages | May import |
 |---|---|---|
 | base | migrate, decode, semver, slashpath, fakesecret | nothing of ours |
-| leaf | shell, secrets, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version | base |
+| leaf | shell, secrets, taint, untrusted, config, trust, canary, osfs, blast, ctxfacts, banner, version, notify | base |
 | host | hook, settings | leaf |
 | domain | audit, messages | leaf, host |
 | policy | policy | leaf |
-| app | app, doctor, replay, rulestore, update | lower layers, as listed in `layers.yml` |
+| app | app, doctor, replay, rulestore, update, notifysend | lower layers, as listed in `layers.yml` |
 | cli | cli | lower layers |
 | cmd | cmd/zaslon | everything, and nothing imports it |
 

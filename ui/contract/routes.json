@@ -267,6 +267,33 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/notify",
+      "request": null,
+      "response": "Notify",
+      "write": false,
+      "presence": false,
+      "summary": "The notification channels, routes and limits of notify.yml, with the state of each channel. Credentials appear as references only."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/notify",
+      "request": "NotifySave",
+      "response": "Notify",
+      "write": true,
+      "presence": true,
+      "summary": "Save notify.yml. A secret is never accepted: a credential is a keychain name or a file path. Refused with a conflict when the file changed since base_hash."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notify/test",
+      "request": "NotifyTestRequest",
+      "response": "NotifyTestResult",
+      "write": true,
+      "presence": true,
+      "summary": "Send the fixed test message through one saved, enabled channel, like zaslon notify test."
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/events",
       "request": null,
       "response": "LiveEvent",

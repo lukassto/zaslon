@@ -1,0 +1,13 @@
+{
+  "allow_http": false,
+  "body": {
+    "chat_id": "-1001234",
+    "disable_web_page_preview": true,
+    "text": "Zaslon: ask waiting\nrule bash.rm-rf-root, project myapp, 14:32"
+  },
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "method": "POST",
+  "url": "https://api.telegram.org/bot{{secret}}/sendMessage"
+}

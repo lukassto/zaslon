@@ -1,0 +1,15 @@
+{
+  "allow_http": false,
+  "body": {
+    "message": "Sent by zaslon notify test. Nothing is wrong.",
+    "priority": 3,
+    "title": "Zaslon: test message",
+    "topic": "zaslon-topic"
+  },
+  "headers": {
+    "Authorization": "Bearer {{secret}}",
+    "Content-Type": "application/json"
+  },
+  "method": "POST",
+  "url": "https://ntfy.example.test"
+}

@@ -31,6 +31,8 @@ func write(b *strings.Builder, v reflect.Value, depth int, elided bool) error {
 		b.WriteString(strconv.FormatBool(v.Bool()))
 	case reflect.Int, reflect.Int64:
 		b.WriteString(strconv.FormatInt(v.Int(), 10))
+	case reflect.Uint32:
+		b.WriteString(strconv.FormatUint(v.Uint(), 10))
 	case reflect.Pointer:
 		return writePtr(b, v)
 	case reflect.Slice:
