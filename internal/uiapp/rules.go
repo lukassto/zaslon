@@ -252,7 +252,9 @@ func (b *Backend) TryRule(ctx context.Context, in uiapi.RuleTryRequest) (uiapi.R
 		if in.Cwd != "" {
 			a = append(a, "--cwd", in.Cwd)
 		}
-		return append(a, in.Command)
+		// "--" keeps a command that starts with a dash from being read as a flag
+		// of explain, which would judge another call than the one typed.
+		return append(a, "--", in.Command)
 	}
 	var cur, draft explainDoc
 	if err := b.explain(ctx, nil, args(in.Taint), &cur); err != nil {
