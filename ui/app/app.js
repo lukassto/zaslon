@@ -4,7 +4,7 @@
  * talks to as arguments, so tests run it against the fake API and a fake clock.
  */
 import { ui } from '../index.js';
-import { i18n } from '../lib/i18n.js';
+import { i18n, t } from '../lib/i18n.js';
 import { createChrome } from './chrome.js';
 import { ConsoleController } from './console-controller.js';
 import { createExplainDrawer } from './explain-drawer.js';
@@ -57,7 +57,7 @@ export async function createApp({ api, admin, env, systemLight, root, storage, p
   const language = await bootI18n({ language: (await settings)?.language, loadJson: env.loadJson, storage, languages, dev, override: dev ? new URLSearchParams(window.location.search).get('lang') : null });
   const services = createServices({ api, admin, theme, env, storage, language });
   const [info, health] = await Promise.all([api.session(), api.health()]);
-  const status = { product: `Zaslon ${info.version} · local ui`, hookOk: !health.checks.some((c) => HOOK_CHECK.test(c.id) && c.status === 'fail') };
+  const status = { product: t('app.product', { version: info.version }), hookOk: !health.checks.some((c) => HOOK_CHECK.test(c.id) && c.status === 'fail') };
   /** @type {ReturnType<typeof ui.Shell> | null} */ let shell = null;
   /** @type {ReturnType<typeof createChrome> | null} */ let chrome = null;
   const consoleCtl = new ConsoleController({ api, go: services.go, store: consoleStore(storage), onState: ({ open, dock }) => { shell?.setConsole(open, dock); chrome?.setConsoleOpen(open); } });

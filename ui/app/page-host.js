@@ -1,5 +1,6 @@
 /** Mounts the page of a route: loads its module, shows a skeleton when that takes long, and turns a failure into a notice. */
 import { clock } from '../lib/clock.js';
+import { t } from '../lib/i18n.js';
 import { motionFull } from '../lib/motion.js';
 import { ui } from '../index.js';
 import { createRouter } from './router.js';
@@ -36,11 +37,11 @@ export function createPageHost({ pages, shell, nav, services, panels }) {
     async mount({ page, params }) {
       const wait = clock().setTimeout(() => shell.view.replaceChildren(ui.Skeleton()), SKELETON_DELAY_MS);
       try {
-        if (!page.load) return notice('This page is not part of this build yet.');
+        if (!page.load) return notice(t('app.page_not_built'));
         const mod = await page.load();
         return await mod.render({ ...services, ...services.env, params, openEntry, showInConsole: panels.showInConsole, onWrite: () => void services.needs.refresh() });
       } catch (e) {
-        return notice(e instanceof Error && e.message ? e.message : 'The page could not be loaded.');
+        return notice(e instanceof Error && e.message ? e.message : t('app.page_load_failed'));
       } finally {
         clock().clearTimeout(wait);
       }

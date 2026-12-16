@@ -2,6 +2,7 @@
  * The theme file as text: what Export shows and Import reads. Plain `key: value` lines and one `tokens:` block.
  * Import checks every key and value, so a pasted file can only set known colour tokens to colours.
  */
+import { t } from './i18n.js';
 
 /** Palette keys of the Advanced colours panel and the semantic token each one sets. */
 export const COLOR_TOKENS = Object.freeze({
@@ -48,11 +49,11 @@ export function importTheme(text, presets) {
   for (const [i, raw] of text.split('\n').entries()) {
     if (!raw.trim() || raw.trim().startsWith('#')) continue;
     const m = /^(\s*)([-a-z_0-9]+):\s*(.*)$/.exec(raw);
-    if (!m) return { ok: false, error: `line ${i + 1}: expected key: value` };
+    if (!m) return { ok: false, error: t('theme.error.line_format', { line: i + 1 }) };
     const value = m[3].trim().replace(/^'(.*)'$/, '$1').replace(/^"(.*)"$/, '$1');
     if (m[1] && inTokens) {
       const bad = tokenError(m[2], value);
-      if (bad) return { ok: false, error: `line ${i + 1}: ${bad}` };
+      if (bad) return { ok: false, error: t('theme.error.line', { line: i + 1, problem: bad }) };
       tokens[m[2]] = value;
     } else {
       inTokens = m[2] === 'tokens';
@@ -65,17 +66,17 @@ export function importTheme(text, presets) {
 
 /** @param {string} name @param {string} value @returns {string | null} */
 function tokenError(name, value) {
-  if (!TOKEN_NAMES.has(name)) return `${name} is not a colour token`;
-  return HEX.test(value) ? null : `${name} needs a hex colour`;
+  if (!TOKEN_NAMES.has(name)) return t('theme.error.not_token', { name });
+  return HEX.test(value) ? null : t('theme.error.needs_hex', { name });
 }
 
 /** @param {Record<string, string>} top @param {readonly string[]} presets @returns {string | null} */
 function checkTop(top, presets) {
-  if (top.version !== '1') return 'version must be 1';
-  if (!presets.includes(top.preset)) return `unknown preset ${top.preset ?? ''}`;
-  if (!MODES.includes(top.mode)) return 'mode must be dark, light or system';
-  if (!DENSITIES.includes(top.density)) return 'density must be compact, default or roomy';
-  if (!MOTIONS.includes(top.motion)) return 'motion must be full, reduced or off';
-  if (!top.app_name || top.app_name.length > NAME_MAX || /[<>]/.test(top.app_name)) return `app_name needs 1 to ${NAME_MAX} characters without < or >`;
+  if (top.version !== '1') return t('theme.error.version');
+  if (!presets.includes(top.preset)) return t('theme.error.preset', { preset: top.preset ?? '' });
+  if (!MODES.includes(top.mode)) return t('theme.error.mode');
+  if (!DENSITIES.includes(top.density)) return t('theme.error.density');
+  if (!MOTIONS.includes(top.motion)) return t('theme.error.motion');
+  if (!top.app_name || top.app_name.length > NAME_MAX || /[<>]/.test(top.app_name)) return t('theme.error.app_name', { max: NAME_MAX });
   return null;
 }

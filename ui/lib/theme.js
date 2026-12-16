@@ -1,4 +1,5 @@
 import { setThemeVar } from './dom.js';
+import { t } from './i18n.js';
 import { COLOR_TOKENS, exportTheme, importTheme } from './themefile.js';
 
 /** Where the front end ships the theme presets, relative to its root. */
@@ -18,6 +19,20 @@ export const PRESETS_URL = 'pages/presets.json';
  *
  * @typedef {import('./themefile.js').ThemeState & { logo: string | null }} State
  */
+
+/**
+ * The presets file keeps ids and colours; the name and note of each preset live in the catalogue. Getters, so a tile
+ * shows the active language whenever it is drawn.
+ * @param {any} doc The parsed presets file.
+ * @returns {any} The same document with `name` and `note` looked up.
+ */
+export function localizePresets(doc) {
+  const presets = (doc.presets ?? []).map((/** @type {{ id: string }} */ p) => Object.defineProperties({ ...p }, {
+    name: { enumerable: true, get: () => t(`presets.${p.id}.name`) },
+    note: { enumerable: true, get: () => t(`presets.${p.id}.note`) },
+  }));
+  return { ...doc, presets };
+}
 
 /**
  * The live theme: applies a state to the root element and keeps the saved snapshot to compare with.

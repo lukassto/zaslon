@@ -1,3 +1,5 @@
+import { t } from '../lib/i18n.js';
+
 /** What a Needs-you card is: its style and where its Open button goes. The server sends the title, the facts and what Approve and Dismiss do. */
 
 /**
@@ -19,8 +21,6 @@ export const NEED_PAGE = Object.freeze({
 
 /** @param {import('./types.js').WireNeed} n */
 export function kickerOf(n) {
-  if (n.kind === 'health') return n.severity === 'critical' ? 'Health problem' : 'Health notice';
-  /** @type {Record<string, string>} */
-  const kickers = { learn_suggestion: 'Learn suggestion', tool_classification: 'Unknown tool', probation_result: 'Approval suspended', release_expiring: 'Ending soon', taint: 'Tainted session' };
-  return kickers[n.kind];
+  if (n.kind === 'health') return t(n.severity === 'critical' ? 'need.kicker.health_critical' : 'need.kicker.health_notice');
+  return t(`need.kicker.${n.kind}`);
 }

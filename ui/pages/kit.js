@@ -1,14 +1,15 @@
+import { t } from '../lib/i18n.js';
 import { ui } from '../index.js';
 
 /** @param {number} seconds @returns {string} Lifetime as days, hours or minutes. */
 export function lifetime(seconds) {
-  if (seconds >= 86400) return `${Math.round(seconds / 86400)} days`;
-  if (seconds >= 3600) return `${Math.round(seconds / 3600)} h`;
-  return `${Math.round(seconds / 60)} min`;
+  if (seconds >= 86400) return t('common.lifetime.days', { n: Math.round(seconds / 86400) });
+  if (seconds >= 3600) return t('common.lifetime.hours', { n: Math.round(seconds / 3600) });
+  return t('common.lifetime.minutes', { n: Math.round(seconds / 60) });
 }
 
 /** @param {unknown} e @returns {string} A sentence that is safe to show. */
-export const messageOf = (e) => (e instanceof Error ? e.message : 'Something went wrong.');
+export const messageOf = (e) => (e instanceof Error ? e.message : t('common.something_went_wrong'));
 
 /**
  * A box that shows a skeleton, then what `render` makes from the loaded data, or the error.
@@ -25,7 +26,7 @@ export function Loaded(load, render) {
       const data = await load();
       el.replaceChildren(...[render(data)].flat());
     } catch (e) {
-      el.replaceChildren(ui.Notice({ tone: 'bad', title: 'Could not load.', body: messageOf(e) }));
+      el.replaceChildren(ui.Notice({ tone: 'bad', title: t('common.could_not_load'), body: messageOf(e) }));
     }
   }
   reload();
