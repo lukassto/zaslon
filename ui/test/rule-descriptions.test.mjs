@@ -68,3 +68,14 @@ test('a rule of the user keeps its own description in every language', async () 
   await settle();
   assert.match(page.el.textContent ?? '', /My make targets are safe\./);
 });
+
+test('the golden examples of every fake rule are commands the rule really matches and really leaves alone', async () => {
+  const { RULES, EXAMPLES, evaluate } = await import('../api/fake-rules.js');
+  for (const r of RULES) {
+    const ex = /** @type {any} */ (EXAMPLES)[r.id];
+    assert.ok(ex && ex.match.length > 0 && ex.notMatch.length > 0, `${r.id}: one match and one not_match example`);
+    for (const c of ex.match) assert.ok(evaluate(c).hits.some((h) => h.id === r.id), `${r.id} must match ${c}`);
+    for (const c of ex.notMatch) assert.ok(!evaluate(c).hits.some((h) => h.id === r.id), `${r.id} must not match ${c}`);
+    for (const c of [...ex.match, ...ex.notMatch]) assert.doesNotMatch(c, /^[\w-]+ example$/, `${r.id}: a real command, not a placeholder`);
+  }
+});
