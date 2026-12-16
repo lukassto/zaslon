@@ -235,3 +235,25 @@ test('Activity page: a failed page shows an inline error with retry and keeps th
   page.destroy?.();
   io.restore();
 });
+
+test('Activity page: the first paint keeps the scroll, a new selection brings the list to the top', async () => {
+  const io = stubObserver();
+  const spy = spyApi();
+  const calls = [];
+  const proto = /** @type {any} */ (globalThis.HTMLElement.prototype);
+  const had = proto.scrollIntoView;
+  proto.scrollIntoView = function (/** @type {unknown} */ opts) { calls.push(opts); };
+  try {
+    const page = activity(makeContext({ api: spy.api }));
+    document.body.appendChild(page.el);
+    await flush();
+    assert.equal(calls.length, 0, 'opening the page does not scroll it');
+    /** @type {HTMLElement} */ (page.el.querySelector('[data-id="verdict"][data-value="ask"]')).click();
+    await flush();
+    assert.deepEqual(calls.at(-1), { block: 'start' });
+    page.destroy?.();
+  } finally {
+    proto.scrollIntoView = had;
+    io.restore();
+  }
+});

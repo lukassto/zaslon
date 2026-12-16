@@ -105,8 +105,10 @@ export function render(ctx) {
       paintFacets(result.facets);
       chips.update(chipsOf(state.selected));
       list.rebuild(s.rows);
+      // A new selection starts at the top of the list. The first paint leaves the scroll alone:
+      // the page already opens at its top, and 'nearest' on a column taller than the window scrolled it down.
+      if (epoch !== -1) main.scrollIntoView?.({ block: 'start' });
       epoch = s.epoch;
-      main.scrollIntoView?.({ block: 'nearest' });
     } else if (result) list.extend(s.rows);
     rows = s.rows;
     if (result) count.textContent = `${formatCount(s.total)} entries`;
