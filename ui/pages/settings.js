@@ -1,12 +1,13 @@
 import { ui } from '../index.js';
-import { PRESETS_URL } from '../lib/theme.js';
+import { PRESETS_URL, localizePresets } from '../lib/theme.js';
 import { mcpSection } from './settings-mcp.js';
 import { formTab } from './settings-form.js';
 import { themeTab } from './settings-theme.js';
 import { Loaded, messageOf } from './kit.js';
-import { languageChoices } from '../lib/i18n.js';
+import { languageChoices, t } from '../lib/i18n.js';
 
-export const TABS = Object.freeze([['general', 'General'], ['theme', 'Theme'], ['approvals', 'Approvals'], ['security', 'Security'], ['data', 'Data and logs'], ['about', 'About']]);
+/** Tab ids in order; the label is `settings.tab.<id>`, looked up when the page renders. */
+export const TABS = Object.freeze(['general', 'theme', 'approvals', 'security', 'data', 'about']);
 const RANGES = Object.freeze(['1', '7', '14', '30']);
 const LOG_LEVELS = Object.freeze(['error', 'warn', 'info', 'debug']);
 
@@ -18,16 +19,16 @@ const LOG_LEVELS = Object.freeze(['error', 'warn', 'info', 'debug']);
  * @param {(changes: Record<string, { from: string, to: string }>) => void} [after] Runs once the save went through.
  */
 const saver = (ctx, title, body, after) => async (/** @type {Record<string, { from: string, to: string }>} */ changes) => {
-  const lines = Object.entries(changes).map(([k, v]) => `${k}: ${v.from} to ${v.to}`);
-  if (!(await ctx.guard.ask({ title: `${title} (${lines.length} change${lines.length === 1 ? '' : 's'})`, lines, cta: 'Save' }))) return false;
+  const lines = Object.entries(changes).map(([k, v]) => t('settings.save.change_line', { key: k, from: v.from, to: v.to }));
+  if (!(await ctx.guard.ask({ title: t('settings.save.title', { title, n: lines.length }), lines, cta: t('common.save') }))) return false;
   try {
     await ctx.admin.saveSettings(body(changes));
     after?.(changes);
-    ctx.toast('Saved', { kind: 'ok' });
+    ctx.toast(t('common.saved'), { kind: 'ok' });
     ctx.onWrite?.();
     return true;
   } catch (e) {
-    ctx.toast(`Not saved: ${messageOf(e)}`, { kind: 'warn' });
+    ctx.toast(t('settings.toast.not_saved', { message: messageOf(e) }), { kind: 'warn' });
     return false;
   }
 };
@@ -36,26 +37,26 @@ const saver = (ctx, title, body, after) => async (/** @type {Record<string, { fr
 function tabsOf(s, ctx) {
   const num = (/** @type {Record<string, any>} */ c, /** @type {string} */ k) => Number(c[k].to);
   return {
-    general: () => formTab({ values: { range: String(s.default_range_days), language: s.language }, sections: [{ title: 'Display', note: 'Look, mode and motion are under Theme. These defaults apply when a page opens.', rows: [
-      { key: 'range', label: 'Default time range (days)', hint: 'Used by Activity and the Overview.', type: 'select', options: RANGES },
-      { key: 'language', label: 'Language', hint: 'Sets the language of dates and times.', type: 'select', options: languageChoices() },
-    ] }], save: saver(ctx, 'Save general settings', (c) => ({ ...(c.range && { default_range_days: num(c, 'range') }), ...(c.language && { language: c.language.to }) }), (c) => void (c.language && ctx.setLanguage(c.language.to))) }).el,
+    general: () => formTab({ values: { range: String(s.default_range_days), language: s.language }, sections: [{ title: t('settings.general.display.title'), note: t('settings.general.display.note'), rows: [
+      { key: 'range', label: t('settings.general.range.label'), hint: t('settings.general.range.hint'), type: 'select', options: RANGES },
+      { key: 'language', label: t('settings.general.language.label'), hint: t('settings.general.language.hint'), type: 'select', options: languageChoices() },
+    ] }], save: saver(ctx, t('settings.general.save_title'), (c) => ({ ...(c.range && { default_range_days: num(c, 'range') }), ...(c.language && { language: c.language.to }) }), (c) => void (c.language && ctx.setLanguage(c.language.to))) }).el,
     approvals: () => formTab({ values: {}, sections: [
-      { title: 'Durations', rows: [{ key: 'a', label: 'Scoped release', hint: 'Max 24 h, never extendable.', type: 'static', text: '1 h to 24 h' }, { key: 'b', label: 'UI approvals per day', hint: 'Caps approvals and releases created in this dashboard.', type: 'static', text: 'set in the config file' }] },
-      { title: 'Native popup', note: 'Live asks are answered in the popup, not in this dashboard. This page only handles decisions that can wait.', rows: [{ key: 'c', label: 'Live asks', type: 'static', text: 'answered in zaslon-popup' }] },
-      { title: 'Probation', note: 'A new approval is watched before it counts as trusted: 7 days or 20 calls, a surprise comes back as a card.', rows: [] },
+      { title: t('settings.approvals.durations.title'), rows: [{ key: 'a', label: t('settings.approvals.release.label'), hint: t('settings.approvals.release.hint'), type: 'static', text: t('settings.approvals.release.value') }, { key: 'b', label: t('settings.approvals.per_day.label'), hint: t('settings.approvals.per_day.hint'), type: 'static', text: t('settings.approvals.per_day.value') }] },
+      { title: t('settings.approvals.popup.title'), note: t('settings.approvals.popup.note'), rows: [{ key: 'c', label: t('settings.approvals.popup.label'), type: 'static', text: t('settings.approvals.popup.value') }] },
+      { title: t('settings.approvals.probation.title'), note: t('settings.approvals.probation.note'), rows: [] },
     ], save: async () => true }).el,
     security: () => formTab({ values: { idle: String(s.idle_timeout_minutes) }, sections: [
-      { title: 'Writes', rows: [{ key: 'arm', label: 'Enable changes', hint: 'Every write still asks in a dialog.', type: 'static', text: 'off until you switch it on' }, { key: 'lock', label: 'Confirm button lock', hint: 'Fixed by the guard.', type: 'static', text: '1.5 s' }] },
-      { title: 'Session', rows: [{ key: 'idle', label: 'Idle timeout (minutes)', hint: 'The server stops itself.', type: 'number' }, { key: 'token', label: 'Session token', hint: 'One-time start URL, cookie is HttpOnly, SameSite=Strict.', type: 'static', text: 'valid for this tab, not stored on disk' }] },
-    ], save: saver(ctx, 'Save security settings', (c) => ({ idle_timeout_minutes: num(c, 'idle') })) }).el,
+      { title: t('settings.security.writes.title'), rows: [{ key: 'arm', label: t('settings.security.arm.label'), hint: t('settings.security.arm.hint'), type: 'static', text: t('settings.security.arm.value') }, { key: 'lock', label: t('settings.security.lock.label'), hint: t('settings.security.lock.hint'), type: 'static', text: t('settings.security.lock.value') }] },
+      { title: t('settings.security.session.title'), rows: [{ key: 'idle', label: t('settings.security.idle.label'), hint: t('settings.security.idle.hint'), type: 'number' }, { key: 'token', label: t('settings.security.token.label'), hint: t('settings.security.token.hint'), type: 'static', text: t('settings.security.token.value') }] },
+    ], save: saver(ctx, t('settings.security.save_title'), (c) => ({ idle_timeout_minutes: num(c, 'idle') })) }).el,
     data: () => ui.Stack({ gap: 'lg', children: [formTab({ values: { level: s.log_level }, sections: [
-      { title: 'Audit', note: 'audit.jsonl is the single source of truth and is never edited here.', rows: [{ key: 'file', label: 'File', type: 'static', text: s.about.audit_file }, { key: 'dir', label: 'State directory', type: 'static', text: s.about.state_dir }] },
-      { title: 'Diagnostic log', rows: [{ key: 'level', label: 'Level', hint: 'Never contains command text. Local only.', type: 'select', options: LOG_LEVELS }] },
-    ], save: saver(ctx, 'Save log level', (c) => ({ log_level: c.level.to })) }).el, mcpSection(ctx)] }),
+      { title: t('settings.data.audit.title'), note: t('settings.data.audit.note', { file: 'audit.jsonl' }), rows: [{ key: 'file', label: t('settings.data.audit.file'), type: 'static', text: s.about.audit_file }, { key: 'dir', label: t('settings.data.audit.dir'), type: 'static', text: s.about.state_dir }] },
+      { title: t('settings.data.log.title'), rows: [{ key: 'level', label: t('settings.data.log.level'), hint: t('settings.data.log.hint'), type: 'select', options: LOG_LEVELS }] },
+    ], save: saver(ctx, t('settings.data.save_title'), (c) => ({ log_level: c.level.to })) }).el, mcpSection(ctx)] }),
     about: () => ui.Form([
-      ui.FormSection({ title: 'Versions', rows: [ui.FormRow({ label: 'zaslon', control: ui.FormStatic(s.about.version) }), ui.FormRow({ label: 'Settings format', control: ui.FormStatic('version 1') })] }),
-      ui.FormSection({ title: 'Update', rows: [ui.FormRow({ label: 'Check for a newer release', hint: 'Updating stays a manual command.', control: ui.Cli({ text: 'zaslon update', onCopy: ctx.copy }) })] }),
+      ui.FormSection({ title: t('settings.about.versions.title'), rows: [ui.FormRow({ label: 'zaslon', control: ui.FormStatic(s.about.version) }), ui.FormRow({ label: t('settings.about.format.label'), control: ui.FormStatic(t('settings.about.format.value', { n: 1 })) })] }),
+      ui.FormSection({ title: t('settings.about.update.title'), rows: [ui.FormRow({ label: t('settings.about.update.label'), hint: t('settings.about.update.hint'), control: ui.Cli({ text: 'zaslon update', onCopy: ctx.copy }) })] }),
     ]),
   };
 }
@@ -68,7 +69,7 @@ function tabsOf(s, ctx) {
 export function render(ctx) {
   /** @type {(() => void)[]} */
   const stops = [];
-  const body = Loaded(async () => ({ s: await ctx.admin.settings(), data: await ctx.loadJson(PRESETS_URL) }), ({ s, data }) => {
+  const body = Loaded(async () => ({ s: await ctx.admin.settings(), data: localizePresets(await ctx.loadJson(PRESETS_URL)) }), ({ s, data }) => {
     const panes = /** @type {Record<string, () => Node>} */ (tabsOf(s, ctx));
     panes.theme = () => {
       const t = themeTab(ctx, { presets: data.presets, accents: data.accents, inks: data.inks, version: s.about.version });
@@ -77,7 +78,7 @@ export function render(ctx) {
     };
     const host = ui.Stack({ children: [] });
     const open = (/** @type {string} */ id) => host.replaceChildren(panes[id]());
-    const tabs = ui.Tabs({ items: TABS.map(([id, label]) => ({ id, label })), value: panes[ctx.params.tab] ? ctx.params.tab : 'general', onChange: open });
+    const tabs = ui.Tabs({ items: TABS.map((id) => ({ id, label: t(`settings.tab.${id}`) })), value: panes[ctx.params.tab] ? ctx.params.tab : 'general', onChange: open });
     open(tabs.value());
     return ui.Stack({ gap: 'lg', children: [ui.Stack({ dir: 'row', gap: 'sm', children: [tabs.el] }), host] });
   });

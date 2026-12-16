@@ -4,6 +4,8 @@
  * judges: the verdict always comes from the rules.
  */
 
+import { t } from '../lib/i18n.js';
+
 /** Programs whose first plain word is a subcommand. */
 const WITH_SUBCOMMAND = new Set(['git', 'kubectl', 'docker', 'pnpm', 'npm', 'go', 'make']);
 const SEPARATORS = /\s*(\|\||&&|\||;)\s*/;
@@ -53,13 +55,13 @@ export function parseCommand(cmd) {
  */
 export function footprint(cmd, segments) {
   /** @type {string[]} */ const out = [];
-  if (/\b(curl|wget|ssh|scp)\b|git\s+push|git\s+fetch|mcp__|https?:/.test(cmd)) out.push('network: talks to a remote host');
-  if (/\b(rm|mv|chmod)\b|>|^write |^edit |git\s+push|install|delete|DROP|TRUNCATE/i.test(cmd)) out.push('writes: changes files, refs or remote state');
-  if (/\.env|credentials|id_(rsa|ed25519)|secret/i.test(cmd)) out.push('secrets: touches credential-like material');
-  if (/\bkubectl\b/.test(cmd)) out.push('cluster: acts on a live Kubernetes cluster');
-  if (segments.some((s) => s.sudo)) out.push('elevation: sudo');
-  if (/\|\s*(ba|z)?sh\b/.test(cmd)) out.push('execution: pipes into a shell');
-  return out.length ? out : ['read-only: no network, no writes found'];
+  if (/\b(curl|wget|ssh|scp)\b|git\s+push|git\s+fetch|mcp__|https?:/.test(cmd)) out.push(t('console.footprint.network'));
+  if (/\b(rm|mv|chmod)\b|>|^write |^edit |git\s+push|install|delete|DROP|TRUNCATE/i.test(cmd)) out.push(t('console.footprint.writes'));
+  if (/\.env|credentials|id_(rsa|ed25519)|secret/i.test(cmd)) out.push(t('console.footprint.secrets'));
+  if (/\bkubectl\b/.test(cmd)) out.push(t('console.footprint.cluster'));
+  if (segments.some((s) => s.sudo)) out.push(t('console.footprint.elevation'));
+  if (/\|\s*(ba|z)?sh\b/.test(cmd)) out.push(t('console.footprint.execution'));
+  return out.length ? out : [t('console.footprint.read_only')];
 }
 
 /**
@@ -69,17 +71,17 @@ export function footprint(cmd, segments) {
  */
 export function treeLines(cmd) {
   const segments = parseCommand(cmd);
-  const lines = [`command  ${JSON.stringify(cmd)}`];
+  const lines = [t('console.tree.command', { cmd: JSON.stringify(cmd) })];
   segments.forEach((s, i) => {
     const last = i === segments.length - 1;
-    lines.push(`${last ? '`-- ' : '|-- '}segment ${i + 1}${s.op ? `  (after ${s.op})` : ''}`);
+    lines.push(`${last ? '`-- ' : '|-- '}${t('console.tree.segment', { n: i + 1 })}${s.op ? t('console.tree.after', { op: s.op }) : ''}`);
     /** @type {[string, string][]} */
-    const kids = [['program', s.prog + (s.sudo ? '  (via sudo)' : '')]];
-    if (s.sub) kids.push(['subcommand', s.sub]);
-    for (const [name, list] of /** @type {const} */ ([['flags', s.flags], ['args', s.args], ['paths', s.paths], ['urls', s.urls]])) if (list.length) kids.push([name, list.join(' ')]);
+    const kids = [[t('console.tree.program'), s.prog + (s.sudo ? t('console.tree.via_sudo') : '')]];
+    if (s.sub) kids.push([t('console.tree.subcommand'), s.sub]);
+    for (const [name, list] of /** @type {const} */ ([['flags', s.flags], ['args', s.args], ['paths', s.paths], ['urls', s.urls]])) if (list.length) kids.push([t(`console.tree.${name}`), list.join(' ')]);
     kids.forEach(([k, v], j) => lines.push(`${last ? '    ' : '|   '}${j === kids.length - 1 ? '`-- ' : '|-- '}${k.padEnd(11)}${v}`));
   });
-  lines.push('footprint');
+  lines.push(t('console.tree.footprint'));
   const fp = footprint(cmd, segments);
   fp.forEach((f, i) => lines.push(`${i === fp.length - 1 ? '`-- ' : '|-- '}${f}`));
   return lines;

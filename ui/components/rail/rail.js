@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clear, h, toggleState } from '../../lib/dom.js';
 
 export const STATES = Object.freeze({ approve: 1, dismiss: 1, later: 1 });
@@ -14,7 +15,7 @@ export const STATES = Object.freeze({ approve: 1, dismiss: 1, later: 1 });
  * @returns {{ el: HTMLOListElement, update: (items: readonly RailItem[], currentId: string | null) => void }}
  */
 export function Rail() {
-  const el = h('ol', { class: 'z-rail', attrs: { 'aria-label': 'Progress' } });
+  const el = h('ol', { class: 'z-rail', attrs: { 'aria-label': t('rail.progress') } });
   return {
     el,
     update(items, currentId) {

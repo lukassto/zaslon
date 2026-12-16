@@ -2,11 +2,11 @@
 import { clock } from '../lib/clock.js';
 import { h } from '../lib/dom.js';
 import { formatLeft } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 import { ui } from '../index.js';
 import { formatHash } from './router.js';
 
 const GRACE_TICK_MS = 1000;
-const GRACE_TITLE = 'Confirmation is remembered for this UI session only, tied to the session cookie on the server. The terminal CLI never reuses it. Click to end it now.';
 
 /**
  * @typedef {object} ChromeOptions
@@ -22,7 +22,7 @@ const GRACE_TITLE = 'Confirmation is remembered for this UI session only, tied t
  */
 export function createChrome({ pages, status, guard, onSearch, onConsole }) {
   const nav = ui.Nav({ items: pages.map((p) => ({ id: p.id, label: p.navLabel ?? p.title, icon: p.icon, href: formatHash(p.id), key: p.key ? `g ${p.key}` : undefined })), current: pages[0].id });
-  const sidebar = ui.Sidebar({ appName: 'Zaslon', nav: nav.el, searchLabel: 'Search or jump', searchKey: 'Cmd K', onSearch, status: status.hookOk ? 'hook ok' : 'hook problem', statusTone: status.hookOk ? 'ok' : 'warn', product: status.product });
+  const sidebar = ui.Sidebar({ appName: 'Zaslon', nav: nav.el, searchLabel: t('nav.search_label'), searchKey: t('nav.search_key'), onSearch, status: status.hookOk ? t('nav.hook_ok') : t('nav.hook_problem'), statusTone: status.hookOk ? 'ok' : 'warn', product: status.product });
   const armbar = ui.Armbar({ onToggle: (want) => void guard.toggle(want) });
   const toggle = ui.ConsoleToggle({ onClick: onConsole });
   const graceHost = h('span');
@@ -31,7 +31,7 @@ export function createChrome({ pages, status, guard, onSearch, onConsole }) {
   function paintGrace() {
     const left = guard.graceLeft();
     graceHost.hidden = left <= 0;
-    graceHost.replaceChildren(...(left > 0 ? [ui.Pill({ variant: 'grace', text: `Confirmed, ${formatLeft(left)} left`, title: GRACE_TITLE, onClick: () => void guard.endGrace() })] : []));
+    graceHost.replaceChildren(...(left > 0 ? [ui.Pill({ variant: 'grace', text: t('nav.grace.text', { left: formatLeft(left) }), title: t('nav.grace.title'), onClick: () => void guard.endGrace() })] : []));
   }
   guard.onChange(paintGrace);
   const timer = clock().setInterval(paintGrace, GRACE_TICK_MS);

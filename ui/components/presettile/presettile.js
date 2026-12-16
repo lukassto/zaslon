@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h, setLocal, toggleState } from '../../lib/dom.js';
 import { Pill } from '../pill/index.js';
 
@@ -30,7 +31,7 @@ export function Presettile({ id, name, note, palette, current = false, onPick })
   ]);
   const el = h('button', { class: 'z-presettile', attrs: { type: 'button', role: 'radio', 'aria-checked': String(current) }, on: { click: () => onPick(id) } }, [
     mini,
-    h('span', { class: 'z-presettile__name' }, [h('b', { text: name }), current ? Pill({ variant: 'current', text: 'Current' }) : null]),
+    h('span', { class: 'z-presettile__name' }, [h('b', { text: name }), current ? Pill({ variant: 'current', text: t('common.current') }) : null]),
     h('span', { class: 'z-presettile__note', text: note }),
   ]);
   setLocal(el, 'pb', palette.bg);

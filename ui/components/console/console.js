@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clear, h, setLocal } from '../../lib/dom.js';
 import { Icon } from '../icon/index.js';
 import { IconButton } from '../iconbutton/index.js';
@@ -20,7 +21,7 @@ export const TONES = Object.freeze({ dim: 1, ok: 1, err: 1, warn: 1, info: 1 });
  * @returns {HTMLButtonElement}
  */
 export function ConsoleToggle({ onClick }) {
-  return h('button', { class: 'z-button z-console__toggle', data: { variant: 'default', size: 'sm' }, attrs: { type: 'button', 'aria-pressed': 'false', title: 'Console detail view (c or ~)' }, on: { click: /** @type {EventListener} */ (onClick) } }, [Icon({ name: 'command' }), 'Console', Kbd('c')]);
+  return h('button', { class: 'z-button z-console__toggle', data: { variant: 'default', size: 'sm' }, attrs: { type: 'button', 'aria-pressed': 'false', title: t('console.toggle_title') }, on: { click: /** @type {EventListener} */ (onClick) } }, [Icon({ name: 'command' }), t('console.toggle'), Kbd('c')]);
 }
 
 /**
@@ -36,16 +37,16 @@ export function ConsoleToggle({ onClick }) {
  * @returns {HTMLElement}
  */
 function laneNode({ label, ticks, axis }) {
-  const track = h('div', { class: 'z-console__lanetrack' }, ticks.map((t) => {
-    const tick = h('i', { class: 'z-console__tick', data: { verdict: t.verdict, state: t.me ? 'me' : undefined } });
-    setLocal(tick, 'at', `${t.at}%`);
+  const track = h('div', { class: 'z-console__lanetrack' }, ticks.map((tk) => {
+    const tick = h('i', { class: 'z-console__tick', data: { verdict: tk.verdict, state: tk.me ? 'me' : undefined } });
+    setLocal(tick, 'at', `${tk.at}%`);
     return tick;
   }));
   return h('div', {}, [h('div', { class: 'z-console__lanelabel', text: label }), track, h('div', { class: 'z-console__laneaxis' }, axis.map((a) => h('span', { text: a })))]);
 }
 
 class ConsolePane {
-  #title = Text({ text: 'no subject', tone: 'dim' });
+  #title = Text({ text: t('console.no_subject'), tone: 'dim' });
   #log = h('div', { class: 'z-console__log', attrs: { 'aria-live': 'polite' } });
   #dockLink;
   #props;
@@ -59,10 +60,10 @@ class ConsolePane {
   constructor(props) {
     this.#props = props;
     this.input = h('input', { attrs: { id: 'console-input', spellcheck: 'false', placeholder: props.placeholder, autocomplete: 'off' } });
-    const form = h('form', { class: 'z-console__form', attrs: { autocomplete: 'off' } }, [h('label', { attrs: { for: 'console-input' }, text: 'console>' }), this.input]);
-    this.#dockLink = Link({ label: 'dock: split', variant: 'quiet', onClick: () => this.setDock(this.#dock === 'split' ? 'drawer' : 'split') });
-    this.el = h('aside', { class: 'z-console', attrs: { 'aria-hidden': 'true', 'aria-label': 'Console' } }, [
-      h('div', { class: 'z-console__top' }, [h('b', { text: 'console' }), this.#title, Spacer(), this.#dockLink, IconButton({ label: 'Close console', onClick: () => this.close() })]),
+    const form = h('form', { class: 'z-console__form', attrs: { autocomplete: 'off' } }, [h('label', { attrs: { for: 'console-input' }, text: t('console.prompt') }), this.input]);
+    this.#dockLink = Link({ label: t('console.dock', { mode: t('console.dock_mode.split') }), variant: 'quiet', onClick: () => this.setDock(this.#dock === 'split' ? 'drawer' : 'split') });
+    this.el = h('aside', { class: 'z-console', attrs: { 'aria-hidden': 'true', 'aria-label': t('console.label') } }, [
+      h('div', { class: 'z-console__top' }, [h('b', { text: t('console.top_title') }), this.#title, Spacer(), this.#dockLink, IconButton({ label: t('console.close'), onClick: () => this.close() })]),
       this.body,
       this.#log,
       form,
@@ -110,7 +111,7 @@ class ConsolePane {
   /** @param {keyof typeof DOCKS} next */
   setDock(next) {
     this.#dock = next;
-    this.#dockLink.textContent = `dock: ${next}`;
+    this.#dockLink.textContent = t('console.dock', { mode: t(`console.dock_mode.${next}`) });
     this.#emit();
   }
 

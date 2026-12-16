@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clear, h, toggleState } from '../../lib/dom.js';
 import { Kbd } from '../kbd/index.js';
 
@@ -25,13 +26,13 @@ class PaletteView {
   el;
 
   /** @param {PaletteProps} props */
-  constructor({ search, placeholder = 'Type a command, page, rule, session or search...' }) {
+  constructor({ search, placeholder = t('palette.placeholder') }) {
     this.#search = search;
-    this.#input = h('input', { class: 'z-palette__input', attrs: { placeholder, 'aria-label': 'Command palette', autocomplete: 'off', spellcheck: 'false' } });
+    this.#input = h('input', { class: 'z-palette__input', attrs: { placeholder, 'aria-label': t('palette.label'), autocomplete: 'off', spellcheck: 'false' } });
     const foot = h('div', { class: 'z-palette__foot' }, [
-      h('span', {}, [Kbd('↑'), Kbd('↓'), ' move']),
-      h('span', {}, [Kbd('Enter'), ' run']),
-      h('span', {}, [Kbd('Esc'), ' close']),
+      h('span', {}, [Kbd('↑'), Kbd('↓'), t('palette.move')]),
+      h('span', {}, [Kbd('Enter'), t('palette.run')]),
+      h('span', {}, [Kbd('Esc'), t('palette.close')]),
     ]);
     this.el = h('dialog', { class: 'z-palette' }, h('div', {}, [this.#input, this.#list, foot]));
     this.#input.addEventListener('input', () => {
@@ -89,7 +90,7 @@ class PaletteView {
       this.#list.appendChild(row);
       return row;
     });
-    if (!this.#current.length) this.#list.appendChild(h('div', { class: 'z-palette__group', text: 'No results' }));
+    if (!this.#current.length) this.#list.appendChild(h('div', { class: 'z-palette__group', text: t('palette.no_results') }));
     this.#mark();
   }
 

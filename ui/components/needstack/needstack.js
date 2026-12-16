@@ -2,6 +2,7 @@ import { clock } from '../../lib/clock.js';
 import { h, hasState, retrigger, toggleState } from '../../lib/dom.js';
 import { motionFull } from '../../lib/motion.js';
 import { Allclear } from '../allclear/index.js';
+import { t } from '../../lib/i18n.js';
 import { Kbd } from '../kbd/index.js';
 import { NeedCard } from '../needcard/index.js';
 import { Rail } from '../rail/index.js';
@@ -13,7 +14,6 @@ export const ARM_MS = 600;
 export { UNDO_MS };
 /** Letter shortcuts shown under the stack. */
 export const KEYS = /** @type {readonly (readonly [string, string])[]} */ (Object.freeze([['a', 'approve'], ['d', 'dismiss'], ['l', 'later'], ['e', 'details'], ['c', 'console']]));
-const LABELS = Object.freeze({ approve: 'Approved', dismiss: 'Dismissed', later: 'Moved to later' });
 const HINT_LIFE_MS = 2000;
 const TITLE_IN_TOAST = 48;
 
@@ -57,7 +57,7 @@ export function keysFor(item) {
 }
 
 /** @param {number} n */
-const waitingText = (n) => (n ? `${n} decision${n > 1 ? 's' : ''} will be sent in a few seconds. Use Undo to take it back.` : '');
+const waitingText = (n) => (n ? t('needstack.waiting', { n }) : '');
 
 class NeedStackView {
   /** @type {Map<string, HTMLElement>} */ #wraps = new Map();
@@ -72,17 +72,17 @@ class NeedStackView {
   #resolved = Resolved();
   #rail = Rail();
   #allclear;
-  #keys = h('div', { class: 'z-needstack__keys' }, KEYS.map(([k, label]) => h('span', {}, [Kbd(k), label])));
+  #keys = h('div', { class: 'z-needstack__keys' }, KEYS.map(([k, label]) => h('span', {}, [Kbd(k), t(`needstack.key.${label}`)])));
   el;
 
   /** @param {NeedStackProps} props */
   constructor(props) {
     this.#props = props;
     this.#queue = new Queue(props.getItems(), { now: () => clock().now(), armMs: ARM_MS });
-    this.#allclear = Allclear({ title: 'All clear', text: props.empty ?? 'No decisions are waiting.', action: props.cli });
+    this.#allclear = Allclear({ title: t('needstack.all_clear'), text: props.empty ?? t('needstack.no_decisions'), action: props.cli });
     this.#allclear.el.hidden = true;
-    this.el = h('section', { class: 'z-needstack', attrs: { 'aria-label': props.title ?? 'Needs you' } }, [
-      h('div', { class: 'z-needstack__head' }, [h('h2', { text: props.title ?? 'Needs you' }), this.#counter]),
+    this.el = h('section', { class: 'z-needstack', attrs: { 'aria-label': props.title ?? t('needstack.title') } }, [
+      h('div', { class: 'z-needstack__head' }, [h('h2', { text: props.title ?? t('needstack.title') }), this.#counter]),
       h('div', { class: 'z-needstack__body' }, [this.#rail.el, h('div', { class: 'z-needstack__main' }, [this.#resolved.el, this.#stage, this.#allclear.el])]),
       this.#keys,
     ]);
@@ -128,7 +128,7 @@ class NeedStackView {
 
   #layoutCounter() {
     const count = this.#queue.visible().length;
-    const text = count ? `1 of ${count}` : '';
+    const text = count ? t('needstack.counter', { count }) : '';
     if (text !== this.#counter.textContent) {
       this.#counter.textContent = text;
       if (this.#lastCount !== null && motionFull()) retrigger(this.#counter, 'tick');
@@ -138,7 +138,7 @@ class NeedStackView {
     this.#stage.hidden = count === 0;
     this.#keys.hidden = count === 0;
     this.#allclear.setSub(waitingText(this.#queue.inflightCount()));
-    this.#keys.replaceChildren(...keysFor(this.#queue.front()).map(([k, label]) => h('span', {}, [Kbd(k), label])));
+    this.#keys.replaceChildren(...keysFor(this.#queue.front()).map(([k, label]) => h('span', {}, [Kbd(k), t(`needstack.key.${label}`)])));
   }
 
   #layout() {
@@ -174,8 +174,8 @@ class NeedStackView {
       this.#finalize(id, kind, item);
     }, UNDO_MS));
     this.#layout();
-    const suffix = kind === 'later' ? '' : `. Sent in ${UNDO_MS / 1000} s`;
-    this.#props.notify(`${LABELS[kind]}: ${item.title.slice(0, TITLE_IN_TOAST)}${suffix}`, {
+    const toast = { label: t(`resolved.label.${kind}`), title: item.title.slice(0, TITLE_IN_TOAST), s: UNDO_MS / 1000 };
+    this.#props.notify(t(kind === 'later' ? 'needstack.toast' : 'needstack.toast_sent', toast), {
       kind: kind === 'dismiss' ? 'warn' : 'info',
       life: UNDO_MS,
       undo: () => { if (this.#queue.isInflight(id)) this.#undo(id, line); },
@@ -192,7 +192,7 @@ class NeedStackView {
     this.#queue.cancel(id);
     line.drop();
     this.#layout();
-    this.#props.notify('Undone. Nothing was sent.', { kind: 'ok' });
+    this.#props.notify(t('needstack.undone'), { kind: 'ok' });
   }
 
   /**
@@ -229,7 +229,7 @@ class NeedStackView {
     }
     if (!this.#queue.ready()) {
       if (motionFull()) retrigger(this.#cardOf(item.id), 'shake');
-      this.#props.notify('Just a moment: approve unlocks 0.6 s after a card appears.', { kind: 'info', life: HINT_LIFE_MS });
+      this.#props.notify(t('needstack.too_soon'), { kind: 'info', life: HINT_LIFE_MS });
       return false;
     }
     void this.#props.confirm(item, 'approve').then((yes) => {
@@ -253,7 +253,7 @@ class NeedStackView {
     const k = key.toLowerCase();
     if (!item || !['a', 'd', 'l', 'e', 'c'].includes(k)) return false;
     if (k === 'a') {
-      if (!offers(item, 'approve')) this.#props.notify('Opened the page that decides this card. Deciding there needs Enable changes.', { kind: 'info', life: HINT_LIFE_MS });
+      if (!offers(item, 'approve')) this.#props.notify(t('needstack.opened_page'), { kind: 'info', life: HINT_LIFE_MS });
       this.act('approve');
     }
     else if (k === 'd') this.act('dismiss');

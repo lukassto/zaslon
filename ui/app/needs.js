@@ -3,6 +3,8 @@
  * what the server last sent minus what was decided here, and tells listeners when the list changes.
  */
 
+import { t } from '../lib/i18n.js';
+
 /** @typedef {import('../components/needcard/needcard.js').NeedItem} NeedItem */
 
 export class NeedsStore {
@@ -54,7 +56,7 @@ export class NeedsStore {
       if (result.graceExpires !== undefined) this.#onGrace(result.graceExpires);
     } catch (e) {
       this.#decided.delete(id);
-      this.#onFail(e instanceof Error && e.message ? e.message : 'The decision was not saved.');
+      this.#onFail(e instanceof Error && e.message ? e.message : t('need.decision_not_saved'));
       await this.refresh();
     }
   }

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 
 /**
@@ -27,19 +28,19 @@ export function Datagrid({ columns, rows, selectable = false, onSelect }) {
   const picked = new Set();
   const head = h('tr');
   const body = h('tbody');
-  const all = h('input', { attrs: { type: 'checkbox', 'aria-label': 'Select all rows' } });
+  const all = h('input', { attrs: { type: 'checkbox', 'aria-label': t('datagrid.select_all') } });
   const el = h('div', { class: 'z-datagrid' }, h('table', { class: 'z-datagrid__table' }, [h('thead', {}, head), body]));
 
   const notify = () => onSelect?.([...picked]);
   const cell = (/** @type {Column} */ c, /** @type {Record<string, any>} */ row) => {
     const v = row[c.key];
-    const content = c.render ? c.render(v, row) : v === null || v === undefined || v === '' ? h('span', { class: 'z-datagrid__null', text: v === '' ? '' : 'null' }) : String(v);
+    const content = c.render ? c.render(v, row) : v === null || v === undefined || v === '' ? h('span', { class: 'z-datagrid__null', text: v === '' ? '' : t('datagrid.null') }) : String(v);
     return h('td', { data: { num: c.numeric } }, content);
   };
   const sorted = () => (sortKey ? [...rows].sort((a, b) => compare(a[sortKey], b[sortKey]) * (desc ? -1 : 1)) : [...rows]);
   const paintBody = () => {
     body.replaceChildren(...sorted().map((row) => {
-      const box = h('input', { attrs: { type: 'checkbox', 'aria-label': 'Select row' } });
+      const box = h('input', { attrs: { type: 'checkbox', 'aria-label': t('datagrid.select_row') } });
       box.checked = picked.has(row);
       box.addEventListener('change', () => {
         if (box.checked) picked.add(row);

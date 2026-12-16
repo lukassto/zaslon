@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clear, h } from '../../lib/dom.js';
 import { Quickchip } from '../quickchip/index.js';
 
@@ -18,7 +19,7 @@ export function FilterChips({ onRemove }) {
     update(items) {
       clear(el);
       for (const item of items) {
-        el.appendChild(Quickchip({ label: item.label, removable: true, title: 'Remove filter', onClick: () => onRemove(item.id) }));
+        el.appendChild(Quickchip({ label: item.label, removable: true, title: t('filterchips.remove'), onClick: () => onRemove(item.id) }));
       }
     },
   };

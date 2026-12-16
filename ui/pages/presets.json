@@ -16,8 +16,6 @@
  "presets": [
   {
    "id": "gate",
-   "name": "Gate",
-   "note": "Zaslon default. Dark first, Orchid accent.",
    "appName": "Zaslon",
    "mode": "dark",
    "density": "default",
@@ -64,8 +62,6 @@
   },
   {
    "id": "paper",
-   "name": "Paper",
-   "note": "Light, the website look.",
    "appName": "Zaslon",
    "mode": "light",
    "density": "default",
@@ -112,8 +108,6 @@
   },
   {
    "id": "harbor",
-   "name": "Harbor",
-   "note": "Custom example: sand and teal, own name.",
    "appName": "Harbor Guard",
    "mode": "light",
    "density": "roomy",

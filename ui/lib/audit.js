@@ -1,20 +1,47 @@
 /** How the pages read an audit entry: who decided it, in words. */
 
+import { t } from './i18n.js';
+
 /** @typedef {import('../api/types.js').Entry} Entry */
 
-/** The words for each decider the server names in `decided_by`, plus `asked` for an entry that has no answer yet. */
+/**
+ * The words for each decider the server names in `decided_by`, plus `asked` for an entry that has no answer yet.
+ * Getters, so each word is looked up when a page shows it and follows the language.
+ */
 export const BY_LABELS = Object.freeze({
-  rule: 'automatic rule',
-  human_yes: 'you said yes',
-  human_no: 'you said no',
-  asked: 'asked',
-  approval: 'typed approval',
-  learned: 'learned',
-  release: 'scoped release',
-  tool_class: 'tool class',
-  monitor: 'monitor mode',
-  ui: 'confirmed in the UI',
-  cli: 'confirmed in the terminal',
+  get rule() {
+    return t('audit.by.rule');
+  },
+  get human_yes() {
+    return t('audit.by.human_yes');
+  },
+  get human_no() {
+    return t('audit.by.human_no');
+  },
+  get asked() {
+    return t('audit.by.asked');
+  },
+  get approval() {
+    return t('audit.by.approval');
+  },
+  get learned() {
+    return t('audit.by.learned');
+  },
+  get release() {
+    return t('audit.by.release');
+  },
+  get tool_class() {
+    return t('audit.by.tool_class');
+  },
+  get monitor() {
+    return t('audit.by.monitor');
+  },
+  get ui() {
+    return t('audit.by.ui');
+  },
+  get cli() {
+    return t('audit.by.cli');
+  },
 });
 
 /** @param {string} key @returns {key is keyof typeof BY_LABELS} */

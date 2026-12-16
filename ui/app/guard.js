@@ -5,15 +5,12 @@
  */
 import { clock } from '../lib/clock.js';
 import { formatLeft } from '../lib/format.js';
+import { t } from '../lib/i18n.js';
 import { ui } from '../index.js';
 
 const TICK_MS = 1000;
-const ENABLE_LINES = Object.freeze([
-  'Write actions: create release, approve, revoke, apply suggestion, save policy.',
-  'Every write asks again and is audited with confirmed_by: ui.',
-  'Switches off by itself after idle time.',
-]);
-const PRESENCE_LINE = 'Your system asks once more with a prompt that a script cannot answer.';
+/** @returns {string[]} The lines of the Enable-changes dialog, looked up when it opens so they follow the language. */
+const enableLines = () => [t('guard.enable.write_actions'), t('guard.enable.audited'), t('guard.enable.idle')];
 
 /**
  * @typedef {object} GuardView
@@ -105,12 +102,12 @@ export class Guard {
 
   #tick() {
     const left = this.#idleMs - (clock().now() - this.#lastActive);
-    this.#view.setIdle(`idle stop ${formatLeft(left)}`);
+    this.#view.setIdle(t('guard.idle_stop', { left: formatLeft(left) }));
     if (left <= 0 && this.#armed) {
       this.touch();
       void this.#api.setChanges(false);
       this.#setArmed(false);
-      this.#toast('Changes disabled after idle time.', { kind: 'warn' });
+      this.#toast(t('guard.toast.idle_off'), { kind: 'warn' });
     }
     if (this.#graceUntil && this.graceLeft() === 0) this.noteGrace(null);
   }
@@ -122,22 +119,22 @@ export class Guard {
   async toggle(want) {
     if (!want) {
       this.#read(await this.#api.setChanges(false));
-      this.#toast('Read-only again.', { kind: 'info' });
+      this.#toast(t('guard.toast.read_only_again'), { kind: 'info' });
       return;
     }
-    if (!(await this.#confirm({ title: 'Enable changes for this browser session?', lines: ENABLE_LINES, cta: 'Enable changes' }))) return;
+    if (!(await this.#confirm({ title: t('guard.enable.title'), lines: enableLines(), cta: t('guard.enable.cta') }))) return;
     try {
       this.#read(await this.#api.setChanges(true));
-      this.#toast('Changes enabled. Each write still asks.', { kind: 'info' });
+      this.#toast(t('guard.toast.enabled'), { kind: 'info' });
     } catch (e) {
-      this.#toast(e instanceof Error ? e.message : 'Changes could not be enabled.', { kind: 'warn' });
+      this.#toast(e instanceof Error ? e.message : t('guard.toast.enable_failed'), { kind: 'warn' });
     }
   }
 
   /** Ends the remembered confirmation. The contract has no route for that alone, so changes go off with it. */
   async endGrace() {
     this.#read(await this.#api.setChanges(false));
-    this.#toast('Confirmation ended and changes are off. Switch them on again to continue.', { kind: 'info' });
+    this.#toast(t('guard.toast.grace_ended'), { kind: 'info' });
   }
 
   /**
@@ -158,7 +155,7 @@ export class Guard {
   quick() {
     if (!this.#armed) {
       this.#view.nudge();
-      this.#toast('Read-only. Switch on "Enable changes" first.', { kind: 'warn' });
+      this.#toast(t('guard.toast.read_only_first'), { kind: 'warn' });
     }
     return this.#armed;
   }
@@ -166,11 +163,11 @@ export class Guard {
   /** @param {AskOptions} options */
   #confirm(options) {
     const remembered = this.graceLeft() > 0;
-    const lines = [...(options.lines ?? []), ...(remembered ? [] : [PRESENCE_LINE])];
+    const lines = [...(options.lines ?? []), ...(remembered ? [] : [t('guard.presence')])];
     const dialog = ui.Dialog({
       ...options,
       lines,
-      grace: remembered ? `No system prompt while the confirmation is remembered, ${formatLeft(this.graceLeft())} left. The terminal CLI never reuses it.` : undefined,
+      grace: remembered ? t('guard.grace', { left: formatLeft(this.graceLeft()) }) : undefined,
     });
     return dialog.show();
   }

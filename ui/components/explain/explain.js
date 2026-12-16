@@ -7,6 +7,7 @@ import { Cli } from '../cli/index.js';
 import { Codeblock } from '../codeblock/index.js';
 import { Facts } from '../facts/index.js';
 import { Heading } from '../heading/index.js';
+import { t } from '../../lib/i18n.js';
 import { Link } from '../link/index.js';
 import { Text } from '../text/index.js';
 
@@ -20,21 +21,22 @@ import { Text } from '../text/index.js';
 
 /** @param {import('../../api/types.js').Explanation} x */
 function byText({ entry: e, ranAfterAsk }) {
-  const ran = e.verdict === 'ask' && ranAfterAsk !== null ? (ranAfterAsk ? ', the call ran' : ', the call did not run') : '';
-  return `${BY_LABELS[decidedBy(e)]}${ran}`;
+  const ran = e.verdict === 'ask' && ranAfterAsk !== null ? (ranAfterAsk ? 'explain.by_ran' : 'explain.by_not_ran') : '';
+  const by = BY_LABELS[decidedBy(e)];
+  return ran ? t(ran, { by }) : by;
 }
 
 /** @param {ExplainProps} p @returns {[string, import('../../lib/dom.js').Child][]} */
 function factRows({ explanation: x, onRule, onSession }) {
   const e = x.entry;
   /** @type {[string, import('../../lib/dom.js').Child][]} */
-  const rows = [['Decided by', byText(x)]];
-  if (e.rule) rows.push(['Rule', Link({ label: e.rule, onClick: () => onRule(e.rule) })]);
-  if (e.session) rows.push(['Session', Link({ label: e.session, onClick: () => onSession(e.session) })]);
-  if (e.host) rows.push(['Host', e.host]);
-  rows.push(['Tool', e.tool], ['Project', e.project || 'none'], ['Taint', e.tainted ? 'session tainted' : 'clean']);
-  if (e.approval) rows.push(['Approval', `${e.approval}${e.confirmedBy ? ` (confirmed_by ${e.confirmedBy})` : ''}`]);
-  rows.push(['Reason code', e.reason || 'none'], ['Time', formatAbs(e.ts)]);
+  const rows = [[t('explain.fact.decided_by'), byText(x)]];
+  if (e.rule) rows.push([t('explain.fact.rule'), Link({ label: e.rule, onClick: () => onRule(e.rule) })]);
+  if (e.session) rows.push([t('explain.fact.session'), Link({ label: e.session, onClick: () => onSession(e.session) })]);
+  if (e.host) rows.push([t('explain.fact.host'), e.host]);
+  rows.push([t('explain.fact.tool'), e.tool], [t('explain.fact.project'), e.project || t('explain.none')], [t('explain.fact.taint'), e.tainted ? t('explain.tainted') : t('explain.clean')]);
+  if (e.approval) rows.push([t('explain.fact.approval'), `${e.approval}${e.confirmedBy ? t('explain.confirmed_by', { by: e.confirmedBy }) : ''}`]);
+  rows.push([t('explain.fact.reason_code'), e.reason || t('explain.none')], [t('explain.fact.time'), formatAbs(e.ts)]);
   return rows;
 }
 
@@ -44,25 +46,25 @@ function layerList({ evaluation, entry: e }) {
   // The audit stores no command text, so the replay often has nothing to run. The recorded rule still decided: name it.
   if (!layers.length && e.rule) {
     return h('ol', { class: 'z-explain__layers' }, [
-      h('li', { data: { state: 'win' } }, [Text({ text: e.rule, mono: true }), Chip({ verdict: e.verdict }), h('span', { class: 'z-explain__layer', text: 'recorded decision, wins' })]),
-      h('li', { class: 'z-explain__replay', text: 'Replay not possible: the audit entry stores no command text, so the other layers cannot be listed.' }),
+      h('li', { data: { state: 'win' } }, [Text({ text: e.rule, mono: true }), Chip({ verdict: e.verdict }), h('span', { class: 'z-explain__layer', text: t('explain.recorded_wins') })]),
+      h('li', { class: 'z-explain__replay', text: t('explain.no_replay') }),
     ]);
   }
-  if (!layers.length) return h('ol', { class: 'z-explain__layers' }, h('li', { text: 'No rule matched, default applied' }));
+  if (!layers.length) return h('ol', { class: 'z-explain__layers' }, h('li', { text: t('explain.no_rule') }));
   return h('ol', { class: 'z-explain__layers' }, layers.map((l) => h('li', { data: { state: l.decided ? 'win' : undefined } }, [
     Text({ text: l.rule || '-', mono: true }),
     l.verdict ? Chip({ verdict: l.verdict }) : null,
-    h('span', { class: 'z-explain__layer', text: l.name + (l.decided ? ', wins' : '') }),
+    h('span', { class: 'z-explain__layer', text: l.decided ? t('explain.wins_suffix', { name: l.name }) : l.name }),
   ])));
 }
 
 /** @param {ExplainProps} p What the person may do next, or why nothing can be done. */
 function change({ explanation: { entry: e }, onSuggest }) {
-  if (e.verdict === 'deny') return h('p', { class: 'z-explain__note', text: 'A deny is never lowered by approvals, releases or learn. Change it only by editing policy in the CLI.' });
-  if (e.tainted) return h('p', { class: 'z-explain__note', text: 'This session is tainted. Releases and approvals do not apply until the taint ends.' });
+  if (e.verdict === 'deny') return h('p', { class: 'z-explain__note', text: t('explain.deny_note') });
+  if (e.tainted) return h('p', { class: 'z-explain__note', text: t('explain.tainted_note') });
   return h('div', { class: 'z-explain__actions' }, [
-    Button({ label: 'Suggest approval', variant: 'primary', write: true, onClick: () => onSuggest(e) }),
-    h('span', { class: 'z-explain__note', text: 'Creates a typed approval or a scoped release for this shape.' }),
+    Button({ label: t('explain.suggest'), variant: 'primary', write: true, onClick: () => onSuggest(e) }),
+    h('span', { class: 'z-explain__note', text: t('explain.suggest_note') }),
   ]);
 }
 
@@ -78,15 +80,15 @@ export function Explain(props) {
     h('div', { class: 'z-explain__head' }, [
       Chip({ verdict: e.verdict, monitored: e.monitored }),
       Text({ text: e.id, mono: true, tone: 'dim' }),
-      e.deferred ? h('span', { class: 'z-explain__lowered', text: 'deferred to the host' }) : null,
+      e.deferred ? h('span', { class: 'z-explain__lowered', text: t('explain.deferred') }) : null,
     ]),
     x.ruleSummary ? h('p', { class: 'z-explain__desc', text: x.ruleSummary }) : null,
-    e.cmd ? Codeblock({ text: e.cmd, variant: 'detail', span: x.evaluation?.span ?? undefined }) : h('p', { class: 'z-explain__note', text: 'Command text is not stored in the audit.' }),
-    x.reasonText ? h('p', { class: 'z-explain__why' }, [h('b', { text: 'Why: ' }), x.reasonText]) : null,
-    Heading({ text: 'Layers, most specific wins' }),
+    e.cmd ? Codeblock({ text: e.cmd, variant: 'detail', span: x.evaluation?.span ?? undefined }) : h('p', { class: 'z-explain__note', text: t('explain.no_cmd') }),
+    x.reasonText ? h('p', { class: 'z-explain__why' }, [h('b', { text: t('explain.why') }), x.reasonText]) : null,
+    Heading({ text: t('explain.layers_heading') }),
     layerList(x),
     Facts({ rows: factRows(props) }),
     change(props),
-    h('div', { class: 'z-explain__actions' }, [Cli({ text: `zaslon explain ${e.id}` }), e.rule ? Button({ label: 'Open in Rules', size: 'sm', onClick: () => onRule(e.rule) }) : null]),
+    h('div', { class: 'z-explain__actions' }, [Cli({ text: `zaslon explain ${e.id}` }), e.rule ? Button({ label: t('explain.open_rules'), size: 'sm', onClick: () => onRule(e.rule) }) : null]),
   ]);
 }

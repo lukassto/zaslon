@@ -2,11 +2,12 @@
 import { clock } from '../lib/clock.js';
 import { formatCount } from '../lib/format.js';
 import { ui } from '../index.js';
+import { t } from '../lib/i18n.js';
 import { entryRow } from '../app/entryrow.js';
 
 const TYPING_DELAY_MS = 150;
-const SUGGESTIONS = Object.freeze(['kubernetes secrets', 'force push', 'install', 'deploy prod', '.env']);
-const INTRO = 'Search is exact text plus a synonym table. It resolves the question to rules first, then shows the audit rows.';
+/** Keys, not words: the suggestions follow the language and a translator may pick terms that the synonym table knows. */
+const SUGGESTION_KEYS = Object.freeze(['kubernetes_secrets', 'force_push', 'install', 'deploy_prod', 'dotenv']);
 
 /**
  * @param {import('../api/types.js').SearchGroup} g
@@ -16,12 +17,12 @@ const INTRO = 'Search is exact text plus a synonym table. It resolves the questi
 function groupNode(g, group, ctx) {
   const rows = g.entries.map((e) => entryRow(e, { onOpen: ctx.openEntry }));
   if (group === 'rule' && g.rule) {
-    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.source], count: `${g.count} entries`, why: g.why, rows, actions: [
-      ui.Button({ label: 'Open rule', size: 'sm', onClick: () => ctx.go('rules', { rule: g.key }) }),
-      ui.Button({ label: 'All in Activity', size: 'sm', onClick: () => ctx.go('activity', { rule: g.key }) }),
+    return ui.Searchgroup({ title: g.rule.id, verdict: g.rule.verdict, meta: [g.rule.source], count: t('search.entries', { n: g.count }), why: g.why, rows, actions: [
+      ui.Button({ label: t('search.open_rule'), size: 'sm', onClick: () => ctx.go('rules', { rule: g.key }) }),
+      ui.Button({ label: t('search.all_in_activity'), size: 'sm', onClick: () => ctx.go('activity', { rule: g.key }) }),
     ] });
   }
-  return ui.Searchgroup({ title: g.key, meta: [g.session?.hosts[0] ?? '', g.session?.projects[0] ?? ''], count: `${g.count} entries`, rows });
+  return ui.Searchgroup({ title: g.key, meta: [g.session?.hosts[0] ?? '', g.session?.projects[0] ?? ''], count: t('search.entries', { n: g.count }), rows });
 }
 
 /**
@@ -34,8 +35,8 @@ export function render(ctx) {
   let serial = 0;
   /** @type {unknown} */ let typing = null;
   const out = ui.Stack({ gap: 'sm', children: [] });
-  const input = ui.Input({ kind: 'search', size: 'lg', label: 'Search', value: q, placeholder: 'Search rules, command shapes and reasons, e.g. kubernetes secrets', onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => set(v), TYPING_DELAY_MS); } });
-  const seg = ui.Segmented({ value: group, items: [{ value: 'rule', label: 'Group by rule' }, { value: 'session', label: 'Group by session' }], onChange: (v) => { group = /** @type {'rule' | 'session'} */ (v); void run(); } });
+  const input = ui.Input({ kind: 'search', size: 'lg', label: t('search.label'), value: q, placeholder: t('search.placeholder'), onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => set(v), TYPING_DELAY_MS); } });
+  const seg = ui.Segmented({ value: group, items: [{ value: 'rule', label: t('search.group_rule') }, { value: 'session', label: t('search.group_session') }], onChange: (v) => { group = /** @type {'rule' | 'session'} */ (v); void run(); } });
 
   /** @param {string} text */
   function set(text) {
@@ -44,8 +45,8 @@ export function render(ctx) {
   }
 
   function intro() {
-    const chips = ui.Stack({ dir: 'row', gap: 'sm', children: SUGGESTIONS.map((s) => ui.Button({ label: s, size: 'sm', onClick: () => { input.value = s; set(s); } })) });
-    return ui.Empty({ text: INTRO, action: chips });
+    const chips = ui.Stack({ dir: 'row', gap: 'sm', children: SUGGESTION_KEYS.map((k) => ui.Button({ label: t(`search.suggestion.${k}`), size: 'sm', onClick: () => { input.value = t(`search.suggestion.${k}`); set(input.value); } })) });
+    return ui.Empty({ text: t('search.intro'), action: chips });
   }
 
   async function run() {
@@ -53,8 +54,8 @@ export function render(ctx) {
     const result = q.trim() ? await ctx.api.search(q, group) : null;
     if (mine !== serial) return;
     if (!result) return out.replaceChildren(intro());
-    if (!result.groups.length && !result.entries) return out.replaceChildren(ui.Empty({ text: `Nothing found for "${q}".` }));
-    return out.replaceChildren(ui.Text({ text: `${formatCount(result.rules)} rules, ${formatCount(result.entries)} audit entries`, tone: 'dim', num: true, as: 'p' }), ...result.groups.map((g) => groupNode(g, group, ctx)));
+    if (!result.groups.length && !result.entries) return out.replaceChildren(ui.Empty({ text: t('search.nothing', { q }) }));
+    return out.replaceChildren(ui.Text({ text: t('search.summary', { rules: formatCount(result.rules), entries: formatCount(result.entries) }), tone: 'dim', num: true, as: 'p' }), ...result.groups.map((g) => groupNode(g, group, ctx)));
   }
 
   void run();

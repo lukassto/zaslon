@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { clock } from '../../lib/clock.js';
 import { h, setLocal, toggleState } from '../../lib/dom.js';
 import { Button } from '../button/index.js';
@@ -24,8 +25,8 @@ function dialogBody({ title, lines, loosens, never, grace, extra, cap, error }) 
   return h('div', { class: 'z-dialog__body' }, [
     h('h2', { text: title }),
     lines?.length ? h('ul', { class: 'z-dialog__lines' }, lines.map((l) => h('li', { text: l }))) : null,
-    loosens ? h('p', { class: 'z-dialog__warn' }, ['This loosens policy: ', loosens]) : null,
-    never ? h('p', { class: 'z-dialog__never' }, [h('strong', { text: 'Never lowered: ' }), never]) : null,
+    loosens ? h('p', { class: 'z-dialog__warn' }, [t('dialog.loosens'), loosens]) : null,
+    never ? h('p', { class: 'z-dialog__never' }, [h('strong', { text: t('dialog.never_lowered') }), never]) : null,
     grace ? h('p', { class: 'z-dialog__grace', text: grace }) : null,
     extra,
     cap ? h('p', { class: 'z-dialog__cap', text: cap }) : null,
@@ -38,12 +39,12 @@ function dialogBody({ title, lines, loosens, never, grace, extra, cap, error }) 
  * @param {DialogProps} props
  * @returns {{ el: HTMLDialogElement, show: () => Promise<boolean>, confirm: HTMLButtonElement, cancel: HTMLButtonElement }}
  */
-export function Dialog({ title, lines, loosens, never, grace, cap, extra, validate, cta = 'Confirm', lockMs = LOCK_MS }) {
+export function Dialog({ title, lines, loosens, never, grace, cap, extra, validate, cta = t('common.confirm'), lockMs = LOCK_MS }) {
   const error = h('p', { class: 'z-dialog__error', attrs: { role: 'alert' } });
   const lockbar = h('span', { class: 'z-dialog__lockbar' });
   setLocal(lockbar, 'lock', `${lockMs}ms`);
   const confirm = h('button', { class: 'z-button z-dialog__confirm', data: { variant: 'primary', size: 'md' }, attrs: { type: 'button', disabled: true } }, [lockbar, h('span', { text: cta })]);
-  const cancel = Button({ label: 'Cancel' });
+  const cancel = Button({ label: t('common.cancel') });
   const el = h('dialog', { class: 'z-dialog', data: { state: loosens ? 'loosen' : undefined } }, [
     dialogBody({ title, lines, loosens, never, grace, extra, cap, error }),
     h('div', { class: 'z-dialog__foot' }, [cancel, confirm]),

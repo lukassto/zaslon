@@ -3,6 +3,7 @@
  * behind a "N new" pill instead of pushing the rows under the reader's eyes.
  */
 import { ui } from '../index.js';
+import { t } from '../lib/i18n.js';
 import { entryRow } from '../app/entryrow.js';
 
 const DAY_MS = 86400000;
@@ -47,5 +48,5 @@ export function createLiveFeed({ api, onOpen, limit }) {
       feed.setPending(waiting.length);
     } else insert(event.entry, true);
   });
-  return { el: feed.el, summary: 'newest first', destroy: () => { dead = true; stop(); } };
+  return { el: feed.el, summary: t('feed.summary'), destroy: () => { dead = true; stop(); } };
 }

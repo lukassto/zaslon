@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h, toggleState } from '../../lib/dom.js';
 
 export const SIZES = Object.freeze({ md: 1, lg: 1 });
@@ -24,7 +25,7 @@ export const SIZES = Object.freeze({ md: 1, lg: 1 });
  * A vertical list where one row can be picked.
  * @param {PicklistProps} props
  */
-export function Picklist({ items, value, mono = false, size = 'md', empty = 'Nothing here.', metaLabel, onPick }) {
+export function Picklist({ items, value, mono = false, size = 'md', empty = t('picklist.empty'), metaLabel, onPick }) {
   let current = value;
   const el = h('div', { class: 'z-picklist', data: { size }, attrs: { role: 'listbox' } });
   /** @param {readonly PickItem[]} next */

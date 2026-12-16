@@ -1,5 +1,6 @@
 /** The explain drawer: the same explanation as the console shows, in a side panel over the page. */
 import { toggleState } from '../lib/dom.js';
+import { t } from '../lib/i18n.js';
 import { ui } from '../index.js';
 
 /**
@@ -12,8 +13,8 @@ export function createExplainDrawer({ api, go, onConsole }) {
     for (const r of document.querySelectorAll('.z-feedrow')) toggleState(/** @type {HTMLElement} */ (r), 'sel', r.getAttribute('data-id') === id);
   };
   const drawer = ui.Drawer({
-    title: 'Explain',
-    linkLabel: 'Open in Console (c)',
+    title: t('console.drawer.title'),
+    linkLabel: t('console.drawer.open_in_console'),
     onLink: () => {
       const e = subject;
       drawer.close();

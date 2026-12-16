@@ -1,6 +1,7 @@
-import { frag } from '../lib/dom.js';
 import { ui } from '../index.js';
+import { t } from '../lib/i18n.js';
 import { Loaded, note } from './kit.js';
+import { richText } from './rich-text.js';
 
 const VERDICTS = ['allow', 'ask', 'deny'];
 const LAYERS = ['embedded', 'user'];
@@ -10,16 +11,16 @@ const HIT_DAYS = 30;
 function statsOf(ctx, r, d) {
   const examples = d ? d.examples.match.length + d.examples.not_match.length : 0;
   return ui.Stack({ dir: 'row', gap: 'md', children: [
-    frag([ui.Text({ text: String(r.hits), num: true }), ` hits in ${HIT_DAYS} days`]),
-    d ? frag([ui.Text({ text: String(examples), num: true }), ' golden examples']) : null,
-    ui.Link({ label: 'Open hits in Activity', onClick: () => ctx.go('activity', { rule: r.id }) }),
+    richText('rules.browser.hits', { days: HIT_DAYS }, { hits: ui.Text({ text: String(r.hits), num: true }) }),
+    d ? richText('rules.browser.golden_examples', {}, { n: ui.Text({ text: String(examples), num: true }) }) : null,
+    ui.Link({ label: t('rules.browser.open_hits'), onClick: () => ctx.go('activity', { rule: r.id }) }),
   ] });
 }
 
 /** @param {import('../app/context.js').AppContext} ctx @param {any} r @param {any} d @param {(rule: any) => void} onStart @returns {HTMLElement} What a person can do with the rule. */
 function actionsOf(ctx, r, d, onStart) {
   const example = d?.examples.match[0];
-  const start = r.locked ? note('Locked: self-protection rules are never editable and never relaxable.') : ui.Button({ label: r.layer === 'embedded' ? 'Copy to user policy as override' : 'Edit', size: 'sm', onClick: () => onStart(r) });
+  const start = r.locked ? note(t('rules.browser.locked')) : ui.Button({ label: r.layer === 'embedded' ? t('rules.browser.copy_override') : t('common.edit'), size: 'sm', onClick: () => onStart(r) });
   return ui.Stack({ dir: 'row', gap: 'sm', children: [start, example ? ui.Cli({ text: `zaslon try ${JSON.stringify(example)}`, onCopy: ctx.copy }) : null] });
 }
 
@@ -33,9 +34,9 @@ function actionsOf(ctx, r, d, onStart) {
  */
 function detailOf(ctx, r, d, onStart) {
   return ui.Stack({ gap: 'sm', children: [
-    ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Chip({ verdict: r.verdict }), ui.Text({ text: r.id, mono: true, as: 'h3' }), ui.Text({ text: r.locked ? `${r.layer}, locked` : r.layer, tone: 'dim' })] }),
+    ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Chip({ verdict: r.verdict }), ui.Text({ text: r.id, mono: true, as: 'h3' }), ui.Text({ text: r.locked ? t('rules.browser.layer_locked', { layer: r.layer }) : r.layer, tone: 'dim' })] }),
     ui.Text({ as: 'p', text: d?.reason || r.summary }),
-    d?.tags.length ? ui.Stack({ dir: 'row', gap: 'xs', children: d.tags.map((/** @type {string} */ t) => ui.Tag(t)) }) : null,
+    d?.tags.length ? ui.Stack({ dir: 'row', gap: 'xs', children: d.tags.map((/** @type {string} */ tag) => ui.Tag(tag)) }) : null,
     d?.yaml ? ui.Codeblock({ text: d.yaml, variant: 'card' }) : null,
     statsOf(ctx, r, d),
     actionsOf(ctx, r, d, onStart),
@@ -59,7 +60,7 @@ export function rulesBrowser(ctx, { select, onStart }) {
   const visible = () => rules.filter((r) => (!f.q || `${r.id} ${r.summary}`.toLowerCase().includes(f.q)) && (!f.pack || r.pack === f.pack) && (!f.verdict || r.verdict === f.verdict) && (!f.layer || r.layer === f.layer));
   async function paintDetail() {
     const r = rules.find((x) => x.id === sel);
-    if (!r) return detail.replaceChildren(note('Pick a rule to read what it does.'));
+    if (!r) return detail.replaceChildren(note(t('rules.browser.pick')));
     const mine = ++serial;
     detail.replaceChildren(detailOf(ctx, r, null, onStart));
     try {
@@ -72,18 +73,18 @@ export function rulesBrowser(ctx, { select, onStart }) {
   const paintList = () => list?.set(visible().map((r) => ({ id: r.id, label: r.id, lead: ui.Chip({ verdict: r.verdict }), aux: r.layer === 'embedded' ? '' : r.layer, meta: String(r.hits) })));
   const box = Loaded(() => ctx.admin.rules(), (doc) => {
     rules = doc.rules;
-    const packs = ['All packs', ...doc.packs.map((/** @type {any} */ p) => p.name)];
+    const packs = [{ value: '', label: t('rules.browser.all_packs') }, ...doc.packs.map((/** @type {any} */ p) => p.name)];
     if (!sel) sel = rules[0]?.id ?? '';
-    list = ui.Picklist({ items: [], value: sel, mono: true, size: 'lg', empty: 'No rule matches.', metaLabel: `hits, ${HIT_DAYS} d`, onPick: (id) => { sel = id; void paintDetail(); } });
+    list = ui.Picklist({ items: [], value: sel, mono: true, size: 'lg', empty: t('rules.browser.empty'), metaLabel: t('rules.browser.hits_column', { days: HIT_DAYS }), onPick: (id) => { sel = id; void paintDetail(); } });
     paintList();
     void paintDetail();
     return ui.Stack({ dir: 'duo', children: [
       ui.Stack({ gap: 'sm', children: [
-        ui.Stack({ dir: 'row', children: [ui.Input({ label: 'Filter rules', kind: 'search', placeholder: 'Filter rules', onInput: (v) => { f.q = v.toLowerCase(); paintList(); } })] }),
+        ui.Stack({ dir: 'row', children: [ui.Input({ label: t('rules.browser.filter'), kind: 'search', placeholder: t('rules.browser.filter'), onInput: (v) => { f.q = v.toLowerCase(); paintList(); } })] }),
         ui.Stack({ dir: 'row', gap: 'sm', children: [
-          ui.Input({ kind: 'select', label: 'Pack', options: packs, onInput: (v) => { f.pack = v === packs[0] ? '' : v; paintList(); } }),
-          ui.Input({ kind: 'select', label: 'Verdict', options: ['All verdicts', ...VERDICTS], onInput: (v) => { f.verdict = VERDICTS.includes(v) ? v : ''; paintList(); } }),
-          ui.Input({ kind: 'select', label: 'Layer', options: ['All layers', ...LAYERS], onInput: (v) => { f.layer = LAYERS.includes(v) ? v : ''; paintList(); } }),
+          ui.Input({ kind: 'select', label: t('rules.browser.pack'), options: packs, onInput: (v) => { f.pack = v; paintList(); } }),
+          ui.Input({ kind: 'select', label: t('common.verdict'), options: [{ value: '', label: t('rules.browser.all_verdicts') }, ...VERDICTS], onInput: (v) => { f.verdict = VERDICTS.includes(v) ? v : ''; paintList(); } }),
+          ui.Input({ kind: 'select', label: t('rules.browser.layer'), options: [{ value: '', label: t('rules.browser.all_layers') }, ...LAYERS], onInput: (v) => { f.layer = LAYERS.includes(v) ? v : ''; paintList(); } }),
         ] }),
         list.el,
       ] }),

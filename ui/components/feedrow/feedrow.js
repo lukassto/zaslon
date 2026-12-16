@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 import { Chip } from '../chip/index.js';
 
@@ -28,7 +29,7 @@ export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = fals
     Chip(chip),
     h('span', { class: 'z-feedrow__rule', text: rule }),
     repeat
-      ? h('span', { class: 'z-feedrow__cmd', data: { mono: true } }, [h('span', { class: 'z-feedrow__cmdtext', text: cmd }), h('span', { class: 'z-feedrow__count', attrs: { title: `${repeat.count} identical decisions, the oldest at ${repeat.since}` }, text: `x${repeat.count}` })])
+      ? h('span', { class: 'z-feedrow__cmd', data: { mono: true } }, [h('span', { class: 'z-feedrow__cmdtext', text: cmd }), h('span', { class: 'z-feedrow__count', attrs: { title: t('feedrow.repeat_title', { count: repeat.count, since: repeat.since }) }, text: `x${repeat.count}` })])
       : h('span', { class: 'z-feedrow__cmd', data: { mono: true }, text: cmd }),
     h('span', { class: 'z-feedrow__by', text: by }),
     h('span', { class: 'z-feedrow__session', data: { mono: true }, text: session }),

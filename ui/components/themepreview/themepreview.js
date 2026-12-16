@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n.js';
 import { h } from '../../lib/dom.js';
 import { Button } from '../button/index.js';
 import { Card } from '../card/index.js';
@@ -25,7 +26,7 @@ export function Themepreview({ brand, footer, nav, cardTitle, counter, text, row
   const countdown = Ring(ring);
   const body = h('div', { class: 'z-themepreview__card' }, [
     h('p', { class: 'z-themepreview__text', text }),
-    h('div', { class: 'z-themepreview__actions' }, [Button({ label: 'Approve', variant: 'primary' }), Button({ label: 'Dismiss' }), Button({ label: 'Later' }), countdown.el]),
+    h('div', { class: 'z-themepreview__actions' }, [Button({ label: t('common.approve'), variant: 'primary' }), Button({ label: t('common.dismiss') }), Button({ label: t('common.later') }), countdown.el]),
   ]);
   return h('div', { class: 'z-themepreview', attrs: { 'aria-hidden': 'true' } }, [
     h('div', { class: 'z-themepreview__side' }, [
