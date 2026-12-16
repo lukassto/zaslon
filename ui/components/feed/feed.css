@@ -72,27 +72,33 @@
     min-height: var(--sz-48);
     text-align: center;
   }
-  /* The back-to-top button rides in the line of the sticky day divider: it takes no space and never covers a row. */
+  /* The back-to-top control is a floating button at the bottom right of the view. The row is a real, button-high strip
+     after the list: it sticks to the bottom edge while the list is long, and at the end of the list it rests in its own
+     space, so it never covers the last row. It sits inside the view's content box, so it never touches the scrollbar. */
   .z-feed__top {
+    align-items: flex-end;
+    bottom: var(--sp-pad);
     display: flex;
-    height: 0;
+    height: var(--sz-48);
     justify-content: flex-end;
-    padding-inline-end: calc(var(--sp-pad) + var(--sp-4));
+    padding-inline-end: var(--sp-12);
     pointer-events: none;
     position: sticky;
-    top: calc(var(--sp-2) - var(--sp-18));
     z-index: calc(var(--z-1) + 1);
   }
   .z-feed__top > .z-button {
     background: var(--c-surface);
+    box-shadow: var(--sh-toast);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--dur-fast) var(--ease-out), visibility var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    transform: translateY(var(--sp-6));
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
     visibility: hidden;
   }
   .z-feed__top[data-state~="shown"] > .z-button {
     opacity: 1;
     pointer-events: auto;
+    transform: none;
     visibility: visible;
   }
   .z-feed__more {
@@ -117,16 +123,25 @@
   .z-shell__view .z-feed__dayhead {
     background: var(--c-surface);
   }
-  /* The shell view has less top padding on a narrow screen. */
+  /* The shell view has less top padding on a narrow screen, and the top button shrinks to an icon. */
   @media (max-width: 560px) {
     .z-feed__dayhead {
       top: calc(-1 * var(--sp-14));
     }
-    .z-feed__top {
-      top: calc(var(--sp-2) - var(--sp-14));
+    /* Icon only: the label stays as the accessible name and the tooltip. */
+    .z-feed__toplabel {
+      display: none;
+    }
+    .z-feed__top > .z-button {
+      padding: 0;
+      width: var(--sz-30);
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    /* A plain fade, no slide. */
+    :root:not([data-motion="full"]) .z-feed__top > .z-button {
+      transform: none;
+    }
     :root:not([data-motion="full"]) .z-feed__item[data-state~="new"] {
       animation-duration: var(--dur-120);
     }

@@ -132,7 +132,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   watched = feed.foot(ui.Text({ text: t('common.loading'), tone: 'dim' }));
   watcher?.observe(watched);
   const top = createBackToTop({ host: feed.el });
-  feed.el.insertBefore(top.el, feed.list);
+  feed.list.after(top.el);
   void pager.reset();
   return {
     el: ui.Stack({ dir: 'aside', gap: 'lg', children: [facets.el, main] }),

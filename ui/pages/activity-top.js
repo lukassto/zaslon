@@ -1,6 +1,6 @@
 /**
- * The "Back to top" control of the Activity list. The list scrolls inside the shell view, so the control watches that
- * scroll container and appears once the reader is about a screen down.
+ * The "Back to top" control of the Activity list: a floating button at the bottom right of the view. The list scrolls
+ * inside the shell view, so the control watches that scroll container and fades in once the reader is about a screen down.
  */
 import { t } from '../lib/i18n.js';
 import { h } from '../lib/dom.js';
@@ -19,12 +19,15 @@ export const farEnough = (scrollTop, viewHeight) => scrollTop > viewHeight;
 
 /**
  * @param {object} o
- * @param {Element} o.host The feed element; the control is the first child, sticky in the line of the day divider that sticks to the top.
+ * @param {Element} o.host The feed element; the caller places the control right after the list, where it sticks to the bottom edge of the view.
  * @returns {{ el: HTMLElement, button: HTMLButtonElement, dispose: () => void }}
  */
 export function createBackToTop({ host }) {
   const button = ui.Button({ label: t('activity.top'), size: 'sm', onClick: () => toTop() });
-  button.prepend(h('span', { attrs: { 'aria-hidden': 'true' }, text: '↑' }));
+  // On a narrow screen only the arrow shows (CSS), so the name lives in aria-label and title as well.
+  button.replaceChildren(h('span', { attrs: { 'aria-hidden': 'true' }, text: '↑' }), h('span', { class: 'z-feed__toplabel', text: t('activity.top') }));
+  button.setAttribute('aria-label', t('activity.top'));
+  button.title = t('activity.top');
   button.tabIndex = -1;
   const el = h('div', { class: 'z-feed__top' }, button);
 

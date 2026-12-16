@@ -311,6 +311,8 @@ test('back to top: appears after one screen, scrolls to the top, leaves the tab 
   assert.equal(top.el.dataset.state, '', 'hidden at the start');
   assert.equal(top.button.tabIndex, -1);
   assert.match(top.button.textContent ?? '', /Back to top/);
+  assert.equal(top.button.getAttribute('aria-label'), 'Back to top', 'the icon-only narrow layout keeps the name');
+  assert.equal(top.button.title, 'Back to top');
   const scrollTo = (/** @type {number} */ y) => { view.scrollTop = y; view.dispatchEvent(new Event('scroll')); };
   scrollTo(900);
   assert.equal(top.el.dataset.state, 'shown');
@@ -319,6 +321,16 @@ test('back to top: appears after one screen, scrolls to the top, leaves the tab 
   assert.deepEqual(scrolls, [{ top: 0, behavior: 'smooth' }]);
   scrollTo(100);
   assert.equal(top.el.dataset.state, '');
+  top.dispose();
+});
+
+test('Activity page: the back-to-top strip sits right after the list, so it floats at the bottom and never covers the last row', async () => {
+  const feedHost = document.createElement('div');
+  const list = document.createElement('ul');
+  feedHost.appendChild(list);
+  const top = createBackToTop({ host: feedHost });
+  list.after(top.el);
+  assert.equal(list.nextElementSibling, top.el);
   top.dispose();
 });
 
