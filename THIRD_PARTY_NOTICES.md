@@ -23,12 +23,13 @@ The rule packs in `internal/policy/packs`, the lists in `internal/policy/data` a
 
 | Component | Version | SPDX | Copyright | Source | Linked into the binary |
 |---|---|---|---|---|---|
+| github.com/BurntSushi/toml | v1.6.0 | MIT | Copyright (c) 2013 TOML authors | https://github.com/BurntSushi/toml | `internal/popup/text`, `internal/popup/tomlx` |
 | github.com/dustin/go-humanize | v1.1.0 | MIT | Copyright (c) 2005-2008 Dustin Sallings <dustin@spy.net> | https://github.com/dustin/go-humanize | `via modernc.org/libc` |
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause | Copyright (c) 2009,2014 Google Inc. All rights reserved. | https://github.com/google/uuid | `via modernc.org/libc` |
 | github.com/mattn/go-isatty | v0.0.24 | MIT | not stated in the licence file | https://github.com/mattn/go-isatty | `via modernc.org/libc` |
 | github.com/ncruces/go-strftime | v1.1.0 | MIT | Copyright (c) 2022 Nuno Cruces | https://github.com/ncruces/go-strftime | `via modernc.org/libc` |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause | Copyright (c) 2012 The Go Authors. All rights reserved. | https://github.com/remyoudompheng/bigfft | `via modernc.org/mathutil` |
-| go.yaml.in/yaml/v3 | v3.0.6 | Apache-2.0 AND MIT | Copyright (c) 2006-2010 Kirill Simonov; Copyright (c) 2006-2011 Kirill Simonov; Copyright (c) 2011-2019 Canonical Ltd; Copyright 2011-2016 Canonical Ltd. | https://github.com/yaml/go-yaml | `cmd/zaslon`, `internal/app`, `internal/approval`, `internal/audit`, `internal/audit/anchor`, `internal/audit/view`, `internal/auth`, `internal/banner`, `internal/canary`, `internal/config`, `internal/decode`, `internal/doctor`, `internal/fingerprint`, `internal/hook`, `internal/improve`, `internal/learn`, `internal/mcp`, `internal/mcphost`, `internal/messages`, `internal/migrate`, `internal/notify`, `internal/notifysend`, `internal/policy`, `internal/presence`, `internal/replay`, `internal/secrets/internal/spec`, `internal/settings`, `internal/shell`, `internal/taint`, `internal/taint/provenance`, `internal/taint/text`, `internal/textcat`, `internal/toolclass`, `internal/try`, `internal/uiapp`, `internal/uidata`, `internal/uilog`, `internal/uiserver`, `internal/untrusted`, `internal/update` |
+| go.yaml.in/yaml/v3 | v3.0.6 | Apache-2.0 AND MIT | Copyright (c) 2006-2010 Kirill Simonov; Copyright (c) 2006-2011 Kirill Simonov; Copyright (c) 2011-2019 Canonical Ltd; Copyright 2011-2016 Canonical Ltd. | https://github.com/yaml/go-yaml | `cmd/zaslon`, `internal/app`, `internal/approval`, `internal/audit`, `internal/audit/anchor`, `internal/audit/view`, `internal/auth`, `internal/banner`, `internal/canary`, `internal/config`, `internal/decode`, `internal/doctor`, `internal/fingerprint`, `internal/hook`, `internal/improve`, `internal/learn`, `internal/mcp`, `internal/mcpanalyst`, `internal/mcphost`, `internal/messages`, `internal/migrate`, `internal/notify`, `internal/notifysend`, `internal/policy`, `internal/presence`, `internal/replay`, `internal/secrets/internal/spec`, `internal/settings`, `internal/shell`, `internal/taint`, `internal/taint/provenance`, `internal/taint/text`, `internal/textcat`, `internal/toolclass`, `internal/try`, `internal/uiapp`, `internal/uidata`, `internal/uilog`, `internal/uiserver`, `internal/untrusted`, `internal/update` |
 | golang.org/x/sys | v0.50.0 | BSD-3-Clause | Copyright 2009 The Go Authors. | https://pkg.go.dev/golang.org/x/sys | `via github.com/mattn/go-isatty`, `via modernc.org/libc`, `via modernc.org/memory`, `via modernc.org/sqlite` |
 | modernc.org/libc | v1.80.1 | BSD-3-Clause | Copyright (c) 2017 The Libc Authors. All rights reserved. | https://pkg.go.dev/modernc.org/libc | `via modernc.org/sqlite` |
 | modernc.org/mathutil | v1.7.1 | BSD-3-Clause | Copyright (c) 2014 The mathutil Authors. All rights reserved. | https://pkg.go.dev/modernc.org/mathutil | `via modernc.org/libc` |
@@ -56,6 +57,34 @@ The rule packs in `internal/policy/packs`, the lists in `internal/policy/data` a
 
 ### 1. MIT
 
+Used by: github.com/BurntSushi/toml.
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2013 TOML authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+### 2. MIT
+
 Used by: github.com/dustin/go-humanize.
 
 ```text
@@ -82,7 +111,7 @@ SOFTWARE.
 <http://www.opensource.org/licenses/mit-license.php>
 ```
 
-### 2. BSD-3-Clause
+### 3. BSD-3-Clause
 
 Used by: github.com/google/uuid.
 
@@ -116,7 +145,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 3. MIT
+### 4. MIT
 
 Used by: github.com/mattn/go-isatty.
 
@@ -132,7 +161,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### 4. MIT
+### 5. MIT
 
 Used by: github.com/ncruces/go-strftime.
 
@@ -160,7 +189,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 5. BSD-3-Clause
+### 6. BSD-3-Clause
 
 Used by: github.com/remyoudompheng/bigfft.
 
@@ -194,7 +223,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 6. MIT
+### 7. MIT
 
 Used by: gitleaks.
 
@@ -222,7 +251,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### 7. NOTICE
+### 8. NOTICE
 
 Used by: go.yaml.in/yaml/v3.
 
@@ -242,7 +271,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### 8. Apache-2.0 and MIT
+### 9. Apache-2.0 and MIT
 
 Used by: go.yaml.in/yaml/v3.
 
@@ -298,7 +327,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### 9. BSD-3-Clause
+### 10. BSD-3-Clause
 
 Used by: golang.org/x/sys.
 
@@ -332,7 +361,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 10. LICENSE
+### 11. LICENSE
 
 Used by: modernc.org/libc.
 
@@ -366,7 +395,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 11. LICENSE
+### 12. LICENSE
 
 Used by: modernc.org/mathutil.
 
@@ -400,7 +429,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 12. LICENSE
+### 13. LICENSE
 
 Used by: modernc.org/memory.
 
@@ -434,7 +463,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 13. LICENSE
+### 14. LICENSE
 
 Used by: modernc.org/sqlite.
 
@@ -467,7 +496,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### 14. BSD-3-Clause
+### 15. BSD-3-Clause
 
 Used by: mvdan.cc/sh/v3.
 
