@@ -76,26 +76,37 @@ function placesOf(home) {
   return { stateDir, audit: state, configDir: join(home, '.config', 'zaslon') };
 }
 
-/** Starts zaslon-ui and reads the launch link from the private file it writes, since there is no terminal. */
+/**
+ * Starts zaslon-ui and reads the launch link from its output. zaslon-ui prints the link to a terminal only and
+ * writes no link file when it opens no browser, so it runs under `script`, which gives it a pseudo terminal.
+ */
 async function startServer(dir, home, env, tmp) {
   const p = placesOf(home);
   mkdirSync(p.configDir, { recursive: true });
   const args = ['--state-dir', p.stateDir, '--audit-file', p.audit, '--config-dir', p.configDir, '--policy-file', join(p.configDir, 'policy.yml'),
-    '--zaslon', join(dir, 'zaslon'), '--zaslon-version', 'dev', '--no-open', '--port', '47680'];
-  const child = spawn(join(dir, 'zaslon-ui'), args, { env: { ...env, TMPDIR: tmp }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    '--zaslon', join(dir, 'zaslon'), '--zaslon-version', 'dev', '--no-open', '--port', String(SMOKE_PORT)];
+  const bin = join(dir, 'zaslon-ui');
+  // BSD script (macOS) takes the command as arguments, util-linux script takes one command string.
+  const wrapped = process.platform === 'darwin'
+    ? ['-q', '/dev/null', bin, ...args]
+    : ['-q', '-e', '-c', [bin, ...args].map((a) => `'${a.replaceAll("'", "'\\''")}'`).join(' '), '/dev/null'];
+  const child = spawn('script', wrapped, { env: { ...env, TMPDIR: tmp }, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
   let log = '';
+  child.stdout.on('data', (b) => { log += b; });
   child.stderr.on('data', (b) => { log += b; });
-  for (let i = 0; i < 100; i++) {
-    const folder = readdirSync(tmp).find((d) => d.startsWith('zaslon-ui-launch-'));
-    if (folder) {
-      const page = readFileSync(join(tmp, folder, 'open.html'), 'utf8');
-      const link = /url=([^"]+)"/.exec(page)?.[1]?.replaceAll('&amp;', '&');
-      if (link) return { child, link };
-    }
-    if (child.exitCode !== null) throw new Error(`zaslon-ui exited: ${log}`);
+  for (let i = 0; i < 150; i++) {
+    const link = /http:\/\/127\.0\.0\.1:\d+\/\?t=[0-9a-f]+/.exec(log)?.[0];
+    if (link) return { child, link };
+    if (child.exitCode !== null) break;
     await new Promise((r) => setTimeout(r, 100));
   }
+  stopServer(child);
   throw new Error(`zaslon-ui gave no link: ${log}`);
+}
+
+/** Stops zaslon-ui and the `script` wrapper around it. */
+function stopServer(child) {
+  try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
 }
 
 function watch(page, problems, label) {
@@ -106,6 +117,9 @@ function watch(page, problems, label) {
   page.on('requestfailed', (r) => { const why = r.failure()?.errorText ?? ''; if (why !== 'net::ERR_ABORTED') problems.push(`${label}: request failed: ${r.url()} ${why}`); });
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`${label}: HTTP ${r.status()} ${r.url()}`); });
 }
+
+/** Fixed port of the smoke server, away from the dashboard's usual range. */
+const SMOKE_PORT = 47680;
 
 /** Time a page gets after load to fetch and render its data. */
 const SETTLE_MS = 1200;
@@ -161,7 +175,7 @@ async function main() {
       build(work);
       seed(work, home, env);
       server = await startServer(work, home, env, tmp);
-      const stop = () => { try { process.kill(-server.child.pid, 'SIGTERM'); } catch { /* already gone */ } process.exit(130); };
+      const stop = () => { stopServer(server.child); process.exit(130); };
       process.once('SIGINT', stop);
       process.once('SIGTERM', stop);
       target = { base: new URL(server.link).origin + '/', launch: server.link };
@@ -177,7 +191,7 @@ async function main() {
       console.log(`smoke: ${LANGS.length * PAGES.length} page views clean, screenshots in ${out}`);
     }
   } finally {
-    if (server) process.kill(-server.child.pid, 'SIGTERM');
+    if (server) stopServer(server.child);
     rmSync(work, { recursive: true, force: true });
   }
 }
