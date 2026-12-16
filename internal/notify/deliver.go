@@ -89,7 +89,12 @@ func (r *flushRun) attempt(ctx context.Context, e Entry, name string) outcome {
 	}
 	ctx, cancel := context.WithTimeout(ctx, r.s.Settings.Timeout)
 	defer cancel()
-	res := ch.Send(ctx, r.s.Texts.Render(e.Event, e.At.In(r.now.Location()).Format(r.s.Cfg.TimeLayout)))
+	msg, err := r.message(e)
+	if err != nil {
+		r.rep.Failed++
+		return outcomeFailed
+	}
+	res := ch.Send(ctx, msg)
 	r.record(name, res)
 	if res.Delivered() {
 		r.rep.Sent++
@@ -97,6 +102,15 @@ func (r *flushRun) attempt(ctx context.Context, e Entry, name string) outcome {
 	}
 	r.rep.Failed++
 	return outcomeFailed
+}
+
+// message renders the text of an event. A digest is built when it is sent, from
+// what the audit log holds then.
+func (r *flushRun) message(e Entry) (Message, error) {
+	if e.Kind == KindWeeklyDigest {
+		return r.digestMessage(e.Event)
+	}
+	return r.s.Texts.Render(e.Event, e.At.In(r.now.Location()).Format(r.s.Cfg.TimeLayout)), nil
 }
 
 // channel builds a channel once per flush.

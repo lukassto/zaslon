@@ -288,7 +288,8 @@ cli.usage.migrate: |
 
 cli.usage.notify: |
   usage: zaslon notify flush
-         zaslon notify test CHANNEL [--format json]
+         zaslon notify test CHANNEL [--digest] [--format json]
+         zaslon notify digest --preview
          zaslon notify status
 
   Sends the events that the hook queued to the channels named in notify.yml.
@@ -298,8 +299,11 @@ cli.usage.notify: |
              host's Notification hook can run it as it is.
     test     send a fixed test message to one channel and show the result. A
              success lifts a pause that an earlier failure caused. Only a person
-             runs it, it refuses in an agent session. --format json prints
+             runs it, it refuses in an agent session. --digest sends the
+             weekly digest of this moment instead, and --format json prints
              the result as one document.
+    digest   with --preview, print the weekly digest of the last days on this
+             terminal. It sends nothing and needs no notify.yml.
     status   show the queue and the last result of every channel. It sends
              nothing and reads no credential.
 

@@ -176,6 +176,7 @@ rules:
     os.makedirs(conf, exist_ok=True)
     with open(os.path.join(conf, "notify.yml"), "w") as f:
         f.write("version: 1\nchannels:\n  local:\n    type: command\n    enabled: true\n    command: /bin/true\n"
+                "    digest: {enabled: true, weekday: sun, hour: 18}\n"
                 "  off:\n    type: command\n    enabled: false\n    command: /bin/true\nroutes:\n  ask_waiting: {to: [local], min_wait: 1m}\n")
     code, out = run(["notify", "test", "local", "--format", "json"], env)
     check("notify test --format json reports the channel as accepted", code == 0 and '"ok":true' in out and '"channel":"local"' in out, out)
@@ -186,6 +187,20 @@ rules:
     agent = dict(env, CLAUDECODE="1")
     code, out = run(["notify", "test", "local"], agent)
     check("notify test is refused inside an agent session", code != 0 and "agent" in out.lower(), out)
+
+    # weekly digest: the preview prints counts only and needs no log, the channel with the digest on says so
+    # in the status, and the digest goes through the same test path as the test message.
+    code, out = run(["notify", "digest", "--preview"], env)
+    check("notify digest --preview prints the digest without a log", code == 0 and "Zaslon: weekly digest" in out
+          and "Last 7 days: 0 allowed, 0 asked, 0 denied" in out and "Top rules that asked or denied: none" in out, out)
+    code, out = run(["notify", "digest"], env)
+    check("notify digest without --preview is a usage error", code == 2, out)
+    code, out = run(["notify", "status"], env)
+    check("notify status names the digest of a channel", code == 0 and "weekly_digest" in out, out)
+    code, out = run(["notify", "test", "local", "--digest", "--format", "json"], env)
+    check("notify test --digest reports the channel as accepted", code == 0 and '"ok":true' in out, out)
+    code, out = run(["notify", "test", "local", "--digest"], agent)
+    check("notify test --digest is refused inside an agent session", code != 0 and "agent" in out.lower(), out)
 
     # refused inside an agent session.
     env, path = fresh_home({"theme": "dark"})

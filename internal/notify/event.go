@@ -29,11 +29,15 @@ const (
 	KindReleaseExpiring Kind = "release_expiring"
 	// KindApprovalSuspended is an approval that was suspended.
 	KindApprovalSuspended Kind = "approval_suspended"
+	// KindWeeklyDigest is the weekly summary of one channel. A flush creates
+	// it, see [Sender.Flush]: it has no route, the digest settings of the
+	// channel decide who gets it.
+	KindWeeklyDigest Kind = "weekly_digest"
 )
 
 // Kinds lists every kind in a fixed order.
 func Kinds() []Kind {
-	return []Kind{KindAskWaiting, KindSecretRedacted, KindReleaseExpiring, KindApprovalSuspended}
+	return []Kind{KindAskWaiting, KindSecretRedacted, KindReleaseExpiring, KindApprovalSuspended, KindWeeklyDigest}
 }
 
 func kindNames() []string {
@@ -53,10 +57,13 @@ func (k Kind) Valid() bool { return slices.Contains(Kinds(), k) }
 type Event struct {
 	// ID is the file name without the extension: the creation time in
 	// milliseconds and a random part, so a name list sorts by age.
-	ID      string    `json:"id"`
-	Kind    Kind      `json:"kind"`
-	Rule    string    `json:"rule,omitempty"`
-	Project string    `json:"project,omitempty"`
+	ID      string `json:"id"`
+	Kind    Kind   `json:"kind"`
+	Rule    string `json:"rule,omitempty"`
+	Project string `json:"project,omitempty"`
+	// Channel names the one channel a weekly digest is for. Other kinds have
+	// none: their channels come from the routes.
+	Channel string    `json:"channel,omitempty"`
 	At      time.Time `json:"at"`
 }
 
@@ -163,6 +170,7 @@ func ParseEntry(cfg Config, name string, data []byte) (Entry, error) {
 	switch {
 	case !e.Kind.Valid(), name != e.ID+".json", !validID(e.ID), e.At.IsZero():
 	case f.Rule(e.Rule) != e.Rule, f.Project(e.Project) != e.Project:
+	case (e.Kind == KindWeeklyDigest) != (e.Channel != "") || e.Channel != "" && !validName(e.Channel, cfg.Credentials.NameMaxRunes):
 	case e.Attempts < 0, len(e.Done) > cfg.Limits.StateEntries, slices.ContainsFunc(e.Done, func(n string) bool { return !validName(n, cfg.Credentials.NameMaxRunes) }):
 	default:
 		return e, nil

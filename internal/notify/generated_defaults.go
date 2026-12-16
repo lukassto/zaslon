@@ -40,6 +40,12 @@ func generatedConfig() Config {
 			RatePer:      3600000000000,
 			Lead:         600000000000,
 		},
+		Digest: DigestConfig{
+			Weekday:    "mon",
+			Hour:       8,
+			WindowDays: 7,
+			TopRules:   3,
+		},
 		Bounds: BoundsConfig{
 			Timeout: DurationRange{
 				Min: 500000000,
@@ -116,6 +122,7 @@ func generatedTexts() Texts {
 			"release_expiring":   "Zaslon: release expiring",
 			"secret_redacted":    "Zaslon: secret redacted",
 			"test":               "Zaslon: test message",
+			"weekly_digest":      "Zaslon: weekly digest",
 		},
 		Detail: map[string]string{
 			"project":   "project {value}",
@@ -123,6 +130,18 @@ func generatedTexts() Texts {
 			"separator": ", ",
 			"test":      "Sent by zaslon notify test. Nothing is wrong.",
 			"time":      "{value}",
+		},
+		Digest: map[string]string{
+			"approvals":      "Approvals: {new} new, {expired} expired",
+			"change":         "Against the week before: allowed {allow}, asked {ask}, denied {deny}",
+			"counts":         "Last {days} days: {allow} allowed, {ask} asked, {deny} denied",
+			"dashboard":      "Dashboard: run zaslon ui on your machine.",
+			"period":         "Week up to {date}",
+			"rule_item":      "{rule} ({count})",
+			"rule_separator": ", ",
+			"rules":          "Top rules that asked or denied: {rules}",
+			"rules_none":     "Top rules that asked or denied: none",
+			"suggestions":    "Open learn suggestions: {count}",
 		},
 	}
 }

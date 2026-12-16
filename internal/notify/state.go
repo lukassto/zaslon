@@ -37,6 +37,9 @@ type State struct {
 	// Announced maps the id of a release event to its end, so a release is
 	// announced once.
 	Announced map[string]time.Time `json:"announced,omitempty"`
+	// Digests maps a channel to the slot of the last weekly digest that was
+	// queued for it, see [DigestSlot].
+	Digests map[string]time.Time `json:"digests,omitempty"`
 	// Dropped counts events that were discarded: too old, too many attempts,
 	// invalid or unrouted.
 	Dropped int `json:"dropped,omitempty"`
@@ -91,6 +94,7 @@ func (st *State) prune(cfg Config, now time.Time) {
 			delete(st.Announced, k)
 		}
 	}
+	capOldest(st.Digests, cfg.Limits.StateEntries)
 	capOldest(st.Dedupe, cfg.Limits.StateEntries)
 	capOldest(st.Announced, cfg.Limits.StateEntries)
 	for name, c := range st.Channels {

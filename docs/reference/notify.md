@@ -23,10 +23,11 @@ A message therefore leaves when a `flush` runs, not at the moment of the event. 
 | `ask_waiting` | A call got the verdict ask, so a person has to decide. A deny queues nothing. |
 | `secret_redacted` | A secret was removed from a tool output. |
 | `release_expiring` | A [scoped release](approvals.md) ends within its lead time. `flush` finds it in the approvals file and announces each release once. |
+| `weekly_digest` | The [weekly digest](#weekly-digest) of one channel. It is off unless a channel turns it on, it has no route, and `flush` creates it. |
 
 ## What a message holds
 
-A message has a title and one line: the rule id, the project name and the time. For example:
+A message has a title and one line: the rule id, the project name and the time. The weekly digest is the exception, it has several lines of counts, see [weekly digest](#weekly-digest). For example:
 
 ```text
 Zaslon: ask waiting
@@ -34,6 +35,56 @@ rule bash.rm-rf-root, project myapp, 14:32
 ```
 
 It never holds the command, a path, the text that matched, the labels of a redaction, the session id or the text of the host's own notification. The event has no field for them. The rule id must be a plain lower case identifier of at most 64 characters, and the project name is the base name of the project directory with every character outside ASCII letters, digits, dot, dash and underscore replaced by an underscore, cut to 40 characters. Both come from places that someone else may control, so anything else is dropped. The wording is fixed. A test pushes a command, a secret-shaped value and a sentence through every channel and checks that none of them arrives.
+
+## Weekly digest
+
+A channel can get one summary a week. It is off by default and is set per channel with `digest`:
+
+```yaml
+channels:
+  phone:
+    type: ntfy
+    enabled: true
+    server: https://ntfy.example.org
+    topic: zaslon-7f3k
+    digest: {enabled: true, weekday: mon, hour: 8}
+```
+
+`weekday` is `mon` to `sun` and `hour` is the hour of the day, 0 to 23, on the wall clock of the machine. Both default to Monday and 8 when the block leaves them out. The digest has no entry under `routes`: a route for `weekly_digest` is an error. The kind can stand in `quiet_hours.allow`, which lets the digest go out during the quiet hours.
+
+The digest is built from the [audit log](cli.md#audit), which `flush` only reads. It covers the last 7 calendar days up to the moment the digest was queued, and the 7 days before them for the comparison. It holds:
+
+- the number of calls that were allowed, asked and denied, and the change against the week before. Entries that only observed a verdict ([monitor mode](cli.md#monitor)) are not counted.
+- the three rules that asked or denied most, by rule id.
+- the approvals that were created and the ones that ended in the week.
+- the number of open [learn suggestions](cli.md#learn).
+- one line that says how to open the dashboard.
+
+It holds no command, no path and no project name, and no secret. The data behind the text has no field for any of them, rule ids pass the same filter as in every other message, and the wording is fixed English. For example:
+
+```text
+Zaslon: weekly digest
+Week up to 2026-12-14
+Last 7 days: 212 allowed, 9 asked, 2 denied
+Against the week before: allowed +31, asked -4, denied 0
+Top rules that asked or denied: bash.rm-rf-root (3), net.curl-post (2), git.force-push (2)
+Approvals: 1 new, 2 expired
+Open learn suggestions: 3
+Dashboard: run zaslon ui on your machine.
+```
+
+`zaslon notify digest --preview` prints the digest of the moment and sends nothing, and `zaslon notify test CHANNEL --digest` sends it to one channel at once. Neither changes which week counts as sent.
+
+### When it is sent
+
+`flush` queues a digest when the schedule of a channel has passed since the last one it queued, and the outbox and the state file keep that fact, so it holds across restarts:
+
+- A channel gets exactly one digest per week. A second flush in the same week queues nothing.
+- A week in which no `flush` ran gives one digest at the next flush, not one for each missed week.
+- The first flush that sees a channel with the digest on only remembers the current week. The first digest comes at the next scheduled time. Turning the digest off forgets the week.
+- The message is built when it is sent, from the log at that time. It waits for the [quiet hours](#notifyyml) and counts against the rate limit like any other message. A digest that waits longer than a day is dropped, as every undelivered event is.
+
+Because a message leaves when a `flush` runs, a digest arrives at the first `flush` after its time, see [run flush from the host](#run-flush-from-the-host).
 
 ## notify.yml
 
@@ -67,6 +118,7 @@ Unknown keys are errors, so a typo never falls back to a default. A problem is r
 | `version` | Must be 1. |
 | `channels.NAME` | One channel. The name holds letters, digits, dot, dash and underscore. |
 | `routes.KIND` | `to` lists the channel names for an event kind. `lead` is how long before its end a release is announced, only for `release_expiring`, default 10 minutes, 1 minute to 24 hours. `min_wait` (the dashboard calls it the delay before sending) holds an `ask_waiting` event in the outbox until it is that old, 0 to 1 hour, default none. The outbox cannot tell whether the ask was answered meanwhile, so the first flush after the wait sends it, and a flush that runs earlier leaves it queued. A kind without a route is dropped at the next flush. |
+| `channels.NAME.digest` | The [weekly digest](#weekly-digest) of the channel: `enabled`, `weekday` and `hour`. |
 | `quiet_hours` | `from` and `to` as `HH:MM` on the wall clock of the machine. The span may cross midnight. A kind outside `allow` waits in the outbox until the quiet hours end, or until it is too old. |
 | `rate_limit` | At most `max` sends per channel within `per`. Default 10 per hour, `max` 1 to 1000. Events over the limit wait. |
 | `dedupe` | The same kind, rule and project inside `window` is sent once. Default 10 minutes. A release announcement is never a repeat. |

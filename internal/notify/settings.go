@@ -46,7 +46,12 @@ type ChannelSpec struct {
 	Topic     string  `yaml:"topic"`
 	ChatID    string  `yaml:"chat_id"`
 	Command   string  `yaml:"command"`
+	// Digest is the weekly digest of the channel, off when absent.
+	Digest *DigestSpec `yaml:"digest"`
 }
+
+// digestOn reports whether the channel is enabled and has the digest on.
+func (c ChannelSpec) digestOn() bool { return c.Enabled && c.Digest != nil && c.Digest.Enabled }
 
 // Route says where one kind of event goes.
 type Route struct {
@@ -141,6 +146,14 @@ func (s *Settings) fillDefaults(cfg Config) {
 	if s.Dedupe.Window == 0 {
 		s.Dedupe.Window = d.DedupeWindow
 	}
+	for name, c := range s.Channels {
+		if c.Digest != nil {
+			d := *c.Digest
+			d.fill(cfg.Digest)
+			c.Digest = &d
+			s.Channels[name] = c
+		}
+	}
 	if r, ok := s.Routes[KindReleaseExpiring]; ok && r.Lead == 0 {
 		r.Lead = d.Lead
 		s.Routes[KindReleaseExpiring] = r
@@ -170,14 +183,27 @@ func (s Settings) Validate(cfg Config) error {
 
 type problem struct{ path, text string }
 
+// kindProblem says why a kind cannot have a route, or "" when it can.
+func kindProblem(k Kind) string {
+	switch {
+	case !k.Valid():
+		return "unknown event kind"
+	case k == KindWeeklyDigest:
+		return "the weekly digest has no route, turn it on with digest in a channel"
+	}
+	return ""
+}
+
 func (s Settings) routeProblems() []problem {
 	var out []problem
 	for _, k := range sortedKeys(s.Routes) {
 		r := s.Routes[k]
 		path := "routes." + string(k)
+		if text := kindProblem(k); text != "" {
+			out = append(out, problem{path, text})
+			continue
+		}
 		switch {
-		case !k.Valid():
-			out = append(out, problem{path, "unknown event kind"})
 		case len(r.To) == 0:
 			out = append(out, problem{path + ".to", "names no channel"})
 		case r.Lead != 0 && k != KindReleaseExpiring:
@@ -250,6 +276,9 @@ func (c ChannelSpec) problems(cfg Config, name string) []problem {
 		if !slices.Contains(set, f) {
 			out = append(out, problem{path + "." + f, "is required for a " + c.Type + " channel"})
 		}
+	}
+	if c.Digest != nil {
+		out = append(out, c.Digest.problems(path+".digest")...)
 	}
 	out = append(out, c.credentialProblems(cfg, path)...)
 	return append(out, c.valueProblems(path)...)

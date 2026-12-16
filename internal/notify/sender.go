@@ -19,6 +19,8 @@ type Sender struct {
 	// Channel builds the channel of a configured name. The composition decides
 	// which transport and which secrets it gets.
 	Channel func(name string, spec ChannelSpec) (Channel, error)
+	// Digest builds the weekly digest. Without it no digest is queued or sent.
+	Digest DigestSource
 	// LockPath is the file that keeps two flushes apart.
 	LockPath string
 }
@@ -67,6 +69,7 @@ func (s Sender) Flush(ctx context.Context, announce []Announcement) (Report, err
 	st, damaged := s.State.Load()
 	run := &flushRun{s: s, st: st, now: s.Now(), channels: map[string]Channel{}, rep: Report{StateDamaged: damaged}}
 	run.announce(announce)
+	run.announceDigests()
 	list, err := s.Outbox.List()
 	if err != nil {
 		return run.rep, err
@@ -103,7 +106,7 @@ func (r *flushRun) announce(events []Announcement) {
 
 // handle decides what happens to one entry.
 func (r *flushRun) handle(ctx context.Context, e Entry) {
-	targets := r.targets(e.Kind)
+	targets := r.targets(e.Event)
 	switch {
 	case r.now.Sub(e.At) > r.s.Cfg.Retry.MaxAge || e.Attempts >= r.s.Cfg.Retry.MaxAttempts, len(targets) == 0:
 		r.discard(e)
@@ -124,10 +127,17 @@ func (r *flushRun) discard(e Entry) {
 	_ = r.s.Outbox.Remove(e.ID)
 }
 
-// targets are the enabled channels the route of a kind names.
-func (r *flushRun) targets(k Kind) []string {
+// targets are the enabled channels the route of a kind names. A digest goes to
+// its own channel, and only while that channel still has the digest on.
+func (r *flushRun) targets(e Event) []string {
+	if e.Kind == KindWeeklyDigest {
+		if spec, ok := r.s.Settings.Channels[e.Channel]; ok && spec.digestOn() {
+			return []string{e.Channel}
+		}
+		return nil
+	}
 	var out []string
-	for _, name := range r.s.Settings.Routes[k].To {
+	for _, name := range r.s.Settings.Routes[e.Kind].To {
 		if spec, ok := r.s.Settings.Channels[name]; ok && spec.Enabled && !slices.Contains(out, name) {
 			out = append(out, name)
 		}
@@ -142,7 +152,7 @@ func dedupeKey(e Event) string { return string(e.Kind) + "|" + e.Rule + "|" + e.
 // said. An event that a channel took before is never a repeat: its other
 // channels still wait for it.
 func (r *flushRun) repeats(e Entry) bool {
-	if e.Kind == KindReleaseExpiring || len(e.Done) > 0 {
+	if e.Kind == KindReleaseExpiring || e.Kind == KindWeeklyDigest || len(e.Done) > 0 {
 		return false
 	}
 	last, ok := r.st.Dedupe[dedupeKey(e.Event)]

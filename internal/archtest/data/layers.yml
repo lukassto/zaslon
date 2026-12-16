@@ -71,6 +71,7 @@ packages:
   internal/replay:    {layer: app, may_import: []}
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
   internal/notifysend: {layer: app, may_import: [internal/notify]}
+  internal/notifydigest: {layer: app, may_import: [internal/approval, internal/audit, internal/notify]}
   internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
   internal/popup:     {layer: app, may_import: []}
   internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
@@ -98,6 +99,7 @@ packages:
       - internal/migrate
       - internal/notices
       - internal/notify
+      - internal/notifydigest
       - internal/policy
       - internal/popup
       - internal/presence
