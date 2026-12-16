@@ -245,7 +245,7 @@ func generatedTemplates() map[string]string {
 		"cli.home.reason.unknown":                          "the owner of {path} cannot be determined on this platform",
 		"cli.home.reason.writable":                         "{path} is writable by its group or by everyone (use chmod 700)",
 		"cli.home.refused":                                 "zaslon: ZASLON_HOME is not usable: {reason}. Nothing is read from the default locations while it is set.",
-		"cli.hook.config_invalid":                          "zaslon: the configuration is invalid and every call is answered with ask until it is fixed: {error}",
+		"cli.hook.config_invalid":                          "zaslon: the configuration is invalid and tool calls are answered with ask and tool output is redacted with the built-in defaults until it is fixed: {error}",
 		"cli.hook.config_invalid_reason":                   "The Zaslon configuration is invalid",
 		"cli.hook.env_ignored":                             "zaslon: ignoring {names} in the hook environment. The hook reads its settings from the config file only, because a repository can set variables through the env block of the Claude Code settings.",
 		"cli.hook.setup_failed":                            "zaslon: the guard could not be set up and every call is answered with ask: {error}",

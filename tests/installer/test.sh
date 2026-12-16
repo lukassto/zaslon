@@ -7,15 +7,17 @@
 #
 # Needs: docker, python3. Nothing is downloaded from GitHub. The server listens on
 # 127.0.0.1 only and is reached from containers as host.docker.internal.
-# Images are pinned by digest (resolved once, see below); the two curl images are built
+# Images are pinned by digest in scripts/images.env; the two curl images are built
 # once locally with a single package install each, there are no retry loops.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 W=$HERE/.work
 INSTALLER=${INSTALLER:-$HERE/../../scripts/install.sh}
 
-ALPINE='alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc'    # 3.20
-DEBIAN='debian@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e'    # 12-slim
+# shellcheck source=scripts/images.env
+. "$HERE/../../scripts/images.env"
+ALPINE=$ALPINE_IMAGE    # 3.20
+DEBIAN=$DEBIAN_IMAGE    # 12-slim
 IMG_ALPINE_CURL=zaslon-it-alpine-curl
 IMG_DEBIAN_CURL=zaslon-it-debian-curl
 IMG_WGET=$ALPINE # busybox wget only, no curl

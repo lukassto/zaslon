@@ -26,6 +26,8 @@ Every line a pull request adds or changes must also meet the stricter limits in 
 
 Docker is enough for these, nothing else has to be installed. `make docs-docker` runs the prose lint (Vale) and `make links-docker` the offline link check, both with images pinned by digest and the repository mounted read-only. `make e2e-docker` builds a Linux binary and runs `init`, `doctor` and `uninstall` on a pty in a throwaway container with a clean home directory. CI runs the last one as the job `e2e-docker`.
 
+The images of these checks, the installer tests, the release rehearsal and the evaluation are pinned in `scripts/images.env`. Anonymous pulls from shared CI runners hit the Docker Hub rate limit, so they come from `ghcr.io` where the project publishes there, and Docker Hub official images through `mirror.gcr.io`, a cache of Docker Hub. The digest fixes the content.
+
 ## Release changes
 
 A change to the release files (`.goreleaser.yaml`, the release-please files, the release, reproducibility and verify workflows, `scripts/mkrules` or `scripts/release-*.sh`) can only fail for real when a release runs. Run `make release-rehearsal` before you push such a change: it builds the release twice in a pinned GoReleaser container and needs only Docker. CI runs the same rehearsal on every pull request that touches these files and on its weekly and manual runs, and the `gate` check requires it. What it proves is described in [supply chain](docs/explanation/supply-chain.md#release-rehearsal).

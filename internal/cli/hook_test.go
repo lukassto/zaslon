@@ -197,6 +197,49 @@ func TestHookConfigProblemsFailClosed(t *testing.T) {
 	}
 }
 
+func TestHookPostRedactsWithAnInvalidConfig(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
+	h := newHarness(t)
+	h.env.HookStateDir = func() (string, error) { return filepath.Join(h.root, "state"), nil }
+	h.setConfig("bogus: 1\n")
+	h.stdin(postWithSecret("s-bad", ""))
+	if code := h.run("hook", "post"); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	h.mustContain("stdout", h.out.String(), `"updatedToolOutput"`, "[REDACTED:")
+	h.mustNotContain("stdout", h.out.String(), notifyKey)
+	h.mustContain("stderr", h.errb.String(), `config key "bogus"`)
+	h.mustNotContain("stderr", h.errb.String(), notifyKey)
+	rep, err := audit.Verify(h.auditPath())
+	if err != nil || !rep.OK || rep.Entries == 0 {
+		t.Fatalf("audit: %+v %v stderr %s", rep, err, h.errb.String())
+	}
+	if raw := readFile(t, h.auditPath()); strings.Contains(raw, notifyKey) {
+		t.Errorf("the audit log holds the secret: %s", raw)
+	}
+
+	// A pre event with the same broken config still asks.
+	h.out.Reset()
+	h.stdin(pre("ls"))
+	h.run("hook", "pre")
+	dec, reason := permission(t, h.out.String())
+	if dec != "ask" || !strings.Contains(reason, "zaslon.config") {
+		t.Errorf("pre: decision %q reason %q", dec, reason)
+	}
+	if len(h.judge.calls) != 0 {
+		t.Error("the judge ran with a broken config")
+	}
+
+	// A valid config redacts as before and prints no config error.
+	ok := newHarness(t)
+	ok.stdin(postWithSecret("s-ok", ""))
+	ok.run("hook", "post")
+	ok.mustContain("stdout", ok.out.String(), "[REDACTED:")
+	ok.mustNotContain("stderr", ok.errb.String(), "config key")
+}
+
 func TestHookWithoutEngineFailsClosed(t *testing.T) {
 	h := newHarness(t)
 	h.env.Engine = nil

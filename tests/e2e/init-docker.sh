@@ -9,7 +9,9 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$HERE/../..
-IMAGE='python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89'
+# shellcheck source=scripts/images.env
+. "$ROOT/scripts/images.env"
+IMAGE=$PYTHON_IMAGE
 NAME=zaslon-it-e2e-$$
 WORK=$(mktemp -d)
 
