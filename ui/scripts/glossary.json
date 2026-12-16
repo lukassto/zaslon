@@ -1,5 +1,5 @@
 {
-  "note": "Agreed terms for the German and Russian catalogues. A term applies when its English pattern matches the English value of a key; the translation then has to match one of the patterns in `use`, and must not match any in `avoid`. `skip` lists key prefixes where the English word is a command, a flag or a column name and stays as it is. `keep` words stay verbatim wherever English has them. `fixed` pins whole values. `serverSkip` lists, per term id, key prefixes of internal/messages where the English word means something else (a software release, or a command, field or file name such as `zaslon rules update`, `redirect.rules` or `policy.yml`), read by internal/messages/glossary_test.go for de.yml and ru.yml.",
+  "note": "Agreed terms for the German and Russian catalogues. A term applies when its English pattern matches the English value of a key; the translation then has to match one of the patterns in `use`, and must not match any in `avoid`. `skip` lists key prefixes where the English word is a command, a flag or a column name and stays as it is. `keep` words stay verbatim wherever English has them. `fixed` pins whole values. `serverSkip` lists, per term id, key prefixes of internal/messages where the English word means something else (a software release, or a command, field or file name such as `zaslon rules update`, `redirect.rules` or `policy.yml`), read by internal/messages/glossary_test.go for de.yml and ru.yml. The nav labels `page.approvals.nav_label` and `page.rules.nav_label` are deliberate short forms that fit the sidebar on one line, so they are exempt from the approval and policy terms and pinned here instead.",
   "keep": [
     "Zaslon",
     "SQL",
@@ -82,7 +82,11 @@
         "use": [
           "политик"
         ]
-      }
+      },
+      "skip": [
+        "page.approvals.nav_label",
+        "page.rules.nav_label"
+      ]
     },
     {
       "id": "session",
@@ -146,7 +150,9 @@
         ]
       },
       "skip": [
-        "console."
+        "console.",
+        "page.approvals.nav_label",
+        "page.rules.nav_label"
       ]
     },
     {
@@ -418,6 +424,14 @@
     "page.settings.title": {
       "de": "Einstellungen",
       "ru": "Настройки"
+    },
+    "page.approvals.nav_label": {
+      "de": "Rückfragen",
+      "ru": "Вопросы"
+    },
+    "page.rules.nav_label": {
+      "de": "Regeln und Policy",
+      "ru": "Правила"
     }
   },
   "serverSkip": {

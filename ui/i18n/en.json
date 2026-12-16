@@ -442,6 +442,7 @@
   "page.query.hint": "Your own read-only SQL over the audit index.",
   "page.query.title": "Query",
   "page.rules.hint": "Look up a rule, try a command, edit your policy.",
+  "page.rules.nav_label": "Rules and policy",
   "page.rules.title": "Rules and policy",
   "page.search.hint": "Rules, shapes and reasons. Results group by rule or session. Read-only.",
   "page.search.title": "Search",
