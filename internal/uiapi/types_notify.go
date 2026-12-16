@@ -30,6 +30,8 @@ type NotifyChannel struct {
 	Topic     string     `json:"topic"`
 	ChatID    string     `json:"chat_id"`
 	Command   string     `json:"command"`
+	// Digest is the weekly digest of the channel.
+	Digest NotifyDigest `json:"digest"`
 }
 
 // NotifyChannelState is what the guard knows about a saved channel.

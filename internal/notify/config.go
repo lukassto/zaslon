@@ -24,6 +24,7 @@ type Config struct {
 	Limits      LimitsConfig        `yaml:"limits"`
 	Retry       RetryConfig         `yaml:"retry"`
 	Defaults    DefaultsConfig      `yaml:"defaults"`
+	Digest      DigestConfig        `yaml:"digest"`
 	Bounds      BoundsConfig        `yaml:"bounds"`
 	Credentials CredentialsConf     `yaml:"credentials"`
 	Types       map[string]FieldSet `yaml:"types"`
@@ -75,6 +76,7 @@ func (c Config) validate() error {
 	if c.Version < 1 || c.Files.FileMode&0o077 != 0 || c.Files.DirMode&0o077 != 0 {
 		errs = append(errs, errors.New("version must be positive and the file modes private"))
 	}
+	errs = append(errs, c.Digest.validate()...)
 	errs = append(errs, c.validateNumbers()...)
 	errs = append(errs, c.validateTypes()...)
 	return errors.Join(errs...)

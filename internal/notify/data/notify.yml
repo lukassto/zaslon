@@ -36,6 +36,13 @@ defaults:
   rate_per: 1h
   lead: 10m              # release_expiring: tell this long before the end
 
+# The weekly digest of a channel, see digest in notify.yml.
+digest:
+  weekday: mon           # when a channel turns the digest on and names no day
+  hour: 8                # local hour, 0 to 23
+  window_days: 7         # the period a digest covers, and the one before it
+  top_rules: 3           # rules named in a digest
+
 bounds:
   timeout: {min: 500ms, max: 30s}
   lead: {min: 1m, max: 24h}

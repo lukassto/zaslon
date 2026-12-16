@@ -179,7 +179,7 @@ func (s *Server) notifyRoutes(m *mux, ch uiapi.Writes) {
 		if err != nil {
 			return nil, err
 		}
-		return ch.TestNotify(c, who, in.Channel)
+		return ch.TestNotify(c, who, in.Channel, in.Digest)
 	}))
 }
 

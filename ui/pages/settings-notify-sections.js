@@ -2,7 +2,7 @@
 import { ui } from '../index.js';
 import { t } from '../lib/i18n.js';
 import { note } from './kit.js';
-import { fieldRows, plainSwitch, statusText } from './settings-notify-channel.js';
+import { digestRows, fieldRows, plainSwitch, statusText } from './settings-notify-channel.js';
 import { channelOf, newChannel, removeChannel } from './settings-notify-model.js';
 
 const WAITS = Object.freeze([0, 30, 60, 120, 300, 600, 1800, 3600]);
@@ -21,7 +21,7 @@ const DEFAULT_QUIET = Object.freeze({ from: '22:00', to: '07:00' });
  * @property {(() => void)[]} refreshers Run after every edit, to keep derived texts and buttons current.
  * @property {() => void} touch Counts the changes after an edit.
  * @property {() => void} build Builds the sections again after a change of structure.
- * @property {(name: string) => Promise<void>} sendTest
+ * @property {(name: string, digest?: boolean) => Promise<void>} sendTest A test message, or the digest of this moment when `digest` is set.
  */
 
 /** @param {number} seconds @returns {string} */
@@ -47,11 +47,13 @@ export function channelSection(st, c) {
   const state = data.state.find((/** @type {any} */ s) => s.name === c.name);
   const status = ui.FormStatic('');
   const test = ui.Button({ label: t('settings.notify.test.button'), size: 'sm', write: true, onClick: () => void sendTest(c.name) });
+  const digest = ui.Button({ label: t('settings.notify.digest.send'), size: 'sm', write: true, onClick: () => void sendTest(c.name, true) });
   const hint = note('');
   // A test goes through the saved file, so it needs the channel saved, unchanged and on.
   const sync = () => {
     const ready = Boolean(saved) && saved.enabled && JSON.stringify(saved) === JSON.stringify(c);
     test.disabled = !ready;
+    digest.disabled = !ready;
     hint.textContent = ready ? '' : t(saved ? 'settings.notify.test.save_first' : 'settings.notify.test.new');
     status.textContent = saved ? statusText(state) : t('settings.notify.status.unsaved');
   };
@@ -61,8 +63,9 @@ export function channelSection(st, c) {
   return ui.FormSection({ title: `${c.name} · ${t(`settings.notify.type.${c.type}`)}`, rows: [
     row(t('settings.notify.enabled.row'), t('settings.notify.enabled.hint'), on),
     ...fieldRows({ c, spec, service: data.keychain_service, touch }),
+    ...digestRows({ c, weekdays: data.weekdays, touch }),
     row(t('settings.notify.status.row'), '', status),
-    ui.Stack({ dir: 'row', gap: 'sm', children: [test, ui.Button({ label: t('settings.notify.remove'), size: 'sm', onClick: () => { removeChannel(draft, c.name); build(); touch(); } }), hint] }),
+    ui.Stack({ dir: 'row', gap: 'sm', children: [test, digest, ui.Button({ label: t('settings.notify.remove'), size: 'sm', onClick: () => { removeChannel(draft, c.name); build(); touch(); } }), hint] }),
   ] });
 }
 

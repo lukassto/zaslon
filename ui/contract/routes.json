@@ -290,7 +290,7 @@
       "response": "NotifyTestResult",
       "write": true,
       "presence": true,
-      "summary": "Send the fixed test message through one saved, enabled channel, like zaslon notify test."
+      "summary": "Send the fixed test message, or with digest the weekly digest of this moment, through one saved, enabled channel, like zaslon notify test."
     },
     {
       "method": "GET",

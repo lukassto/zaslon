@@ -21,6 +21,9 @@ export function flat(doc) {
     out[`channels.${c.name}.allow_http`] = String(c.allow_http);
     for (const f of CRED_FIELDS) out[`channels.${c.name}.${f}`] = credText(c[f]);
     for (const f of TEXT_FIELDS) out[`channels.${c.name}.${f}`] = c[f];
+    out[`channels.${c.name}.digest.enabled`] = String(c.digest.enabled);
+    out[`channels.${c.name}.digest.weekday`] = c.digest.weekday;
+    out[`channels.${c.name}.digest.hour`] = String(c.digest.hour);
   }
   for (const r of doc.routes) {
     out[`routes.${r.kind}.to`] = r.to.join(', ');
@@ -55,8 +58,11 @@ export function problemOf(draft, types) {
 /** @param {any} draft @param {string} name @returns {any} */
 export const channelOf = (draft, name) => draft.channels.find((/** @type {any} */ c) => c.name === name);
 
-/** @param {string} name @param {string} type @returns {any} A new channel is off and holds no credential. */
-export const newChannel = (name, type) => ({ name, type, enabled: false, url: { kind: 'none', ref: '' }, token: { kind: 'none', ref: '' }, allow_http: false, server: '', topic: '', chat_id: '', command: '' });
+/** The schedule a new channel starts with. It matches the defaults of the guard (internal/notify/data/notify.yml), and the digest is off. */
+const DEFAULT_DIGEST = Object.freeze({ enabled: false, weekday: 'mon', hour: 8 });
+
+/** @param {string} name @param {string} type @returns {any} A new channel is off, holds no credential and has no digest. */
+export const newChannel = (name, type) => ({ name, type, enabled: false, url: { kind: 'none', ref: '' }, token: { kind: 'none', ref: '' }, allow_http: false, server: '', topic: '', chat_id: '', command: '', digest: { ...DEFAULT_DIGEST } });
 
 /** @param {any} draft @param {string} name Removing a channel also takes it out of every route. */
 export function removeChannel(draft, name) {

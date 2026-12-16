@@ -35,6 +35,8 @@ func (c notifyCmd) Run(ctx context.Context, args []string) int {
 		return c.withSender(ctx, args[1:], c.status, ExitOK)
 	case "test":
 		return c.withSender(ctx, args[1:], c.test, ExitFail)
+	case "digest":
+		return c.digest(args[1:])
 	}
 	return c.usageError("cli.usage.notify", "")
 }
@@ -103,6 +105,7 @@ func (c notifyCmd) sender(cfg notify.Config, set notify.Settings, rc config.Conf
 		State:    notify.StateStore{FS: w.FS, Path: notify.StatePath(cfg, dir), Cfg: cfg},
 		LockPath: filepath.Join(dir, cfg.Files.Lock),
 		Channel:  func(_ string, spec notify.ChannelSpec) (notify.Channel, error) { return notify.Build(spec, deps) },
+		Digest:   c.digestSource(cfg, rc),
 	}, nil
 }
 
@@ -182,19 +185,37 @@ type testDoc struct {
 	Reason  string `json:"reason"`
 }
 
-// testArgs reads CHANNEL and the optional --format json.
-func testArgs(args []string) (name string, asJSON, ok bool) {
-	switch {
-	case len(args) == 1:
-		return args[0], false, true
-	case len(args) == 3 && args[1] == "--format" && args[2] == "json":
-		return args[0], true, true
+// testOpts are the arguments of `notify test`.
+type testOpts struct {
+	channel string
+	asJSON  bool
+	digest  bool
+}
+
+// testArgs reads CHANNEL and the optional --digest and --format json, in any
+// order after the channel.
+func testArgs(args []string) (testOpts, bool) {
+	if len(args) == 0 {
+		return testOpts{}, false
 	}
-	return "", false, false
+	o := testOpts{channel: args[0]}
+	for i := 1; i < len(args); i++ {
+		switch {
+		case args[i] == "--digest" && !o.digest:
+			o.digest = true
+		case args[i] == "--format" && i+1 < len(args) && args[i+1] == "json" && !o.asJSON:
+			o.asJSON = true
+			i++
+		default:
+			return testOpts{}, false
+		}
+	}
+	return o, true
 }
 
 func (c notifyCmd) test(ctx context.Context, sd notify.Sender, args []string, res config.Resolved) int {
-	name, asJSON, ok := testArgs(args)
+	o, ok := testArgs(args)
+	name, asJSON := o.channel, o.asJSON
 	if !ok {
 		c.print(c.Err, "cli.notify.test_usage")
 		return ExitUsage
@@ -202,7 +223,11 @@ func (c notifyCmd) test(ctx context.Context, sd notify.Sender, args []string, re
 	if c.refuseAgent("notify test", res.Config) {
 		return ExitFail
 	}
-	result, err := sd.Test(ctx, name)
+	send := sd.Test
+	if o.digest {
+		send = sd.TestDigest
+	}
+	result, err := send(ctx, name)
 	switch {
 	case errors.Is(err, notify.ErrUnknownChannel):
 		c.printf(c.Err, "cli.notify.test_unknown", "path", c.notifySettingsPath(sd.Cfg), "channel", name)

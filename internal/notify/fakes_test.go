@@ -199,6 +199,8 @@ type world struct {
 	dir   string
 	built map[string]int
 	rnd   *counterRand
+	// digest is the source of the weekly digest, nil for none.
+	digest DigestSource
 }
 
 const testDir = "/state/notify"
@@ -225,7 +227,7 @@ func (w *world) sender() Sender {
 	return Sender{
 		Cfg: w.cfg, Settings: w.set, Texts: mustTexts(w.t), Outbox: w.outbox(), Now: w.clk.Now,
 		State:    StateStore{FS: w.fs, Path: w.dir + "/state.json", Cfg: w.cfg},
-		LockPath: w.dir + "/flush.lock",
+		LockPath: w.dir + "/flush.lock", Digest: w.digest,
 		Channel: func(name string, spec ChannelSpec) (Channel, error) {
 			w.built[name]++
 			return Build(spec, deps)

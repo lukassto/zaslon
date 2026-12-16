@@ -3325,6 +3325,9 @@
         },
         "command": {
           "type": "string"
+        },
+        "digest": {
+          "$ref": "#/$defs/NotifyDigest"
         }
       },
       "required": [
@@ -3337,7 +3340,8 @@
         "server",
         "topic",
         "chat_id",
-        "command"
+        "command",
+        "digest"
       ]
     },
     "NotifyChannelState": {
@@ -3414,7 +3418,8 @@
               "ask_waiting",
               "secret_redacted",
               "release_expiring",
-              "approval_suspended"
+              "approval_suspended",
+              "weekly_digest"
             ]
           }
         }
@@ -3588,6 +3593,12 @@
         },
         "keychain_service": {
           "type": "string"
+        },
+        "weekdays": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -3608,7 +3619,8 @@
         "queued",
         "last_flush",
         "dropped",
-        "keychain_service"
+        "keychain_service",
+        "weekdays"
       ]
     },
     "NotifySave": {
@@ -3661,10 +3673,14 @@
       "properties": {
         "channel": {
           "type": "string"
+        },
+        "digest": {
+          "type": "boolean"
         }
       },
       "required": [
-        "channel"
+        "channel",
+        "digest"
       ]
     },
     "NotifyTestResult": {
@@ -3699,6 +3715,36 @@
       },
       "required": [
         "synonyms"
+      ]
+    },
+    "NotifyDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "weekday": {
+          "enum": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ]
+        },
+        "hour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        }
+      },
+      "required": [
+        "enabled",
+        "weekday",
+        "hour"
       ]
     }
   }

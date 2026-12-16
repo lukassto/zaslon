@@ -7,6 +7,7 @@ title:
   secret_redacted: "Zaslon: secret redacted"
   release_expiring: "Zaslon: release expiring"
   approval_suspended: "Zaslon: approval suspended"
+  weekly_digest: "Zaslon: weekly digest"
   test: "Zaslon: test message"
 
 detail:
@@ -15,3 +16,18 @@ detail:
   time: "{value}"
   separator: ", "
   test: "Sent by zaslon notify test. Nothing is wrong."
+
+# The lines of the weekly digest. {value} is a date, a count or a list of rule
+# ids that passed the filter of their field. A line never holds a command, a
+# path or a secret: the digest is built from counts and rule ids.
+digest:
+  period: "Week up to {date}"
+  counts: "Last {days} days: {allow} allowed, {ask} asked, {deny} denied"
+  change: "Against the week before: allowed {allow}, asked {ask}, denied {deny}"
+  rules: "Top rules that asked or denied: {rules}"
+  rules_none: "Top rules that asked or denied: none"
+  rule_item: "{rule} ({count})"
+  rule_separator: ", "
+  approvals: "Approvals: {new} new, {expired} expired"
+  suggestions: "Open learn suggestions: {count}"
+  dashboard: "Dashboard: run zaslon ui on your machine."

@@ -19,6 +19,12 @@ var (
 // success lifts a pause that an earlier failure caused. The message holds no
 // event data, so it proves the channel and nothing else.
 func (s Sender) Test(ctx context.Context, name string) (Result, error) {
+	now := s.Now()
+	return s.sendNow(ctx, name, s.Texts.TestMessage(now.Format(s.Cfg.TimeLayout), now))
+}
+
+// sendNow sends one message to an enabled channel and records the result.
+func (s Sender) sendNow(ctx context.Context, name string, m Message) (Result, error) {
 	spec, ok := s.Settings.Channels[name]
 	switch {
 	case !ok:
@@ -35,7 +41,7 @@ func (s Sender) Test(ctx context.Context, name string) (Result, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.Settings.Timeout)
 	defer cancel()
-	res := ch.Send(ctx, s.Texts.TestMessage(r.now.Format(s.Cfg.TimeLayout), r.now))
+	res := ch.Send(ctx, m)
 	r.record(name, res)
 	return res, s.State.Save(r.st, r.now)
 }
@@ -75,6 +81,9 @@ func (s Sender) Status() (Status, error) {
 			if slices.Contains(s.Settings.Routes[k].To, name) {
 				cs.Kinds = append(cs.Kinds, k)
 			}
+		}
+		if spec.digestOn() {
+			cs.Kinds = append(cs.Kinds, KindWeeklyDigest)
 		}
 		out.Channels = append(out.Channels, cs)
 	}

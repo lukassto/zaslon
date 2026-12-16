@@ -28,15 +28,21 @@ async function save(st) {
 }
 
 /**
- * Sends the test message through a saved channel, after asking, and shows what came of it.
- * @param {import('./settings-notify-sections.js').NotifyState} st @param {string} name
+ * Sends the test message, or the digest of this moment, through a saved channel after asking, and shows what came of it.
+ * @param {import('./settings-notify-sections.js').NotifyState} st @param {string} name @param {boolean} [digest]
  */
-async function sendTest(st, name) {
+async function sendTest(st, name, digest = false) {
   const { ctx } = st;
-  if (!(await ctx.guard.ask({ title: t('settings.notify.test.title', { name }), lines: [t('settings.notify.test.line_sends'), t('settings.notify.test.line_content')], cta: t('settings.notify.test.send') }))) return;
+  const words = digest
+    ? { title: t('settings.notify.digest.send_title', { name }), lines: [t('settings.notify.digest.line_sends'), t('settings.notify.digest.line_content')], cta: t('settings.notify.digest.send') }
+    : { title: t('settings.notify.test.title', { name }), lines: [t('settings.notify.test.line_sends'), t('settings.notify.test.line_content')], cta: t('settings.notify.test.send') };
+  if (!(await ctx.guard.ask(words))) return;
   try {
-    const r = await ctx.admin.testNotify(name);
-    ctx.toast(r.ok ? t('settings.notify.test.ok', { name }) : t('settings.notify.test.failed', { name, reason: t(`settings.notify.reason.${r.message || 'transient'}`) }), { kind: r.ok ? 'ok' : 'warn' });
+    const r = await ctx.admin.testNotify(name, digest);
+    const reason = t(`settings.notify.reason.${r.message || 'transient'}`);
+    const done = digest ? t('settings.notify.digest.ok', { name }) : t('settings.notify.test.ok', { name });
+    const failed = digest ? t('settings.notify.digest.failed', { name, reason }) : t('settings.notify.test.failed', { name, reason });
+    ctx.toast(r.ok ? done : failed, { kind: r.ok ? 'ok' : 'warn' });
     st.data.state = (await ctx.admin.notify()).state;
     st.build();
   } catch (e) {
@@ -58,7 +64,7 @@ export function notifyTab(ctx) {
   const bar = ui.Savebar({ onSave: () => void save(st), onDiscard: () => { st.draft = clone(st.base); build(); } });
   /** @type {import('./settings-notify-sections.js').NotifyState} */
   const st = {
-    ctx, data: null, base: null, draft: null, refreshers: [], build: () => build(), sendTest: (name) => sendTest(st, name),
+    ctx, data: null, base: null, draft: null, refreshers: [], build: () => build(), sendTest: (name, digest) => sendTest(st, name, digest),
     touch: () => {
       bar.setCount(Object.keys(changes(st.base, st.draft)).length);
       st.refreshers.forEach((f) => f());

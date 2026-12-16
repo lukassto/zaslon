@@ -14,6 +14,7 @@ import (
 type Texts struct {
 	Title  map[string]string `yaml:"title"`
 	Detail map[string]string `yaml:"detail"`
+	Digest map[string]string `yaml:"digest"`
 }
 
 // DefaultTexts returns the built-in wording, from the table that
@@ -43,6 +44,11 @@ func SourceTexts() (Texts, error) {
 	for _, key := range []string{"rule", "project", "time", "separator", "test"} {
 		if t.Detail[key] == "" {
 			return Texts{}, errors.New("notify texts: detail." + key + " is empty")
+		}
+	}
+	for _, key := range digestTextKeys() {
+		if t.Digest[key] == "" {
+			return Texts{}, errors.New("notify texts: digest." + key + " is empty")
 		}
 	}
 	return t, nil
