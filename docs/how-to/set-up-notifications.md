@@ -19,6 +19,15 @@ Zaslon can send a short message to your phone or a chat when an agent waits for 
 
 The page writes the file in a fixed order and checks it with the parser of `zaslon notify`, so a saved file is one that Zaslon accepts. Comments in the file are not kept. If the file changed on disk since you opened the page, the save is refused so that you do not overwrite it.
 
+## Turn on the weekly digest
+
+Each channel has a "Weekly digest" switch, off by default. Switch it on, pick the day and the hour in the local time of the machine, and save. The channel then gets one message a week with the counts of allowed, asked and denied calls and their change against the week before, the three rules that asked or denied most, the approvals that were created or ended, the open learn suggestions and a line on how to open the dashboard. It holds no command, path or secret, see [weekly digest](../reference/notify.md#weekly-digest).
+
+- "Send digest now" on a saved, enabled channel sends the digest of this moment once. The weekly one still comes on schedule.
+- On a terminal, `zaslon notify digest --preview` prints what the digest would say, and nothing is sent.
+- The digest follows the quiet hours and the rate limit. To get it during the quiet hours, tick it under the quiet hours.
+- It leaves at the first `flush` after its time. Connect `flush` as described below, or no digest arrives.
+
 ## Send a test message
 
 Use "Send test" on a saved, enabled channel. The test message holds no event data. A failure names its kind, such as a wrong credential or a refused request, and nothing is sent to a channel that is off.
