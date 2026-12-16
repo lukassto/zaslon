@@ -1,0 +1,41 @@
+# Settings and texts of the analyst MCP server. Strict decoding: an unknown key fails.
+version: 1
+server_name: zaslon-analyst
+# Protocol versions the server speaks, newest first. A client that asks for
+# another version gets the first one.
+protocol_versions: ["2025-06-18", "2025-03-26", "2024-11-05"]
+limits:
+  # Longest line (one JSON-RPC message) read from standard input.
+  max_message_bytes: 1048576
+  # Largest tool result text. A bigger result is replaced by an error that asks
+  # for a narrower question.
+  max_result_bytes: 524288
+  # Largest rule draft text.
+  max_draft_bytes: 65536
+  # Commands that draft_rule tries per call, and the longest of them.
+  max_try_commands: 10
+  max_command_bytes: 16384
+instructions: >-
+  Read-only access to the Zaslon audit data and the rule engine. query runs one
+  SELECT over the audit views, explain judges one command or tool call under the
+  current rules, draft_rule checks a rule draft you wrote and shows what it would
+  change. Nothing here changes a rule, a setting or the audit log: a person
+  applies a draft in the dashboard or by editing the policy file.
+tools:
+  query:
+    description: >-
+      Run one read-only SELECT over the audit views, with the same row and time
+      limits as the dashboard Query page. One statement only; anything that is
+      not a SELECT is refused.
+  explain:
+    description: >-
+      Say how the guard judges one call under the current rules, like
+      `zaslon explain --json`: the verdict, the rule and the reason. Give a shell
+      command, or a tool name with its whole input object.
+  draft_rule:
+    description: >-
+      Check a policy rule draft. Pass the complete YAML text of the draft (a
+      `rules:` list). The result is the same text plus a validation result and,
+      for each command in `try`, the verdict under the draft against the current
+      rules. The draft is never saved: it is judged in a private temporary
+      directory that is removed afterwards.

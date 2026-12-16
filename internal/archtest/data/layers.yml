@@ -71,6 +71,7 @@ packages:
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
   internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
   internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
+  internal/mcpanalyst: {layer: app, may_import: [internal/uiapi]}
   internal/uiapp:     {layer: cli, may_import: [internal/approval, internal/config, internal/learn, internal/messages, internal/policy, internal/presence, internal/toolclass, internal/uiapi, internal/uidata, internal/uilog]}
   internal/uiserver:  {layer: cli, may_import: [internal/uiapi]}
   internal/cli:
@@ -119,7 +120,7 @@ rules:
 
   # The dashboard: it listens on a socket and carries SQLite. Only the
   # zaslon-ui binary may link these groups, never the hook binary.
-  ui_only: [internal/uiserver, internal/uidata, internal/uiapp]
+  ui_only: [internal/uiserver, internal/uidata, internal/uiapp, internal/mcpanalyst]
   hook_binary: cmd/zaslon
 
   # Production files of every group may not import "testing". Groups listed here

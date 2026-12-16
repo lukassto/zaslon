@@ -159,3 +159,8 @@ blast:
   max_git_bytes: 1048576
   # Commits counted for a force push.
   git_cap: 1000
+mcp:
+  analyst:
+    # Let `zaslon mcp analyst` start the read-only analyst server (query,
+    # explain, draft_rule). Off by default. It never starts in an agent session.
+    enabled: false

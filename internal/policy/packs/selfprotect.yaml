@@ -611,6 +611,51 @@ rules:
         - "cat /work/proj/docs/ui-instance.md"
         - "Write:/work/proj/ui-instance.txt"
 
+  # The analyst MCP server hands the audit data and the rule engine to whatever
+  # agent host starts it. `zaslon mcp analyst` and its registration with a host
+  # are for a person to set up, so both are denied in an agent session. The
+  # command itself also refuses inside an agent session and while
+  # mcp.analyst.enabled is off. The read-only `zaslon mcp list` and `status` stay
+  # allowed. The binary behind it, zaslon-ui, is denied by the rule below.
+  - id: selfprotect.mcp-analyst-start
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    verb_any: [mcp]
+    operands_any: [analyst]
+    reason: "`{cmd}` starts the analyst MCP server, which gives an agent host the audit data. A person must start it outside the agent session."
+    intent: "start the analyst MCP server from inside an agent session"
+    alternative: Ask the user to set up the analyst server in their own terminal.
+    examples:
+      match:
+        - "zaslon mcp analyst"
+        - "./bin/zaslon mcp analyst"
+        - "sudo zaslon mcp analyst"
+      not_match:
+        - "zaslon mcp list"
+        - "zaslon mcp status"
+        - "zaslon explain 'ls analyst'"
+
+  - id: selfprotect.mcp-analyst-register
+    verdict: deny
+    locked: true
+    commands: [claude, codex, gemini, cursor-agent, opencode, amp, q]
+    verb_any: [mcp]
+    operands_all: ["*zaslon*", "*analyst*"]
+    reason: "`{cmd}` would register the Zaslon analyst MCP server with an agent host. A person must set that up outside the agent session."
+    intent: "register the analyst MCP server with an agent host"
+    alternative: Ask the user to register the analyst server in their own terminal.
+    examples:
+      match:
+        - "claude mcp add analyst -- zaslon mcp analyst"
+        - "claude mcp add --scope user zaslon-analyst -- /usr/local/bin/zaslon mcp analyst"
+        - "codex mcp add analyst -- zaslon mcp analyst"
+        - "claude mcp add-json analyst '{\"command\":\"zaslon\",\"args\":[\"mcp\",\"analyst\"]}'"
+      not_match:
+        - "claude mcp add search -- npx some-search-server"
+        - "claude mcp list"
+        - "claude mcp add zaslon-docs -- node docs-server.js"
+
   - id: selfprotect.zaslon-ui-binary
     verdict: deny
     locked: true

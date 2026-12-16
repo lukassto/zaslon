@@ -23,7 +23,7 @@ func main() { os.Exit(runMain()) }
 func runMain() int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return run(ctx, os.Args[1:], os.Stdout, os.Stderr)
+	return run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
 }
 
 // options are the flags that `zaslon ui` passes.
@@ -31,7 +31,7 @@ type options struct {
 	stateDir, auditFile, configDir, policyFile string
 	zaslon, zaslonVersion, managedConfig       string
 	port                                       int
-	noOpen, showVersion                        bool
+	noOpen, showVersion, mcpAnalyst            bool
 }
 
 func parseFlags(args []string, errw io.Writer) (options, error) {
@@ -47,6 +47,7 @@ func parseFlags(args []string, errw io.Writer) (options, error) {
 	fs.StringVar(&o.managedConfig, "managed-config", "", "managed config file of the guard, if there is one")
 	fs.IntVar(&o.port, "port", 0, "port to try first (a random free one otherwise)")
 	fs.BoolVar(&o.noOpen, "no-open", false, "do not open a browser")
+	fs.BoolVar(&o.mcpAnalyst, "mcp-analyst", false, "serve the analyst MCP server on standard input and output instead of the dashboard")
 	fs.BoolVar(&o.showVersion, "version", false, "print the version")
 	if err := fs.Parse(args); err != nil {
 		return o, fmt.Errorf("flags: %w", err)
@@ -54,7 +55,12 @@ func parseFlags(args []string, errw io.Writer) (options, error) {
 	return o, nil
 }
 
-func run(ctx context.Context, args []string, out, errw io.Writer) int {
+// complete says whether `zaslon ui` passed every place of the guard.
+func (o options) complete() bool {
+	return o.stateDir != "" && o.auditFile != "" && o.configDir != "" && o.policyFile != "" && o.zaslon != ""
+}
+
+func run(ctx context.Context, args []string, in io.Reader, out, errw io.Writer) int {
 	o, err := parseFlags(args, errw)
 	if err != nil {
 		return exitUsage
@@ -63,7 +69,7 @@ func run(ctx context.Context, args []string, out, errw io.Writer) int {
 		_, _ = fmt.Fprintln(out, versionOf())
 		return 0
 	}
-	if o.stateDir == "" || o.auditFile == "" || o.configDir == "" || o.policyFile == "" || o.zaslon == "" {
+	if !o.complete() {
 		_, _ = fmt.Fprintln(errw, "zaslon-ui: start the dashboard with: zaslon ui")
 		return exitUsage
 	}
@@ -71,8 +77,14 @@ func run(ctx context.Context, args []string, out, errw io.Writer) int {
 		_, _ = fmt.Fprintf(errw, "zaslon-ui: version %s does not match zaslon %s, run: zaslon update\n", versionOf(), o.zaslonVersion)
 		return 1
 	}
-	if err := serve(ctx, o, out, errw); err != nil {
-		_, _ = fmt.Fprintln(errw, "zaslon-ui:", err)
+	var serr error
+	if o.mcpAnalyst {
+		serr = serveAnalyst(ctx, o, in, out)
+	} else {
+		serr = serve(ctx, o, out, errw)
+	}
+	if serr != nil {
+		_, _ = fmt.Fprintln(errw, "zaslon-ui:", serr)
 		return 1
 	}
 	return 0

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"path/filepath"
@@ -252,6 +253,52 @@ func (b *Backend) TryRule(ctx context.Context, in uiapi.RuleTryRequest) (uiapi.R
 		{Name: "with draft", Verdict: draft.Verdict, Rule: draft.Rule, Decided: true},
 	}
 	return out, nil
+}
+
+// Judgement is the answer of `zaslon explain --json`.
+type Judgement struct {
+	Verdict string
+	Rule    string
+	Reason  string
+	Message string
+}
+
+// ExplainRequest is one call to judge under the current rules. Input is the
+// whole tool input and is used with Tool; without them Command is a shell
+// command of the Bash tool.
+type ExplainRequest struct {
+	Tool    string
+	Command string
+	Input   map[string]any
+	Cwd     string
+	Taint   string
+}
+
+// Explain judges one call under the current rules, like `zaslon explain
+// --json`. It runs the guard binary, so the verdict is the one the hook gives.
+func (b *Backend) Explain(ctx context.Context, in ExplainRequest) (Judgement, error) {
+	args := []string{"explain", "--json", "--taint", orDefault(in.Taint, b.cfg.Run.DefaultTaint)}
+	if in.Cwd != "" {
+		args = append(args, "--cwd", in.Cwd)
+	}
+	if in.Tool != "" || in.Input != nil {
+		raw, err := json.Marshal(in.Input)
+		if err != nil || in.Tool == "" || in.Input == nil {
+			return Judgement{}, uiapi.Fail(uiapi.CodeBadRequest, "a tool call needs both a tool name and an input object")
+		}
+		args = append(args, "--tool", in.Tool, "--input-json", string(raw))
+	} else {
+		if strings.TrimSpace(in.Command) == "" {
+			return Judgement{}, uiapi.Fail(uiapi.CodeBadRequest, "there is no command to judge")
+		}
+		// "--" keeps a command that starts with a dash from being read as a flag.
+		args = append(args, "--", in.Command)
+	}
+	var d explainDoc
+	if err := b.explain(ctx, nil, args, &d); err != nil {
+		return Judgement{}, err
+	}
+	return Judgement(d), nil
 }
 
 func orDefault(s, d string) string {

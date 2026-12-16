@@ -105,6 +105,20 @@ type Config struct {
 	Blast        blastConfig      `yaml:"blast"`
 	Redirect     redirectConfig   `yaml:"redirect"`
 	Provenance   provenanceConfig `yaml:"provenance"`
+	MCP          mcpConfig        `yaml:"mcp"`
+}
+
+// mcpConfig holds the switches of the MCP servers that Zaslon itself offers,
+// see docs/reference/mcp.md.
+type mcpConfig struct {
+	Analyst analystConfig `yaml:"analyst"`
+}
+
+// analystConfig switches the read-only analyst server of `zaslon mcp analyst`.
+type analystConfig struct {
+	// Enabled lets `zaslon mcp analyst` start. It is off by default, so a
+	// server that exposes the audit data to an agent host is always a choice.
+	Enabled bool `yaml:"enabled"`
 }
 
 // provenanceConfig tunes value provenance, see docs/explanation/untrusted-content.md.
