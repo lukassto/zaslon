@@ -58,7 +58,7 @@ Open Settings, General, and pick English, Deutsch, Russian or the language of th
 
 ## Export the log
 
-Activity has the buttons "Export CSV", "Export JSONL" and "Export verified bundle". An export holds every event that the current search, facets and time range select, not only the rows on the screen, and the newest events come first. The page says so when the size cap cut the oldest rows off. The file holds what the audit log holds, so it has no command text and no secrets. The verified bundle is the exception in what it reads: it holds the entries as the log stores them, plus what someone else needs to check them offline, and it needs an anchor in the managed directory, see [share a verified audit excerpt](share-a-verified-audit-excerpt.md). The route and its limits are in [the dashboard API](../reference/dashboard-api.md).
+Activity has one Export menu with "Spreadsheet (CSV)", "Lines of JSON (JSONL)" and "Verified bundle", each with a line that says what it is for. The toast after an export names the file, which carries the day, and the range, facets and search that were on. An export holds every event that the current search, facets and time range select, not only the rows on the screen, and the newest events come first. The page says so when the size cap cut the oldest rows off. The file holds what the audit log holds, so it has no command text and no secrets. The verified bundle is the exception in what it reads: it holds the entries as the log stores them, plus what someone else needs to check them offline, and it needs an anchor in the managed directory, see [share a verified audit excerpt](share-a-verified-audit-excerpt.md). The route and its limits are in [the dashboard API](../reference/dashboard-api.md).
 
 ## Set up notifications
 

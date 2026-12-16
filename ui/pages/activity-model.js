@@ -87,6 +87,17 @@ export function queryOf({ selected, q, rangeMs }, page = {}) {
 }
 
 /**
+ * The range, the facet values and the search of a state in one line, so a toast can say what an export holds.
+ * @param {{ selected: Selection, q: string, rangeMs: number }} state
+ * @returns {string}
+ */
+export function filterWords({ selected, q, rangeMs }) {
+  const range = RANGES.find((r) => r.value === rangeMs);
+  const parts = [range ? t(`activity.export.range.${range.id}`) : '', ...chipsOf(selected).map((c) => c.label), q ? t('activity.export.filter.search', { q }) : ''];
+  return parts.filter(Boolean).join(', ');
+}
+
+/**
  * Consecutive rows that say the same thing (same verdict, rule, command, session, decider and day) fold into one
  * with a count, so a repeated call reads as one event. The row stands for the newest of them.
  * @param {readonly import('../api/types.js').Entry[]} rows Newest first.

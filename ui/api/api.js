@@ -120,6 +120,17 @@ export function exportParams(q, format, now) {
   return p.toString();
 }
 
+/**
+ * @param {'csv' | 'jsonl' | 'bundle'} format
+ * @param {number} at Now, in milliseconds.
+ * @returns {string} The file name with the day of the export in this computer's time, so two exports of different days do not overwrite each other.
+ */
+export function exportName(format, at) {
+  const d = new Date(at);
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n, i) => String(n).padStart(i ? 2 : 4, '0')).join('-');
+  return format === 'bundle' ? `zaslon-audit-bundle-${day}.json` : `zaslon-activity-${day}.${format}`;
+}
+
 /** Headers of an export answer, named in `internal/uiserver/export.go`. */
 const EXPORT_HEADERS = Object.freeze({ total: 'x-zaslon-export-total', rows: 'x-zaslon-export-rows', truncated: 'x-zaslon-export-truncated' });
 
@@ -253,7 +264,7 @@ export function createHttpApi(options) {
     },
     async exportAudit(query, format) {
       const { text, header } = await download(`${ROUTES.export}?${exportParams(query, format, now())}`);
-      return { text, filename: format === 'bundle' ? 'zaslon-audit-bundle.json' : `zaslon-activity.${format}`, total: Number(header(EXPORT_HEADERS.total)), rows: Number(header(EXPORT_HEADERS.rows)), truncated: header(EXPORT_HEADERS.truncated) === 'true' };
+      return { text, filename: exportName(format, now()), total: Number(header(EXPORT_HEADERS.total)), rows: Number(header(EXPORT_HEADERS.rows)), truncated: header(EXPORT_HEADERS.truncated) === 'true' };
     },
     paletteData: () => composePalette(run),
     watch(onEvent) {

@@ -7,10 +7,10 @@ import { entryRow } from '../app/entryrow.js';
 import { createPager } from './activity-pager.js';
 import { createRowList } from './activity-list.js';
 import { createBackToTop } from './activity-top.js';
-import { createExportButtons } from './activity-export.js';
+import { createExportMenu } from './activity-export.js';
 import { createAutoLoad, footOf } from './pager-foot.js';
 import { syncParams } from '../lib/urlstate.js';
-import { AUTO_LOAD_CAP, DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, facetLabel, fromParams, histogram, paramsOf, queryOf, rangeLabel, toggle, valueLabel } from './activity-model.js';
+import { AUTO_LOAD_CAP, DEFAULT_RANGE_MS, FACETS, OPEN_FACETS, RANGES, axisLabels, chipsOf, facetLabel, filterWords, fromParams, histogram, paramsOf, queryOf, rangeLabel, toggle, valueLabel } from './activity-model.js';
 
 const SEARCH_DELAY_MS = 150;
 const FACET_TOP = 4;
@@ -63,7 +63,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   const count = ui.Text({ text: '', num: true, tone: 'dim' });
   const search = ui.Input({ kind: 'search', label: t('activity.search.label'), placeholder: t('activity.search.placeholder'), onInput: (v) => { clock().clearTimeout(typing); typing = clock().setTimeout(() => change(() => { state.q = v; }), SEARCH_DELAY_MS); } });
   const range = ui.Input({ kind: 'select', label: t('activity.range.label'), options: RANGES.map((r) => ({ value: String(r.value), label: rangeLabel(r) })), value: String(state.rangeMs), onInput: (v) => change(() => { state.rangeMs = RANGES.find((r) => String(r.value) === v)?.value ?? state.rangeMs; }) });
-  const exporter = createExportButtons(ctx, () => queryOf(state));
+  const exporter = createExportMenu(ctx, () => queryOf(state), () => filterWords(state));
   const list = createRowList({
     feed,
     dayOf,

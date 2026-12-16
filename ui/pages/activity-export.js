@@ -1,5 +1,5 @@
 /**
- * The export buttons of the Activity page. The file comes from the server's export route, so it holds every row that the
+ * The Export menu of the Activity page. The file comes from the server's export route, so it holds every row that the
  * search, the filters and the range select and not only the rows that are on the page. The server cuts one export at
  * a cap; when that happens, the toast says how many rows the file holds and how to get the rest.
  */
@@ -8,9 +8,9 @@ import { ui } from '../index.js';
 
 /** The formats the server writes, with the type the browser saves them as. */
 export const EXPORT_FORMATS = Object.freeze([
-  { format: /** @type {const} */ ('csv'), mime: 'text/csv', label: 'activity.export.csv' },
-  { format: /** @type {const} */ ('jsonl'), mime: 'application/x-ndjson', label: 'activity.export' },
-  { format: /** @type {const} */ ('bundle'), mime: 'application/json', label: 'activity.export.bundle' },
+  { format: /** @type {const} */ ('csv'), mime: 'text/csv', label: 'activity.export.csv', hint: 'activity.export.csv.hint' },
+  { format: /** @type {const} */ ('jsonl'), mime: 'application/x-ndjson', label: 'activity.export.jsonl', hint: 'activity.export.jsonl.hint' },
+  { format: /** @type {const} */ ('bundle'), mime: 'application/json', label: 'activity.export.bundle', hint: 'activity.export.bundle.hint' },
 ]);
 
 /** Reasons the server gives for refusing a verified bundle, each with its own text. */
@@ -29,31 +29,31 @@ function failureText(e) {
 /**
  * @param {import('../app/context.js').AppContext} ctx
  * @param {() => import('../api/types.js').AuditQuery} query The question the list asks right now.
+ * @param {() => string} filterWords The active range, filters and search in words, for the toast.
  * @returns {{ el: HTMLElement }}
  */
-export function createExportButtons(ctx, query) {
+export function createExportMenu(ctx, query, filterWords) {
   let busy = false;
-  /** @type {ReturnType<typeof ui.Button>[]} */
-  const buttons = [];
+  const menu = ui.Menu({ label: t('activity.export.menu'), items: EXPORT_FORMATS.map((f) => ({ id: f.format, label: t(f.label), hint: t(f.hint) })), onPick: (id) => void run(EXPORT_FORMATS.find((f) => f.format === id)) });
 
-  /** @param {(typeof EXPORT_FORMATS)[number]} f */
+  /** @param {(typeof EXPORT_FORMATS)[number] | undefined} f */
   async function run(f) {
-    if (busy) return;
+    if (busy || !f) return;
     busy = true;
-    for (const b of buttons) b.toggleAttribute('disabled', true);
+    menu.setDisabled(true);
     try {
       const file = await ctx.api.exportAudit(query(), f.format);
       ctx.download(file.filename, file.text, f.mime);
-      const done = f.format === 'bundle' ? t('activity.export.bundle.done', { n: file.rows }) : t('activity.exported', { n: file.rows });
-      ctx.toast(file.truncated ? t('activity.export.capped', { rows: file.rows, total: file.total }) : done, { kind: file.truncated ? 'warn' : 'info' });
+      // The words name the file and the filter, never the rows: the file may hold a command that the toast would then repeat.
+      const words = { file: file.filename, filter: filterWords() };
+      const done = f.format === 'bundle' ? t('activity.export.bundle.done', { n: file.rows, ...words }) : t('activity.exported', { n: file.rows, ...words });
+      ctx.toast(file.truncated ? t('activity.export.capped', { rows: file.rows, total: file.total, ...words }) : done, { kind: file.truncated ? 'warn' : 'info' });
     } catch (e) {
       ctx.toast(failureText(e), { kind: 'warn' });
     } finally {
       busy = false;
-      for (const b of buttons) b.toggleAttribute('disabled', false);
+      menu.setDisabled(false);
     }
   }
-
-  for (const f of EXPORT_FORMATS) buttons.push(ui.Button({ label: t(f.label), size: 'sm', onClick: () => void run(f) }));
-  return { el: ui.Stack({ dir: 'row', gap: 'xs', children: buttons }) };
+  return { el: menu.el };
 }
