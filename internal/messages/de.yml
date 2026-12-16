@@ -768,6 +768,8 @@ rule.selfprotect.zaslon-taint-clear.intent: "den Taint-Zustand aus einer Agent-S
 rule.selfprotect.zaslon-taint-clear.reason: "`zaslon taint clear` beendet die Markierung einer Session als nicht vertrauenswürdiger Inhalt und hebt damit die zusätzlichen Prüfungen auf, die der Guard nach externen Inhalten anwendet. Das muss ein Mensch außerhalb der Agent-Session ausführen."
 rule.selfprotect.ui-instance-file.intent: "den Instanzeintrag {path} des Dashboards lesen oder ändern"
 rule.selfprotect.ui-instance-file.reason: "{cmd} würde {path} erreichen, das das Secret des laufenden Dashboards enthält. Ein Mensch nutzt das Dashboard, ein Agent nicht."
+rule.selfprotect.ui-launch-file.intent: "den Link {path} lesen oder ändern, der das Dashboard öffnet"
+rule.selfprotect.ui-launch-file.reason: "{cmd} würde {path} erreichen, den Einmal-Link, der das Dashboard öffnet. Ein Mensch nutzt das Dashboard, ein Agent nicht."
 rule.selfprotect.zaslon-ui-binary.intent: "das Dashboard aus einer Agent-Session starten"
 rule.selfprotect.zaslon-ui-binary.reason: "`{cmd}` startet das Dashboard, das Rückfragen genehmigen und freigeben kann. Ein Mensch muss es in seinem eigenen Terminal starten."
 rule.selfprotect.zaslon-ui-port.intent: "den Portbereich des Dashboards aus einer Agent-Session erreichen"

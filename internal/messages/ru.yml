@@ -770,6 +770,8 @@ rule.selfprotect.zaslon-taint-clear.intent: "сбросить состояние
 rule.selfprotect.zaslon-taint-clear.reason: "`zaslon taint clear` снимает с сессии отметку о недоверенном содержимом и отменила бы дополнительные проверки, которые защита применяет после внешнего содержимого. Выполнять её должен человек вне сессии агента."
 rule.selfprotect.ui-instance-file.intent: "прочитать или изменить запись об экземпляре дашборда {path}"
 rule.selfprotect.ui-instance-file.reason: "{cmd} обратилась бы к {path}, где хранится секрет работающего дашборда. Дашбордом пользуется человек, агент нет."
+rule.selfprotect.ui-launch-file.intent: "прочитать или изменить ссылку запуска дашборда {path}"
+rule.selfprotect.ui-launch-file.reason: "{cmd} обратилась бы к {path}, одноразовой ссылке, которая открывает дашборд. Дашбордом пользуется человек, агент нет."
 rule.selfprotect.zaslon-ui-binary.intent: "запустить дашборд из сессии агента"
 rule.selfprotect.zaslon-ui-binary.reason: "`{cmd}` запускает дашборд, который может одобрять вопросы и выдавать допуски. Запускать его должен человек в своём терминале."
 rule.selfprotect.zaslon-ui-port.intent: "обратиться к диапазону портов дашборда из сессии агента"

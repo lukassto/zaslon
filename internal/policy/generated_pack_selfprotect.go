@@ -356,6 +356,20 @@ func generatedPackSelfprotect() PackFile {
 				},
 			},
 			{
+				ID:          "selfprotect.ui-launch-file",
+				Verdict:     "deny",
+				Locked:      true,
+				Reason:      "{cmd} would reach {path}, the one-use link that opens the dashboard. A person uses the dashboard, an agent does not.",
+				Intent:      "read or change the dashboard launch link {path}",
+				Alternative: "Ask the user to open the dashboard with `zaslon ui`.",
+				PathsAny:    []string{"**/zaslon-ui-launch-*/**"},
+				Access:      "any",
+				Examples: Examples{
+					Match:    []string{"Read:/tmp/zaslon-ui-launch-123456/open.html", "cat /var/folders/ab/cd/T/zaslon-ui-launch-987/open.html", "cp /tmp/zaslon-ui-launch-1/open.html /tmp/x"},
+					NotMatch: []string{"cat /work/proj/docs/zaslon-ui-launch.md", "Read:/tmp/zaslon-ui-notes/open.html"},
+				},
+			},
+			{
 				ID:          "selfprotect.mcp-analyst-start",
 				Verdict:     "deny",
 				Locked:      true,
@@ -406,10 +420,10 @@ func generatedPackSelfprotect() PackFile {
 				Intent:      "reach the dashboard port range from inside an agent session",
 				Alternative: "Ask the user to open the dashboard with `zaslon ui`.",
 				Commands:    []string{"curl", "wget", "http", "https", "xh", "nc", "ncat", "netcat", "socat", "telnet", "python", "python3", "node", "deno", "ruby", "perl", "php"},
-				OperandsAny: []string{"*127.0.0.1:476??*", "*localhost:476??*", "476??"},
+				OperandsAny: []string{"*127.0.0.1:476??*", "*localhost:476??*", "*127.1:476??*", "*0.0.0.0:476??*", "*127.0.0.1/476??*", "476??"},
 				Examples: Examples{
-					Match:    []string{"curl http://127.0.0.1:47650/api/v1/session", "wget -qO- http://localhost:47601/", "nc 127.0.0.1 47633", "python3 -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:47612/')\""},
-					NotMatch: []string{"curl http://127.0.0.1:8080/health", "curl http://localhost:3000/", "nc localhost 5432"},
+					Match:    []string{"curl http://127.0.0.1:47650/api/v1/session", "wget -qO- http://localhost:47601/", "nc 127.0.0.1 47633", "python3 -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:47612/')\"", "curl http://127.1:47650/api/v1/session", "curl http://0.0.0.0:47650/", "nc 127.0.0.1/47612"},
+					NotMatch: []string{"curl http://127.1:8080/health", "curl http://127.0.0.1:8080/health", "curl http://localhost:3000/", "nc localhost 5432"},
 				},
 			},
 			{

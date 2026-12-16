@@ -33,7 +33,12 @@ func TestSelfprotectNamesThePortRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	prefix := strconv.Itoa(cfg.Network.PortMin / 100)
-	want := []string{"*127.0.0.1:" + prefix + "??*", "*localhost:" + prefix + "??*", prefix + "??"}
+	want := []string{
+		"*127.0.0.1:" + prefix + "??*", "*localhost:" + prefix + "??*", prefix + "??",
+		// The short and the any-address forms of the loopback address, and the
+		// /dev/tcp style path.
+		"*127.1:" + prefix + "??*", "*0.0.0.0:" + prefix + "??*", "*127.0.0.1/" + prefix + "??*",
+	}
 	for _, r := range pack.Rules {
 		if r.ID != "selfprotect.zaslon-ui-port" {
 			continue
