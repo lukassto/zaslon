@@ -51,6 +51,7 @@ A guard that fails open is worse than no guard, because it looks like protection
 
 - Every internal error, panic, timeout, oversized input or unparseable input returns "ask" (or the strictest verdict the host honours), never allow.
 - The hook catches its own failures and still answers. In Claude Code a hook that crashes or exits with a code other than 0 or 2 is a non-blocking error and the tool call proceeds. Exit code 2 blocks. Setting `onFailure` to `block` on the hook (Claude Code 2.1.295 or later) makes failures block too, and `zaslon init` sets it.
+- A config file that cannot be loaded makes every pre call ask. A post call still redacts tool output, with the built-in defaults only and nothing from the broken file.
 - A host that cannot ask gets deny for what would have been ask, see [verdicts](../reference/verdicts.md#mapping-to-hosts).
 
 Zaslon is deterministic (no model decides), local (no network code in the hot path) and fast to start, hence a single static Go binary. The host starts one hook process per tool call, so start-up time is part of every call. Go's `regexp` package matches in linear time, which suits a redactor that scans untrusted output, and `mvdan.cc/sh` gives a mature shell parser.
