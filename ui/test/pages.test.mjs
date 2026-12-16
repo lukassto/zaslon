@@ -48,6 +48,8 @@ test('Overview: greeting, Needs you, and four quiet sections that remember how t
   const stats = text(el, '.z-stats');
   assert.match(stats, /allow \d+.*ask \d+.*deny \d+.*releases 3.*tainted \d.*hook p50 3\.4 ms/s);
   assert.ok(el.querySelectorAll('.z-stats .z-ring').length === 1, 'the next release shows its countdown');
+  const hints = [...el.querySelectorAll('.z-stats [title]')].map((n) => n.getAttribute('title'));
+  assert.ok(hints.some((h) => /release lifts the asks/.test(h ?? '')) && hints.some((h) => /tainted session has read/.test(h ?? '')), 'the terms release and taint are explained on hover');
   assertCatalogueOnly(el);
   page.destroy?.();
   const second = await overview(ctx);

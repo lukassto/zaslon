@@ -1954,7 +1954,7 @@ func generatedLocales() map[string]map[string]string {
 			"ui.need.label.status":                                   "Статус",
 			"ui.need.label.why":                                      "Почему предложено",
 			"ui.need.learn.approve":                                  "Одобрить на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}: разрешить этот шаблон, подходящие вызовы будут выполняться без вопроса",
-			"ui.need.learn.dismiss":                                  "Отклонить и больше не предлагать этот шаблон",
+			"ui.need.learn.dismiss":                                  "Скрыть и больше не предлагать этот шаблон",
 			"ui.need.learn.loosens":                                  "подходящие вызовы выполняются без вопроса.",
 			"ui.need.learn.title":                                    "Вы разрешили «{shape}» {runs, plural, one {# раз} few {# раза} many {# раз} other {# раза}}",
 			"ui.need.probation.dismiss":                              "Оставить приостановленным и убрать эту карточку",

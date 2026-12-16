@@ -1,5 +1,5 @@
 /** The four quiet sections below the Needs-you stack. */
-import { frag } from '../lib/dom.js';
+import { frag, h } from '../lib/dom.js';
 import { formatCount } from '../lib/format.js';
 import { releaseOf, runningRelease } from '../api/contract.js';
 import { t } from '../lib/i18n.js';
@@ -32,8 +32,16 @@ const running = ({ approvals }) => approvals.filter(runningRelease).map(releaseO
  * @param {{ el: Node } | null} ring The countdown of the next one to end.
  */
 function releasesStat(count, ring) {
-  return ring ? richText('overview.today.releases_next', { n: count }, { ring: ring.el }) : frag([t('overview.today.releases', { n: count })]);
+  return hinted(ring ? richText('overview.today.releases_next', { n: count }, { ring: ring.el }) : frag([t('overview.today.releases', { n: count })]), t('overview.today.releases_hint'));
 }
+
+/**
+ * A fact of the Today line with a tooltip that says what the word means: "release" and "taint" are terms of the guard.
+ * @param {Node} content
+ * @param {string} hint
+ * @returns {HTMLSpanElement}
+ */
+const hinted = (content, hint) => h('span', { attrs: { title: hint } }, content);
 
 /**
  * @param {{ ctx: import('../app/context.js').AppContext, data: OverviewData }} o
@@ -48,7 +56,7 @@ function todayBody({ ctx, data }, own) {
   const p50 = data.health.latency.p50_ms;
   const rows = breakdowns.decided_by.buckets.map((b) => ({ key: b.key, label: b.other ? t('overview.today.other') : (decidedByLabel(b.key) ?? b.key), count: b.count, other: b.other }));
   const stats = ui.Stats({
-    items: [...verdicts, releasesStat(running(data).length, ring), frag([t('overview.today.tainted', { n: tainted })]), ...(p50 === null ? [] : [frag([t('overview.today.hook_p50', { ms: p50.toFixed(P50_DIGITS) })])])],
+    items: [...verdicts, releasesStat(running(data).length, ring), hinted(frag([t('overview.today.tainted', { n: tainted })]), t('overview.today.tainted_hint')), ...(p50 === null ? [] : [frag([t('overview.today.hook_p50', { ms: p50.toFixed(P50_DIGITS) })])])],
     by: ui.Breakdown({ title: t('overview.today.decided_by'), unit: t('overview.today.decisions_unit'), topN: DECIDED_TOP, rows, onSelect: (key) => ctx.go('activity', rows.find((r) => r.key === key)?.other ? {} : { decided_by: key }) }),
   });
   const stops = topStops(ctx, data);

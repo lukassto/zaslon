@@ -155,7 +155,7 @@ const CATALOGS = {
   ru: {
     'learn.title': 'Вы разрешили «{shape}» {runs, plural, one {# раз} few {# раза} many {# раз} other {# раза}}',
     'learn.approve': 'Одобрить на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}}: разрешить этот шаблон, подходящие вызовы будут выполняться без вопроса',
-    'learn.dismiss': 'Отклонить и больше не предлагать этот шаблон',
+    'learn.dismiss': 'Скрыть и больше не предлагать этот шаблон',
     'learn.loosens': 'подходящие вызовы выполняются без вопроса.',
     'class.title': 'Инструмент «{tool}» разрешён {runs, plural, one {# раз} few {# раза} many {# раз} other {# раза}}, у него {field}',
     'class.field_cmd': 'есть поле команды',
