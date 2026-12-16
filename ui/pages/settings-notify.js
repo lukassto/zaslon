@@ -2,8 +2,8 @@
 import { ui } from '../index.js';
 import { t } from '../lib/i18n.js';
 import { messageOf, note } from './kit.js';
-import { addSection, channelSection, limitsSection, quietSection, routingSection } from './settings-notify-sections.js';
-import { changes, clone, problemOf } from './settings-notify-model.js';
+import { addSection, channelSections, limitsSection, quietSection, routingSection } from './settings-notify-sections.js';
+import { changes, clone, problemOf, shown } from './settings-notify-model.js';
 
 /**
  * Saves the draft after the confirmation, which lists every changed key by its path and shows no value of a secret (there is none).
@@ -13,7 +13,7 @@ async function save(st) {
   const { ctx } = st;
   const bad = problemOf(st.draft, st.data.types);
   if (bad) return ctx.toast(bad, { kind: 'warn' });
-  const lines = Object.entries(changes(st.base, st.draft)).map(([k, v]) => t('settings.save.change_line', { key: k, from: v.from, to: v.to }));
+  const lines = Object.entries(changes(st.base, st.draft)).map(([k, v]) => t('settings.save.change_line', { key: k, from: shown(k, v.from), to: shown(k, v.to) }));
   if (!(await ctx.guard.ask({ title: t('settings.save.title', { title: t('settings.notify.save_title'), n: lines.length }), lines, cta: t('common.save') }))) return;
   try {
     st.data = await ctx.admin.saveNotify({ ...st.draft, base_hash: st.data.hash });
@@ -64,7 +64,7 @@ export function notifyTab(ctx) {
   const bar = ui.Savebar({ onSave: () => void save(st), onDiscard: () => { st.draft = clone(st.base); build(); } });
   /** @type {import('./settings-notify-sections.js').NotifyState} */
   const st = {
-    ctx, data: null, base: null, draft: null, refreshers: [], build: () => build(), sendTest: (name, digest) => sendTest(st, name, digest),
+    ctx, data: null, base: null, draft: null, refreshers: [], open: new Set(), build: () => build(), sendTest: (name, digest) => sendTest(st, name, digest),
     touch: () => {
       bar.setCount(Object.keys(changes(st.base, st.draft)).length);
       st.refreshers.forEach((f) => f());
@@ -76,7 +76,7 @@ export function notifyTab(ctx) {
       host.replaceChildren(...introOf(st), ui.Notice({ tone: 'bad', title: t('settings.notify.problem.title', { file: 'notify.yml' }), body: st.data.problem }), note(t('settings.notify.problem.fix', { file: st.data.path })));
       return;
     }
-    host.replaceChildren(ui.Form([...introOf(st), ...st.draft.channels.map((/** @type {any} */ c) => channelSection(st, c)), addSection(st), routingSection(st), quietSection(st), limitsSection(st)]), bar.el);
+    host.replaceChildren(ui.Form([...introOf(st), ...channelSections(st), addSection(st), routingSection(st), quietSection(st), limitsSection(st)]), bar.el);
     bar.setCount(Object.keys(changes(st.base, st.draft)).length);
   }
   ctx.admin.notify().then((d) => {

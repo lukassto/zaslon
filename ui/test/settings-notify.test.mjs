@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { adminContext, settle } from './helpers/admin.mjs';
 import { fakeClock, installDom } from './helpers/dom.mjs';
-import { render as settings } from '../pages/settings.js';
+import { $, $$, button, open, rowOf, section, type, unfolded } from './helpers/notify.mjs';
 import { i18n } from '../lib/i18n.js';
 import { TEST_FAILURES } from '../api/fake-notify.js';
 
@@ -16,39 +16,20 @@ beforeEach(() => {
 });
 afterEach(() => { i18n.setLocale('en'); clock.restore(); dom.restore(); });
 
-const $ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => /** @type {HTMLElement} */ (root.querySelector(sel));
-const $$ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => [...root.querySelectorAll(sel)].map((e) => /** @type {HTMLElement} */ (e));
-const button = (/** @type {ParentNode} */ root, /** @type {string} */ label) => /** @type {HTMLButtonElement} */ ($$(root, 'button').find((b) => b.textContent?.trim().startsWith(label)));
-const section = (/** @type {ParentNode} */ root, /** @type {string} */ title) => $$(root, '.z-formrow__section').find((s) => s.querySelector('h3')?.textContent?.startsWith(title)) ?? /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
-const rowOf = (/** @type {ParentNode} */ root, /** @type {string} */ label) => $$(root, '.z-formrow').find((r) => r.querySelector('.z-formrow__label b')?.textContent === label) ?? /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
-/** Types into a field the way a person does. */
-function type(/** @type {HTMLElement} */ el, /** @type {string} */ value) {
-  /** @type {HTMLInputElement} */ (el).value = value;
-  el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
-}
-
-/** @param {any} ctx */
-async function open(ctx) {
-  const page = settings({ ...ctx, params: { tab: 'notify' } });
-  document.body.appendChild(page.el);
-  await settle();
-  return page;
-}
-
 test('notifications: the tab shows the saved channels as references, the routes, the quiet hours and the limits', async () => {
   const page = await open(adminContext());
   assert.equal($(page.el, '.z-tabs__tab[aria-selected="true"]').textContent, 'Notifications');
   const titles = $$(page.el, '.z-formrow__section h3').map((h) => h.textContent);
-  assert.deepEqual(titles, ['phone · ntfy', 'team · Slack webhook', 'Add a channel', 'Who gets what', 'Quiet hours', 'Limits']);
+  assert.deepEqual(titles, ['phone · ntfy', 'Channels that are off', 'Add a channel', 'Who gets what', 'Quiet hours', 'Limits']);
   const phone = section(page.el, 'phone');
   assert.equal($(rowOf(phone, 'Token'), 'select').value, 'keychain');
   assert.equal($(rowOf(phone, 'Token'), 'input').value, 'phone');
   assert.equal($(rowOf(phone, 'Server'), 'input').value, 'https://ntfy.example.org');
   assert.match(rowOf(phone, 'State').textContent ?? '', /Last message accepted 2 h ago/);
-  assert.match(rowOf(section(page.el, 'team'), 'State').textContent ?? '', /Never tried/);
-  assert.equal($(rowOf(section(page.el, 'team'), 'On'), '[role="switch"]').getAttribute('aria-checked'), 'false');
-  assert.ok(!/secret|password/i.test(page.el.querySelector('input[type=password]')?.outerHTML ?? ''), 'no password field exists');
-  assert.equal(page.el.querySelectorAll('input[type=password]').length, 0);
+  assert.match(rowOf(unfolded(page.el, 'team'), 'State').textContent ?? '', /Never tried/);
+  assert.equal($(rowOf(unfolded(page.el, 'team'), 'On'), '[role="switch"]').getAttribute('aria-checked'), 'false');
+  // The only hidden field is the topic. No field takes a token, an address or any other credential.
+  assert.deepEqual($$(page.el, 'input[type=password]').map((i) => i.getAttribute('aria-label')), ['Topic']);
   page.destroy?.();
 });
 
@@ -56,7 +37,7 @@ test('notifications: a change counts, the confirmation lists it by key path, the
   const ctx = adminContext();
   const page = await open(ctx);
   assert.equal($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'true');
-  const team = section(page.el, 'team');
+  const team = unfolded(page.el, 'team');
   $(rowOf(team, 'On'), '[role="switch"]').click();
   type($(rowOf(section(page.el, 'Limits'), 'Rate limit per channel'), 'input'), '20');
   assert.equal($(page.el, '.z-savebar b').textContent, '2');
@@ -77,7 +58,7 @@ test('notifications: a change counts, the confirmation lists it by key path, the
 test('notifications: a declined confirmation and a refused save keep the draft and the bar', async () => {
   const declined = adminContext({ confirm: false });
   let page = await open(declined);
-  $(rowOf(section(page.el, 'team'), 'On'), '[role="switch"]').click();
+  $(rowOf(unfolded(page.el, 'team'), 'On'), '[role="switch"]').click();
   button(page.el, 'Save').click();
   await settle();
   assert.equal((await declined.admin.notify()).channels[1].enabled, false);
@@ -85,7 +66,7 @@ test('notifications: a declined confirmation and a refused save keep the draft a
   page.destroy?.();
   const failing = adminContext({ failSave: true });
   page = await open(failing);
-  $(rowOf(section(page.el, 'team'), 'On'), '[role="switch"]').click();
+  $(rowOf(unfolded(page.el, 'team'), 'On'), '[role="switch"]').click();
   button(page.el, 'Save').click();
   await settle();
   assert.match(failing.toasts.at(-1).message, /^Not saved: notify\.yml changed on disk/);
@@ -151,7 +132,7 @@ test('notifications: bad quiet hours are caught before the server is asked', asy
 test('notifications: removing a channel takes it out of the routes and the confirmation says so', async () => {
   const ctx = adminContext();
   const page = await open(ctx);
-  button(section(page.el, 'team'), 'Remove').click();
+  button(unfolded(page.el, 'team'), 'Remove').click();
   assert.equal(section(page.el, 'team'), null);
   button(page.el, 'Save').click();
   await settle();
@@ -163,8 +144,8 @@ test('notifications: removing a channel takes it out of the routes and the confi
 test('notifications: Send test works only for a saved, enabled, unchanged channel and asks first', async () => {
   const ctx = adminContext();
   const page = await open(ctx);
-  assert.equal(button(section(page.el, 'team'), 'Send test').disabled, true, 'a channel that is off cannot be tested');
-  assert.match(section(page.el, 'team').textContent ?? '', /turn the channel on to test it/);
+  assert.equal(button(unfolded(page.el, 'team'), 'Send test').disabled, true, 'a channel that is off cannot be tested');
+  assert.match(unfolded(page.el, 'team').textContent ?? '', /turn the channel on to test it/);
   const phone = () => button(section(page.el, 'phone'), 'Send test');
   assert.equal(phone().disabled, false);
   type($(rowOf(section(page.el, 'phone'), 'Topic'), 'input'), 'other-topic');
@@ -276,9 +257,9 @@ test('notifications: each channel has a digest switch with a day and an hour, of
   assert.equal(when.hidden, false);
   // The option that carries the selected attribute: the DOM of the test run reports a select value by index only for the first choices.
   const picked = $$(when, 'select').map((s) => { const o = /** @type {HTMLOptionElement} */ (s.querySelector('option[selected]')); return [o.value, o.textContent]; });
-  assert.deepEqual(picked, [['mon', 'Monday'], ['8', '08:00']]);
+  assert.deepEqual(picked, [['mon', 'Every Monday'], ['8', 'at 08:00']]);
   assert.match(rowOf(phone, 'Weekly digest').textContent ?? '', /no command, path or secret/);
-  const team = section(page.el, 'team');
+  const team = unfolded(page.el, 'team');
   assert.equal($(rowOf(team, 'Weekly digest'), '[role="switch"]').getAttribute('aria-checked'), 'false');
   assert.equal(rowOf(team, 'Sent on').hidden, true, 'no schedule while the digest is off');
   $(rowOf(team, 'Weekly digest'), '[role="switch"]').click();
@@ -289,7 +270,7 @@ test('notifications: each channel has a digest switch with a day and an hour, of
 test('notifications: the digest schedule is saved, listed by key path in the confirmation and kept by the file', async () => {
   const ctx = adminContext();
   const page = await open(ctx);
-  const team = section(page.el, 'team');
+  const team = unfolded(page.el, 'team');
   $(rowOf(team, 'Weekly digest'), '[role="switch"]').click();
   const [day, hour] = $$(rowOf(team, 'Sent on'), 'select');
   type(day, 'fri');
@@ -312,7 +293,7 @@ test('notifications: Send digest now asks first, goes through the saved channel 
   const real = ctx.admin.testNotify;
   ctx.admin.testNotify = async (n, d) => { calls.push([n, d]); return real(n, d); };
   const page = await open(ctx);
-  assert.equal(button(section(page.el, 'team'), 'Send digest now').disabled, true, 'a channel that is off cannot send');
+  assert.equal(button(unfolded(page.el, 'team'), 'Send digest now').disabled, true, 'a channel that is off cannot send');
   button(section(page.el, 'phone'), 'Send digest now').click();
   await settle();
   assert.match(ctx.confirms[0].title, /Send the digest through phone now/);
@@ -339,7 +320,7 @@ test('notifications: a failed digest send is worded, not shown as a code', async
 });
 
 test('notifications: the digest reads in German and Russian, and the quiet hours can allow it', async () => {
-  for (const [locale, words] of [['de', ['Wöchentliche Zusammenfassung', 'Montag', 'Zusammenfassung jetzt senden']], ['ru', ['Недельная сводка', 'Понедельник', 'Отправить сводку сейчас']]]) {
+  for (const [locale, words] of [['de', ['Wöchentliche Zusammenfassung', 'Jeden Montag', 'Zusammenfassung jetzt senden']], ['ru', ['Недельная сводка', 'Каждый понедельник', 'Отправить сводку сейчас']]]) {
     i18n.setLocale(locale);
     const page = await open(adminContext());
     const text = page.el.textContent ?? '';

@@ -23,10 +23,26 @@ export function fieldRows({ c, spec, service, touch }) {
   const takes = (/** @type {string} */ f) => spec.required.includes(f) || spec.optional.includes(f);
   const row = (/** @type {string} */ f, /** @type {Node} */ control) => ui.FormRow({ label: t(`settings.notify.field.${f}.label`), hint: t(`settings.notify.field.${f}.hint`, { service }), control });
   const rows = [];
-  for (const f of TEXT_FIELDS.filter(takes)) rows.push(row(f, ui.Input({ label: t(`settings.notify.field.${f}.label`), value: c[f], placeholder: t(`settings.notify.field.${f}.example`), onInput: (v) => { c[f] = v.trim(); touch(); } })));
+  for (const f of TEXT_FIELDS.filter(takes)) rows.push(row(f, textControl(c, f, touch)));
   for (const f of CRED_FIELDS.filter(takes)) rows.push(row(f, credControl(c[f], touch)));
   if (takes('allow_http')) rows.push(row('allow_http', plainSwitch(t('settings.notify.field.allow_http.label'), c.allow_http, (on) => { c.allow_http = on; touch(); })));
   return rows;
+}
+
+/** The topic acts like a password on a public server, so it is hidden until the person asks to see it. */
+const HIDDEN_FIELDS = Object.freeze(['topic']);
+
+/** @param {any} c @param {string} f @param {() => void} touch @returns {Node} */
+function textControl(c, f, touch) {
+  const hidden = HIDDEN_FIELDS.includes(f);
+  const input = /** @type {HTMLInputElement} */ (ui.Input({ kind: hidden ? 'secret' : 'text', label: t(`settings.notify.field.${f}.label`), value: c[f], placeholder: t(`settings.notify.field.${f}.example`), onInput: (v) => { c[f] = v.trim(); touch(); } }));
+  if (!hidden) return input;
+  const toggle = ui.Button({ label: t('settings.notify.secret.show'), size: 'sm', onClick: () => {
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    toggle.textContent = t(show ? 'settings.notify.secret.hide' : 'settings.notify.secret.show');
+  } });
+  return ui.Stack({ dir: 'row', gap: 'sm', children: [input, toggle] });
 }
 
 /** @param {string} label @param {boolean} checked @param {(on: boolean) => void} onChange */
@@ -57,8 +73,8 @@ const hourText = (hour) => `${String(hour).padStart(2, '0')}:00`;
  */
 export function digestRows({ c, weekdays, touch }) {
   const d = c.digest;
-  const day = ui.Input({ kind: 'select', label: t('settings.notify.digest.weekday'), options: weekdays.map((w) => ({ value: w, label: t(`settings.notify.digest.day.${w}`) })), value: d.weekday, onInput: (v) => { d.weekday = v; touch(); } });
-  const hour = ui.Input({ kind: 'select', label: t('settings.notify.digest.hour'), options: Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourText(h) })), value: String(d.hour), onInput: (v) => { d.hour = Number(v); touch(); } });
+  const day = ui.Input({ kind: 'select', label: t('settings.notify.digest.weekday'), options: weekdays.map((w) => ({ value: w, label: t(`settings.notify.digest.every.${w}`) })), value: d.weekday, onInput: (v) => { d.weekday = v; touch(); } });
+  const hour = ui.Input({ kind: 'select', label: t('settings.notify.digest.hour'), options: Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: t('settings.notify.digest.at', { time: hourText(h) }) })), value: String(d.hour), onInput: (v) => { d.hour = Number(v); touch(); } });
   const when = ui.FormRow({ label: t('settings.notify.digest.when_row'), hint: t('settings.notify.digest.when_hint'), control: ui.Stack({ dir: 'row', gap: 'sm', children: [day, hour] }) });
   when.hidden = !d.enabled;
   const on = plainSwitch(t('settings.notify.digest.label', { name: c.name }), d.enabled, (v) => { d.enabled = v; when.hidden = !v; touch(); });

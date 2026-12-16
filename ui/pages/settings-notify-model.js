@@ -35,6 +35,12 @@ export function flat(doc) {
   return out;
 }
 
+/** The fields that hold a secret: a confirmation says that they changed, never what they hold. */
+const HIDDEN_KEY = /\.topic$/;
+
+/** @param {string} key @param {string} value @returns {string} The value for a confirmation or a log line: the topic of an ntfy channel acts like a password, so it shows as dots. */
+export const shown = (key, value) => (HIDDEN_KEY.test(key) && value ? '\u2022\u2022\u2022\u2022\u2022\u2022' : value);
+
 /** @param {any} base @param {any} draft @returns {Record<string, { from: string, to: string }>} */
 export function changes(base, draft) {
   const a = flat(base);
@@ -64,8 +70,27 @@ const DEFAULT_DIGEST = Object.freeze({ enabled: false, weekday: 'mon', hour: 8 }
 /** @param {string} name @param {string} type @returns {any} A new channel is off, holds no credential and has no digest. */
 export const newChannel = (name, type) => ({ name, type, enabled: false, url: { kind: 'none', ref: '' }, token: { kind: 'none', ref: '' }, allow_http: false, server: '', topic: '', chat_id: '', command: '', digest: { ...DEFAULT_DIGEST } });
 
-/** @param {any} draft @param {string} name Removing a channel also takes it out of every route. */
+/**
+ * Removing a channel also takes it out of every route.
+ * @param {any} draft @param {string} name
+ * @returns {{ channel: any, index: number, routes: string[] } | null} What `restoreChannel` needs to put it back, or null when there is no such channel.
+ */
 export function removeChannel(draft, name) {
+  const index = draft.channels.findIndex((/** @type {any} */ c) => c.name === name);
+  if (index < 0) return null;
+  const channel = draft.channels[index];
+  const routes = draft.routes.filter((/** @type {any} */ r) => r.to.includes(name)).map((/** @type {any} */ r) => r.kind);
   draft.channels = draft.channels.filter((/** @type {any} */ c) => c.name !== name);
   for (const r of draft.routes) r.to = r.to.filter((/** @type {string} */ n) => n !== name);
+  return { channel, index, routes };
+}
+
+/**
+ * Puts a removed channel back where it was and into the routes it was in. Edits made in the meantime stay.
+ * @param {any} draft @param {{ channel: any, index: number, routes: string[] }} removed
+ */
+export function restoreChannel(draft, { channel, index, routes }) {
+  if (channelOf(draft, channel.name)) return;
+  draft.channels.splice(Math.min(index, draft.channels.length), 0, channel);
+  for (const r of draft.routes) if (routes.includes(r.kind) && !r.to.includes(channel.name)) r.to = [...r.to, channel.name];
 }

@@ -1,14 +1,14 @@
 import { h } from '../../lib/dom.js';
 
-export const KINDS = Object.freeze({ text: 1, search: 1, textarea: 1, select: 1, code: 1, command: 1 });
+export const KINDS = Object.freeze({ text: 1, search: 1, textarea: 1, select: 1, code: 1, command: 1, secret: 1 });
 /** Native input type per kind; the others are plain text. */
-const TYPES = /** @type {Record<string, string>} */ ({ search: 'search' });
+const TYPES = /** @type {Record<string, string>} */ ({ search: 'search', secret: 'password' });
 export const SIZES = Object.freeze({ sm: 1, md: 1, lg: 1 });
 
 /**
  * @typedef {object} InputProps
  * @property {keyof typeof KINDS} [kind]
- * @property {keyof typeof SIZES} [size] `sm` is the compact control of toolbars; `lg` the one big field of a page, such as Search. A `command` is a monospace field for a shell command that grows with its text.
+ * @property {keyof typeof SIZES} [size] `secret` hides what is typed, as a password field does, for a value that acts like one but is not a credential the page may never hold. `sm` is the compact control of toolbars; `lg` the one big field of a page, such as Search. A `command` is a monospace field for a shell command that grows with its text.
  * @property {string} label Accessible name.
  * @property {string} [value]
  * @property {string} [placeholder]

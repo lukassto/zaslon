@@ -10,9 +10,9 @@ Zaslon can send a short message to your phone or a chat when an agent waits for 
 ## Add a channel
 
 1. Open Settings, then Notifications.
-2. Add a channel, pick its type and fill in the fields that the type needs, for example the server and the topic for ntfy.
+2. Add a channel, pick its type and fill in the fields that the type needs, for example the server and the topic for ntfy. The topic acts like a password on a public server, so the page hides it until you press Show and never repeats it in a confirmation or a message. Add and Remove are locked until you allow changes, and Remove offers Undo until you save.
 3. Choose where the credential lives: the keychain or a file, and give the entry name or the path.
-4. Switch the channel on. A channel that is off or that no route names receives nothing.
+4. Switch the channel on. A channel that is off or that no route names receives nothing, and the page folds it into one compact row of the section "Channels that are off" until you open it.
 5. Under routes, pick which channel gets which event. The events are listed in [events](../reference/notify.md#events).
 6. Set the quiet hours, the rate limit and the dedupe window if you want other values than the defaults. The page shows the allowed ranges.
 7. Save and confirm with the system prompt.
