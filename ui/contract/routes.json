@@ -74,7 +74,7 @@
       "response": "SessionList",
       "write": false,
       "presence": false,
-      "summary": "Sessions, newest first."
+      "summary": "Sessions, newest first. The cursor is the position of the last session on the page, so a later page never shifts. total counts every session."
     },
     {
       "method": "GET",
@@ -357,22 +357,22 @@
     },
     {
       "method": "GET",
-      "path": "/api/v1/activity/export?verdict=&tool=&rule=&project=&session=&event=&decided_by=&agent=&confirmed_by=&q=&since=&until=",
+      "path": "/api/v1/activity/export?verdict=&tool=&rule=&project=&session=&event=&decided_by=&agent=&confirmed_by=&q=&since=&until=&format=",
       "request": null,
       "response": "",
       "write": false,
       "presence": false,
-      "summary": "The filtered range as JSON lines, one Event per line, at most 10000. It holds what the index holds: shapes and redacted previews, never raw command text.",
+      "summary": "Every event the filters select, newest first, as JSON lines or CSV (format), up to the export cap. The headers X-Zaslon-Export-Total, -Rows and -Truncated say how many match, how many are written and whether the cap cut off the oldest. It holds what the index holds: shapes and redacted previews, never raw command text.",
       "content_type": "application/x-ndjson"
     },
     {
       "method": "GET",
-      "path": "/api/v1/search?q=",
+      "path": "/api/v1/search?q=&group=&cursor=&limit=",
       "request": null,
       "response": "SearchResults",
       "write": false,
       "presence": false,
-      "summary": "Search over rules, command shapes, reasons and sessions, with the matching events grouped by rule and by session."
+      "summary": "Search over rules, command shapes, reasons and sessions. The matching events come grouped by rule or by session (group), one page of groups at a time (cursor, limit)."
     },
     {
       "method": "POST",

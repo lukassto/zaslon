@@ -943,11 +943,16 @@
         },
         "next_cursor": {
           "type": "string"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
         "items",
-        "next_cursor"
+        "next_cursor",
+        "total"
       ]
     },
     "SessionDetail": {
@@ -3090,6 +3095,13 @@
               "items"
             ]
           }
+        },
+        "next_cursor": {
+          "type": "string"
+        },
+        "total_groups": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -3098,7 +3110,9 @@
         "shapes",
         "reasons",
         "sessions",
-        "groups"
+        "groups",
+        "next_cursor",
+        "total_groups"
       ]
     },
     "ApprovalHistoryItem": {

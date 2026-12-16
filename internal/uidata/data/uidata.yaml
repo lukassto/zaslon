@@ -22,3 +22,6 @@ query:
 search:
   max_terms: 12
   max_term_bytes: 64
+  group_examples: 5
+export:
+  max_rows: 100000

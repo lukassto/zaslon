@@ -3,7 +3,6 @@ package uiapi
 import (
 	"context"
 	"errors"
-	"io"
 	"sync"
 	"time"
 )
@@ -143,9 +142,12 @@ type Reads interface {
 	ThemeCSS(ctx context.Context) (string, error)
 	Later(ctx context.Context, id string, hours int) (NeedsYou, error)
 	Subscribe(ctx context.Context) (<-chan LiveMessage, error)
-	Search(ctx context.Context, q string) (SearchResults, error)
-	// Export writes the filtered events as JSON lines.
-	Export(ctx context.Context, w io.Writer, q Query) error
+	// Search takes q, group (rule or session), cursor and limit.
+	Search(ctx context.Context, q Query) (SearchResults, error)
+	// Export prepares the download of every event the filters select, up to
+	// the export cap. It counts first, so the server can state the size in
+	// headers before the first row is written.
+	Export(ctx context.Context, q Query) (ExportJob, error)
 	ThemePresets(ctx context.Context) (ThemePresets, error)
 	ReleasePreview(ctx context.Context, in CreateRelease) (ReleasePreview, error)
 	PolicyVersions(ctx context.Context) (PolicyVersions, error)

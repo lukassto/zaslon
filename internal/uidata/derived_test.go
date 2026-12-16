@@ -131,7 +131,7 @@ func TestExportIsJSONLinesOfTheFilteredRange(t *testing.T) {
 	f := newFixture(t)
 	f.seedDecisions()
 	var buf bytes.Buffer
-	if err := f.store.Export(context.Background(), Filter{Verdict: "deny"}, &buf); err != nil {
+	if err := f.store.Export(context.Background(), Filter{Verdict: "deny"}, FormatJSONL, &buf); err != nil {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
@@ -149,30 +149,31 @@ func TestSearchGroupsByRuleAndSession(t *testing.T) {
 	f := newFixture(t)
 	f.seedDecisions()
 	ctx := context.Background()
-	r, err := f.store.Search(ctx, "git")
+	r, err := f.store.Search(ctx, "git", SearchPage{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(r.Rules) < 2 || len(r.Shapes) != 1 || r.Shapes[0].Count != 2 || len(r.Groups) == 0 {
 		t.Fatalf("%+v", r)
 	}
-	kinds := map[string]bool{}
-	for _, g := range r.Groups {
-		kinds[g.Kind] = true
-		if g.Count < len(g.Items) {
-			t.Errorf("group %s counts %d for %d items", g.Key, g.Count, len(g.Items))
+	for _, kind := range []string{GroupRule, GroupSession} {
+		got, err := f.store.Search(ctx, "git", SearchPage{Group: kind})
+		if err != nil || len(got.Groups) == 0 || got.TotalGroups != len(got.Groups) {
+			t.Fatalf("%s: %+v %v", kind, got, err)
 		}
-	}
-	if !kinds["rule"] || !kinds["session"] {
-		t.Fatalf("groups %v", kinds)
+		for _, g := range got.Groups {
+			if g.Kind != kind || g.Count < len(g.Items) {
+				t.Errorf("group %s %s counts %d for %d items", g.Kind, g.Key, g.Count, len(g.Items))
+			}
+		}
 	}
 	// Characters with a meaning in LIKE stay plain text.
 	for _, q := range []string{"%", "_", `\`, "'", `a" OR "b`} {
-		if got, err := f.store.Search(ctx, q); err != nil || len(got.Shapes) != 0 {
+		if got, err := f.store.Search(ctx, q, SearchPage{}); err != nil || len(got.Shapes) != 0 {
 			t.Errorf("%q: %v %+v", q, err, got.Shapes)
 		}
 	}
-	if empty, _ := f.store.Search(ctx, "  "); len(empty.Groups) != 0 || empty.Rules == nil {
+	if empty, _ := f.store.Search(ctx, "  ", SearchPage{}); len(empty.Groups) != 0 || empty.Rules == nil {
 		t.Fatalf("%+v", empty)
 	}
 }

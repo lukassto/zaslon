@@ -28,5 +28,10 @@ type SearchResults struct {
 	Shapes   []SearchShape   `json:"shapes"`
 	Reasons  []SearchReason  `json:"reasons"`
 	Sessions []SearchSession `json:"sessions"`
-	Groups   []SearchGroup   `json:"groups"`
+	// Groups is one page of the groups of the requested kind.
+	Groups []SearchGroup `json:"groups"`
+	// NextCursor is empty on the last page of groups.
+	NextCursor string `json:"next_cursor"`
+	// TotalGroups counts every group of the requested kind, not the page.
+	TotalGroups int `json:"total_groups"`
 }
