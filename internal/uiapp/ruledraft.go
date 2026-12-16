@@ -226,7 +226,7 @@ func (d *draft) fill(out *uiapi.RuleFromEvent, m match) {
 	verb := out.Verdict
 	blk.Intent, blk.Reason = draftTexts(d.msg, verb, what)
 	blk.ID = ruleID(cfg.IDPrefix, cfg.IDMaxBytes, verb, parts, d.existing)
-	out.RuleID, out.Intent, out.Reason, out.Block = blk.ID, blk.Intent, blk.Reason, blk.render()
+	out.RuleID, out.Match, out.Intent, out.Reason, out.Block = blk.ID, what, blk.Intent, blk.Reason, blk.render()
 }
 
 // otherKey returns the first tool name of the table, in sorted order, that is

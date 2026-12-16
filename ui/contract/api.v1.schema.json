@@ -2996,6 +2996,9 @@
             "type": "string"
           }
         },
+        "match": {
+          "type": "string"
+        },
         "rule_id": {
           "type": "string"
         },
@@ -3023,6 +3026,7 @@
         "verdicts",
         "scopes",
         "widths",
+        "match",
         "rule_id",
         "intent",
         "reason",

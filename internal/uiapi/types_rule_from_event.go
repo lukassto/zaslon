@@ -28,9 +28,12 @@ type RuleFromEvent struct {
 	Verdicts []string `json:"verdicts"`
 	Scopes   []string `json:"scopes"`
 	Widths   []string `json:"widths"`
-	RuleID   string   `json:"rule_id"`
-	Intent   string   `json:"intent"`
-	Reason   string   `json:"reason"`
+	// Match says in short what the rule names: a command start, an exact
+	// command or a tool.
+	Match  string `json:"match"`
+	RuleID string `json:"rule_id"`
+	Intent string `json:"intent"`
+	Reason string `json:"reason"`
 	// Block is the YAML of one rule, indented for the rules list of a policy
 	// file. It is empty when Refusal is set.
 	Block string `json:"block"`

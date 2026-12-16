@@ -88,6 +88,9 @@ func TestRuleFromEventDraftsLoadableRules(t *testing.T) {
 			if strings.Join(got.Widths, ",") != strings.Join(tc.widths, ",") && tc.name != "allow exact" {
 				t.Errorf("widths = %v, want %v", got.Widths, tc.widths)
 			}
+			if got.Match == "" || got.RuleID == "" || got.Intent == "" || got.Reason == "" {
+				t.Errorf("a field is empty: %+v", got)
+			}
 			for _, w := range tc.want {
 				if !strings.Contains(got.Block, w) {
 					t.Errorf("block lacks %q:\n%s", w, got.Block)
