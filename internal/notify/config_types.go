@@ -47,6 +47,8 @@ type DefaultsConfig struct {
 type BoundsConfig struct {
 	Timeout DurationRange `yaml:"timeout"`
 	Lead    DurationRange `yaml:"lead"`
+	// MinWait bounds the minimum wait of an ask. Zero is allowed and means none.
+	MinWait DurationRange `yaml:"min_wait"`
 	RateMax IntRange      `yaml:"rate_max"`
 }
 

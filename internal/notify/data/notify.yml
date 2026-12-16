@@ -39,6 +39,7 @@ defaults:
 bounds:
   timeout: {min: 500ms, max: 30s}
   lead: {min: 1m, max: 24h}
+  min_wait: {min: 0s, max: 1h}   # ask_waiting only, 0s sends at the next flush
   rate_max: {min: 1, max: 1000}
 
 # Where a credential reference points. A keychain name and the tool that reads

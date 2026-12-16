@@ -241,6 +241,22 @@ func TestFlushQuietHours(t *testing.T) {
 	}
 }
 
+func TestFlushMinWaitHoldsAnAskUntilItIsOldEnough(t *testing.T) {
+	doc := strings.Replace(twoChannels, "ask_waiting: {to: [phone]}", "ask_waiting: {to: [phone], min_wait: 2m}", 1)
+	w := newWorld(t, doc)
+	w.provision()
+	w.queue(KindAskWaiting, "r", "p")
+	w.queue(KindSecretRedacted, "", "p")
+	rep := w.flush()
+	if rep.Held != 1 || rep.Sent != 2 || w.queued() != 1 {
+		t.Fatalf("at once %+v queued %d", rep, w.queued())
+	}
+	w.clk.t = w.clk.t.Add(2 * time.Minute)
+	if rep = w.flush(); rep.Sent != 1 || w.queued() != 0 {
+		t.Errorf("after the wait %+v queued %d", rep, w.queued())
+	}
+}
+
 func TestInQuietHours(t *testing.T) {
 	cfg := mustConfig(t)
 	at := func(h, m int) time.Time { return time.Date(2026, 3, 29, h, m, 0, 0, time.UTC) }

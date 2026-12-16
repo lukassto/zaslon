@@ -44,6 +44,8 @@ func TestParseSettingsRejects(t *testing.T) {
 		{"route to nothing", "version: 1\nchannels:\n  c: {type: command, enabled: true, command: /bin/x}\nroutes:\n  ask_waiting: {to: [d]}\n", "not defined"},
 		{"empty route", "version: 1\nchannels:\n  c: {type: command, enabled: true, command: /bin/x}\nroutes:\n  ask_waiting: {to: []}\n", "names no channel"},
 		{"lead on ask", "version: 1\nchannels:\n  c: {type: command, enabled: true, command: /bin/x}\nroutes:\n  ask_waiting: {to: [c], lead: 5m}\n", "only release_expiring"},
+		{"min wait on redaction", "version: 1\nchannels:\n  c: {type: command, enabled: true, command: /bin/x}\nroutes:\n  secret_redacted: {to: [c], min_wait: 1m}\n", "only ask_waiting"},
+		{"min wait too long", "version: 1\nchannels:\n  c: {type: command, enabled: true, command: /bin/x}\nroutes:\n  ask_waiting: {to: [c], min_wait: 3h}\n", "allowed range"},
 		{"bad version", "version: 2\n", "version"},
 		{"bad quiet", "version: 1\nquiet_hours: {from: '25:00', to: '07:00'}\n", "HH:MM"},
 		{"wrong type", "version: 1\ntimeout: [1]\n", "wrong type"},

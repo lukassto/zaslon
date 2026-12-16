@@ -54,6 +54,11 @@ type Route struct {
 	// Lead is how long before its end a release is announced. Only the kind
 	// release_expiring has it.
 	Lead time.Duration `yaml:"lead"`
+	// MinWait holds an event back until it is this old, so a person who
+	// answers at once is not paged. Only the kind ask_waiting has it. The
+	// outbox cannot know whether the ask was answered, so the event is sent by
+	// the first flush after the wait, whatever happened meanwhile.
+	MinWait time.Duration `yaml:"min_wait"`
 }
 
 // Quiet holds events back during the night. An event that is not in Allow waits
@@ -177,6 +182,8 @@ func (s Settings) routeProblems() []problem {
 			out = append(out, problem{path + ".to", "names no channel"})
 		case r.Lead != 0 && k != KindReleaseExpiring:
 			out = append(out, problem{path + ".lead", "only release_expiring has a lead"})
+		case r.MinWait != 0 && k != KindAskWaiting:
+			out = append(out, problem{path + ".min_wait", "only ask_waiting has a minimum wait"})
 		}
 		for _, to := range r.To {
 			if _, ok := s.Channels[to]; !ok {
@@ -199,6 +206,9 @@ func (s Settings) limitProblems(cfg Config) []problem {
 	}
 	if r, ok := s.Routes[KindReleaseExpiring]; ok && !cfg.Bounds.Lead.Contains(r.Lead) {
 		out = append(out, problem{"routes.release_expiring.lead", "is outside the allowed range"})
+	}
+	if r, ok := s.Routes[KindAskWaiting]; ok && !cfg.Bounds.MinWait.Contains(r.MinWait) {
+		out = append(out, problem{"routes.ask_waiting.min_wait", "is outside the allowed range"})
 	}
 	if s.Quiet != nil {
 		out = append(out, s.Quiet.problems(cfg)...)

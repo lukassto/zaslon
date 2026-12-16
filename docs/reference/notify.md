@@ -51,7 +51,7 @@ channels:
     enabled: true
     url: {file: ~/.config/zaslon/slack.url}
 routes:
-  ask_waiting: {to: [phone]}
+  ask_waiting: {to: [phone], min_wait: 1m}
   secret_redacted: {to: [phone, team]}
   release_expiring: {to: [phone], lead: 10m}
 quiet_hours: {from: "22:00", to: "07:00", allow: [secret_redacted]}
@@ -66,7 +66,7 @@ Unknown keys are errors, so a typo never falls back to a default. A problem is r
 |---|---|
 | `version` | Must be 1. |
 | `channels.NAME` | One channel. The name holds letters, digits, dot, dash and underscore. |
-| `routes.KIND` | `to` lists the channel names for an event kind. `lead` is how long before its end a release is announced, only for `release_expiring`, default 10 minutes, 1 minute to 24 hours. A kind without a route is dropped at the next flush. |
+| `routes.KIND` | `to` lists the channel names for an event kind. `lead` is how long before its end a release is announced, only for `release_expiring`, default 10 minutes, 1 minute to 24 hours. `min_wait` holds an `ask_waiting` event in the outbox until it is that old, 0 to 1 hour, default none. The outbox cannot tell whether the ask was answered meanwhile, so the first flush after the wait sends it, and a flush that runs earlier leaves it queued. A kind without a route is dropped at the next flush. |
 | `quiet_hours` | `from` and `to` as `HH:MM` on the wall clock of the machine. The span may cross midnight. A kind outside `allow` waits in the outbox until the quiet hours end, or until it is too old. |
 | `rate_limit` | At most `max` sends per channel within `per`. Default 10 per hour, `max` 1 to 1000. Events over the limit wait. |
 | `dedupe` | The same kind, rule and project inside `window` is sent once. Default 10 minutes. A release announcement is never a repeat. |

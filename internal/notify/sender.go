@@ -107,6 +107,8 @@ func (r *flushRun) handle(ctx context.Context, e Entry) {
 	switch {
 	case r.now.Sub(e.At) > r.s.Cfg.Retry.MaxAge || e.Attempts >= r.s.Cfg.Retry.MaxAttempts, len(targets) == 0:
 		r.discard(e)
+	case r.tooYoung(e):
+		r.rep.Held++
 	case r.quiet(e.Kind):
 		r.rep.Held++
 	case r.repeats(e):
@@ -145,6 +147,13 @@ func (r *flushRun) repeats(e Entry) bool {
 	}
 	last, ok := r.st.Dedupe[dedupeKey(e.Event)]
 	return ok && r.now.Sub(last) < r.s.Settings.Dedupe.Window
+}
+
+// tooYoung reports whether the route of the kind asks for a minimum wait that
+// the event has not reached yet. The event stays in the outbox, and the retry
+// age limit still ends it.
+func (r *flushRun) tooYoung(e Entry) bool {
+	return r.now.Sub(e.At) < r.s.Settings.Routes[e.Kind].MinWait
 }
 
 // quiet reports whether the kind has to wait for the end of the quiet hours.

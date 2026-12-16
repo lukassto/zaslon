@@ -49,6 +49,9 @@ func generatedConfig() Config {
 				Min: 60000000000,
 				Max: 86400000000000,
 			},
+			MinWait: DurationRange{
+				Max: 3600000000000,
+			},
 			RateMax: IntRange{
 				Min: 1,
 				Max: 1000,
