@@ -2,6 +2,8 @@ module github.com/lukassto/zaslon
 
 go 1.27
 
+toolchain go1.27.5
+
 // A tag v0.1.0 existed for a few minutes before the first real release and the
 // Go proxy cached it with a different content. The first release is v0.1.1.
 retract v0.1.0
