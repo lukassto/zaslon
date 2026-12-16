@@ -39,7 +39,7 @@ lists:
     - ".zaslon.yaml"
   # State that proves a person is present or records what was decided: the
   # possession factor (auth.json, auth-secret), the grace windows of the proof of
-  # presence (presence-grace.json), audit anchors and key, the MCP
+  # presence (presence-grace.json), the popup's time permissions (popup/windows.json), audit anchors and key, the MCP
   # pins, trust records, trust key and identity cache, the approvals store, the learn index and dismissals, the dashboard's instance record and state, taint sidecars and the managed Zaslon files.
   # The default folders are in zaslon_files, these names also cover a state
   # directory that a person moved.
@@ -59,6 +59,10 @@ lists:
     - "learn-state.json"
     - "ui-instance.json"
     - "ui-state.json"
+    # The popup's time permissions: a window planted here makes the popup answer
+    # allow for a whole project. The folder name keeps a project file called
+    # windows.json out of it, and a moved ZASLON_HOME still has the folder.
+    - "popup/windows.json"
     - "policy-history/**"
     - "tool-classes.json"
     - "zaslon-managed*.yml"
