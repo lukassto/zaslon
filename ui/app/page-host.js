@@ -3,7 +3,7 @@ import { clock } from '../lib/clock.js';
 import { t } from '../lib/i18n.js';
 import { motionFull } from '../lib/motion.js';
 import { ui } from '../index.js';
-import { createRouter } from './router.js';
+import { createRouter, formatHash } from './router.js';
 
 const SKELETON_DELAY_MS = 150;
 
@@ -23,9 +23,9 @@ export function createPageHost({ pages, shell, nav, services, panels }) {
   const openEntry = (e) => (panels.isConsoleOpen() ? panels.setSubject(e) : panels.open(e));
   return createRouter({
     pages,
-    onNavigate: (next) => {
-      shell.setTitle(next.title, next.hint);
-      nav.setCurrent(next.id);
+    onNavigate: (next, _params, unknown) => {
+      shell.setTitle(unknown === null ? next.title : t('app.route_unknown.title'), unknown === null ? next.hint : '');
+      nav.setCurrent(unknown === null ? next.id : '');
       panels.close();
     },
     place: (node) => {
@@ -34,7 +34,8 @@ export function createPageHost({ pages, shell, nav, services, panels }) {
       if (node instanceof Element) node.setAttribute('data-enter', 'page');
     },
     transition: (run) => (motionFull() && typeof document.startViewTransition === 'function' ? void document.startViewTransition(run) : run()),
-    async mount({ page, params }) {
+    async mount({ page, params, unknown }) {
+      if (unknown !== null) return { el: ui.Empty({ text: t('app.route_unknown.text'), action: ui.Link({ label: t('app.route_unknown.back'), href: formatHash(pages[0].id) }) }) };
       const wait = clock().setTimeout(() => shell.view.replaceChildren(ui.Skeleton()), SKELETON_DELAY_MS);
       try {
         if (!page.load) return notice(t('app.page_not_built'));

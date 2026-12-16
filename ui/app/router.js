@@ -12,6 +12,9 @@ export function parseHash(hash) {
   return { id: m?.[1] ?? '', params };
 }
 
+/** @param {string} hash */
+const isStart = (hash) => hash === '' || hash === '#' || hash === '#/';
+
 /**
  * @param {string} id
  * @param {Record<string, string>} [params]
@@ -25,8 +28,8 @@ export function formatHash(id, params = {}) {
 /**
  * @typedef {object} RouterOptions
  * @property {readonly import('./context.js').PageDef[]} pages The first one is the default route.
- * @property {(route: { page: import('./context.js').PageDef, params: Record<string, string>, first: boolean }) => Promise<import('./context.js').PageInstance | null>} mount Builds the page; null when it is not available.
- * @property {(page: import('./context.js').PageDef, params: Record<string, string>) => void} onNavigate Called before the page is built, for the title and the nav.
+ * @property {(route: { page: import('./context.js').PageDef, params: Record<string, string>, first: boolean, unknown: string | null }) => Promise<import('./context.js').PageInstance | null>} mount Builds the page; null when it is not available.
+ * @property {(page: import('./context.js').PageDef, params: Record<string, string>, unknown: string | null) => void} onNavigate Called before the page is built, for the title and the nav. `unknown` is the hash that matched no page, else null.
  * @property {(node: Node | null) => void} place Puts the page into the view; null clears it.
  * @property {(run: () => void) => void} [transition] Wraps the swap, for view transitions.
  */
@@ -44,11 +47,14 @@ export function createRouter({ pages, mount, onNavigate, place, transition = (ru
 
   async function swap() {
     const { id, params } = parseHash(window.location.hash);
-    const page = pages.find((p) => p.id === id) ?? pages[0];
+    const found = pages.find((p) => p.id === id);
+    const page = found ?? pages[0];
+    // An empty hash is the start page; any other hash that names no page is a wrong link, and the person is told so.
+    const unknown = found || isStart(window.location.hash) ? null : window.location.hash;
     const mine = ++serial;
-    onNavigate(page, params);
+    onNavigate(page, params, unknown);
     currentPage = page;
-    const instance = await mount({ page, params, first });
+    const instance = await mount({ page, params, first, unknown });
     if (mine !== serial) {
       instance?.destroy?.();
       return;

@@ -62,7 +62,7 @@ test('the app opens on the Overview with the full frame', async () => {
   assert.equal(storage.data.size, 0, 'nothing is stored before the person changes something');
 });
 
-test('pages swap on the hash, unknown routes fall back to the Overview', async () => {
+test('pages swap on the hash, an unknown route says so and offers the way back', async () => {
   await boot();
   await visit('activity');
   assert.equal(title(), 'Activity');
@@ -78,7 +78,18 @@ test('pages swap on the hash, unknown routes fall back to the Overview', async (
   window.location.hash = '#/nonsense';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
   await flush();
-  assert.equal(title(), 'Overview');
+  assert.equal(title(), 'Page not found');
+  assert.equal(current(), undefined, 'no nav item claims the wrong address');
+  assert.match(document.querySelector('.z-shell__view .z-empty')?.textContent ?? '', /does not match any page/);
+  assert.equal(document.querySelector('.z-shell__view .z-empty a')?.getAttribute('href'), '#/overview');
+  window.location.hash = '#/sessions/nope';
+  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  await flush();
+  assert.equal(title(), 'Page not found', 'a path below a page is no page either');
+  window.location.hash = '';
+  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  await flush();
+  assert.equal(title(), 'Overview', 'an empty hash is the start page');
 });
 
 test('keyboard: g chords, the palette, help, and letters stay out of text fields', async () => {

@@ -152,6 +152,19 @@ test('Activity: a route parameter presets a facet, the search box filters after 
   assert.equal(document.activeElement, input);
 });
 
+test('Sessions: an id that left the audit says so and offers the newest session', async () => {
+  const ctx = makeContext({ params: { session: 'nope' } });
+  const page = await sessions(ctx);
+  const el = mount(page.el);
+  assert.match(el.textContent ?? '', /not in the audit any more/);
+  const back = [...el.querySelectorAll('.z-empty button')].find((b) => /newest session/.test(b.textContent ?? ''));
+  assert.ok(back, 'a way back');
+  click(back);
+  await flush();
+  assert.ok(!/not in the audit any more/.test(el.textContent ?? ''));
+  page.destroy?.();
+});
+
 test('Sessions: lanes, a list and the detail of the picked session', async () => {
   const ctx = makeContext({ params: { session: 's-c2e8f1' } });
   const page = await sessions(ctx);
