@@ -3,7 +3,7 @@
  * event source, so the whole UI and its tests run without a server. Every answer has the wire shape of the schema.
  */
 import { clock } from '../lib/clock.js';
-import { RULES, evaluate, wireRuleDetail } from './fake-rules.js';
+import { RULES, evaluate, wireRule, wireRuleDetail } from './fake-rules.js';
 import { wireChecks, wireNeeds } from './fake-needs.js';
 import { requestLang, textIn, whyText } from './fake-text.js';
 import { FAKE_VERSION } from './fake-data.js';
@@ -84,8 +84,8 @@ class FakeServer {
       ['GET', /^\/api\/v1\/activity\/([^/]+)$/, ({ m, lang }) => this.#event(decodeURIComponent(m[1]), lang), false],
       ['GET', /^\/api\/v1\/sessions$/, () => json({ items: [...this.world.sessions].sort((a, b) => b.last.localeCompare(a.last)), next_cursor: '' }), false],
       ['GET', /^\/api\/v1\/sessions\/([^/]+)$/, ({ m }) => this.#sessionDetail(decodeURIComponent(m[1])), false],
-      ['GET', /^\/api\/v1\/rules$/, () => json({ rules: this.world.rules, packs: [], policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: 'abcdef', pinned: null } }), false],
-      ['GET', /^\/api\/v1\/rules\/([^/]+)$/, ({ m }) => { const r = RULES.find((x) => x.id === decodeURIComponent(m[1])); return r ? json(wireRuleDetail(r)) : json({ error: { code: 'not_found', message: 'No such rule.' } }, 404); }, false],
+      ['GET', /^\/api\/v1\/rules$/, ({ lang }) => json({ rules: RULES.map((r) => wireRule(r, lang)), packs: [], policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: 'abcdef', pinned: null } }), false],
+      ['GET', /^\/api\/v1\/rules\/([^/]+)$/, ({ m, lang }) => { const r = RULES.find((x) => x.id === decodeURIComponent(m[1])); return r ? json(wireRuleDetail(r, lang)) : json({ error: { code: 'not_found', message: 'No such rule.' } }, 404); }, false],
       ['POST', /^\/api\/v1\/rules\/try$/, ({ body }) => json(this.#tried(String(body.command ?? ''))), false],
     ];
   }

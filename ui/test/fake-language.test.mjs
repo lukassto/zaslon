@@ -40,3 +40,16 @@ test('without a lang parameter the fake answers in the language the page shows, 
   i18n.setLocale('en');
   assert.match((await get(server, '/api/v1/health')).checks[0].message, /^Hook registered/);
 });
+
+test('the fake words the description of a built-in rule in the language of the request and leaves user rules alone', { timeout: 20000 }, async () => {
+  const server = createFakeServer({ live: false });
+  const summary = (/** @type {any} */ list, /** @type {string} */ id) => list.rules.find((/** @type {any} */ r) => r.id === id).summary;
+  assert.equal(summary(await get(server, '/api/v1/rules'), 'git.reset-hard'), 'Discards uncommitted work.');
+  assert.match(summary(await get(server, '/api/v1/rules?lang=de'), 'git.reset-hard'), /Änderungen/);
+  assert.match(summary(await get(server, '/api/v1/rules?lang=ru'), 'git.reset-hard'), /изменения/);
+  assert.equal(summary(await get(server, '/api/v1/rules?lang=de'), 'user.make-test'), 'My make targets are safe.');
+  const detail = await get(server, '/api/v1/rules/git.reset-hard?lang=ru');
+  assert.match(detail.reason, /изменения/);
+  assert.match(detail.yaml, /^id: git\.reset-hard/);
+  assert.equal((await get(server, '/api/v1/rules/git.reset-hard')).reason, 'Discards uncommitted work.');
+});

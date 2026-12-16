@@ -9,6 +9,7 @@ import { DAY, FAKE_VERSION, HOUR, makeAudit, makeReleases } from './fake-data.js
 import { CHECKS, DRAFT_EXAMPLES, HELD_BACK, USER_POLICY, makeLog, makeSuggestions } from './fake-admin-data.js';
 import { draftFromText, judge, validatePolicy } from './fake-policy.js';
 import { runSql } from './fake-sql.js';
+import { requestLang } from './fake-text.js';
 
 const MAX_ROWS = 1000;
 const TIMEOUT_MS = 2000;
@@ -125,11 +126,11 @@ const learnMethods = (w) => ({
 
 /** @param {World} w */
 const policyMethods = (w) => ({
-  rules: async () => ({ rules: RULES.map(wireRule), packs: [...new Set(RULES.map((r) => r.id.split('.')[0]))].map((name) => ({ name, source: 'builtin', rules: RULES.filter((r) => r.id.startsWith(`${name}.`)).length })), policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: hashOf(w.policy), pinned: true } }),
+  rules: async () => ({ rules: RULES.map((r) => wireRule(r, requestLang(new URLSearchParams()))), packs: [...new Set(RULES.map((r) => r.id.split('.')[0]))].map((name) => ({ name, source: 'builtin', rules: RULES.filter((r) => r.id.startsWith(`${name}.`)).length })), policy: { path: '~/.config/zaslon/policy.yml', exists: true, hash: hashOf(w.policy), pinned: true } }),
   async ruleDetail(/** @type {string} */ id) {
     const r = RULES.find((x) => x.id === id);
     if (!r) throw new ApiError(404, 'not_found', 'No such rule.');
-    return wireRuleDetail(r);
+    return wireRuleDetail(r, requestLang(new URLSearchParams()));
   },
   policy: async () => ({ path: '~/.config/zaslon/policy.yml', text: w.policy, hash: hashOf(w.policy), pinned: true, exists: true }),
   validateRule: async (/** @type {string} */ text) => validatePolicy(text),

@@ -77,7 +77,7 @@ function history(now) {
 }
 
 function rules() {
-  return RULES.map(wireRule);
+  return RULES.map((r) => wireRule(r));
 }
 
 /** @param {number} now */

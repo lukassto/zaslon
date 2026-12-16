@@ -1,6 +1,9 @@
 /** Rules of the fake server and the evaluation that every fake answer uses. Neutral sample data only. */
 
+import { descIn } from './fake-rule-text.js';
+
 /** @typedef {import('./types.js').Verdict} Verdict */
+/** @typedef {import('./fake-rule-text.js').Lang} Lang */
 /** @typedef {{ id: string, verdict: Verdict, layer: string, desc: string, tags: readonly string[] }} RuleInfo */
 /** @typedef {RuleInfo & { pattern: string, hits: number }} FakeRule */
 /** @typedef {{ rule: RuleInfo, hits: readonly { id: string, verdict: Verdict, layer: string }[], rulesEvaluated: number, span: { start: number, end: number } | null }} FakeEvaluation */
@@ -88,16 +91,16 @@ export function evaluate(cmd) {
 
 const LOCKED = /^(selfprotect|selfdisable|canary|failclosed)\./;
 
-/** @param {FakeRule} r @returns {{ id: string, pack: string, verdict: Verdict, summary: string, source: string, layer: string, hits: number, locked: boolean }} A rule as the list shows it. */
-export function wireRule(r) {
-  return { id: r.id, pack: r.id.split('.')[0], verdict: r.verdict, summary: r.desc, source: r.layer === 'embedded' ? 'builtin' : 'user', layer: r.layer === 'embedded' ? 'embedded' : 'user', hits: r.hits, locked: LOCKED.test(r.id) };
+/** @param {FakeRule} r @param {Lang} [lang] @returns {{ id: string, pack: string, verdict: Verdict, summary: string, source: string, layer: string, hits: number, locked: boolean }} A rule as the list shows it, worded in `lang`. */
+export function wireRule(r, lang = 'en') {
+  return { id: r.id, pack: r.id.split('.')[0], verdict: r.verdict, summary: descIn(r, lang), source: r.layer === 'embedded' ? 'builtin' : 'user', layer: r.layer === 'embedded' ? 'embedded' : 'user', hits: r.hits, locked: LOCKED.test(r.id) };
 }
 
-/** @param {FakeRule} r @returns {Record<string, unknown>} A rule with its text and golden examples, as `GET /rules/{id}` answers. */
-export function wireRuleDetail(r) {
+/** @param {FakeRule} r @param {Lang} [lang] @returns {Record<string, unknown>} A rule with its text and golden examples, as `GET /rules/{id}` answers. The rule as written stays English. */
+export function wireRuleDetail(r, lang = 'en') {
   const yaml = [`id: ${r.id}`, `verdict: ${r.verdict}`, `scope: ${r.layer === 'embedded' ? 'embedded' : 'user'}`, `match: '${r.pattern}'`, `reason: ${r.desc}`, 'examples:', '  match:', `    - ${r.id.split('.')[1]} example`, '  not_match:', '    - ls'].join('\n');
   return {
-    rule: wireRule(r), yaml, reason: r.desc, tags: [r.id.split('.')[0], ...r.tags.slice(0, 1)],
+    rule: wireRule(r, lang), yaml, reason: descIn(r, lang), tags: [r.id.split('.')[0], ...r.tags.slice(0, 1)],
     examples: { match: [`${r.id.split('.')[1]} example`], not_match: ['ls'] },
     hits: { total: r.hits, allow: 0, ask: r.hits, deny: 0, last_seen: '', per_day: [] },
   };
