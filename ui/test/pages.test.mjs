@@ -222,7 +222,11 @@ test('Search: intro with suggestions, results by rule with the reason, by sessio
   const groups = [...el.querySelectorAll('.z-searchgroup')];
   assert.ok(groups.length > 0 && groups.length <= 8);
   const k8s = groups.find((g) => g.textContent?.includes('k8s.read-secret'));
-  assert.match(k8s?.querySelector('.z-searchgroup__why')?.textContent ?? '', /^Matched /);
+  assert.ok((k8s?.querySelector('.z-searchgroup__why')?.textContent ?? '').length > 10, 'the rule sentence stays');
+  const chips = [...(k8s?.querySelectorAll('.z-searchgroup__matched .z-tag') ?? [])].map((c) => c.textContent);
+  assert.ok(chips.length > 0 && chips.every((c) => c && !/^Matched /.test(c)), 'the matched words are chips, not a sentence');
+  assert.match(k8s?.querySelector('.z-searchgroup__actions')?.textContent ?? '', /Showing \d+ of [\d,.\u202f ]+\d/, 'a group that shows few of many says so');
+  for (const row of k8s?.querySelectorAll('.z-feedrow__time') ?? []) assert.doesNotMatch(row.textContent ?? '', /:\d\d:\d\d/, 'no seconds, the time is not cut');
   assert.ok((k8s?.querySelectorAll('.z-feedrow').length ?? 0) <= 3);
   const open = [...(k8s?.querySelectorAll('.z-button') ?? [])].find((b) => b.textContent === 'Open rule');
   click(open ?? null);
@@ -237,7 +241,9 @@ test('Search: intro with suggestions, results by rule with the reason, by sessio
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
   clock.tick(150);
   await flush();
-  assert.equal(text(el, '.z-empty'), 'Nothing found for "zzzz".');
+  assert.match(text(el, '.z-empty'), /^Nothing found for "zzzz"\./);
+  assert.match(text(el, '.z-empty'), /Try a rule id such as git\.push-force/, 'the way forward names a rule id from the config');
+  assert.ok([...el.querySelectorAll('.z-empty .z-button')].some((b) => b.textContent === 'force push'), 'the same example chips as the first state');
   assertCatalogueOnly(el);
   page.destroy?.();
 });

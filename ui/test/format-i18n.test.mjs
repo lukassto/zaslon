@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { formatAbs, formatAgo, formatCount, formatDay, formatLeft } from '../lib/format.js';
+import { formatAbs, formatAgo, formatCount, formatDateHm, formatDay, formatLeft } from '../lib/format.js';
 import { i18n } from '../lib/i18n.js';
 import { installDom } from './helpers/dom.mjs';
 
@@ -89,4 +89,15 @@ test('day dividers: Today and Yesterday in words, other days as day and month, t
     assert.equal(formatDay(at(2026, 11, 11), now), want.thisYear, l);
     assert.equal(formatDay(at(2025, 10, 30), now), want.prevYear, l);
   }
+});
+
+test('rows without day dividers carry the day above the time, in every language, and today only the time', () => {
+  const prev = NOW - 3 * DAY - 10 * HOUR;
+  assert.equal(formatDateHm(NOW - HOUR, NOW), '13:30');
+  assert.equal(formatDateHm(prev, NOW).replace(/[^\S\n]/g, ' '), '13 Dec\n04:30');
+  i18n.setLocale('de');
+  assert.equal(formatDateHm(prev, NOW).replace(/[^\S\n]/g, ' '), '13. Dez.\n04:30');
+  i18n.setLocale('ru');
+  assert.match(formatDateHm(prev, NOW), /^13 дек\.\n04:30$/);
+  assert.match(formatDateHm(new Date(2025, 11, 1, 9, 5).getTime(), NOW), /2025.*\n09:05$/, 'another year names the year');
 });

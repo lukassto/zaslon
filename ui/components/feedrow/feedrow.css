@@ -20,6 +20,11 @@
   .z-feedrow:active {
     background: var(--c-press);
   }
+  /* Search rows follow no day divider, so a row of an earlier day carries its date above the time, in the same column. */
+  .z-searchgroup .z-feedrow .z-feedrow__time {
+    overflow: visible;
+    white-space: pre-line;
+  }
   .z-feedrow > * {
     min-width: 0;
     overflow: hidden;
@@ -133,6 +138,11 @@
     }
     .z-feedrow .z-feedrow__cmd {
       grid-column: 1 / -1;
+    }
+    /* Search rows are few and the command is what the reader looks for: it wraps instead of ending in dots. */
+    .z-searchgroup .z-feedrow .z-feedrow__cmd {
+      overflow-wrap: anywhere;
+      white-space: normal;
     }
     .z-feedrow .z-feedrow__cmd:has(.z-feedrow__cmdtext:empty) {
       display: contents;
