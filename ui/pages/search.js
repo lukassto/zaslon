@@ -113,8 +113,7 @@ export function render(ctx, { autoLoadCap = AUTO_LOAD_CAP } = {}) {
   async function run() {
     if (!q.trim()) {
       pager.dispose();
-      shown = 0;
-      epoch = -1;
+      [shown, epoch] = [0, -1];
       groupsEl.replaceChildren();
       foot.replaceChildren();
       head.replaceChildren(intro(pick));
