@@ -456,7 +456,7 @@
   "page.search.title": "Suche",
   "page.sessions.hint": "Eine Lane pro Session. Sessions mit Taint bekommen nie Freigaben. Nur lesend, eine Freigabe ist ein Schreibzugriff.",
   "page.sessions.title": "Sessions und Taint",
-  "page.settings.hint": "Tabs: Allgemein, Theme, Genehmigungen, Benachrichtigungen, Sicherheit, Daten, Info. Pfeiltasten oder 1 bis 7.",
+  "page.settings.hint": "Ein Tab pro Thema. Pfeiltasten oder 1 bis 7.",
   "page.settings.title": "Einstellungen",
   "palette.action.enable": "Änderungen aktivieren",
   "palette.action.release_dir": "Dieses Verzeichnis für 1 Std. freigeben",

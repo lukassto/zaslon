@@ -456,7 +456,7 @@
   "page.search.title": "Search",
   "page.sessions.hint": "One lane per session. Tainted sessions never get releases. Read-only, release is a write.",
   "page.sessions.title": "Sessions and taint",
-  "page.settings.hint": "Tabs: general, theme, approvals, notifications, security, data, about. Arrow keys or 1 to 7.",
+  "page.settings.hint": "One tab per topic. Arrow keys or 1 to 7.",
   "page.settings.title": "Settings",
   "palette.action.enable": "Enable changes",
   "palette.action.release_dir": "Release this directory for 1 h",
