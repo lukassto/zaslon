@@ -131,7 +131,8 @@ async function visit(browser, target, out, problems) {
   let cookies = [];
   let key = '';
   for (const [lang, locale] of LANGS) {
-    const ctx = await browser.newContext({ locale, viewport: VIEWPORT });
+    // Reduced motion skips the page fade and card entrance, so screenshots show the page at rest.
+    const ctx = await browser.newContext({ locale, viewport: VIEWPORT, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     if (target.launch && cookies.length === 0) {
       await page.goto(target.launch, { waitUntil: 'load' });
@@ -181,8 +182,11 @@ async function main() {
     }
     const browser = await pw.chromium.launch({ executablePath: chromium, headless: true });
     const problems = [];
-    await visit(browser, target, out, problems);
-    await browser.close();
+    try {
+      await visit(browser, target, out, problems);
+    } finally {
+      await browser.close();
+    }
     if (problems.length) {
       console.error(`smoke: ${problems.length} problem(s)\n${[...new Set(problems)].join('\n')}`);
       process.exitCode = 1;

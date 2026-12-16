@@ -109,7 +109,7 @@ const CATALOGS = {
     'label.question': 'Frage',
     'label.scope': 'Geltungsbereich',
     'label.ran': 'Ausgeführt',
-    'label.saw': 'Bewährungszeit zeigte',
+    'label.saw': 'Probezeit zeigte',
     'label.created': 'Erstellt',
     'label.id': 'ID',
     'label.lowered': 'Entschärft',
