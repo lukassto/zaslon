@@ -178,6 +178,14 @@ func dynamicKeys(t *testing.T) []string {
 		// Remote notifications: the reason is chosen by the kind of the failure.
 		"cli.notify.reason.transient", "cli.notify.reason.rate_limited", "cli.notify.reason.forbidden", "cli.notify.reason.not_found",
 		"cli.notify.reason.bad_request", "cli.notify.reason.ambiguous", "cli.notify.reason.credential",
+		// Verified bundles: the wording is chosen by the code of the finding, the trust level or the builder error.
+		"cli.audit.bundle_problem.size", "cli.audit.bundle_problem.parse", "cli.audit.bundle_problem.format", "cli.audit.bundle_problem.version",
+		"cli.audit.bundle_problem.canonical", "cli.audit.bundle_problem.digest", "cli.audit.bundle_problem.records", "cli.audit.bundle_problem.record_shape",
+		"cli.audit.bundle_problem.bad_entry", "cli.audit.bundle_problem.bad_link", "cli.audit.bundle_problem.chain_broken",
+		"cli.audit.bundle_problem.genesis", "cli.audit.bundle_problem.anchors", "cli.audit.bundle_problem.head_mismatch", "cli.audit.bundle_problem.count",
+		"cli.audit.bundle_problem.manifest", "cli.audit.bundle_problem.bad_sig", "cli.audit.bundle_problem.unsigned", "cli.audit.bundle_problem.wrong_key",
+		"cli.audit.bundle_trust_pinned", "cli.audit.bundle_trust_named", "cli.audit.bundle_trust_unsigned", "cli.audit.export_none",
+		"cli.audit.export_uncovered", "cli.audit.export_mismatch", "cli.audit.export_too_large",
 		"cli.auth.confirm_enable", "cli.auth.confirm_disable", "cli.auth.prompt_first", "cli.auth.prompt_passphrase", "cli.auth.prompt_totp",
 	}
 	src, err := os.ReadFile("../config/config.go")

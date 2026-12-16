@@ -273,9 +273,11 @@ zaslon config path
 zaslon audit verify [--file FILE] [--anchor FILE|HASH] [--pubkey FILE]
 zaslon audit anchor [--file FILE] [--to-file FILE | --to-managed] [--to-command CMD] [--no-sign]
 zaslon audit keygen
-zaslon audit show [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored] [--limit N] [--follow]
-zaslon audit stats [--file FILE] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
-zaslon audit export [--file FILE] [--format json|csv|otlp-json] [--since T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit show [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored] [--limit N] [--follow]
+zaslon audit stats [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit export [--file FILE] [--format json|csv|otlp-json] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit export --out BUNDLE [--anchors FILE] [--file FILE] [--since T] [--until T] [--rule R] [--verdict V] [--tool T] [--session S] [--monitored]
+zaslon audit verify-export BUNDLE [--pubkey FILE]
 ```
 
 `--file` names another log in every subcommand. The log moves aside as `audit.jsonl.<UTC time>` once it grows past 10 MiB, and the new file continues the hash chain. Every subcommand, anchors and `learn` included, reads the rotated files and the log as one chain, oldest first, so entry counts and anchors stay valid across a rotation. A rotated file that was moved away shortens the chain: `verify` then prints a `chain: starts after the oldest entry` line and anchors report a short chain. A file removed from the middle breaks the chain and `verify` names the file. Why anchors exist, and what they do not stop, is in the [threat model](../explanation/threat-model.md#rewriting-the-audit-log).
@@ -296,7 +298,13 @@ Creates the ed25519 signing key and writes the public key to `audit-key.pub` in 
 
 ### show, stats and export
 
-These only read. `--since` takes a duration (`90m`, `24h`, `7d`), a date or an RFC 3339 time. `--rule`, `--verdict` and `--tool` match exactly. `--session` takes the host's session id or the stored hash. `--monitored` keeps entries that were only observed. `show` prints the last `--limit` entries (50 by default) and `--follow` keeps printing new ones until interrupted, and warns when the file shrinks. `stats` counts entries per verdict and per rule and prints the ask rate per day. `export` writes JSON, CSV or OTLP JSON logs for a SIEM, chosen with `--format` (`json` by default). Entries hold rule ids and hashes only, so every output is redacted by construction.
+These only read. `--since` and `--until` take a duration (`90m`, `24h`, `7d`), a date or an RFC 3339 time, and select entries from `--since` on and before `--until`. `--rule`, `--verdict` and `--tool` match exactly. `--session` takes the host's session id or the stored hash. `--monitored` keeps entries that were only observed. `show` prints the last `--limit` entries (50 by default) and `--follow` keeps printing new ones until interrupted, and warns when the file shrinks. `stats` counts entries per verdict and per rule and prints the ask rate per day. `export` writes JSON, CSV or OTLP JSON logs for a SIEM, chosen with `--format` (`json` by default). Entries hold rule ids and hashes only, so every output is redacted by construction.
+
+### export --out and verify-export
+
+`export --out BUNDLE` writes a verified bundle instead: a single JSON file with the selected entries exactly as the log stores them, and what someone else needs to check them without the log. `--format` does not apply and cannot be combined with `--out`. The anchors come from `--anchors FILE`, or from `audit-anchors.jsonl` in the managed directory. The bundle carries the anchor with the smallest count that is not below the newest selected entry, so the export needs an anchor that is newer than the entries: run [`audit anchor`](#anchor) first when it says none covers them. The log must verify, and the command refuses to write over an existing file. `--out -` writes the bundle to standard output. A bundle holds no more than the log does, and every entry in it is already redacted.
+
+`verify-export BUNDLE` checks a bundle offline, with no log and no network, and reads standard input for `-`. It prints the number of entries shown, the chain positions they had, the times, the anchor and the level of the signature, and `status: ok`. It exits 1 and prints a `bundle_problem:` line for each finding when anything is wrong: a changed byte, a missing, added, reordered or altered entry, an anchor that does not match, a signature that does not verify, a version or format it does not know. `--pubkey FILE` pins the public key (hex, like `audit-key.pub`) that the anchor must be signed with. Without it the signature is checked against the key the bundle names, and the command says that this proves the anchor was not edited, not whose it is. Unlike `audit verify`, it never reads the keys of this machine, because a bundle usually comes from another one. What a verified bundle proves and what it does not is in [share a verified audit excerpt](../how-to/share-a-verified-audit-excerpt.md).
 
 `zaslon doctor` reports the protection level (none, chain-only, anchored, signed) and warns when the newest anchor in the managed directory is older than seven days.
 
