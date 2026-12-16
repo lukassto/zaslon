@@ -125,26 +125,27 @@ export class ApiError extends Error {
  * @param {Pick<HttpOptions, 'fetch' | 'csrf' | 'base'>} o
  */
 export function transport({ fetch: doFetch, csrf, base = '' }) {
-  /** @param {string} method @param {unknown} body @param {BodyInit} [raw] A file as it is, for an upload. */
-  const request = (method, body, raw) => ({
+  /** @param {string} method @param {unknown} body @param {{ raw?: BodyInit, signal?: AbortSignal }} extra `raw` is a file as it is, for an upload. */
+  const request = (method, body, { raw, signal }) => ({
+    signal,
     method,
     headers: { accept: 'application/json', ...(method === 'GET' ? {} : { [CSRF_HEADER]: csrf() }), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
     body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
     credentials: /** @type {RequestCredentials} */ ('same-origin'),
   });
-  /** @param {string} path @param {string} method @param {unknown} body @param {BodyInit} [raw] */
-  async function call(path, method, body, raw) {
-    const res = await doFetch(base + path, request(method, body, raw));
+  /** @param {string} path @param {string} method @param {unknown} body @param {{ raw?: BodyInit, signal?: AbortSignal }} [extra] */
+  async function call(path, method, body, extra = {}) {
+    const res = await doFetch(base + path, request(method, body, extra));
     if (res.ok) return res.status === 204 ? null : res.json();
     const failure = await res.json().catch(() => ({}));
     throw new ApiError(res.status, failure.error?.code ?? 'internal', failure.error?.message ?? '');
   }
   return {
-    get: (/** @type {string} */ path) => call(path, 'GET', undefined),
+    get: (/** @type {string} */ path, /** @type {AbortSignal | undefined} */ signal = undefined) => call(path, 'GET', undefined, { signal }),
     post: (/** @type {string} */ path, /** @type {unknown} */ body = {}) => call(path, 'POST', body),
     put: (/** @type {string} */ path, /** @type {unknown} */ body) => call(path, 'PUT', body),
     del: (/** @type {string} */ path) => call(path, 'DELETE', undefined),
-    upload: (/** @type {string} */ path, /** @type {BodyInit} */ file) => call(path, 'POST', undefined, file),
+    upload: (/** @type {string} */ path, /** @type {BodyInit} */ file) => call(path, 'POST', undefined, { raw: file }),
   };
 }
 
@@ -182,7 +183,7 @@ export function createHttpApi(options) {
     needs: () => needsOf(run),
     decideNeed: (need, decision) => decide(run, need, decision),
     async audit(query) {
-      const r = await get(`${ROUTES.activity}?${activityParams(query, now())}`);
+      const r = await get(`${ROUTES.activity}?${activityParams(query, now())}`, query.signal);
       /** @type {Record<string, Record<string, number>>} */
       const facets = {};
       for (const [facet, rows] of Object.entries(r.facets)) facets[facet] = countMap(rows);

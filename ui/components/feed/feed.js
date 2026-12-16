@@ -26,6 +26,8 @@ export function Feed({ variant = 'live', status = 'Live', onFlush, onPause } = {
   const list = h('ul', { class: LIST_CLASS[variant], data: { variant } });
   let isPaused = false;
   const pauseButton = onPause ? Button({ label: 'Pause', size: 'sm', onClick: () => onPause(!isPaused) }) : null;
+  /** @type {HTMLElement | null} */
+  let footEl = null;
   const el = h('div', { class: 'z-feed', data: { variant } }, [h('div', { class: 'z-feed__bar' }, [dot, statusEl, pill, pauseButton ? Spacer() : null, pauseButton]), list]);
   return {
     el,
@@ -63,6 +65,19 @@ export function Feed({ variant = 'live', status = 'Live', onFlush, onPause } = {
       const b = h('button', { class: 'z-button z-feed__more', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, text: label, on: { click: () => onClick() } });
       el.appendChild(b);
       return b;
+    },
+    /**
+     * The strip below an audit list that pages: loading, an error with retry, the end. It keeps one height whatever
+     * it holds, so a state change never moves the rows above it. Passing nothing leaves it empty but in place.
+     * @param {Node | null} [content]
+     */
+    foot(content = null) {
+      if (!footEl) {
+        footEl = h('div', { class: 'z-feed__foot' });
+        el.appendChild(footEl);
+      }
+      footEl.replaceChildren(...(content ? [content] : []));
+      return footEl;
     },
     /** Empties the list and drops the "show more" button, before a list is built again. */
     reset() {

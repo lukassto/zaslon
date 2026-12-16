@@ -50,6 +50,15 @@
     top: 0;
     z-index: var(--z-1);
   }
+  .z-feed__foot {
+    align-items: center;
+    color: var(--c-text-3);
+    display: flex;
+    font-size: var(--fs-12);
+    gap: var(--sp-10);
+    justify-content: center;
+    min-height: var(--sz-48);
+  }
   .z-feed__more {
     display: flex;
     margin: var(--sp-10) auto;

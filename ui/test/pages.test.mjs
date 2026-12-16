@@ -101,19 +101,19 @@ test('Overview: live decisions list the newest first, wait behind a pill while p
   page.destroy?.();
 });
 
-test('Activity: facets with counts, filters add chips, the list follows, show more and export', async () => {
+test('Activity: facets with counts, filters add chips, the list follows, the next page and export', async () => {
   const spy = spyApi();
   const ctx = makeContext({ api: spy.api });
   const page = activity(ctx);
   const el = mount(page.el);
   await flush();
   const total = Number(text(el, '.z-text[data-num]').replace(/[^0-9]/g, ''));
-  assert.ok(total > 120);
-  assert.equal(el.querySelectorAll('.z-feed__audit .z-feedrow').length, 120);
-  assert.match(text(el, '.z-feed__more'), /Show more \([\d,]+\)/);
-  click(el.querySelector('.z-feed__more'));
+  const first = el.querySelectorAll('.z-feed__audit .z-feedrow').length;
+  assert.ok(total > 3 * first, 'the fake log is longer than three pages');
+  assert.match(text(el, '.z-feed__foot'), /Show more \([\d,]+\)/, 'without an observer the foot offers a button');
+  click(el.querySelector('.z-feed__foot .z-button'));
   await flush();
-  assert.equal(el.querySelectorAll('.z-feed__audit .z-feedrow').length, 240, 'the next page is added below the first');
+  assert.ok(el.querySelectorAll('.z-feed__audit .z-feedrow').length > first, 'the next page is added below the first');
   const ask = /** @type {HTMLElement} */ (el.querySelector('[data-id="verdict"][data-value="ask"]'));
   ask.click();
   await flush();

@@ -238,6 +238,7 @@
  * @property {Record<string, readonly string[]>} [filters] Facet id to the selected values; one value per facet is sent to the server.
  * @property {number} [limit]
  * @property {string} [cursor]
+ * @property {AbortSignal} [signal] Cancels the request, for a list that starts over while an older answer is on its way.
  */
 
 /**
