@@ -57,7 +57,8 @@ func (b *Backend) Notify(context.Context) (uiapi.Notify, error) {
 			set = parsed
 		}
 	}
-	out.NotifyDoc = docOf(set)
+	out.NotifyDoc = docOf(set, cfg)
+	out.Weekdays = notify.WeekdayNames()
 	b.fillNotifyState(&out, statePath)
 	return out, nil
 }
@@ -106,7 +107,30 @@ func credOf(r notify.CredRef) uiapi.NotifyCred {
 	return uiapi.NotifyCred{Kind: credNone}
 }
 
-func docOf(s notify.Settings) uiapi.NotifyDoc {
+// digestOf is the digest of a channel, with the defaults for what the file
+// leaves out, so the page always has a day and an hour to show.
+func digestOf(d *notify.DigestSpec, cfg notify.Config) uiapi.NotifyDigest {
+	out := uiapi.NotifyDigest{Weekday: cfg.Digest.Weekday, Hour: cfg.Digest.Hour}
+	if d == nil {
+		return out
+	}
+	out.Enabled = d.Enabled
+	if d.Weekday != "" {
+		out.Weekday = d.Weekday
+	}
+	if d.Hour != nil {
+		out.Hour = *d.Hour
+	}
+	return out
+}
+
+// routedKinds are the event kinds that have a route. The weekly digest has
+// none: each channel has its own schedule.
+func routedKinds() []notify.Kind {
+	return slices.DeleteFunc(notify.Kinds(), func(k notify.Kind) bool { return k == notify.KindWeeklyDigest })
+}
+
+func docOf(s notify.Settings, cfg notify.Config) uiapi.NotifyDoc {
 	doc := uiapi.NotifyDoc{
 		Channels: []uiapi.NotifyChannel{}, Routes: []uiapi.NotifyRoute{}, Quiet: uiapi.NotifyQuiet{Allow: []string{}},
 		Rate: uiapi.NotifyRate{Max: s.Rate.Max, PerSeconds: int(s.Rate.Per / time.Second)}, DedupeSeconds: int(s.Dedupe.Window / time.Second), TimeoutMs: int(s.Timeout / time.Millisecond),
@@ -121,9 +145,10 @@ func docOf(s notify.Settings) uiapi.NotifyDoc {
 		doc.Channels = append(doc.Channels, uiapi.NotifyChannel{
 			Name: n, Type: c.Type, Enabled: c.Enabled, URL: credOf(c.URL), Token: credOf(c.Token),
 			AllowHTTP: c.AllowHTTP, Server: c.Server, Topic: c.Topic, ChatID: c.ChatID, Command: c.Command,
+			Digest: digestOf(c.Digest, cfg),
 		})
 	}
-	for _, k := range notify.Kinds() {
+	for _, k := range routedKinds() {
 		r := s.Routes[k]
 		doc.Routes = append(doc.Routes, uiapi.NotifyRoute{Kind: string(k), To: nonNil(r.To), LeadSeconds: int(r.Lead / time.Second), MinWaitSeconds: int(r.MinWait / time.Second)})
 	}
@@ -183,6 +208,22 @@ type yamlChannel struct {
 	Topic     string            `yaml:"topic,omitempty"`
 	ChatID    string            `yaml:"chat_id,omitempty"`
 	Command   string            `yaml:"command,omitempty"`
+	Digest    *yamlDigest       `yaml:"digest,omitempty"`
+}
+
+type yamlDigest struct {
+	Enabled bool   `yaml:"enabled"`
+	Weekday string `yaml:"weekday"`
+	Hour    int    `yaml:"hour"`
+}
+
+// yamlDigestOf writes the digest block of a channel when it is on or differs
+// from the defaults, so a file that never used the digest stays as it was.
+func yamlDigestOf(d uiapi.NotifyDigest, cfg notify.Config) *yamlDigest {
+	if !d.Enabled && d.Weekday == cfg.Digest.Weekday && d.Hour == cfg.Digest.Hour {
+		return nil
+	}
+	return &yamlDigest{Enabled: d.Enabled, Weekday: d.Weekday, Hour: d.Hour}
 }
 
 type yamlRoute struct {
@@ -232,7 +273,7 @@ func compact(d time.Duration) string {
 	return d.String()
 }
 
-func yamlOf(in uiapi.NotifyDoc) yamlFile {
+func yamlOf(in uiapi.NotifyDoc, cfg notify.Config) yamlFile {
 	f := yamlFile{
 		Version: 1, Channels: map[string]yamlChannel{}, Routes: map[string]yamlRoute{},
 		Rate:    yamlRate{Max: in.Rate.Max, Per: compact(time.Duration(in.Rate.PerSeconds) * time.Second)},
@@ -243,6 +284,7 @@ func yamlOf(in uiapi.NotifyDoc) yamlFile {
 		f.Channels[c.Name] = yamlChannel{
 			Type: c.Type, Enabled: c.Enabled, URL: yamlCred(c.URL), Token: yamlCred(c.Token),
 			AllowHTTP: c.AllowHTTP, Server: c.Server, Topic: c.Topic, ChatID: c.ChatID, Command: c.Command,
+			Digest: yamlDigestOf(c.Digest, cfg),
 		}
 	}
 	for _, r := range in.Routes {
@@ -291,7 +333,7 @@ func (b *Backend) SaveNotify(ctx context.Context, who *uiapi.Actor, in uiapi.Not
 	case cur.Hash != in.BaseHash:
 		return uiapi.Notify{}, uiapi.Fail(uiapi.CodeConflict, "notify.yml changed on disk since you opened it")
 	}
-	raw, err := encodeNotify(yamlOf(in.NotifyDoc))
+	raw, err := encodeNotify(yamlOf(in.NotifyDoc, cfg))
 	if err != nil {
 		return uiapi.Notify{}, uiapi.Fail(uiapi.CodeInternal, "the file could not be encoded")
 	}
@@ -318,7 +360,7 @@ type testDoc struct {
 // running `zaslon notify test`, so the credential handling and the transport
 // are the ones of the guard and this process opens no connection. The answer is
 // the failure kind, never an address or a body.
-func (b *Backend) TestNotify(ctx context.Context, who *uiapi.Actor, channel string) (uiapi.NotifyTestResult, error) {
+func (b *Backend) TestNotify(ctx context.Context, who *uiapi.Actor, channel string, digest bool) (uiapi.NotifyTestResult, error) {
 	cur, err := b.Notify(ctx)
 	if err != nil {
 		return uiapi.NotifyTestResult{}, err
@@ -330,10 +372,14 @@ func (b *Backend) TestNotify(ctx context.Context, who *uiapi.Actor, channel stri
 	case !cur.Channels[idx].Enabled:
 		return uiapi.NotifyTestResult{}, uiapi.Fail(uiapi.CodeRefused, "the channel is off")
 	}
-	if err := b.deps.Prover.Prove(ctx, who, "send a test notification"); err != nil {
+	reason, args := "send a test notification", []string{"notify", "test", channel, "--format", "json"}
+	if digest {
+		reason, args = "send the weekly digest now", []string{"notify", "test", channel, "--digest", "--format", "json"}
+	}
+	if err := b.deps.Prover.Prove(ctx, who, reason); err != nil {
 		return uiapi.NotifyTestResult{}, err
 	}
-	res, err := b.run(ctx, Cmd{Args: []string{"notify", "test", channel, "--format", "json"}})
+	res, err := b.run(ctx, Cmd{Args: args})
 	if err != nil {
 		return uiapi.NotifyTestResult{}, err
 	}

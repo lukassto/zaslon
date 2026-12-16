@@ -8,6 +8,10 @@ import { ApiError } from './api.js';
 const NAME = /^[A-Za-z0-9._-]{1,64}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KINDS = Object.freeze(['ask_waiting', 'secret_redacted', 'release_expiring', 'approval_suspended']);
+/** Kinds the quiet hours can name. The weekly digest has no route, each channel has its own schedule. */
+const QUIET_KINDS = Object.freeze([...KINDS, 'weekly_digest']);
+const WEEKDAYS = Object.freeze(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']);
+const DIGEST_OFF = Object.freeze({ enabled: false, weekday: 'mon', hour: 8 });
 const TYPES = Object.freeze([
   { type: 'webhook', required: ['url'], optional: ['token', 'allow_http'] },
   { type: 'slack', required: ['url'], optional: [] },
@@ -21,7 +25,7 @@ const NO_CRED = Object.freeze({ kind: 'none', ref: '' });
 export const TEST_FAILURES = Object.freeze(['transient', 'rate_limited', 'forbidden', 'not_found', 'bad_request', 'ambiguous', 'credential']);
 
 /** @param {Record<string, any>} fields @returns {any} */
-const channel = (fields) => ({ enabled: false, url: NO_CRED, token: NO_CRED, allow_http: false, server: '', topic: '', chat_id: '', command: '', ...fields });
+const channel = (fields) => ({ digest: { ...DIGEST_OFF }, enabled: false, url: NO_CRED, token: NO_CRED, allow_http: false, server: '', topic: '', chat_id: '', command: '', ...fields });
 /** @param {string} kind @param {Partial<{ to: string[], lead_seconds: number, min_wait_seconds: number }>} [rest] */
 const route = (kind, rest = {}) => ({ kind, to: [], lead_seconds: 0, min_wait_seconds: 0, ...rest });
 const clone = (/** @type {any} */ x) => JSON.parse(JSON.stringify(x));
@@ -32,7 +36,7 @@ export function createNotifyWorld(now) {
     version: 1, present: true,
     doc: {
       channels: [
-        channel({ name: 'phone', type: 'ntfy', enabled: true, server: 'https://ntfy.example.org', topic: 'zaslon-7f3k', token: { kind: 'keychain', ref: 'phone' } }),
+        channel({ name: 'phone', type: 'ntfy', enabled: true, server: 'https://ntfy.example.org', topic: 'zaslon-7f3k', token: { kind: 'keychain', ref: 'phone' }, digest: { enabled: true, weekday: 'mon', hour: 8 } }),
         channel({ name: 'team', type: 'slack', url: { kind: 'file', ref: '~/.config/zaslon/slack.url' } }),
       ],
       routes: [route('ask_waiting', { to: ['phone'], min_wait_seconds: 60 }), route('secret_redacted', { to: ['phone'] }), route('release_expiring', { to: ['phone'], lead_seconds: 600 }), route('approval_suspended')],
@@ -49,7 +53,7 @@ function view(w, now) {
   return {
     ...clone(w.doc), path: '~/.config/zaslon/notify.yml', present: w.present, problem: '', hash: `n${w.version}`,
     state: w.doc.channels.map((c) => ({ name: c.name, paused: Boolean(w.paused[c.name]), last: w.last[c.name] ?? { at: '', ok: false, reason: '' } })),
-    kinds: [...KINDS], types: clone(TYPES), bounds: clone(BOUNDS), queued: 0, last_flush: new Date(now - 3600000).toISOString(), dropped: 0, keychain_service: 'zaslon-notify',
+    kinds: [...QUIET_KINDS], weekdays: [...WEEKDAYS], types: clone(TYPES), bounds: clone(BOUNDS), queued: 0, last_flush: new Date(now - 3600000).toISOString(), dropped: 0, keychain_service: 'zaslon-notify',
   };
 }
 
@@ -62,6 +66,12 @@ function credProblem(c, name, f) {
   if (r.kind === 'keychain' && !NAME.test(r.ref)) return refuse(`channels.${name}.${f}`, 'the keychain name may hold letters, digits, dot, dash and underscore only');
   if (r.kind === 'file' && !r.ref.startsWith('/') && !r.ref.startsWith('~/')) return refuse(`channels.${name}.${f}`, 'the file must be an absolute path or start with ~/');
   return null;
+}
+
+/** @param {any} c Throws for a digest day or hour that the guard would refuse. */
+function checkDigest(c) {
+  if (!WEEKDAYS.includes(c.digest.weekday)) throw refuse(`channels.${c.name}.digest.weekday`, 'must be mon, tue, wed, thu, fri, sat or sun');
+  if (!Number.isInteger(c.digest.hour) || c.digest.hour < 0 || c.digest.hour > 23) throw refuse(`channels.${c.name}.digest.hour`, 'must be 0 to 23');
 }
 
 /** @param {any} c @param {Set<string>} names Throws for a channel the guard would refuse. */
@@ -78,6 +88,7 @@ function checkChannel(c, names) {
   const bad = credProblem(c, c.name, 'url') ?? credProblem(c, c.name, 'token');
   if (bad) throw bad;
   if (c.command && !c.command.startsWith('/')) throw refuse(`channels.${c.name}.command`, 'must be an absolute path');
+  checkDigest(c);
 }
 
 /** @param {any} r @param {Set<string>} names */
@@ -116,7 +127,7 @@ export const notifyMethods = (w, o) => ({
     w.version += 1;
     return view(w, o.now());
   },
-  async testNotify(/** @type {string} */ name) {
+  async testNotify(/** @type {string} */ name, /** @type {boolean} */ _digest = false) {
     const c = w.doc.channels.find((x) => x.name === name);
     if (!c) throw new ApiError(404, 'not_found', 'No such saved channel.');
     if (!c.enabled) throw new ApiError(403, 'refused', 'The channel is off.');

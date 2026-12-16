@@ -241,7 +241,9 @@ test('the fake and the HTTP client agree on the notification calls', async () =>
   await api.saveNotify({ channels: [] });
   await api.testNotify('phone');
   assert.deepEqual(calls.map((c) => `${c.init.method} ${c.url}`), ['GET /api/v1/notify', 'PUT /api/v1/notify', 'POST /api/v1/notify/test']);
-  assert.deepEqual(JSON.parse(calls[2].init.body), { channel: 'phone' });
+  assert.deepEqual(JSON.parse(calls[2].init.body), { channel: 'phone', digest: false });
+  await api.testNotify('phone', true);
+  assert.deepEqual(JSON.parse(calls[3].init.body), { channel: 'phone', digest: true });
   assert.equal(calls[0].init.headers['X-Zaslon-CSRF'], 'tok');
   assert.equal(calls[1].init.headers['X-Zaslon-CSRF'], 'tok');
   const fake = (await import('../api/fake-admin.js')).createFakeAdminApi();
@@ -264,4 +266,98 @@ test('the min_wait setting is worded as a delay and says it does not cancel when
     assert.doesNotMatch(c['settings.notify.min_wait.label'], /decision|Entscheidung|решени/i, `${lang}: the label must not promise to wait for a decision`);
   }
   assert.match(en['settings.notify.min_wait.hint'], /even if you answered/);
+});
+
+test('notifications: each channel has a digest switch with a day and an hour, off by default and shown only while on', async () => {
+  const page = await open(adminContext());
+  const phone = section(page.el, 'phone');
+  assert.equal($(rowOf(phone, 'Weekly digest'), '[role="switch"]').getAttribute('aria-checked'), 'true');
+  const when = rowOf(phone, 'Sent on');
+  assert.equal(when.hidden, false);
+  // The option that carries the selected attribute: the DOM of the test run reports a select value by index only for the first choices.
+  const picked = $$(when, 'select').map((s) => { const o = /** @type {HTMLOptionElement} */ (s.querySelector('option[selected]')); return [o.value, o.textContent]; });
+  assert.deepEqual(picked, [['mon', 'Monday'], ['8', '08:00']]);
+  assert.match(rowOf(phone, 'Weekly digest').textContent ?? '', /no command, path or secret/);
+  const team = section(page.el, 'team');
+  assert.equal($(rowOf(team, 'Weekly digest'), '[role="switch"]').getAttribute('aria-checked'), 'false');
+  assert.equal(rowOf(team, 'Sent on').hidden, true, 'no schedule while the digest is off');
+  $(rowOf(team, 'Weekly digest'), '[role="switch"]').click();
+  assert.equal(rowOf(team, 'Sent on').hidden, false);
+  page.destroy?.();
+});
+
+test('notifications: the digest schedule is saved, listed by key path in the confirmation and kept by the file', async () => {
+  const ctx = adminContext();
+  const page = await open(ctx);
+  const team = section(page.el, 'team');
+  $(rowOf(team, 'Weekly digest'), '[role="switch"]').click();
+  const [day, hour] = $$(rowOf(team, 'Sent on'), 'select');
+  type(day, 'fri');
+  type(hour, '17');
+  assert.equal($(page.el, '.z-savebar b').textContent, '3');
+  button(page.el, 'Save').click();
+  await settle();
+  const lines = ctx.confirms[0].lines.join('\n');
+  assert.match(lines, /channels\.team\.digest\.enabled: false to true/);
+  assert.match(lines, /channels\.team\.digest\.weekday: mon to fri/);
+  assert.match(lines, /channels\.team\.digest\.hour: 8 to 17/);
+  const saved = await ctx.admin.notify();
+  assert.deepEqual(saved.channels[1].digest, { enabled: true, weekday: 'fri', hour: 17 });
+  page.destroy?.();
+});
+
+test('notifications: Send digest now asks first, goes through the saved channel and words the answer', async () => {
+  const ctx = adminContext();
+  /** @type {any[]} */ const calls = [];
+  const real = ctx.admin.testNotify;
+  ctx.admin.testNotify = async (n, d) => { calls.push([n, d]); return real(n, d); };
+  const page = await open(ctx);
+  assert.equal(button(section(page.el, 'team'), 'Send digest now').disabled, true, 'a channel that is off cannot send');
+  button(section(page.el, 'phone'), 'Send digest now').click();
+  await settle();
+  assert.match(ctx.confirms[0].title, /Send the digest through phone now/);
+  assert.match(ctx.confirms[0].lines.join(' '), /no command, path or secret/);
+  assert.deepEqual(calls, [['phone', true]]);
+  assert.equal(ctx.toasts.at(-1).message, 'phone accepted the digest');
+  page.destroy?.();
+  const declined = adminContext({ confirm: false });
+  const again = await open(declined);
+  button(section(again.el, 'phone'), 'Send digest now').click();
+  await settle();
+  assert.equal(declined.toasts.length, 0, 'nothing was sent after a declined confirmation');
+  again.destroy?.();
+});
+
+test('notifications: a failed digest send is worded, not shown as a code', async () => {
+  const ctx = adminContext({ failTest: 'forbidden' });
+  const page = await open(ctx);
+  button(section(page.el, 'phone'), 'Send digest now').click();
+  await settle();
+  assert.match(ctx.toasts.at(-1).message, /^phone did not take the digest: the credential is wrong/);
+  assert.equal(ctx.toasts.at(-1).options.kind, 'warn');
+  page.destroy?.();
+});
+
+test('notifications: the digest reads in German and Russian, and the quiet hours can allow it', async () => {
+  for (const [locale, words] of [['de', ['Wöchentliche Zusammenfassung', 'Montag', 'Zusammenfassung jetzt senden']], ['ru', ['Недельная сводка', 'Понедельник', 'Отправить сводку сейчас']]]) {
+    i18n.setLocale(locale);
+    const page = await open(adminContext());
+    const text = page.el.textContent ?? '';
+    for (const w of words) assert.ok(text.includes(w), `${locale}: ${w}`);
+    assert.doesNotMatch(text, /settings\.notify|Weekly digest|Send digest now/, `${locale}: raw key or English left`);
+    page.destroy?.();
+    i18n.setLocale('en');
+  }
+  const page = await open(adminContext());
+  assert.ok($$(section(page.el, 'Quiet hours'), 'label').some((l) => l.textContent?.includes('The weekly digest')));
+  page.destroy?.();
+});
+
+test('the fake refuses a digest day or hour that the guard would refuse', async () => {
+  const fake = (await import('../api/fake-admin.js')).createFakeAdminApi();
+  const doc = await fake.notify();
+  for (const [digest, path] of [[{ enabled: true, weekday: 'funday', hour: 8 }, 'weekday'], [{ enabled: true, weekday: 'mon', hour: 24 }, 'hour']]) {
+    const channels = [{ ...doc.channels[0], digest }, ...doc.channels.slice(1)];
+    await assert.rejects(fake.saveNotify({ ...doc, channels, base_hash: doc.hash }), (e) => /** @type {any} */ (e).status === 400 && new RegExp(`channels\\.phone\\.digest\\.${path}`).test(/** @type {any} */ (e).message));
+  }
 });

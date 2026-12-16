@@ -156,7 +156,7 @@ func TestTestNotifyRunsTheGuardCommandAndReturnsTheKind(t *testing.T) {
 	r.run.reply = func(Cmd) (Result, error) {
 		return Result{Stdout: []byte(`{"schema":1,"channel":"phone","ok":false,"reason":"forbidden"}` + "\n"), Exit: 1}, nil
 	}
-	got, err := r.b.TestNotify(context.Background(), actor(), "phone")
+	got, err := r.b.TestNotify(context.Background(), actor(), "phone", false)
 	if err != nil || got.OK || got.Message != "forbidden" {
 		t.Fatalf("got %+v %v", got, err)
 	}
@@ -164,11 +164,102 @@ func TestTestNotifyRunsTheGuardCommandAndReturnsTheKind(t *testing.T) {
 		t.Errorf("ran %q", args)
 	}
 	for name, want := range map[string]string{"team": uiapi.CodeRefused, "ghost": uiapi.CodeNotFound} {
-		if _, err := r.b.TestNotify(context.Background(), actor(), name); code(err) != want {
+		if _, err := r.b.TestNotify(context.Background(), actor(), name, false); code(err) != want {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 	if len(r.run.calls) != 1 {
 		t.Errorf("a disabled or unknown channel started a command: %d runs", len(r.run.calls))
+	}
+}
+
+func TestNotifyReadsTheDigestOfAChannelAndHidesItsKindFromTheRoutes(t *testing.T) {
+	r := newRig(t)
+	r.files.m[notifyPath] = []byte(strings.Replace(notifyFile, "    token: {keychain: phone}\n", "    token: {keychain: phone}\n    digest: {enabled: true, weekday: fri, hour: 0}\n", 1))
+	out, err := r.b.Notify(context.Background())
+	if err != nil || out.Problem != "" {
+		t.Fatalf("%v %q", err, out.Problem)
+	}
+	if got := out.Channels[0].Digest; got != (uiapi.NotifyDigest{Enabled: true, Weekday: "fri", Hour: 0}) {
+		t.Errorf("phone digest %+v", got)
+	}
+	if got := out.Channels[1].Digest; got != (uiapi.NotifyDigest{Weekday: "mon", Hour: 8}) {
+		t.Errorf("a channel without a digest shows the defaults, off: %+v", got)
+	}
+	for _, rt := range out.Routes {
+		if rt.Kind == "weekly_digest" {
+			t.Error("the digest has no route")
+		}
+	}
+	if len(out.Weekdays) != 7 || out.Weekdays[0] != "mon" || !slicesContains(out.Kinds, "weekly_digest") {
+		t.Errorf("weekdays %v kinds %v", out.Weekdays, out.Kinds)
+	}
+}
+
+func slicesContains(list []string, want string) bool {
+	for _, s := range list {
+		if s == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestSaveNotifyWritesTheDigestOnlyWhenItIsUsed(t *testing.T) {
+	r := newRig(t)
+	r.files.m[notifyPath] = []byte(notifyFile)
+	cur, _ := r.b.Notify(context.Background())
+	doc := cur.NotifyDoc
+	doc.Channels[0].Digest = uiapi.NotifyDigest{Enabled: true, Weekday: "sun", Hour: 18}
+	if _, err := r.b.SaveNotify(context.Background(), actor(), uiapi.NotifySave{NotifyDoc: doc, BaseHash: cur.Hash}); err != nil {
+		t.Fatal(err)
+	}
+	raw := string(r.files.m[notifyPath])
+	if !strings.Contains(raw, "digest:\n      enabled: true\n      weekday: sun\n      hour: 18") || strings.Count(raw, "digest:") != 1 {
+		t.Errorf("the file:\n%s", raw)
+	}
+	again, _ := r.b.Notify(context.Background())
+	if got := again.Channels[0].Digest; got != doc.Channels[0].Digest {
+		t.Errorf("read back %+v", got)
+	}
+	doc = again.NotifyDoc
+	doc.Channels[0].Digest = uiapi.NotifyDigest{Weekday: "mon", Hour: 8}
+	if _, err := r.b.SaveNotify(context.Background(), actor(), uiapi.NotifySave{NotifyDoc: doc, BaseHash: again.Hash}); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(r.files.m[notifyPath]), "digest") {
+		t.Errorf("an unused digest was written:\n%s", r.files.m[notifyPath])
+	}
+}
+
+func TestSaveNotifyRefusesABadDigestSchedule(t *testing.T) {
+	r := newRig(t)
+	r.files.m[notifyPath] = []byte(notifyFile)
+	cur, _ := r.b.Notify(context.Background())
+	for _, d := range []uiapi.NotifyDigest{{Enabled: true, Weekday: "funday", Hour: 8}, {Enabled: true, Weekday: "mon", Hour: 24}} {
+		doc := cur.NotifyDoc
+		doc.Channels[0].Digest = d
+		_, err := r.b.SaveNotify(context.Background(), actor(), uiapi.NotifySave{NotifyDoc: doc, BaseHash: cur.Hash})
+		if code(err) != uiapi.CodeBadRequest || !strings.Contains(err.Error(), "channels.phone.digest") {
+			t.Errorf("%+v: %v", d, err)
+		}
+	}
+}
+
+func TestTestNotifySendsTheDigestThroughTheGuardCommand(t *testing.T) {
+	r := newRig(t)
+	r.files.m[notifyPath] = []byte(notifyFile)
+	r.run.reply = func(Cmd) (Result, error) {
+		return Result{Stdout: []byte(`{"schema":1,"channel":"phone","ok":true,"reason":""}` + "\n")}, nil
+	}
+	got, err := r.b.TestNotify(context.Background(), actor(), "phone", true)
+	if err != nil || !got.OK {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if args := strings.Join(r.run.calls[0].Args, " "); args != "notify test phone --digest --format json" {
+		t.Errorf("ran %q", args)
+	}
+	if len(r.prover.asked) != 1 || !strings.Contains(r.prover.asked[0], "digest") {
+		t.Errorf("asked %v", r.prover.asked)
 	}
 }

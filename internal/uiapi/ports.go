@@ -172,7 +172,7 @@ type Writes interface {
 	RestorePolicy(ctx context.Context, who *Actor, id string) (PolicySaved, error)
 	UploadLogo(ctx context.Context, who *Actor, contentType string, body []byte) (LogoResult, error)
 	SaveNotify(ctx context.Context, who *Actor, in NotifySave) (Notify, error)
-	TestNotify(ctx context.Context, who *Actor, channel string) (NotifyTestResult, error)
+	TestNotify(ctx context.Context, who *Actor, channel string, digest bool) (NotifyTestResult, error)
 }
 
 // LiveMessage is one message of the live feed. Exactly one member is set.

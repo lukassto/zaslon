@@ -46,3 +46,21 @@ function credControl(cred, touch) {
   ref.hidden = cred.kind === 'none';
   return ui.Stack({ dir: 'row', gap: 'sm', children: [pick, ref] });
 }
+
+/** @param {number} hour @returns {string} The hour as a clock time, 8 as 08:00. */
+const hourText = (hour) => `${String(hour).padStart(2, '0')}:00`;
+
+/**
+ * The digest rows of a channel: the switch and, while it is on, the day and the hour.
+ * @param {{ c: any, weekdays: readonly string[], touch: () => void }} p
+ * @returns {HTMLElement[]}
+ */
+export function digestRows({ c, weekdays, touch }) {
+  const d = c.digest;
+  const day = ui.Input({ kind: 'select', label: t('settings.notify.digest.weekday'), options: weekdays.map((w) => ({ value: w, label: t(`settings.notify.digest.day.${w}`) })), value: d.weekday, onInput: (v) => { d.weekday = v; touch(); } });
+  const hour = ui.Input({ kind: 'select', label: t('settings.notify.digest.hour'), options: Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: hourText(h) })), value: String(d.hour), onInput: (v) => { d.hour = Number(v); touch(); } });
+  const when = ui.FormRow({ label: t('settings.notify.digest.when_row'), hint: t('settings.notify.digest.when_hint'), control: ui.Stack({ dir: 'row', gap: 'sm', children: [day, hour] }) });
+  when.hidden = !d.enabled;
+  const on = plainSwitch(t('settings.notify.digest.label', { name: c.name }), d.enabled, (v) => { d.enabled = v; when.hidden = !v; touch(); });
+  return [ui.FormRow({ label: t('settings.notify.digest.row'), hint: t('settings.notify.digest.hint'), control: on }), when];
+}

@@ -42,7 +42,9 @@ type Notify struct {
 	Queued  int                  `json:"queued"`
 	LastRun string               `json:"last_flush"`
 	Dropped int                  `json:"dropped"`
-	Service string               `json:"keychain_service"`
+	// Weekdays are the day names a digest can use, Monday first.
+	Weekdays []string `json:"weekdays"`
+	Service  string   `json:"keychain_service"`
 }
 
 // NotifySave replaces the settings. BaseHash is the hash that Notify returned.
@@ -54,6 +56,9 @@ type NotifySave struct {
 // NotifyTestRequest names the channel to test.
 type NotifyTestRequest struct {
 	Channel string `json:"channel"`
+	// Digest sends the weekly digest of this moment instead of the fixed test
+	// message, like zaslon notify test CHANNEL --digest.
+	Digest bool `json:"digest"`
 }
 
 // NotifyTestResult is the answer of a test send. Message is a fixed sentence

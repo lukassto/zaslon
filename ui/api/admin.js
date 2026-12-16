@@ -33,7 +33,7 @@ import { ApiError, ROUTES, fill, transport } from './api.js';
  * @property {(file: File) => Promise<{ dataUrl: string, note: string }>} uploadLogo
  * @property {() => Promise<Json>} notify The channels, routes and limits of notify.yml; a credential is a reference, never a secret.
  * @property {(body: Json) => Promise<Json>} saveNotify
- * @property {(channel: string) => Promise<{ ok: boolean, message: string }>} testNotify Sends the fixed test message; `message` is the failure kind.
+ * @property {(channel: string, digest?: boolean) => Promise<{ ok: boolean, message: string }>} testNotify Sends the fixed test message, or the digest of this moment; `message` is the failure kind.
  */
 
 /** The server holds no model: it answers a draft request with `available: false`, and the page says so instead of failing silently. */
@@ -74,6 +74,6 @@ export function createAdminHttpApi(options) {
     uploadLogo: (file) => upload(ROUTES.settingsLogo, file),
     notify: () => get(ROUTES.notify),
     saveNotify: (body) => put(ROUTES.notify, body),
-    testNotify: (channel) => post(ROUTES.notifyTest, { channel }),
+    testNotify: (channel, digest = false) => post(ROUTES.notifyTest, { channel, digest }),
   };
 }
