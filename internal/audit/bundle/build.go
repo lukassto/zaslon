@@ -76,7 +76,9 @@ func (b *Builder) Visit(e audit.Entry) {
 	}
 	if b.total > b.last {
 		// Past the newest anchor nothing is kept, but a selected entry here has no anchor to vouch for it.
-		b.beyond = b.beyond || b.sel(e)
+		if b.sel(e) {
+			b.beyond = true
+		}
 		return
 	}
 	chosen := b.sel(e)

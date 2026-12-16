@@ -13,6 +13,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/audit"
+	"github.com/lukassto/zaslon/internal/audit/anchor"
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/osfs"
 	"github.com/lukassto/zaslon/internal/presence"
@@ -193,7 +194,7 @@ func buildBackend(ctx context.Context, o options) (*uiapp.Backend, func(), error
 	deps := uiapp.Deps{
 		Index: idx, Run: execRunner{bin: o.zaslon}, Files: diskFiles{}, Log: lg, LogCfg: c.log, Now: time.Now, Version: version.Version,
 		Approvals: approval.Open(osfs.FS{}, filepath.Join(o.stateDir, c.apprv.FileName), c.apprv), ApprovalCfg: c.apprv,
-		Paths:   uiapp.Paths{StateDir: o.stateDir, AuditFile: o.auditFile, ConfigDir: o.configDir, PolicyFile: o.policyFile, LogFile: logFile},
+		Paths:   uiapp.Paths{StateDir: o.stateDir, AuditFile: o.auditFile, ConfigDir: o.configDir, PolicyFile: o.policyFile, LogFile: logFile, AnchorFile: anchorFile(o.managedConfig)},
 		Prover:  newProver(c.pres, o),
 		TempDir: tempDir,
 		Audit:   func(event string) error { return appendAudit(o.auditFile, event) },
@@ -244,4 +245,17 @@ func newProver(base presence.Config, o options) prover {
 			return presence.Grace{FS: osfs.FS{}, Path: filepath.Join(o.configDir, cfg.Grace.File), Mode: 0o600, Cfg: cfg.Grace, Now: time.Now}
 		},
 	}
+}
+
+// anchorFile is the anchor store next to the managed config file, where an
+// administrator or a root job writes anchors. Empty without a managed file.
+func anchorFile(managedConfig string) string {
+	if managedConfig == "" {
+		return ""
+	}
+	cfg, err := anchor.DefaultConfig()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(managedConfig), cfg.Files.Anchors)
 }

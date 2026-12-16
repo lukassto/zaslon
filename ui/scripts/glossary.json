@@ -42,7 +42,9 @@
       "skip": [
         "console.",
         "settings.data.audit.note",
-        "learn.older_runs"
+        "learn.older_runs",
+        "activity.export.bundle.done",
+        "activity.export.refused."
       ]
     },
     {

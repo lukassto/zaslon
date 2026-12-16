@@ -22,6 +22,8 @@ type Paths struct {
 	ConfigDir  string
 	PolicyFile string
 	LogFile    string
+	// AnchorFile is the anchor store of the managed directory, empty on a platform without one.
+	AnchorFile string
 }
 
 // Prover asks for the proof of human presence for a change that the backend

@@ -237,4 +237,3 @@ func (c auditCmd) reportBundle(i bundle.Info, pinned bool) {
 	c.printf(c.Out, "cli.audit.status_ok")
 	c.printf(c.Err, "cli.audit.bundle_limits")
 }
-

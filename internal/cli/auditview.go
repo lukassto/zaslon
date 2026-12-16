@@ -17,7 +17,7 @@ import (
 // viewFlags are the flags the read-only audit views share.
 type viewFlags struct {
 	file, since, until, rule, verdict, tool, session *string
-	monitored                                 *bool
+	monitored                                        *bool
 }
 
 func (c auditCmd) addViewFlags(fl *flag.FlagSet) viewFlags {
