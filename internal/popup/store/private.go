@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"syscall"
 )
 
 const (
@@ -83,8 +82,7 @@ func WriteJSON(dir, name string, v any) error {
 // Safe checks that a file is a regular file of this user without group or
 // other bits. Symlinks are refused.
 func Safe(info os.FileInfo) bool {
-	st, ok := info.Sys().(*syscall.Stat_t)
-	return info.Mode().IsRegular() && ok && int(st.Uid) == os.Getuid() && info.Mode().Perm()&GroupOther == 0
+	return info.Mode().IsRegular() && OwnedByUser(info) && info.Mode().Perm()&GroupOther == 0
 }
 
 // ReadJSON reads a JSON object written by WriteJSON. A missing or unsafe

@@ -5,8 +5,9 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"syscall"
 	"time"
+
+	"github.com/lukassto/zaslon/internal/popup/proc"
 )
 
 const maxStderrBytes = 8192
@@ -44,7 +45,7 @@ func Spawn(args []string) (Child, error) {
 	}
 	_ = os.Remove(errFile.Name())
 	cmd := exec.Command(args[0], args[1:]...) //nolint:gosec,noctx // detached on purpose, outlives the hook, the program is the fixed osascript path
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	proc.Detach(cmd)
 	cmd.Stderr = errFile
 	out, err := cmd.StdoutPipe()
 	if err == nil {
@@ -87,7 +88,7 @@ func (c *osChild) Finish(timeout time.Duration) (int, bool) {
 }
 
 func (c *osChild) Kill() {
-	_ = syscall.Kill(-c.cmd.Process.Pid, syscall.SIGKILL)
+	proc.KillGroup(c.cmd)
 }
 
 func (c *osChild) StderrText() string {

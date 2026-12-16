@@ -4,7 +4,6 @@ import (
 	"os/exec"
 	"regexp"
 	"strconv"
-	"syscall"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/popup/proc"
@@ -35,7 +34,7 @@ type Afplay struct {
 // Start implements [Player].
 func (a Afplay) Start(path string, volume float64) (Handle, error) {
 	cmd := exec.Command(a.Program, "-v", strconv.FormatFloat(volume, 'g', -1, 64), path) //nolint:gosec,noctx // fixed tool, started detached and waited for in a goroutine, sound path from the state directory or configuration
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	proc.Detach(cmd)
 	if err := cmd.Start(); err != nil {
 		return nil, err //nolint:wrapcheck // only the kind of failure is reported
 	}

@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"syscall"
 )
 
 // File names of the time permissions.
@@ -201,7 +200,7 @@ func (s Windows) locked(fn func() error) error {
 		return fmt.Errorf("lock file: %w", err)
 	}
 	defer f.Close()
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+	if err := lockExclusive(f); err != nil {
 		return fmt.Errorf("lock: %w", err)
 	}
 	return fn()

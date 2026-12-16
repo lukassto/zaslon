@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/popup/conf"
@@ -288,7 +287,7 @@ func (a *App) checkState() Check {
 
 func (a *App) stateProblem(info os.FileInfo, dir string) string {
 	m := a.m
-	if st, ok := info.Sys().(*syscall.Stat_t); ok && int(st.Uid) != os.Getuid() {
+	if !store.OwnedByUser(info) {
 		return m.T("doctor_state_owner", "path", dir)
 	}
 	if mode := info.Mode().Perm(); mode&store.GroupOther != 0 {
