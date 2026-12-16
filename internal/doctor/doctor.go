@@ -54,16 +54,20 @@ type Report struct {
 // Run runs the checks in order. A check that panics or returns an unknown
 // status is reported as a failure: a doctor that crashes or stays silent
 // would look like a healthy installation.
-func Run(ctx context.Context, checks []Check) Report {
+func Run(ctx context.Context, checks []Check) Report { return RunWith(ctx, checks, false) }
+
+// RunWith is Run with the choice to word the texts of the doctor itself, the
+// ones a crashed check reports, as marks, see [Env.MessageIDs].
+func RunWith(ctx context.Context, checks []Check, messageIDs bool) Report {
 	var rep Report
 	for _, c := range checks {
-		rep.Entries = append(rep.Entries, Entry{ID: c.ID, Title: c.Title, Result: runOne(ctx, c)})
+		rep.Entries = append(rep.Entries, Entry{ID: c.ID, Title: c.Title, Result: runOne(ctx, c, messageIDs)})
 	}
 	return rep
 }
 
-func runOne(ctx context.Context, c Check) (res Result) {
-	cfg := MustDefaults()
+func runOne(ctx context.Context, c Check, messageIDs bool) (res Result) {
+	cfg := MustDefaults().marked(messageIDs)
 	bug := func(id string, kv ...string) Result {
 		return Result{Status: Fail, Detail: cfg.Text(id, kv...), Fix: cfg.Text("run.fix")}
 	}

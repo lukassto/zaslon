@@ -82,7 +82,7 @@ cli.usage.uninstall: |
   terminal.
 
 cli.usage.doctor: |
-  usage: zaslon doctor [--json] [--update-check] [--timing]
+  usage: zaslon doctor [--json] [--update-check] [--timing] [--message-ids]
 
   Checks the host registration and Zaslon itself: policy, state directory,
   audit chain and binary. Exit 0 all ok, 1 warnings, 2 failures.
@@ -97,6 +97,8 @@ cli.usage.doctor: |
 
     --json          print the report as JSON
     --update-check  ask for the latest release, same as the config key update.check
+    --message-ids   with --json, write the texts as message ids and parameters
+                    for a program that words them itself
     --timing        print how long each start-up phase of the hook takes, then exit
 
 cli.usage.explain: |

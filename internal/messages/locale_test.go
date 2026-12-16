@@ -141,8 +141,10 @@ func TestTranslationsMatchTheEnglishCatalog(t *testing.T) {
 	en := catalog(t)
 	for tag, table := range translations(t) {
 		for key, tmpl := range table {
-			if _, _, isRule := messages.ParseRuleKey(key); !isRule {
-				// A rule text has its English in the policy pack, uiapp checks it there.
+			_, _, isRule := messages.ParseRuleKey(key)
+			_, isHealth := messages.ParseHealthKey(key)
+			if !isRule && !isHealth {
+				// A rule text has its English in the policy pack, uiapp checks it there. A health text has it in internal/doctor/texts.yml, a messages test checks it there.
 				src, ok := en.Template(key)
 				if !ok {
 					t.Errorf("%s: key %q is not in en.yml", tag, key)
@@ -240,7 +242,7 @@ func TestEnglishTextIgnoresTranslations(t *testing.T) {
 }
 
 // localeAPI is every name of this package that reads or chooses a language.
-var localeAPI = []string{"Localizer", "Retranslator", "Translator", "RuleKey", "ParseRuleKey", "RuleIntent", "RuleReason", "Supported", "FromAcceptLanguage", "Locales", "SourceLocales", "PluralCategories", "CheckPlurals", "English"}
+var localeAPI = []string{"Localizer", "Retranslator", "Translator", "RuleKey", "ParseRuleKey", "HealthKey", "ParseHealthKey", "RuleIntent", "RuleReason", "Supported", "FromAcceptLanguage", "Locales", "SourceLocales", "PluralCategories", "CheckPlurals", "English"}
 
 // TestHookAndCLINeverReadALocale proves it from the source: the packages of the
 // hook path, the CLI and the guard commands do not use any name of the language

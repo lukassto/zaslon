@@ -229,7 +229,7 @@ func (b *Backend) ValidateRules(ctx context.Context, text string) (uiapi.RuleVal
 	}
 	out.Rules = len(doc.Rules)
 	err := b.withDraft(text, func(env []string, _ string) error {
-		res, err := b.run(ctx, Cmd{Args: []string{"doctor", "--json"}, Env: env})
+		res, err := b.run(ctx, Cmd{Args: doctorArgs(), Env: env})
 		if err != nil {
 			return err
 		}

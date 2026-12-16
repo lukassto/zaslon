@@ -8,10 +8,16 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lukassto/zaslon/internal/doctor"
 	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uilog"
 )
+
+// doctorArgs runs the doctor for the dashboard. The texts come as message ids
+// with their parameters, so that rewordChecks can word them in the language of
+// the request without the doctor knowing any language.
+func doctorArgs() []string { return []string{"doctor", "--json", "--message-ids"} }
 
 // parseDoctor reads `zaslon doctor --json`. A document that does not parse is no checks.
 func parseDoctor(raw []byte) []uiapi.Check {
@@ -35,7 +41,7 @@ func parseDoctor(raw []byte) []uiapi.Check {
 
 // checks runs the doctor and reads its results.
 func (b *Backend) checks(ctx context.Context) ([]uiapi.Check, error) {
-	res, err := b.run(ctx, Cmd{Args: []string{"doctor", "--json"}})
+	res, err := b.run(ctx, Cmd{Args: doctorArgs()})
 	if err != nil {
 		return nil, err
 	}
@@ -43,12 +49,24 @@ func (b *Backend) checks(ctx context.Context) ([]uiapi.Check, error) {
 }
 
 // rewordChecks words the details and fixes of the doctor in the language of
-// the request. The ids and statuses are codes and stay as they are.
+// the request. The ids and statuses are codes and stay as they are. A host
+// check arrives as message ids and is worded from the language table, in
+// English where the table lacks the id; the checks of Zaslon itself arrive as
+// English sentences and are found again by their template.
 func (b *Backend) rewordChecks(msg messages.Messages, checks []uiapi.Check) []uiapi.Check {
 	for i := range checks {
-		checks[i].Message, checks[i].Fix = b.reword(msg, checks[i].Message), b.reword(msg, checks[i].Fix)
+		checks[i].Message, checks[i].Fix = b.checkText(msg, checks[i].Message), b.checkText(msg, checks[i].Fix)
 	}
 	return checks
+}
+
+// checkText words one detail or fix of a check.
+func (b *Backend) checkText(msg messages.Messages, text string) string {
+	var lookup func(string) (string, bool)
+	if t, ok := msg.(messages.Translator); ok {
+		lookup = func(id string) (string, bool) { return t.Translation(messages.HealthKey(id)) }
+	}
+	return b.reword(msg, doctor.Decode(text, lookup))
 }
 
 // Health runs the doctor and adds the index, the chain and the hook latency.

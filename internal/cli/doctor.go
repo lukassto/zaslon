@@ -7,7 +7,7 @@ import (
 	"github.com/lukassto/zaslon/internal/doctor"
 )
 
-// doctorCmd is `zaslon doctor [--json] [--update-check] [--timing]`. Exit codes 0
+// doctorCmd is `zaslon doctor [--json] [--update-check] [--timing] [--message-ids]`. Exit codes 0
 // (all ok), 1 (warnings) and 2 (failures) come from internal/doctor.
 type doctorCmd struct{ shared }
 
@@ -16,6 +16,7 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 	asJSON := fs.Bool("json", false, "")
 	updateCheck := fs.Bool("update-check", false, "")
 	timing := fs.Bool("timing", false, "")
+	messageIDs := fs.Bool("message-ids", false, "")
 	if done, code := c.parse(fs, args, "cli.usage.doctor"); done {
 		return code
 	}
@@ -40,9 +41,9 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 			checks = append(checks, c.configFailure(err))
 		}
 	}
-	checks = append(checks, doctor.HostChecks(c.hostEnv(res.Config))...)
+	checks = append(checks, doctor.HostChecks(c.hostEnv(res.Config, *messageIDs))...)
 	checks = append(checks, c.zaslonChecks(res)...)
-	rep := doctor.Run(ctx, checks)
+	rep := doctor.RunWith(ctx, checks, *messageIDs)
 	if *asJSON {
 		if err := doctor.RenderJSON(c.Out, rep); err != nil {
 			return c.fail(err)
@@ -53,7 +54,7 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 	return rep.ExitCode()
 }
 
-func (c doctorCmd) hostEnv(cfg config.Config) doctor.Env {
+func (c doctorCmd) hostEnv(cfg config.Config, messageIDs bool) doctor.Env {
 	return doctor.Env{
 		FS:             c.SettingsFS,
 		Runner:         c.Runner,
@@ -66,6 +67,7 @@ func (c doctorCmd) hostEnv(cfg config.Config) doctor.Env {
 		ProjectDir:     c.projectDir(),
 		GOOS:           c.Platform.GOOS,
 		InstallHint:    c.Msg.Text("doctor.install_hint"),
+		MessageIDs:     messageIDs,
 		VersionTimeout: cfg.VersionTimeout(),
 		MinVersion:     cfg.Doctor.MinClaudeVersion,
 		ClaudeCommand:  cfg.Doctor.ClaudeCommand,

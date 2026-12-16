@@ -107,7 +107,9 @@ Three kinds of text stay English in every language, on purpose:
 - Text that a guard command prints and that no catalog template produced, such as a YAML parser error in a rule draft.
 - The sentences that the hook gives the agent, the output of every command and the log. They are the interface of the agent and of the documentation. The hook and the commands never read the language of a request.
 
-The health and learn sentences come from the commands `zaslon doctor` and `zaslon learn`, which the dashboard runs in English. The server finds the catalog template that produced a sentence and words it again, and a sentence it cannot place stays English.
+The learn sentences come from `zaslon learn`, which the dashboard runs in English. The server finds the catalog template that produced a sentence and words it again, and a sentence it cannot place stays English.
+
+The health checks work differently, because their sentences are built from parts. The dashboard runs `zaslon doctor --json --message-ids`, which prints each text of a host check as its id in `internal/doctor/texts.yml` with its parameters (paths, commands, counts), and the server fills the template of the language: the key is `health.<id>` in `de.yml` and `ru.yml`, and English stays the text of the doctor. A test fails when a doctor text lacks an entry in either language, when an entry has no text, or when a placeholder differs. The checks of Zaslon itself (`zaslon.*`) are still found by their template. The terminal output of `zaslon doctor` and the hook never read a language.
 
 ## Rule drafts
 

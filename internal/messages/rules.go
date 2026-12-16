@@ -49,3 +49,19 @@ func (l *localized) Translation(key string) (string, bool) {
 	s, ok := l.table[key]
 	return s, ok
 }
+
+// The checks of the doctor are a second set of texts in the same place. Their
+// English is internal/doctor/texts.yml, which the terminal shows, and de.yml and
+// ru.yml hold one entry per text id under this prefix. The doctor loads no
+// language: the dashboard asks it for message ids and words them here.
+const healthKeyPrefix = "health."
+
+// HealthKey returns the catalog key of one text of the doctor, by its id in
+// internal/doctor/texts.yml.
+func HealthKey(id string) string { return healthKeyPrefix + id }
+
+// ParseHealthKey is the inverse of [HealthKey]. It reports false for any other key.
+func ParseHealthKey(key string) (id string, ok bool) {
+	id, ok = strings.CutPrefix(key, healthKeyPrefix)
+	return id, ok && id != ""
+}

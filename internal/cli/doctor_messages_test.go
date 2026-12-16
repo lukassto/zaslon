@@ -99,3 +99,26 @@ func TestDoctorMessageKeysExist(t *testing.T) {
 		}
 	}
 }
+
+// TestDoctorMessageIDsFlagMarksHostTextsOnly: the plain command stays English
+// sentences, the flag the dashboard sets gives the host checks as message ids
+// and leaves the checks of Zaslon itself as sentences.
+func TestDoctorMessageIDsFlagMarksHostTextsOnly(t *testing.T) {
+	plain := newHarness(t)
+	plain.run("doctor", "--json")
+	if strings.ContainsAny(plain.out.String(), "\x02\x03") || strings.Contains(plain.out.String(), `\u0002`) {
+		t.Fatalf("the plain report carries marks: %s", plain.out.String())
+	}
+	ids := newHarness(t)
+	ids.run("doctor", "--json", "--message-ids")
+	out := ids.out.String()
+	if !strings.Contains(out, `\u0002registered.none.detail`) {
+		t.Errorf("host texts are not marked:\n%s", out)
+	}
+	if !strings.Contains(out, "Configuration") && !strings.Contains(out, "configuration") {
+		t.Errorf("the checks of Zaslon should stay sentences:\n%s", out)
+	}
+	if strings.Contains(out, `\u0002doctor.zaslon`) {
+		t.Errorf("a check of Zaslon is marked:\n%s", out)
+	}
+}

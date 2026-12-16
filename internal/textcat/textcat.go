@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -30,6 +31,7 @@ var placeholderRe = regexp.MustCompile(`\{([a-z][a-z0-9_]*)\}`)
 type Catalog struct {
 	templates map[string]string
 	clean     func(string) string
+	marked    bool
 }
 
 // Parse reads a flat YAML mapping of ids to template strings. clean is applied
@@ -75,6 +77,9 @@ func (c *Catalog) Text(id string, kv ...string) string {
 	tmpl, ok := c.templates[id]
 	if !ok {
 		return MissingPrefix + Printable(id)
+	}
+	if c.marked {
+		return c.mark(id, kv)
 	}
 	params := make(map[string]string, len(kv)/2)
 	for i := 0; i+1 < len(kv); i += 2 {
@@ -124,4 +129,156 @@ func (c *Catalog) Placeholders(id string) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// Marked returns a copy that renders every text as a mark of its id and its
+// parameters instead of a sentence, see [Catalog.Decode]. The receiver is not
+// changed.
+func (c *Catalog) Marked() *Catalog {
+	out := *c
+	out.marked = true
+	return &out
+}
+
+// The marks are control characters, so no sentence of a catalogue contains
+// them. A parameter value keeps them on purpose: it may be the mark of another
+// text that was built first and is nested in this one.
+const (
+	markOpen  = '\x02'
+	markClose = '\x03'
+	markSep   = '\x1f'
+	markEq    = '\x1d'
+)
+
+func isMark(r rune) bool {
+	return r == markOpen || r == markClose || r == markSep || r == markEq
+}
+
+// keepMarks is the cleaning of a value in a mark: like the usual cleaning, but
+// the marks of a nested text survive. A value from a file that carries marks
+// of its own can at most pick another text of the catalogue, and Decode
+// accepts only ids that the catalogue has.
+func (c *Catalog) keepMarks(v string) string {
+	var b strings.Builder
+	for _, r := range v {
+		if isMark(r) {
+			b.WriteRune(r)
+			continue
+		}
+		b.WriteString(c.clean(string(r)))
+	}
+	return b.String()
+}
+
+func (c *Catalog) mark(id string, kv []string) string {
+	var b strings.Builder
+	b.WriteRune(markOpen)
+	b.WriteString(id)
+	for i := 0; i+1 < len(kv); i += 2 {
+		b.WriteRune(markSep)
+		b.WriteString(kv[i])
+		b.WriteRune(markEq)
+		b.WriteString(c.keepMarks(kv[i+1]))
+	}
+	b.WriteRune(markClose)
+	return b.String()
+}
+
+// Decode turns text that a marked catalogue rendered into sentences. Every
+// mark is worded with the template that other returns for its id, or with the
+// template of this catalogue when other has none, and the nested marks of its
+// values are worded first. Text outside any mark stays as it is, and so does a
+// mark that is cut off or names an id this catalogue does not have: Decode
+// never fails on input from a file.
+func (c *Catalog) Decode(text string, other func(id string) (string, bool)) string {
+	var b strings.Builder
+	for i := 0; i < len(text); {
+		r, w := utf8.DecodeRuneInString(text[i:])
+		switch r {
+		case markOpen:
+			body, next, ok := splitMark(text, i+w)
+			if !ok {
+				i += w // a mark that is never closed is dropped
+				continue
+			}
+			b.WriteString(c.word(body, other))
+			i = next
+		case markClose, markSep, markEq:
+			i += w
+		default:
+			b.WriteRune(r)
+			i += w
+		}
+	}
+	return b.String()
+}
+
+// splitMark returns the text between the open mark before i and its matching
+// close mark, and the index after that close mark.
+func splitMark(text string, i int) (body string, next int, ok bool) {
+	depth := 1
+	for j := i; j < len(text); {
+		r, w := utf8.DecodeRuneInString(text[j:])
+		switch r {
+		case markOpen:
+			depth++
+		case markClose:
+			depth--
+			if depth == 0 {
+				return text[i:j], j + w, true
+			}
+		}
+		j += w
+	}
+	return "", len(text), false
+}
+
+// word renders the body of one mark: the id, then the parameters.
+func (c *Catalog) word(body string, other func(string) (string, bool)) string {
+	parts := splitTop(body)
+	id := parts[0]
+	english, ok := c.templates[id]
+	if !ok {
+		return MissingPrefix + Printable(id)
+	}
+	tmpl, translated := "", false
+	if other != nil {
+		tmpl, translated = other(id)
+	}
+	if !translated {
+		tmpl = english
+	}
+	params := map[string]string{}
+	for _, p := range parts[1:] {
+		name, value, found := strings.Cut(p, string(markEq))
+		if found {
+			params[name] = c.Decode(value, other)
+		}
+	}
+	return placeholderRe.ReplaceAllStringFunc(tmpl, func(m string) string {
+		if v, ok := params[m[1:len(m)-1]]; ok {
+			return v
+		}
+		return m
+	})
+}
+
+// splitTop splits a mark body at the separators that are not inside a nested mark.
+func splitTop(body string) []string {
+	var parts []string
+	depth, start := 0, 0
+	for j, r := range body {
+		switch r {
+		case markOpen:
+			depth++
+		case markClose:
+			depth--
+		case markSep:
+			if depth == 0 {
+				parts = append(parts, body[start:j])
+				start = j + 1
+			}
+		}
+	}
+	return append(parts, body[start:])
 }
