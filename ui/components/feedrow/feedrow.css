@@ -91,8 +91,8 @@
     display: none;
   }
   .z-feed__audit .z-feedrow {
-    /* Every row is its own grid, so the chip column is one fixed width, the widest chip of the language (here English): the command then starts at one x in all rows. */
-    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+    /* Every row is its own grid, so the chip column is one fixed width, the widest chip of the language (here English): the command then starts at one x in all rows. The rule, decided-by and session columns are capped tight (they cut with an ellipsis and carry a title) because the command is the column that matters. */
+    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-110) var(--sz-70);
   }
   /*
    * German and Russian chips are wider ("blockiert", "запрещено"). The chip column grows by that much and the rule
@@ -116,10 +116,10 @@
     grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-130) - var(--sz-38))) minmax(0, 1fr);
   }
   .z-feed__audit .z-feedrow:where(:lang(de)) {
-    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-190) - var(--sz-22))) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-150) - var(--sz-22))) minmax(0, 1fr) var(--sz-110) var(--sz-70);
   }
   .z-feed__audit .z-feedrow:where(:lang(ru)) {
-    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-190) - var(--sz-38))) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-150) - var(--sz-38))) minmax(0, 1fr) var(--sz-110) var(--sz-70);
   }
   @media (max-width: 760px) {
     .z-feedrow,

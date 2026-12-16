@@ -32,6 +32,6 @@ export function Feedrow({ id, time, chip, rule, cmd, by, session, tainted = fals
       ? h('span', { class: 'z-feedrow__cmd', data: { mono: true } }, [h('span', { class: 'z-feedrow__cmdtext', attrs: { title: cmd }, text: cmd }), h('span', { class: 'z-feedrow__count', attrs: { title: t('feedrow.repeat_title', { count: repeat.count, since: repeat.since }) }, text: `x${repeat.count}` })])
       : h('span', { class: 'z-feedrow__cmd', data: { mono: true }, attrs: { title: cmd }, text: cmd }),
     h('span', { class: 'z-feedrow__by', attrs: { title: by }, text: by }),
-    h('span', { class: 'z-feedrow__session', data: { mono: true }, text: session }),
+    h('span', { class: 'z-feedrow__session', data: { mono: true }, attrs: { title: session }, text: session }),
   ]);
 }

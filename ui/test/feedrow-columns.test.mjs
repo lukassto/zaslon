@@ -25,3 +25,37 @@ test('every language other than English has its own chip column, and the rule co
     }
   }
 });
+
+/** @param {string} value @returns {string[]} The top-level tracks of a `grid-template-columns` value. */
+function tracks(value) {
+  const out = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of value) {
+    if (ch === '(') depth += 1;
+    if (ch === ')') depth -= 1;
+    if (ch === ' ' && depth === 0) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  return [...out, cur];
+}
+
+/** The width of the audit list at a 1280 px window (measured in the browser: the shell, the facet column and the card padding are already taken off). */
+const LIST_1280 = 752;
+const MIN_COMMAND = 220;
+const GAP = 10;
+const PADDING = 24;
+
+test('the command column of an audit row keeps at least 220 px at 1280 in every language', () => {
+  const audit = grids.filter((g) => g.selector.includes('.z-feed__audit') && !g.value.includes('auto'));
+  assert.equal(audit.length, LOCALES.length, 'one rule for English and one for each other language');
+  for (const g of audit) {
+    const cols = tracks(g.value);
+    assert.equal(cols.filter((c) => c === 'minmax(0, 1fr)').length, 1, 'exactly one track takes the rest');
+    const fixed = cols.filter((c) => c !== 'minmax(0, 1fr)').map((c) => {
+      const cap = c.replace(/^minmax\(0, (.*)\)$/, '$1');
+      return Function(`return ${cap.replace(/var\(--sz-(\d+)\)/g, '$1').replace(/calc/g, '')}`)();
+    });
+    const command = LIST_1280 - fixed.reduce((a, b) => a + b, 0) - GAP * (cols.length - 1) - PADDING;
+    assert.ok(command >= MIN_COMMAND, `${g.selector.trim()}: ${command} px for the command`);
+  }
+});
