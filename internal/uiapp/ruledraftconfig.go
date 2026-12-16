@@ -19,12 +19,18 @@ type RuleDraftConfig struct {
 
 // bad says the section cannot draft: every default must be one of the choices.
 func (c RuleDraftConfig) bad() bool {
-	if c.IDPrefix == "" || c.IDMaxBytes < 16 || len(c.Verdicts) == 0 || len(c.Scopes) == 0 || len(c.Widths) == 0 {
-		return true
-	}
-	if c.ExtraArgument == "" || c.OtherWord == "" || len(c.OtherPrograms) < 2 || c.OutsideSuffix == "" || len(c.ToolExamples) == 0 {
-		return true
-	}
+	return c.idBad() || c.exampleBad() || c.defaultsBad()
+}
+
+func (c RuleDraftConfig) idBad() bool {
+	return c.IDPrefix == "" || c.IDMaxBytes < 16 || len(c.Verdicts) == 0 || len(c.Scopes) == 0 || len(c.Widths) == 0
+}
+
+func (c RuleDraftConfig) exampleBad() bool {
+	return c.ExtraArgument == "" || c.OtherWord == "" || len(c.OtherPrograms) < 2 || c.OutsideSuffix == "" || len(c.ToolExamples) == 0
+}
+
+func (c RuleDraftConfig) defaultsBad() bool {
 	for _, v := range c.DefaultVerdict {
 		if !slices.Contains(c.Verdicts, v) {
 			return true

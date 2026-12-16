@@ -7,10 +7,6 @@ import (
 	"github.com/lukassto/zaslon/internal/learn"
 )
 
-// shapeScript is the placeholder of a program that is a path or a name that a
-// shape does not keep, see internal/approval.
-const shapeScript = "<script>"
-
 // callShape is what a draft knows of a shell call: the parts of its shape that
 // are written out. The shape never carries the value of an operand, so nothing
 // here can hold a secret.

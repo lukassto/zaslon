@@ -133,40 +133,36 @@ func (d *draft) build(in uiapi.RuleFromEventRequest) uiapi.RuleFromEvent {
 	out := uiapi.RuleFromEvent{
 		Event: d.ev.ID, Tool: d.ev.Tool, Shape: d.shape, Project: d.ev.Project,
 		Verdicts: d.verdicts(), Scopes: d.scopes(), Widths: []string{},
-		Verdict: orDefault(in.Verdict, orDefault(cfg.DefaultVerdict[d.ev.Verdict], cfg.DefaultVerdict[uiapi.VerdictAsk])), Scope: in.Scope,
+		Verdict: orDefault(in.Verdict, orDefault(cfg.DefaultVerdict[d.ev.Verdict], cfg.DefaultVerdict[uiapi.VerdictAsk])), Scope: orDefault(in.Scope, d.scopes()[0]),
 	}
-	if out.Scope == "" {
-		out.Scope = d.scopes()[0]
-	}
-	var matches []match
-	switch {
-	case d.shell && d.callOK:
-		matches = d.call.matches(cfg.Widths)
-	case d.shell && d.shape == "":
-		out.Refusal = d.msg.Text("ui.draft.refuse.no_shape")
-	case d.shell:
-		out.Refusal = d.msg.Text("ui.draft.refuse.program")
-	case cfg.ToolExamples[d.ev.Tool] != "":
-		matches = []match{{Width: "program", Program: d.ev.Tool}}
-	default:
-		out.Refusal = d.msg.Text("ui.draft.refuse.tool", "tool", d.ev.Tool)
-	}
+	matches, why := d.matches()
 	for _, m := range matches {
 		out.Widths = append(out.Widths, m.Width)
 	}
-	if out.Refusal == "" {
-		out.Refusal = d.refusal(out)
-	}
+	out.Refusal = orDefault(why, d.refusal(out))
 	if out.Refusal != "" || len(matches) == 0 {
 		return out
 	}
-	m := matches[0]
-	if i := slices.Index(out.Widths, in.Width); i >= 0 {
-		m = matches[i]
-	}
+	m := matches[max(0, slices.Index(out.Widths, in.Width))]
 	out.Width = m.Width
 	d.fill(&out, m)
 	return out
+}
+
+// matches returns the widths the call offers, or the words why it offers none.
+func (d *draft) matches() ([]match, string) {
+	cfg := d.b.cfg.RuleDraft
+	switch {
+	case d.shell && d.callOK:
+		return d.call.matches(cfg.Widths), ""
+	case d.shell && d.shape == "":
+		return nil, d.msg.Text("ui.draft.refuse.no_shape")
+	case d.shell:
+		return nil, d.msg.Text("ui.draft.refuse.program")
+	case cfg.ToolExamples[d.ev.Tool] != "":
+		return []match{{Width: "program", Program: d.ev.Tool}}, ""
+	}
+	return nil, d.msg.Text("ui.draft.refuse.tool", "tool", d.ev.Tool)
 }
 
 // refusal says why the choices cannot become a rule, empty when they can.
@@ -180,6 +176,11 @@ func (d *draft) refusal(out uiapi.RuleFromEvent) string {
 		}
 		return ""
 	}
+	return d.allowRefusal()
+}
+
+// allowRefusal says why an allow cannot be drafted for the call, empty when it can.
+func (d *draft) allowRefusal() string {
 	switch {
 	case d.noAllow:
 		return d.msg.Text("ui.draft.refuse.guard")
