@@ -768,6 +768,7 @@
   "settings.about.network.hook.hint": "Vom Linter und von einem Test geprüft, ein Hook-Aufruf greift also nie nach außen.",
   "settings.about.network.hook.label": "Hook",
   "settings.about.network.hook.value": "Kein Netzwerkcode",
+  "settings.about.network.proof": "So wird es geprüft",
   "settings.about.network.section": "Verbindungen",
   "settings.about.network.telemetry.hint": "Keine Nutzungsdaten verlassen deinen Rechner, und Zaslon ruft nie ein Modell auf.",
   "settings.about.network.telemetry.label": "Telemetrie und Modellaufrufe",

@@ -18,11 +18,13 @@ const RELEASE_CHECKS = Object.freeze([
 ]);
 /** The ways the product reaches the outside, with the badge value that stays the same in every language. */
 const NETWORK_ROWS = Object.freeze([
-  { id: 'hook', value: null },
-  { id: 'dashboard', value: ['127.0.0.1', '47600-47699'].join(':') },
-  { id: 'update', value: 'github.com' },
-  { id: 'telemetry', value: null },
+  { id: 'hook', value: null, proof: true },
+  { id: 'dashboard', value: ['127.0.0.1', '47600-47699'].join(':'), proof: true },
+  { id: 'update', value: 'github.com', proof: false },
+  { id: 'telemetry', value: null, proof: true },
 ]);
+/** The page that shows how each network claim is enforced and tested. */
+const NETWORK_PROOF = `${REPO}/blob/main/docs/explanation/architecture.md#the-network-precisely`;
 
 /**
  * @param {string} label
@@ -31,6 +33,12 @@ const NETWORK_ROWS = Object.freeze([
  * @returns {HTMLElement} A row with a quiet mono badge.
  */
 const badgeRow = (label, text, hint) => ui.FormRow({ label, hint, control: ui.Tag(text, { mono: true }) });
+
+/**
+ * A claim with the page that shows how it is checked, next to its badge.
+ * @param {string} label @param {string} text @param {string} hint
+ */
+const provedRow = (label, text, hint) => ui.FormRow({ label, hint, control: ui.Stack({ dir: 'row', gap: 'sm', align: 'center', children: [ui.Tag(text, { mono: true }), ui.Link({ label: t('settings.about.network.proof'), href: NETWORK_PROOF, external: true })] }) });
 
 /** @returns {HTMLElement} The card with the mark, the version, what the product is and its motto. */
 function hero(/** @type {string} */ version) {
@@ -44,7 +52,7 @@ function hero(/** @type {string} */ version) {
 
 /** @returns {HTMLElement} Every way the product talks to the outside. */
 function network(/** @type {import('../app/context.js').AppContext} */ ctx) {
-  const rows = NETWORK_ROWS.map((r) => badgeRow(t(`settings.about.network.${r.id}.label`), r.value ?? t(`settings.about.network.${r.id}.value`), t(`settings.about.network.${r.id}.hint`)));
+  const rows = NETWORK_ROWS.map((r) => (r.proof ? provedRow : badgeRow)(t(`settings.about.network.${r.id}.label`), r.value ?? t(`settings.about.network.${r.id}.value`), t(`settings.about.network.${r.id}.hint`)));
   rows.push(ui.FormRow({ label: t('settings.about.update.label'), hint: t('settings.about.update.hint'), control: ui.Cli({ text: 'zaslon update', onCopy: ctx.copy }) }));
   return ui.Card({ title: t('settings.about.network.title'), body: ui.Form([ui.FormSection({ title: t('settings.about.network.section'), rows })]) });
 }

@@ -768,6 +768,7 @@
   "settings.about.network.hook.hint": "Проверяется линтером и тестом, поэтому вызов hook никогда не выходит наружу.",
   "settings.about.network.hook.label": "hook",
   "settings.about.network.hook.value": "Нет сетевого кода",
+  "settings.about.network.proof": "Как это проверяется",
   "settings.about.network.section": "Соединения",
   "settings.about.network.telemetry.hint": "Данные об использовании не покидают ваш компьютер, а Zaslon никогда не обращается к модели.",
   "settings.about.network.telemetry.label": "Телеметрия и вызовы модели",

@@ -768,6 +768,7 @@
   "settings.about.network.hook.hint": "Checked by the linter and by a test, so a hook call never reaches out.",
   "settings.about.network.hook.label": "Hook",
   "settings.about.network.hook.value": "No network code",
+  "settings.about.network.proof": "How this is checked",
   "settings.about.network.section": "Connections",
   "settings.about.network.telemetry.hint": "No usage data leaves your computer, and Zaslon never calls a model.",
   "settings.about.network.telemetry.label": "Telemetry and model calls",

@@ -303,8 +303,10 @@ test('settings about: four cards, the version of the footer, external links that
   assert.deepEqual($$(page.el, '.z-card__header h2').map((h) => h.textContent), ['Product', 'Network', 'Trust', 'Credits and links']);
   assert.ok($(page.el, '.z-card h3').textContent.endsWith((await ctx.admin.health()).version), 'one version for the footer and the tab');
   const external = $$(page.el, 'a[target="_blank"]');
-  assert.equal(external.length, 4);
+  assert.equal(external.length, 7, 'four links of the credits card and one proof link for each of three network claims');
   assert.ok(external.every((a) => a.getAttribute('rel') === 'noopener noreferrer' && a.getAttribute('href').startsWith('https://github.com/')));
+  const proofs = external.filter((a) => a.textContent === 'How this is checked');
+  assert.ok(proofs.length === 3 && proofs.every((a) => a.getAttribute('href').endsWith('/docs/explanation/architecture.md#the-network-precisely')), 'the hook, the dashboard and the telemetry claim each link to where they are checked');
   assert.equal($(page.el, 'a[href="#/health"]').textContent, 'Open Health');
   assert.ok($$(page.el, '.z-cli code').some((c) => c.textContent === 'zaslon licenses'));
   page.destroy?.();
