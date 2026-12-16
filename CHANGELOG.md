@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/lukassto/zaslon/compare/v0.2.0...v0.2.1) (2026-12-16)
+
+
+### Bug fixes
+
+* **hook:** redact tool output when the config is invalid ([#72](https://github.com/lukassto/zaslon/issues/72)) ([abf309c](https://github.com/lukassto/zaslon/commit/abf309cdf2e9a31eefb53ee8bf6c0ffd810c8193))
+
 ## [0.2.0](https://github.com/lukassto/zaslon/compare/v0.1.1...v0.2.0) (2026-12-15)
 
 
