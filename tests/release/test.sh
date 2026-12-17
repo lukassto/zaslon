@@ -46,6 +46,21 @@ expect "squash 2 feats" 1 bash "$RULE" pr
 commit "feat: c"
 expect "squash 3 feats" 0 bash "$RULE" pr
 
+# A Release-As footer pins the version: a patch with two feats is fine, a minor is not.
+new_repo release_as
+commit "feat(mcp): a"
+commit "feat: b"
+git_ commit -q --allow-empty -m "chore: release 0.1.2" -m "Release-As: 0.1.2"
+expect "release-as patch with 2 feats" 0 bash "$RULE" pr
+expect "release-as is reported" 0 bash -c "bash '$RULE' pr | grep -q 'version 0.1.2 (Release-As)'"
+git_ commit -q --allow-empty -m "chore: release 0.2.0" -m "Release-As: 0.2.0"
+expect "release-as minor with 2 feats" 1 bash "$RULE" pr
+
+new_repo release_as_prose
+commit "feat: a"
+git_ commit -q --allow-empty -m "chore: note" -m "A line that only mentions \`Release-As: 0.1.2\` is no footer."
+expect "release-as in prose does not count" 1 bash "$RULE" pr
+
 new_repo patch
 commit "fix: a"
 commit "chore: b"
