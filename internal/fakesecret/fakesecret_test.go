@@ -14,6 +14,8 @@ func TestExpandBuildsEveryKind(t *testing.T) {
 		"gitlab_pat_placeholder": {"glp" + "at-", 26},
 		"github_pat":             {"gh" + "p_", 40},
 		"vault_token":            {"hv" + "s.", 28},
+		"bearer_token":           {"Hq3Vz9", 36},
+		"basic_credentials":      {"ZGVwbG95Ok", 32},
 	}
 	if len(want) != len(Kinds()) {
 		t.Fatalf("test covers %d kinds, package has %d", len(want), len(Kinds()))

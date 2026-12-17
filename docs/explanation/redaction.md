@@ -9,7 +9,7 @@ The catalogue is the vendored gitleaks rule set plus hand-written rules in `inte
 
 Two hand-written rules cover bare forms. A Telegram bot token is redacted without the word "telegram" nearby when it has the exact shape of a bot id (8 to 10 digits), a colon, `A` and 34 characters, as in a bot API URL. A Vault or OpenBao service, batch or recovery token (`hvs.`, `hvb.`, `hvr.`) is redacted from 20 characters on and needs a digit. Both also need an entropy floor, so a clock time, a file name such as `hvs.yaml` or a word after the prefix is left alone. A value next to a credential name such as `oauth2_refresh_token` is redacted by the name rules.
 
-The same catalogue has a strict subset, the `literal_rules` of `limits.yml`: formats with a fixed provider prefix. The policy runs it over the command and the URL of a call before the call happens, see `secrets.literal-on-command-line` in the [policy reference](../reference/policy.md#what-is-denied-and-what-is-asked). Rules that need a nearby name, generic high entropy rules and JWTs are not part of it.
+The same catalogue has a strict subset, the `literal_rules` of `limits.yml`: formats with a fixed provider prefix, plus the `bearer-token` and `basic-auth-credentials` rules for a value behind the Bearer or Basic scheme. The policy runs it over the command and the URL of a call before the call happens, see `secrets.literal-on-command-line` in the [policy reference](../reference/policy.md#what-is-denied-and-what-is-asked). Other rules that need a nearby name, generic high entropy rules and bare JWTs are not part of it.
 
 ## Example keys
 

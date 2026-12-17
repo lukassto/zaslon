@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"encoding/base64"
 	"strings"
 	"testing"
 
@@ -23,6 +24,8 @@ func TestSecretLiteralRule(t *testing.T) {
 	glpat := fakeToken("gl"+"pat-", 20)
 	ghp := fakeToken("gh"+"p_", 36)
 	aws := "AK" + "IA" + "Q4XM7ZLWKC2RBTNP"
+	bearer := fakeToken("", 36)
+	basic := base64.StdEncoding.EncodeToString([]byte("deploy:" + fakeToken("", 16)))
 	tests := []struct {
 		name string
 		call Call
@@ -37,6 +40,16 @@ func TestSecretLiteralRule(t *testing.T) {
 		{"in a heredoc", bash("cat <<EOF\ncurl -u " + glpat + "\nEOF"), Ask, false},
 		{"web fetch url", Call{Tool: "WebFetch", URL: "https://api.test/?k=" + glpat, Cwd: testCwd, ProjectDir: testCwd, Home: testHome}, Ask, true},
 
+		{"bearer header, no provider shape", bash(`curl -H "Authorization: Bearer ` + bearer + `" https://api.test/v1`), Ask, false},
+		{"token scheme with a github token", bash(`curl -H "Authorization: token ` + ghp + `" https://api.github.test/user`), Ask, false},
+		{"basic header", bash(`curl -H "Authorization: Basic ` + basic + `" https://api.test/v1`), Ask, false},
+
+		{"bearer from a variable", bash(`curl -H "Authorization: Bearer $TOKEN" https://api.test/v1`), Allow, false},
+		{"bearer from a braced variable", bash(`curl -H "Authorization: Bearer ${GH_TOKEN}" https://api.test/v1`), Allow, false},
+		{"bearer from a file", bash(`curl -H "Authorization: Bearer $(cat token-file)" https://api.test/v1`), Allow, false},
+		{"bearer placeholder", bash(`curl -H "Authorization: Bearer <token>" https://api.test/v1`), Allow, false},
+		{"bearer filler", bash(`curl -H "Authorization: Bearer xxxxxxxxxxxxxxxxxxxxxxxx" https://api.test/v1`), Allow, false},
+		{"bearer redaction marker", bash(`curl -H "Authorization: Bearer [REDACTED:Bearer token]" https://api.test/v1`), Allow, false},
 		{"variable instead of literal", bash(`curl -H "PRIVATE-TOKEN: $GITLAB_TOKEN" https://gitlab.test/api`), Allow, false},
 		{"prefix word only", bash("echo " + "gl" + "pat- is the prefix"), Allow, false},
 		{"commit message", bash("git commit -m 'rotate the gitlab token'"), Allow, false},
@@ -56,7 +69,7 @@ func TestSecretLiteralRule(t *testing.T) {
 			if tt.want == Ask && tt.otherRule && !matchedRule(e.Explain(tt.call, taint.State{}), "secrets.literal-on-command-line") {
 				t.Error("the literal rule did not match")
 			}
-			if tt.want == Ask && (strings.Contains(d.Reason, glpat) || strings.Contains(d.Reason, ghp) || strings.Contains(d.Reason, aws)) {
+			if tt.want == Ask && (strings.Contains(d.Reason, glpat) || strings.Contains(d.Reason, ghp) || strings.Contains(d.Reason, aws) || strings.Contains(d.Reason, bearer) || strings.Contains(d.Reason, basic)) {
 				t.Error("the reason repeats the secret")
 			}
 		})
