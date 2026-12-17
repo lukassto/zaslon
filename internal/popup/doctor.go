@@ -12,6 +12,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/popup/conf"
 	"github.com/lukassto/zaslon/internal/popup/guard"
+	"github.com/lukassto/zaslon/internal/popup/hosts"
 	"github.com/lukassto/zaslon/internal/popup/look"
 	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/popup/sound"
@@ -144,23 +145,25 @@ func (a *App) sampleRequest() present.Request {
 	m := a.m
 	title := m.T("doctor_sample_title")
 	return present.Request{
-		Brand: m.T("brand"), Chip: m.T("chip"), ChipCountdown: m.T("chip_countdown"), Project: title,
+		Brand: m.T("brand"), Chip: m.T("chip"), Project: title,
 		PathName: m.T("home_marker"), PathFull: m.T("home_marker"), Ellipsis: m.T("path_cut_marker"), Sentence: title,
 		Checks: []string{}, MoreLines: m.T("more_lines"), ReasonLabel: m.T("reason_label"), Reason: m.T("reason_none"),
 		Buttons: []present.Button{
 			{Label: m.T("button_deny"), Kind: present.KindDeny, Keys: []string{m.T("key_esc")}},
 			{Label: m.T("button_once"), Kind: present.KindAllowOnce, Keys: []string{m.T("key_cmd_return")}},
 		},
-		FooterTimeout: m.T("footer_timeout"), FooterClick: m.T("footer_click_first"),
-		ReminderTitle: m.T("reminder_title_unknown"), ReminderText: m.T("reminder_text", "minutes", "0"),
-		CloseLabel: m.T("close_label"), CloseKeys: []string{}, Learn: a.sampleLearn(),
+		FooterTimeout: m.T("footer_timeout", "host", m.T("host_unknown")), FooterFixed: m.T("footer_timeout", "host", m.T("host_unknown"), "time", m.Wait(1)),
+		FooterClick: m.T("footer_click_first"), Countdown: conf.CountdownAlways, Reminder: true,
+		ReminderTitle: m.T("reminder_title_unknown"), ReminderText: m.T("reminder_text"),
+		CloseLabel: m.T("close_label"), CloseKeys: []string{}, OpenLabel: m.T("open_session_label"), OpenKeys: []string{},
+		Open: &hosts.Open{Kind: conf.LabelSession, Steps: [][]string{{"/usr/bin/true"}}, Env: map[string]string{}, TimeoutMS: 1}, Learn: a.sampleLearn(),
 	}
 }
 
 // sampleLearn is an inert suggestion row: it has no real id, and the dry run
 // wires no guard to it, so a click can only fail.
 func (a *App) sampleLearn() *present.LearnRow {
-	row := present.NewPresenter(a.m, conf.Config{}, "", "").LearnRow(guard.Suggestion{ID: sampleLearnID, Shape: a.m.T("doctor_sample_title"), Project: a.m.T("home_marker"), Runs: 3, DistinctDays: 3, SuggestedLifetimeSeconds: 14 * 86400})
+	row := present.NewPresenter(a.m, conf.Config{}, "").LearnRow(guard.Suggestion{ID: sampleLearnID, Shape: a.m.T("doctor_sample_title"), Project: a.m.T("home_marker"), Runs: 3, DistinctDays: 3, SuggestedLifetimeSeconds: 14 * 86400})
 	return &row
 }
 

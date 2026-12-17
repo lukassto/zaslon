@@ -11,7 +11,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Popup.WaitSeconds != 60 || c.Popup.ReminderMaxMinutes != 10 || c.Popup.ReturnAnswer != "deny" || c.Popup.SoundWaitSeconds != 10 {
+	if c.Popup.WaitSeconds != 300 || c.Popup.ReminderMaxMinutes != 0 || c.Popup.Countdown != CountdownAlways || !c.Popup.Reminder || !c.Popup.OpenSession || c.Popup.ReturnAnswer != "deny" || c.Popup.SoundWaitSeconds != 10 {
 		t.Errorf("popup defaults: %+v", c.Popup)
 	}
 	if c.Learn.Enabled || c.Learn.MatchTimeoutMS != 200 || c.Learn.ApplyTimeoutMS != 5000 {
@@ -23,7 +23,7 @@ func TestDefaults(t *testing.T) {
 	if len(c.Windows.OptionsMinutes) != 1 || c.Windows.OptionsMinutes[0] != 60 || c.Windows.MaxMinutes != MaxWindowMinutes || c.Windows.ProjectMinutes != 60 {
 		t.Errorf("window defaults: %+v", c.Windows)
 	}
-	if c.Shape.BashTool != "Bash" || c.Shape.MCPPrefix != "mcp__" || c.Hosts.EnvVar != "TERM_PROGRAM" || c.Hosts.Names["vscode"] != "VS Code" {
+	if c.Shape.BashTool != "Bash" || c.Shape.MCPPrefix != "mcp__" || c.Hosts.Apps["vscode"].Name != "VS Code" || c.Hosts.BundleEnv != "__CFBundleIdentifier" {
 		t.Errorf("shape and host defaults: %+v %+v", c.Shape, c.Hosts)
 	}
 	if len(c.Learn.EnvPass) == 0 || c.Display.MaxOutsidePaths < 1 || len(c.Diagnostics.ProbeMS) == 0 {
@@ -50,7 +50,7 @@ func TestUserValuesOverrideAndTheRestStays(t *testing.T) {
 	if c.Popup.WaitSeconds != 30 || c.Popup.ReturnAnswer != "once" || !c.Learn.Enabled || len(c.Windows.OptionsMinutes) != 2 {
 		t.Errorf("user values lost: %+v", c)
 	}
-	if c.Popup.ReminderMaxMinutes != 10 || c.Learn.MatchTimeoutMS != 200 || c.Shape.BashTool != "Bash" {
+	if c.Popup.ReminderMaxMinutes != 0 || c.Learn.MatchTimeoutMS != 200 || c.Shape.BashTool != "Bash" {
 		t.Errorf("a value the user did not set changed: %+v", c)
 	}
 }
@@ -63,6 +63,9 @@ func TestLimitsAreAcceptedAndOneBeyondFailsClosed(t *testing.T) {
 		{"wait", "wait_seconds", "popup", "300", "301"},
 		{"wait low", "wait_seconds", "popup", "1", "0"},
 		{"reminder", "reminder_max_minutes", "popup", "120", "121"},
+		{"reminder unlimited", "reminder_max_minutes", "popup", "0", "-1"},
+		{"countdown", "countdown", "popup", `"last"`, `"sometimes"`},
+		{"action timeout", "action_timeout_ms", "hosts", "30000", "30001"},
 		{"first line grace", "first_line_grace_seconds", "popup", "60", "61"},
 		{"stderr chars", "log_stderr_chars", "popup", "2000", "2001"},
 		{"sound wait", "sound_wait_seconds", "popup", "60", "0"},
@@ -112,6 +115,9 @@ func TestInvalidConfigurationsFailClosed(t *testing.T) {
 		"duplicate key":           "[popup]\nwait_seconds = 60\nwait_seconds = 61\n",
 		"binary noise":            "\x00\x01\x02",
 		"learn timeout too large": "[learn]\nmatch_timeout_ms = 999999\n",
+		"countdown typo":          "[popup]\ncountdown = \"on\"\n",
+		"countdown empty":         "[popup]\ncountdown = \"\"\n",
+		"removed hosts names":     "[hosts.names]\nvscode = \"x\"\n",
 	}
 	for name, user := range tests {
 		t.Run(name, func(t *testing.T) {

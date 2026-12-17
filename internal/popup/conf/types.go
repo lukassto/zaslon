@@ -18,10 +18,20 @@ const (
 	maxOptions = 2
 )
 
+// Values of popup.countdown.
+const (
+	CountdownAlways = "always"
+	CountdownLast   = "last"
+	CountdownOff    = "off"
+)
+
 // Popup is the [popup] table.
 type Popup struct {
 	WaitSeconds          int    `toml:"wait_seconds"`
+	Countdown            string `toml:"countdown"`
+	Reminder             bool   `toml:"reminder"`
 	ReminderMaxMinutes   int    `toml:"reminder_max_minutes"`
+	OpenSession          bool   `toml:"open_session"`
 	FirstLineGrace       int    `toml:"first_line_grace_seconds"`
 	NotifyOnWindowAllow  bool   `toml:"notify_on_window_allow"`
 	NotifyOnProjectAllow bool   `toml:"notify_on_project_allow"`

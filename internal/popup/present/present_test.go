@@ -11,6 +11,7 @@ import (
 	"github.com/lukassto/zaslon/internal/popup/bashread"
 	"github.com/lukassto/zaslon/internal/popup/conf"
 	"github.com/lukassto/zaslon/internal/popup/guard"
+	"github.com/lukassto/zaslon/internal/popup/hosts"
 	"github.com/lukassto/zaslon/internal/popup/text"
 )
 
@@ -52,7 +53,7 @@ func (f fixture) hook(tool, input string) HookInput {
 }
 
 func (f fixture) build(h HookInput, opts ...func(*Presenter)) Request {
-	p := NewPresenter(f.m, f.cfg, "", "")
+	p := NewPresenter(f.m, f.cfg, "")
 	for _, o := range opts {
 		o(p)
 	}
@@ -235,20 +236,87 @@ func TestHomeIsShortenedAndLongPathsLoseTheirMiddle(t *testing.T) {
 	}
 }
 
+func (f fixture) buildFor(h HookInput, host hosts.Host, tweak func(*conf.Config)) Request {
+	cfg := f.cfg
+	if tweak != nil {
+		tweak(&cfg)
+	}
+	root := FindProjectRoot(h.Cwd)
+	return NewPresenter(f.m, cfg, "").Build(h, Context{Root: root, Host: host})
+}
+
 func TestReminderTitleNamesTheHost(t *testing.T) {
 	f := newFixture(t)
 	h := f.hook("Bash", `{"command":"ls"}`)
-	if got := f.build(h, func(p *Presenter) { p.host = "VS Code" }).ReminderTitle; got != "Waiting in VS Code" {
+	if got := f.buildFor(h, hosts.Host{Name: "VS Code"}, nil).ReminderTitle; got != "Waiting in VS Code" {
 		t.Errorf("title %q", got)
 	}
-	if got := f.build(h).ReminderTitle; got != "Waiting in Claude Code" {
+	if got := f.buildFor(h, hosts.Host{}, nil).ReminderTitle; got != "Waiting in Claude Code" {
 		t.Errorf("title %q", got)
+	}
+}
+
+func TestFooterSentencesNameTheHostAndTheWait(t *testing.T) {
+	f := newFixture(t)
+	h := f.hook("Bash", `{"command":"ls"}`)
+	tests := []struct {
+		name           string
+		host           hosts.Host
+		wait           int
+		timeout, fixed string
+	}{
+		{"known host", hosts.Host{Name: "VS Code"}, 300, "No answer in {time}: Claude Code also asks in VS Code.", "No answer in 5 min: Claude Code also asks in VS Code."},
+		{"unknown host", hosts.Host{}, 300, "No answer in {time}: Claude Code also asks in the terminal.", "No answer in 5 min: Claude Code also asks in the terminal."},
+		{"seconds", hosts.Host{Name: "Cursor"}, 90, "No answer in {time}: Claude Code also asks in Cursor.", "No answer in 90 s: Claude Code also asks in Cursor."},
+		{"one minute", hosts.Host{Name: "Ghostty"}, 60, "No answer in {time}: Claude Code also asks in Ghostty.", "No answer in 1 min: Claude Code also asks in Ghostty."},
+	}
+	for _, tc := range tests {
+		r := f.buildFor(h, tc.host, func(c *conf.Config) { c.Popup.WaitSeconds = tc.wait })
+		if r.FooterTimeout != tc.timeout || r.FooterFixed != tc.fixed || r.Countdown != "always" || r.Chip != "Needs you" {
+			t.Errorf("%s: %q %q %q chip %q", tc.name, r.FooterTimeout, r.FooterFixed, r.Countdown, r.Chip)
+		}
+	}
+	if r := f.buildFor(h, hosts.Host{}, func(c *conf.Config) { c.Popup.Countdown = conf.CountdownLast }); r.Countdown != "last" {
+		t.Errorf("countdown %q", r.Countdown)
+	}
+}
+
+func TestReminderTextAndButtons(t *testing.T) {
+	f := newFixture(t)
+	h := f.hook("Bash", `{"command":"ls"}`)
+	steps := [][]string{{"/usr/bin/open", "-b", "x"}}
+	session := hosts.Host{Name: "VS Code", Open: &hosts.Open{Kind: conf.LabelSession, Steps: steps}}
+	app := hosts.Host{Name: "Ghostty", Open: &hosts.Open{Kind: conf.LabelApp, Steps: steps}}
+	tests := []struct {
+		name                   string
+		host                   hosts.Host
+		limit                  int
+		text, closeLabel, open string
+		closeKeys, openKeys    string
+	}{
+		{"exact session, no limit", session, 0, "Claude Code asks there now. This window closes when it moves on.", "Close", "Open session", "esc", "cmd-return"},
+		{"app only", app, 0, "Claude Code asks there now. This window closes when it moves on.", "Close", "Open Ghostty", "esc", "cmd-return"},
+		{"unknown host", hosts.Host{}, 0, "Claude Code asks there now. This window closes when it moves on.", "OK", "", "return esc", ""},
+		{"known host without an action", hosts.Host{Name: "Hermes"}, 0, "Claude Code asks there now. This window closes when it moves on.", "OK", "", "return esc", ""},
+		{"with a time limit", session, 10, "Claude Code asks there now. This window closes when it moves on, or after 10 min.", "Close", "Open session", "esc", "cmd-return"},
+	}
+	for _, tc := range tests {
+		r := f.buildFor(h, tc.host, func(c *conf.Config) { c.Popup.ReminderMaxMinutes = tc.limit })
+		if r.ReminderText != tc.text || r.CloseLabel != tc.closeLabel || r.OpenLabel != tc.open || strings.Join(r.CloseKeys, " ") != tc.closeKeys || strings.Join(r.OpenKeys, " ") != tc.openKeys {
+			t.Errorf("%s: %+v", tc.name, r)
+		}
+		if (r.Open != nil) != (tc.open != "") {
+			t.Errorf("%s: action %+v", tc.name, r.Open)
+		}
+	}
+	if r := f.buildFor(h, session, func(c *conf.Config) { c.Popup.Reminder = false }); r.Reminder {
+		t.Error("the reminder flag is not passed on")
 	}
 }
 
 func TestLearnRow(t *testing.T) {
 	f := newFixture(t)
-	p := NewPresenter(f.m, f.cfg, "", "")
+	p := NewPresenter(f.m, f.cfg, "")
 	row := p.LearnRow(guard.Suggestion{ID: "abcd1234", Shape: "git push", Project: "/p", Runs: 3, DistinctDays: 3, SuggestedLifetimeSeconds: 14 * 86400})
 	if row.Text != "You allowed git push here 3 times on 3 days. Remember it for 14 days?" || row.Where != "In /p" || !strings.Contains(row.Errors["factor_required"], "abcd1234") {
 		t.Errorf("row = %+v", row)

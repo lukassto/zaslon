@@ -29,13 +29,14 @@ func TestEmbeddedFilesArePresent(t *testing.T) {
 
 // The window script, the mark and the sound are approved and frozen. A change
 // to one of them is a change of the approved popup and needs a new approval,
-// so these hashes must be updated on purpose, never to make a test pass.
+// so these hashes must be updated on purpose, never to make a test pass. The dialog.js hash
+// last changed for the owner-approved footer countdown and reminder buttons (Open session).
 func TestApprovedFilesAreUnchanged(t *testing.T) {
 	want := map[string]struct {
 		data []byte
 		hash string
 	}{
-		"dialog.js":       {DialogJS, "3d25cffe385842b80555d46584e1599f1342b8a3a52a0cad18937c09f4dc77db"},
+		"dialog.js":       {DialogJS, "b321279d7af6e8ad901675e7c8cf0527603bcf4782b7c6abf93a34dd89b9fd0d"},
 		"zaslon-mark.svg": {MarkSVG, "e9425c917ac3875a7b4578edb3fac3a79123b070df89964dc6171c2808d798c8"},
 		"sounds/klar.wav": {KlarWAV, "549042e1bba67a6d4a17d81a6b7f63da88a5c63fcf2cda0503024ef9004d3854"},
 	}

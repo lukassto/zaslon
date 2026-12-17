@@ -679,7 +679,23 @@ zaslon popup doctor [--sound]
 zaslon popup windows list|revoke ID|revoke-all
 ```
 
-The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (60 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
+The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (300 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
+
+While it waits, the footer sentence counts down the time left as `m:ss`. The chip stays "Needs you". After the wait the window becomes a reminder, and the hook hands over to Claude Code's own prompt. The reminder never answers the permission.
+
+These keys of `[popup]` control the wait and the reminder:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `wait_seconds` | `300` | Seconds the window waits, 1 to 300. The timeout of the registered hook must be higher than this plus `first_line_grace_seconds`. |
+| `countdown` | `"always"` | `"always"` counts from the start. `"last"` shows the fixed sentence ("No answer in 5 min: ...") until the last `motion.countdown_visible_s` seconds of `tokens.toml`, then counts. `"off"` never counts. |
+| `reminder` | `true` | `false` closes the window when the wait ends. |
+| `reminder_max_minutes` | `0` | `0` keeps the reminder until it is closed or the session moves on (the event hook). A value from 1 to 120 closes it after that many minutes and adds "or after N min" to its text. |
+| `open_session` | `true` | Adds a button that opens the waiting session, or the app, to the reminder. `false` leaves only OK. |
+
+The button is "Open session" when an exact jump exists, "Open <App>" when only the app can be raised, and a single OK (Return or Esc) when the host is unknown or `open_session` is false. The hook decides the action from the hook input and its environment, and the window only runs the prepared argument lists after a click or Cmd-Return on an armed button. There is no shell, every program is an absolute path, and the session id, pane number, iTerm session id and working directory are validated first. A value that fails leaves out the exact action.
+
+The `[hosts]` tables hold the data: `hosts.apps.<key>` rows (`name`, `rank`, `bundle_id`, `scheme`, `strict_bundle`, `match`, `actions`) and `hosts.actions.<name>` recipes (`label`, `programs`, `steps`). `match` is a list of tests on environment variables (`equals`, `prefix` or `set`), the highest `rank` that matches wins, and `strict_bundle` passes a row over when `__CFBundleIdentifier` names another app. Steps may use the placeholders `{bundle_id}`, `{scheme}`, `{cwd}`, `{session_id}`, `{pane_id}`, `{iterm_guid}` and `{program}`, and a recipe is only offered when all of them have valid values. Only the variables in `hosts.env_pass` reach the programs. Rows for VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, iTerm2, WezTerm, Terminal, Ghostty, kitty, Hermes and Claude Desktop ship in the defaults.
 
 `event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It records that the session moved on, so a reminder window closes when you answer in the terminal. It prints nothing.
 

@@ -88,9 +88,13 @@ func (o Osascript) Ask(req present.Request, waitSeconds int) Result {
 		child.Kill()
 		res = Result{Reason: ReasonTimeout}
 	case line == TimeoutMarker:
-		// The window lives on as the reminder. The hook does not wait for it.
+		// The window lives on as the reminder, or (reminder off) closes itself. The hook
+		// does not wait for it either way.
 		zero := 0
-		res = Result{Reason: ReasonTimeoutReminder, ExitCode: &zero}
+		res = Result{Reason: ReasonTimeout, ExitCode: &zero}
+		if req.Reminder {
+			res.Reason = ReasonTimeoutReminder
+		}
 	default:
 		res = finished(req, line, child)
 	}
