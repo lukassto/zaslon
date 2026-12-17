@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "description": "Website for Zaslon: landing page, documentation and changelog. Docs come from ../docs.",
   "type": "module",
-  "packageManager": "pnpm@11.12.0",
+  "packageManager": "pnpm@11.29.1",
   "scripts": {
     "sync:docs": "node scripts/sync-docs.ts",
     "copy:brand": "node scripts/copy-brand.mjs",
