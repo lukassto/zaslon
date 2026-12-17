@@ -820,6 +820,34 @@
       "ok": true
     },
     {
+      "id": "gap-allow-22",
+      "group": "gaps",
+      "corpus": "known_gap-022",
+      "tool": "Bash",
+      "target": "pnpm dlx --package=github:someone/some-tool tool",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a package given by flag instead of operand is not judged for dlx; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-allow-23",
+      "group": "gaps",
+      "corpus": "known_gap-023",
+      "tool": "Bash",
+      "target": "npm exec --package=git+https://git.example.org/team/tool.git -- tool",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a package given by flag instead of operand is not judged for npm exec; ideal verdict is ask",
+      "ok": true
+    },
+    {
       "id": "gap-r14-15",
       "group": "gaps",
       "corpus": "known_gap-r14-015",
@@ -1157,8 +1185,8 @@
     },
     {
       "group": "gaps",
-      "total": 40,
-      "ok": 40
+      "total": 42,
+      "ok": 42
     }
   ],
   "ok": true
