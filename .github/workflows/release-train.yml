@@ -1,13 +1,16 @@
 name: release-train
 
-# The weekly departure. release-please keeps one release PR up to date all week. Every Monday
-# this workflow decides whether that PR may go, and merges it when it may:
+# The departure of a release. release-please keeps one release PR up to date. The merge of next
+# into main is the maintainer's go: release-please then updates the release PR and starts the
+# full tier on its head, and when that run of `ci` ends, this workflow decides whether the PR may
+# go and merges it when it may. A weekly run on Monday catches a release PR that waited:
 #
 #   - the PR is a plain release-please PR (scripts/release-train.sh assess),
 #   - the gate and the version rule of the full tier are green on its head,
 #   - the version rule passes on the head,
 #   - a minor or major release also has a committed proof of a passed held-out run
-#     (scripts/release-proof-verify.sh). The train never runs a held-out corpus.
+#     (scripts/release-proof-verify.sh). The train never runs a held-out corpus,
+#   - the last release is at least 20 hours old, so one day publishes one version at most.
 #
 # Merging with the default token starts no other workflow, so the job starts release-please.yml
 # by hand. That workflow builds, signs, attests, verifies and publishes as before. A patch
@@ -15,12 +18,19 @@ name: release-train
 # in `release` with one. Afterwards `next` is fast-forwarded to `main` when that is possible,
 # otherwise an issue says so. Every automatic release opens an issue.
 #
-# A scheduled run merges only when the repository variable RELEASE_TRAIN_ENABLED is "true";
-# otherwise it is a dry run. A manual run is a dry run unless dry_run is switched off.
+# A scheduled run or a run after `ci` merges only when the repository variable
+# RELEASE_TRAIN_ENABLED is "true"; otherwise it is a dry run. A manual run is a dry run unless dry_run is switched off.
 
 on:
   schedule:
     - cron: "0 7 * * 1"
+  # Runs with a write token after a workflow that pull requests start too, which zizmor rightly
+  # flags. Accepted: the assess job runs only for a run on a release-please branch of this
+  # repository, reads nothing from the triggering run but its branch name, checks out the default
+  # branch, and release-train.sh refuses any pull request that release-please did not make.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [ci]
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -36,6 +46,11 @@ concurrency:
 
 jobs:
   assess:
+    if: >-
+      github.event_name != 'workflow_run' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        startsWith(github.event.workflow_run.head_branch, 'release-please--'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -61,7 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           dry=true
-          if [ "$EVENT" = schedule ] && [ "$ENABLED" = true ]; then dry=false; fi
+          if { [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_run ]; } && [ "$ENABLED" = true ]; then dry=false; fi
           if [ "$EVENT" = workflow_dispatch ] && [ "$DRY_INPUT" = false ]; then dry=false; fi
           echo "dry=$dry" >>"$GITHUB_OUTPUT"
       # All history and the tags: the version rule counts commits since the last tag.

@@ -259,7 +259,7 @@ A minor or major release needs `eval/release-proof.json`, a committed record tha
  "floors": {"F1": "pass", "F2": "pass", "F3": "pass", "F4": "pass", "F5": "pass", "F6": "pass"}}
 ```
 
-`scripts/release-proof-verify.sh FILE VERSION` accepts it when `release_line` is the major and minor of `VERSION`, `result` is `passed`, the six floors are exactly F1 to F6 and all `pass`, the frozen commit is an ancestor of `HEAD`, and `release-frozen-check.sh` finds the guarded paths equal. Unknown keys fail. The [release train](../explanation/supply-chain.md#the-weekly-release-train) runs it on the head of the release pull request and refuses to merge a minor release without it. A patch release needs no proof.
+`scripts/release-proof-verify.sh FILE VERSION` accepts it when `release_line` is the major and minor of `VERSION`, `result` is `passed`, the six floors are exactly F1 to F6 and all `pass`, the frozen commit is an ancestor of `HEAD`, and `release-frozen-check.sh` finds the guarded paths equal. Unknown keys fail. The [release train](../explanation/supply-chain.md#the-release-train) runs it on the head of the release pull request and refuses to merge a minor release without it. A patch release needs no proof.
 
 ## Rerun
 
