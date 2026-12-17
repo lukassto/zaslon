@@ -374,7 +374,7 @@ rule.filesystem.rm-recursive-dirty.reason: "{cmd} удалит {count} файл�
 rule.filesystem.rm-computed-list.intent: "удалить вычисляемый список файлов"
 rule.filesystem.rm-computed-list.reason: "{cmd} удалит список файлов, вычисляемый при выполнении команды ({arg}), поэтому заранее не видно, что будет удалено."
 rule.filesystem.rm-recursive-risky.intent: "рекурсивное или принудительное удаление {arg}"
-rule.filesystem.rm-recursive-risky.reason: "{cmd} с рекурсивным или принудительным удалением удалит {arg}, что находится вне подкаталогов проекта или заранее неизвестно."
+rule.filesystem.rm-recursive-risky.reason: "{cmd} с рекурсивным или принудительным удалением удалит {arg}, что находится вне подкаталогов проекта или заранее неизвестно, например переменная, которая может быть пустой."
 rule.filesystem.rm-recursive-project.intent: "рекурсивное удаление {arg} внутри проекта"
 rule.filesystem.rm-recursive-project.reason: "{cmd} удалит {arg}, путь внутри проекта."
 rule.filesystem.secure-delete.intent: "безвозвратно уничтожить файлы"

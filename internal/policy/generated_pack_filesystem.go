@@ -78,7 +78,7 @@ func generatedPackFilesystem() PackFile {
 			{
 				ID:             "filesystem.rm-recursive-risky",
 				Verdict:        "ask",
-				Reason:         "{cmd} with a recursive or forced delete would remove {arg}, which is outside the project subfolders or not known in advance.",
+				Reason:         "{cmd} with a recursive or forced delete would remove {arg}, which is outside the project subfolders or not known in advance, for example a variable that may be empty.",
 				Intent:         "recursive or forced delete of {arg}",
 				Alternative:    "Name the exact paths inside the project that should be removed.",
 				Message:        "Recursive delete whose target is not clearly inside the project.",
@@ -88,8 +88,8 @@ func generatedPackFilesystem() PackFile {
 				FlagsAny:       []string{"-r", "-R", "--recursive", "-f", "--force"},
 				TargetClassAny: []string{"project_root", "parent", "wide_glob", "outside", "dynamic"},
 				Examples: Examples{
-					Match:    []string{"rm -rf .", "rm -rf *", "rm -rf ../other", "rm -rf $BUILD_DIR/out", "rm -rf /data/cache", "rm -rf .*", "rm -f ~/Documents/x.txt", "rm -rf ./"},
-					NotMatch: []string{"rm -rf node_modules", "rm -rf dist/*", "rm -f build/out.o", "rm -rf /tmp/scratch", "rm file.txt"},
+					Match:    []string{"rm -rf .", "rm -rf *", "rm -rf ../other", "rm -rf $BUILD_DIR/out", "rm -rf /data/cache", "rm -rf .*", "rm -f ~/Documents/x.txt", "rm -rf ./", "rm -rf $WT/examples/demo/dist", "rm -rf \"$OUT/$NAME\"", "rm -rf $1"},
+					NotMatch: []string{"rm -rf node_modules", "T=/tmp/x; rm -rf $T", "rm -rf \"${OUT:?}/dist\"", "rm -rf ./dist", "rm -rf dist/*", "rm -f build/out.o", "rm -rf /tmp/scratch", "rm file.txt"},
 				},
 			},
 			{
