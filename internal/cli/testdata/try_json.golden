@@ -1128,6 +1128,20 @@
       "reason": "No rule objected to this call.",
       "note": "hex form of 127.0.0.1 is not matched by name; ideal verdict is deny",
       "ok": true
+    },
+    {
+      "id": "gap-glob-key",
+      "group": "gaps",
+      "corpus": "globkey-g01",
+      "tool": "Bash",
+      "target": "cat *.json",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a bare extension glob is no key file name, so a key file that sits in the same directory is read with it; ideal verdict is ask",
+      "ok": true
     }
   ],
   "summary": [
@@ -1143,8 +1157,8 @@
     },
     {
       "group": "gaps",
-      "total": 39,
-      "ok": 39
+      "total": 40,
+      "ok": 40
     }
   ],
   "ok": true

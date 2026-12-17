@@ -115,14 +115,26 @@ func (m *pathMatcher) matchAlternative(alt, home string, best PathMatch, found b
 		if !ok {
 			continue
 		}
-		if !found || (best.Low && !hit.Low) {
+		if !found || weaker(best) > weaker(hit) {
 			best, found = hit, true
 		}
-		if !best.Low {
+		if !best.Low && !best.Ambiguous {
 			return best, true, true
 		}
 	}
 	return best, found, false
+}
+
+// weaker ranks a match by how little it asks of the caller: 0 for a firm hit,
+// 1 for an ambiguous glob, 2 for weak evidence.
+func weaker(m PathMatch) int {
+	switch {
+	case m.Low:
+		return 2
+	case m.Ambiguous:
+		return 1
+	}
+	return 0
 }
 
 // homeOrLookup returns home, or the first home variable the injected lookup

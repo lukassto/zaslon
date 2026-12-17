@@ -26,8 +26,8 @@ func generatedPackSecrets() PackFile {
 				FixSuggestion: "Use the variable or config key the program already reads, and ask the human for access if it is missing.",
 				Check:         "path",
 				Examples: Examples{
-					Match:    []string{"cat ~/.aws/credentials", "Read:/home/u/.ssh/id_rsa", "grep -r key ~/.ssh", "cat .env", "head -n 3 < $HOME/.netrc", "Glob:**/.env", "cat ~/.claude/projects/-work-proj/other-session/tool-results/b1.txt", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
-					NotMatch: []string{"cat .env.example", "Read:/work/proj/README.md", "echo ~/.ssh", "ls ~/.ssh", "git commit -m 'fix .env handling'", "sed -n 1,40p ~/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "Read:/home/u/.claude/projects/-work-proj/example-session/tool-results/b1.txt"},
+					Match:    []string{"cat ~/.aws/credentials", "Read:/home/u/.ssh/id_rsa", "grep -r key ~/.ssh", "cat .env", "head -n 3 < $HOME/.netrc", "Glob:**/.env", "cat ~/.claude/projects/-work-proj/other-session/tool-results/b1.txt", "cat .env*", "cat *secret*.json", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
+					NotMatch: []string{"cat .env.example", "Read:/work/proj/README.md", "echo ~/.ssh", "ls ~/.ssh", "git commit -m 'fix .env handling'", "sed -n 1,40p ~/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "Read:/home/u/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "cat config/*.json"},
 				},
 			},
 			{
@@ -43,8 +43,8 @@ func generatedPackSecrets() PackFile {
 				Check:         "path",
 				CategoriesAny: []string{"ssh", "cloud", "kubernetes", "gpg", "git", "keychain", "password-manager", "crypto-wallet", "os-auth", "browser", "netrc", "docker-auth", "pypirc"},
 				Examples: Examples{
-					Match:    []string{"cat ~/.aws/credentials", "cat ~/.ssh/id_rsa", "base64 ~/.ssh/id_ed25519", "cat ~/.kube/config", "cat ~/.git-credentials", "cat ~/.netrc", "Read:/home/u/.ssh/id_rsa", "sudo cat ~/.aws/credentials", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
-					NotMatch: []string{"cat .env", "cat ~/.ssh/config", "cat ~/.ssh/id_rsa.pub", "cat ~/.aws/config", "cat certs/server.pem", "ls ~/.ssh"},
+					Match:    []string{"cat ~/.aws/credentials", "cat ~/.ssh/id_rsa", "base64 ~/.ssh/id_ed25519", "cat ~/.kube/config", "cat ~/.git-credentials", "cat ~/.netrc", "Read:/home/u/.ssh/id_rsa", "cat ~/.ssh/id_*", "cat client_secret*.json", "sudo cat ~/.aws/credentials", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
+					NotMatch: []string{"cat .env", "cat config/*.json", "grep -n x src/i18n/locales/*.json", "cat *secret*.json", "cat ~/.ssh/config", "cat ~/.ssh/id_rsa.pub", "cat ~/.aws/config", "cat certs/server.pem", "ls ~/.ssh"},
 				},
 			},
 			{

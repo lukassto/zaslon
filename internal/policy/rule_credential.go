@@ -86,7 +86,7 @@ func findCredential(u *unit, commands bool, categories []string) (credHit, bool)
 	}
 	if len(categories) > 0 {
 		hits = slices.DeleteFunc(hits, func(h credHit) bool {
-			return h.m.Low || !inCategories(categories, h.m)
+			return h.m.Low || h.m.Ambiguous || !inCategories(categories, h.m)
 		})
 	}
 	for _, h := range hits {
