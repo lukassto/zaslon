@@ -1,7 +1,7 @@
 package hosts
 
 import (
-	"path/filepath"
+	"path"
 	"regexp"
 	"strings"
 	"unicode/utf8"
@@ -41,15 +41,17 @@ func ItermGUID(value string) (string, bool) {
 
 // Cwd returns the cleaned working directory when it is an absolute path of
 // printable characters that is not the root. A newline, a control character, a
-// NUL or invalid UTF-8 anywhere rejects it.
+// NUL or invalid UTF-8 anywhere rejects it. The popup runs on macOS only, so the
+// directory is a slash path on every build: path, not filepath, keeps the check
+// the same when the tests run on Windows.
 func Cwd(dir string) (string, bool) {
-	if dir == "" || len(dir) > maxCwdBytes || !utf8.ValidString(dir) || !filepath.IsAbs(dir) {
+	if dir == "" || len(dir) > maxCwdBytes || !utf8.ValidString(dir) || !strings.HasPrefix(dir, rootPath) {
 		return "", false
 	}
 	if strings.ContainsFunc(dir, func(r rune) bool { return r < ' ' || r == 0x7f || (r >= 0x80 && r < 0xa0) }) {
 		return "", false
 	}
-	clean := filepath.Clean(dir)
+	clean := path.Clean(dir)
 	if clean == rootPath {
 		return "", false
 	}
