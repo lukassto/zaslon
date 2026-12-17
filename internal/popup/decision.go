@@ -2,6 +2,7 @@ package popup
 
 import (
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/popup/bashread"
@@ -21,6 +22,8 @@ type service struct {
 	rules     bashread.ShapeRules
 	windows   store.Windows
 	events    store.Events
+	slots     store.Slots
+	step      int
 	runner    window.Runner
 	notify    func(body string)
 	presenter *present.Presenter
@@ -54,9 +57,15 @@ func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 	}
 	offer, report := s.offer(h, raw)
 	req := s.presenter.Build(h, present.Context{Root: root, Shape: shape, Windows: s.open(root, now), Learn: offer, Host: s.hosts.Resolve(hosts.Input{SessionID: h.SessionID, Cwd: h.Cwd}, s.cfg.Popup.OpenSession)})
-	req = s.withEvent(h.SessionID, req)
+	call := store.CallKey(h.SessionID, h.ToolUseID, h.ToolName, h.ToolInput)
+	req = s.withEvent(h.SessionID, call, req)
+	req, slot := s.withSlot(req)
 	started := s.env.Now()
 	res := s.runner.Ask(req, s.cfg.Popup.WaitSeconds)
+	if res.Reason != window.ReasonTimeoutReminder {
+		// A reminder keeps its position until its window ends and gives it back itself.
+		store.Release(req.SlotFile)
+	}
 	elapsed := max(0, int(s.env.Now().Sub(started)/time.Millisecond))
 	if report != nil {
 		merged := report
@@ -65,7 +74,9 @@ func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 		}
 		res.Learn = merged
 	}
-	return s.outcome(h, root, shape, res, elapsed)
+	out := s.outcome(h, root, shape, res, elapsed)
+	out.Meta = RunMeta{Call: runID(call), Session: runID(h.SessionID), Tool: h.ToolName, Subagent: h.IsSubagent(), Slot: slot}
+	return out
 }
 
 func (s *service) open(root string, now float64) []present.OpenWindow {
@@ -128,19 +139,45 @@ func (s *service) offer(h present.HookInput, raw []byte) (*guard.Suggestion, map
 	return r.Suggestion, r.Report()
 }
 
-// withEvent records this popup as the session's latest event, so an older
-// reminder closes. Without a session id, or when the file cannot be written,
-// the reminder only times out.
-func (s *service) withEvent(session string, req present.Request) present.Request {
-	if session == "" {
-		return req
+// withEvent tells the window which events end its reminder: the end of its own
+// tool call and a session level event (the turn ended). It writes nothing: a
+// parallel request must not look like "the session moved on" to the others.
+func (s *service) withEvent(session, call string, req present.Request) present.Request {
+	req.EventSince = s.events.Now()
+	if session != "" {
+		req.EventFile = s.events.PathFor(session)
 	}
-	since, err := s.events.Record(session)
-	if err != nil {
-		return req
+	if call != "" {
+		req.CallEventFile = s.events.PathForCall(call)
 	}
-	req.EventFile, req.EventSince = s.events.PathFor(session), since
 	return req
+}
+
+// withSlot gives the window its position among the windows that wait at the same
+// time. Without a free state directory the window stays at the first position.
+func (s *service) withSlot(req present.Request) (present.Request, *int) {
+	slot, path, err := s.slots.Claim()
+	if err != nil {
+		return req, nil
+	}
+	req.StackDX, req.StackDY = StackOffset(slot, s.step)
+	req.SlotFile = path
+	return req, &slot
+}
+
+// runID is the hash that names a call or a session in the run history, "" for none.
+func runID(key string) string {
+	if key == "" {
+		return ""
+	}
+	return strings.TrimSuffix(store.EventName(key), ".json")
+}
+
+// StackOffset is how far the window of a slot lies from the first position: right
+// and down by step points per slot. The window script keeps it on the screen.
+func StackOffset(slot, step int) (dx, dy float64) {
+	d := float64(max(0, slot) * step)
+	return d, d
 }
 
 func (s *service) noticeProject(root string, minutes int) {

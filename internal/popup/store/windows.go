@@ -191,11 +191,14 @@ func (s Windows) RevokeAll() (count int, err error) {
 	return count, err
 }
 
-func (s Windows) locked(fn func() error) error {
+func (s Windows) locked(fn func() error) error { return s.lockedBy(lockFile, fn) }
+
+// lockedBy runs fn while holding the named lock file of the state directory.
+func (s Windows) lockedBy(name string, fn func() error) error {
 	if err := EnsureDir(s.dir); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(filepath.Join(s.dir, lockFile), os.O_CREATE|os.O_RDWR, FileMode)
+	f, err := os.OpenFile(filepath.Join(s.dir, name), os.O_CREATE|os.O_RDWR, FileMode) //nolint:gosec // fixed lock file names in the private state directory
 	if err != nil {
 		return fmt.Errorf("lock file: %w", err)
 	}

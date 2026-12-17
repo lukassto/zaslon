@@ -30,6 +30,12 @@ return_answer = "deny"
 log_stderr_chars = 300
 # Seconds "doctor --sound" waits for the sound player to finish.
 sound_wait_seconds = 10
+# Requests that wait at the same time (parallel tool calls, subagents) get their window beside
+# each other: every further window moves down and to the right by size.window_offset
+# (tokens.toml), at most stack_max positions, then the positions repeat.
+stack_max = 6
+# A position whose window never gave it back (a crash) is free again after this many minutes.
+stack_stale_minutes = 600
 
 [diagnostics]
 # Milliseconds after the window is ordered front at which the window script reports its own
@@ -40,6 +46,11 @@ probe_timeout_seconds = 5
 # The most input lines the window script logs when its debug_events field is set (the hook
 # never sets it).
 input_log_max = 2000
+# Runs kept in runs.jsonl, newest last, so a later "why was this denied" can be answered even
+# when requests ran in parallel. last-run.json always holds the newest one.
+run_history = 20
+# Runs "zaslon popup doctor" prints.
+doctor_runs = 5
 
 [display]
 # Commands and tool inputs longer than this are shown as head and tail only.

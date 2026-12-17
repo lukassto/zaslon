@@ -179,7 +179,7 @@ learn_action_height = 28
 border_width = 1
 # The top edge sits at this fraction of the screen height from the top (1 / 3).
 window_top_divisor = 3
-# Offset of the next popup when several are open (reserved: popups are separate processes).
+# Offset of every further popup that waits at the same time, down and to the right (points).
 window_offset = 24
 
 # Buttons and keys are ignored this long after the window appears and every time it becomes key.

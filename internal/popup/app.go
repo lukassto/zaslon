@@ -185,13 +185,22 @@ func (a *App) service(cfg conf.Config, tok *look.Tokens) *service {
 	resolver := hosts.Resolver{Cfg: cfg.Hosts, Getenv: e.Getenv, Executable: e.executable()}
 	return &service{
 		cfg: cfg, m: a.m, rules: bashread.NewShapeRules(cfg.Shape), windows: a.windowStore(cfg),
-		events: store.NewEvents(e.StateDir, e.clock), runner: runner, matcher: e.Matcher, env: e, warn: a.warn,
+		events: store.NewEvents(e.StateDir, e.clock), slots: store.NewSlots(e.StateDir, e.clock, cfg.Popup.StackMax, cfg.Popup.StackStaleMinutes*60), step: tok.Size.WindowOffset, runner: runner, matcher: e.Matcher, env: e, warn: a.warn,
 		presenter: present.NewPresenter(a.m, cfg, e.Home), hosts: resolver,
 		notify: func(body string) { window.Notify(e.process(), e.osascript(), a.m.T("notify_title"), body) },
 	}
 }
 
-// record writes last-run.json and says on stderr when the popup gave no answer.
+// keepRuns is the size of the run history; a broken configuration still keeps the default.
+func (a *App) keepRuns() int {
+	cfg, err := a.loadConfig()
+	if err != nil {
+		cfg, _ = conf.Load(nil)
+	}
+	return cfg.Diagnostics.RunHistory
+}
+
+// record writes last-run.json and the run history and says on stderr when the popup gave no answer.
 func (a *App) record(o Outcome, reason string, started time.Time) {
 	m := a.m
 	res := o.Result
@@ -202,12 +211,12 @@ func (a *App) record(o Outcome, reason string, started time.Time) {
 	if elapsed == 0 {
 		elapsed = max(0, int(a.env.Now().Sub(started)/time.Millisecond))
 	}
-	run := store.Run{Reason: reason, ButtonIndex: res.ButtonIndex, ElapsedMS: elapsed, ExitCode: res.ExitCode, Stderr: res.Stderr, Window: res.Window, Learn: res.Learn}
+	run := store.Run{Reason: reason, Behavior: string(o.Behavior), Call: o.Meta.Call, Session: o.Meta.Session, Tool: o.Meta.Tool, Subagent: o.Meta.Subagent, Slot: o.Meta.Slot, ButtonIndex: res.ButtonIndex, ElapsedMS: elapsed, ExitCode: res.ExitCode, Stderr: res.Stderr, Window: res.Window, Learn: res.Learn}
 	if res.Sound != nil {
 		run.Sound = soundMap(res.Sound)
 	}
 	logPath := filepath.Join(a.env.StateDir, store.LogFile)
-	if err := store.WriteRun(a.env.StateDir, a.env.clock(), run); err != nil {
+	if err := store.WriteRun(a.env.StateDir, a.env.clock(), run, a.keepRuns()); err != nil {
 		a.warn(m.T("warn_log_failed", "log", logPath, "reason", "state error"))
 	}
 	if reason == window.ReasonAnswered || reason == window.ReasonWindowAllowed {

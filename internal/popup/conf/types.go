@@ -38,6 +38,8 @@ type Popup struct {
 	ReturnAnswer         string `toml:"return_answer"`
 	LogStderrChars       int    `toml:"log_stderr_chars"`
 	SoundWaitSeconds     int    `toml:"sound_wait_seconds"`
+	StackMax             int    `toml:"stack_max"`
+	StackStaleMinutes    int    `toml:"stack_stale_minutes"`
 }
 
 // Diagnostics is the [diagnostics] table.
@@ -45,6 +47,8 @@ type Diagnostics struct {
 	ProbeMS             []int `toml:"probe_ms"`
 	ProbeTimeoutSeconds int   `toml:"probe_timeout_seconds"`
 	InputLogMax         int   `toml:"input_log_max"`
+	RunHistory          int   `toml:"run_history"`
+	DoctorRuns          int   `toml:"doctor_runs"`
 }
 
 // Display is the [display] table.

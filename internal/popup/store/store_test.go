@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -186,7 +187,7 @@ func TestSessionFromJSON(t *testing.T) {
 func TestRunLogHoldsOnlyKnownFields(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "s")
 	idx := 1
-	if err := WriteRun(dir, 0, Run{Reason: "answered", ButtonIndex: &idx, ElapsedMS: 5}); err != nil {
+	if err := WriteRun(dir, 0, Run{Reason: "answered", ButtonIndex: &idx, ElapsedMS: 5}, 20); err != nil {
 		t.Fatal(err)
 	}
 	rec, ok := ReadRun(dir)
@@ -199,3 +200,97 @@ func TestRunLogHoldsOnlyKnownFields(t *testing.T) {
 }
 
 func timeOf(sec float64) time.Time { return time.Unix(int64(sec), 0) }
+
+func TestSlotsAreExclusiveReleasedAndGoStale(t *testing.T) {
+	dir := t.TempDir()
+	clk := &clockBox{now: 2000000}
+	s := NewSlots(dir, clk.read, 2, 600)
+	first, p0, err := s.Claim()
+	second, p1, err2 := s.Claim()
+	if err != nil || err2 != nil || first != 0 || second != 1 || p0 == p1 {
+		t.Fatalf("claims: %d %q %d %q %v %v", first, p0, second, p1, err, err2)
+	}
+	if slot, path, _ := s.Claim(); path != "" || slot < 0 || slot > 1 {
+		t.Errorf("a crowd got slot %d with file %q", slot, path)
+	}
+	Release(p0)
+	Release(p0)
+	Release("")
+	if slot, _, _ := s.Claim(); slot != 0 {
+		t.Errorf("a released position was not reused: %d", slot)
+	}
+	// A window that never gave its position back frees it after the stale time.
+	Release(p1)
+	_, stale, _ := s.Claim()
+	old := clk.now - 601
+	_ = os.Chtimes(stale, timeOf(old), timeOf(old))
+	if slot, _, _ := s.Claim(); slot != 1 {
+		t.Errorf("claimed %d", slot)
+	}
+}
+
+func TestSlotsAreNeverSharedByConcurrentClaims(t *testing.T) {
+	dir := t.TempDir()
+	clk := &clockBox{now: 2000000}
+	s := NewSlots(dir, clk.read, 20, 600)
+	got := make(chan int, 20)
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Add(1)
+		go func() { defer wg.Done(); slot, _, _ := s.Claim(); got <- slot }()
+	}
+	wg.Wait()
+	close(got)
+	seen := map[int]bool{}
+	for slot := range got {
+		if seen[slot] {
+			t.Fatalf("slot %d was handed out twice", slot)
+		}
+		seen[slot] = true
+	}
+}
+
+func TestRunHistoryKeepsTheNewestAndIgnoresBrokenLines(t *testing.T) {
+	dir := t.TempDir()
+	for i := range 5 {
+		if err := WriteRun(dir, float64(i), Run{Reason: "answered", ElapsedMS: i}, 3); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runs := ReadRuns(dir, 10)
+	if len(runs) != 3 || runs[0]["elapsed_ms"] != 4.0 || runs[2]["elapsed_ms"] != 2.0 {
+		t.Fatalf("history: %v", runs)
+	}
+	if rec, _ := ReadRun(dir); rec["elapsed_ms"] != 4.0 {
+		t.Errorf("last-run.json is not the newest: %v", rec)
+	}
+	f, _ := os.OpenFile(filepath.Join(dir, HistoryFile), os.O_APPEND|os.O_WRONLY, 0o600)
+	_, _ = f.WriteString("not json\n")
+	_ = f.Close()
+	if err := WriteRun(dir, 9, Run{Reason: "timeout", ElapsedMS: 9}, 3); err != nil {
+		t.Fatal(err)
+	}
+	if runs := ReadRuns(dir, 2); len(runs) != 2 || runs[0]["elapsed_ms"] != 9.0 {
+		t.Errorf("after a broken line: %v", runs)
+	}
+	if info, _ := os.Stat(filepath.Join(dir, HistoryFile)); info.Mode().Perm() != 0o600 {
+		t.Errorf("history mode %v", info.Mode().Perm())
+	}
+}
+
+func TestCallKey(t *testing.T) {
+	in := map[string]any{"command": "ls", "n": 1.0}
+	if CallKey("s", "toolu_1", "Bash", in) != "id:toolu_1" {
+		t.Error("the tool_use_id is the key")
+	}
+	a, b := CallKey("s", "", "Bash", in), CallKey("s", "", "Bash", map[string]any{"n": 1.0, "command": "ls"})
+	if a == "" || a != b || a == CallKey("s2", "", "Bash", in) || a == CallKey("s", "", "Bash", map[string]any{"command": "pwd"}) {
+		t.Errorf("hash keys: %q %q", a, b)
+	}
+	if CallKey("s", "", "", nil) != "" || CallFromJSON([]byte(`{"session_id":"s"}`)) != "" || CallFromJSON([]byte("junk")) != "" {
+		t.Error("an event without a tool is a session event")
+	}
+	if CallFromJSON([]byte(`{"session_id":"s","tool_use_id":"toolu_1"}`)) != "id:toolu_1" {
+		t.Error("a PostToolUse payload names its call")
+	}
+}

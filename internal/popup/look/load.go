@@ -155,6 +155,7 @@ func (t *Tokens) validateSizes() error {
 		inRange("learn_max_lines", s.LearnMaxLines, 1, 10),
 		inRange("learn_action_height", s.LearnActionHeight, 20, 1<<12),
 		inRange("window_top_divisor", s.WindowTopDivisor, 2, 10),
+		inRange("window_offset", s.WindowOffset, 1, 200),
 	}
 	if s.WindowMinHeight <= 0 || s.WindowMinHeight > s.WindowMaxHeight {
 		errs = append(errs, errors.New("size.window_min_height must be positive and not exceed window_max_height"))
