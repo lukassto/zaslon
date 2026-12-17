@@ -40,6 +40,9 @@ func TestHookMonitorModeAnswersAllowAndAudits(t *testing.T) {
 }
 
 func TestHookMonitorModeKeepsSelfProtection(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
+	}
 	h := newHarness(t)
 	h.setConfig("mode: monitor\n")
 	monitorJudge(h, policy.Deny, "selfprotect.zaslon-cli")

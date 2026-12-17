@@ -2,13 +2,19 @@ package uiapp
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/lukassto/zaslon/internal/uiapi"
 )
 
-const notifyPath = "/cfg/notify.yml"
+// notifyPath and notifyStatePath are joined like the backend joins them, so the
+// keys of the fake file system match on every host.
+var (
+	notifyPath      = filepath.Join("/cfg", "notify.yml")
+	notifyStatePath = filepath.Join("/state", "notify", "state.json")
+)
 
 const notifyFile = `version: 1
 channels:
@@ -45,7 +51,7 @@ func TestNotifyAbsentFileIsEmptyConfiguration(t *testing.T) {
 func TestNotifyReadsChannelsAsReferences(t *testing.T) {
 	r := newRig(t)
 	r.files.m[notifyPath] = []byte(notifyFile)
-	r.files.m["/state/notify/state.json"] = []byte(`{"version":1,"channels":{"phone":{"last_at":"2026-12-13T09:00:00Z","last_error":"forbidden","dead":true}}}`)
+	r.files.m[notifyStatePath] = []byte(`{"version":1,"channels":{"phone":{"last_at":"2026-12-13T09:00:00Z","last_error":"forbidden","dead":true}}}`)
 	out, err := r.b.Notify(context.Background())
 	if err != nil {
 		t.Fatal(err)

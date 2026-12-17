@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/lukassto/zaslon/internal/popup/assets"
@@ -199,6 +200,9 @@ func TestUnquotedOperatorsAlwaysRefuse(t *testing.T) {
 }
 
 func TestPathShapeAndCompute(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the popup runs on macOS: the cases use POSIX paths")
+	}
 	_, cfg := fixtures(t)
 	r := NewShapeRules(cfg.Shape)
 	root, err := filepath.EvalSymlinks(t.TempDir())

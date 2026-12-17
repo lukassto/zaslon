@@ -16,7 +16,7 @@ func TestCompanionUpdatesFromTheSameRelease(t *testing.T) {
 	mainConfig := f.cfg
 
 	f.cfg = f.cfg.Companion("zaslon-ui")
-	f.target = filepath.Join(filepath.Dir(f.target), "zaslon-ui")
+	f.target = filepath.Join(filepath.Dir(f.target), hostExe("zaslon-ui"))
 	if err := os.WriteFile(f.target, []byte(oldBinary), 0o755); err != nil {
 		t.Fatal(err)
 	}

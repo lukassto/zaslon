@@ -4,6 +4,7 @@ import (
 	"context"
 	"io/fs"
 	"path"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -205,8 +206,19 @@ type world struct {
 
 const testDir = "/state/notify"
 
+// posixFixtures skips a test whose fixtures fake a POSIX host: slash paths in an
+// in-memory file system and a home of /home/p. The checks on Windows paths are in
+// settings_windows_test.go.
+func posixFixtures(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the fixtures fake a POSIX host (slash paths, home /home/p)")
+	}
+}
+
 func newWorld(t *testing.T, settingsYAML string) *world {
 	t.Helper()
+	posixFixtures(t)
 	clk := newClock()
 	w := &world{t: t, cfg: mustConfig(t), fs: newMemFS(clk.Now), clk: clk, tr: &fakeTransport{}, run: &fakeRunner{}, dir: testDir, built: map[string]int{}, rnd: &counterRand{}}
 	set, err := ParseSettings(w.cfg, []byte(settingsYAML))

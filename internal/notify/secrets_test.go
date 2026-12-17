@@ -43,6 +43,7 @@ func TestSecretsResolve(t *testing.T) {
 		}
 	})
 	t.Run("private file and home expansion", func(t *testing.T) {
+		posixFixtures(t)
 		s, fsys, _ := newSecrets("linux")
 		_ = fsys.WriteFile("/home/p/tok", []byte(value+"\n"), 0o600)
 		for _, ref := range []string{"/home/p/tok", "~/tok"} {

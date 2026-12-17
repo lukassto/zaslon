@@ -27,7 +27,7 @@ func TestLinkFileIsPrivateAndHoldsTheLink(t *testing.T) {
 	}
 	defer lf.Remove()
 	fi, err := os.Stat(lf.Path())
-	if err != nil || fi.Mode().Perm() != 0o600 {
+	if err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600) {
 		t.Fatalf("%v %v", fi, err)
 	}
 	if di, _ := os.Stat(filepath.Dir(lf.Path())); runtime.GOOS != "windows" && di.Mode().Perm() != 0o700 {
@@ -76,7 +76,7 @@ func TestSecondStartGetsAFreshLink(t *testing.T) {
 	if err := WriteInstance(path, Instance{PID: os.Getpid(), Port: s.Port(), Secret: s.Secret(), Version: "x"}); err != nil {
 		t.Fatal(err)
 	}
-	if fi, _ := os.Stat(path); fi.Mode().Perm() != 0o600 {
+	if fi, _ := os.Stat(path); runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
 		t.Fatalf("instance file mode %v", fi.Mode())
 	}
 	in, ok := ReadInstance(path)
