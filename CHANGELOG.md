@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/lukassto/zaslon/compare/v0.2.1...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **audit:** export a verified audit bundle and verify it offline ([cab7373](https://github.com/lukassto/zaslon/commit/cab7373df7e81ac067983a07366ea376471c0d6e))
+* **dashboard:** add the local dashboard with activity, sessions, search, rules, health and settings in English, German and Russian ([cab7373](https://github.com/lukassto/zaslon/commit/cab7373df7e81ac067983a07366ea376471c0d6e))
+* **mcp:** add the analyst MCP server for queries, explanations and rule drafts ([cab7373](https://github.com/lukassto/zaslon/commit/cab7373df7e81ac067983a07366ea376471c0d6e))
+* **notify:** send remote notifications for waiting asks and a weekly digest ([cab7373](https://github.com/lukassto/zaslon/commit/cab7373df7e81ac067983a07366ea376471c0d6e))
+* **popup:** add the permission popup as zaslon popup ([cab7373](https://github.com/lukassto/zaslon/commit/cab7373df7e81ac067983a07366ea376471c0d6e))
+
 ## [0.2.1](https://github.com/lukassto/zaslon/compare/v0.2.0...v0.2.1) (2026-12-16)
 
 
