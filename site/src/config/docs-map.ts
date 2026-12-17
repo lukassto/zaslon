@@ -22,9 +22,9 @@ export interface DocPage {
   llmsNote?: boolean;
 }
 
-export type DocGroup = 'Tutorials' | 'Concepts' | 'Reference' | 'Agents' | 'Project';
+export type DocGroup = 'Tutorials' | 'How-to' | 'Concepts' | 'Reference' | 'Agents' | 'Project';
 
-export const DOC_GROUPS: readonly DocGroup[] = ['Tutorials', 'Concepts', 'Reference', 'Agents', 'Project'];
+export const DOC_GROUPS: readonly DocGroup[] = ['Tutorials', 'How-to', 'Concepts', 'Reference', 'Agents', 'Project'];
 
 const page = (source: string, slug: string, group: DocGroup, extra: Partial<DocPage> = {}): DocPage => ({ source, slug, group, ...extra });
 const doc = (group: DocGroup, folder: string, name: string, slugFolder = folder, extra: Partial<DocPage> = {}): DocPage =>
@@ -61,6 +61,9 @@ export function discoverTutorials(root: string = resolve(process.cwd(), '..')): 
 
 export const DOC_PAGES: readonly DocPage[] = [
   ...discoverTutorials(),
+  doc('How-to', 'how-to', 'use-the-dashboard'),
+  doc('How-to', 'how-to', 'set-up-notifications'),
+  doc('How-to', 'how-to', 'use-the-analyst-mcp-server'),
   doc('Concepts', 'explanation', 'how-it-works', 'concepts'),
   doc('Concepts', 'explanation', 'architecture', 'concepts'),
   doc('Concepts', 'explanation', 'redaction', 'concepts'),
@@ -73,12 +76,15 @@ export const DOC_PAGES: readonly DocPage[] = [
   doc('Concepts', 'explanation', 'comparison', 'concepts'),
   doc('Concepts', 'explanation', 'session-secret-fingerprints', 'concepts'),
   doc('Concepts', 'explanation', 'blast-radius', 'concepts'),
+  doc('Concepts', 'explanation', 'dashboard-security', 'concepts'),
   doc('Concepts', 'explanation', 'evidence', 'concepts'),
   doc('Reference', 'reference', 'cli'),
   doc('Reference', 'reference', 'verdicts'),
   doc('Reference', 'reference', 'policy'),
   doc('Reference', 'reference', 'mcp'),
   doc('Reference', 'reference', 'approvals'),
+  doc('Reference', 'reference', 'notify'),
+  doc('Reference', 'reference', 'dashboard-api'),
   doc('Reference', 'reference', 'guarantees'),
   doc('Reference', 'reference', 'frameworks'),
   doc('Reference', 'reference', 'evaluation'),

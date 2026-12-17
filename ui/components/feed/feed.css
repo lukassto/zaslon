@@ -1,0 +1,154 @@
+@layer components {
+  .z-feed__bar {
+    align-items: center;
+    display: flex;
+    gap: var(--sp-10);
+    padding: var(--sp-6) 0;
+  }
+  .z-feed[data-variant="audit"] > .z-feed__bar,
+  .z-feed[data-variant="mini"] > .z-feed__bar {
+    display: none;
+  }
+  .z-feed__status {
+    font-size: var(--fs-12);
+    font-weight: var(--fw-600);
+  }
+  .z-feed__new {
+    animation: z-toast-in var(--dur-mid) var(--ease-out);
+    background: var(--c-accent);
+    border-radius: var(--r-pill);
+    color: var(--c-accent-ink);
+    font-size: var(--fs-12);
+    font-weight: var(--fw-600);
+    padding: var(--sp-2) var(--sp-10);
+  }
+  .z-feed__list,
+  .z-feed__audit,
+  .z-feed__mini {
+    display: block;
+  }
+  .z-feed__item {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+  .z-feed__itemin {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .z-feed__item[data-state~="new"] {
+    animation: z-li-in var(--dur-200) var(--ease-out);
+  }
+  .z-feed__dayhead {
+    align-items: center;
+    background: var(--c-bg);
+    color: var(--c-text-3);
+    display: flex;
+    font-size: var(--fs-11);
+    font-weight: var(--fw-600);
+    gap: var(--sp-10);
+    letter-spacing: var(--ls-06);
+    padding: var(--sp-8) var(--sp-pad) var(--sp-4);
+    position: sticky;
+    /* Sticky offsets count from inside the scroll container's padding (the shell view's top padding); pulling up by it keeps rows from showing above the divider. */
+    top: calc(-1 * var(--sp-18));
+    z-index: var(--z-1);
+  }
+  /* The hairlines are the divider; the label sits between them. */
+  .z-feed__dayhead::before,
+  .z-feed__dayhead::after {
+    background: var(--c-border);
+    content: "";
+    flex: 1;
+    height: var(--bw-1);
+  }
+  .z-feed__foot {
+    align-items: center;
+    color: var(--c-text-3);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--fs-12);
+    gap: var(--sp-10);
+    justify-content: center;
+    min-height: var(--sz-48);
+    text-align: center;
+  }
+  /* The back-to-top control is a floating, icon-only button at the bottom right of the view. The row is a real,
+     button-high strip after the list: it sticks to the bottom edge while the list is long, and at the end of the list it
+     rests in its own space. The list keeps a gutter of the button's width on its right, so the button floats over empty
+     space and never covers the text of a row. It sits inside the view's content box, so it never touches the scrollbar,
+     and inset from the bottom edge by the page padding, which also clears a phone's home bar (the page does not draw
+     under it, so no safe-area inset is needed). */
+  :is(.z-feed__list, .z-feed__audit):has(+ .z-feed__top) {
+    padding-inline-end: calc(var(--sz-30) + var(--sp-12) + var(--sp-6));
+  }
+  .z-feed__top {
+    align-items: flex-end;
+    bottom: var(--sp-pad);
+    display: flex;
+    height: var(--sz-48);
+    justify-content: flex-end;
+    padding-inline-end: var(--sp-12);
+    pointer-events: none;
+    position: sticky;
+    z-index: calc(var(--z-1) + 1);
+  }
+  .z-feed__top > .z-button {
+    background: var(--c-surface);
+    box-shadow: var(--sh-toast);
+    opacity: 0;
+    padding: 0;
+    pointer-events: none;
+    transform: translateY(var(--sp-6));
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    visibility: hidden;
+    width: var(--sz-30);
+  }
+  .z-feed__top[data-state~="shown"] > .z-button {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    visibility: visible;
+  }
+  .z-feed__more {
+    display: flex;
+    margin: var(--sp-10) auto;
+  }
+  .z-card .z-feed__list {
+    max-height: var(--sz-560);
+    overflow: auto;
+  }
+  .z-section .z-feed__list {
+    max-height: var(--sz-300);
+    overflow: auto;
+  }
+  .z-shell__view .z-feed__audit {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    margin-top: var(--sp-4);
+    padding: var(--sp-4);
+  }
+  .z-shell__view .z-feed__dayhead {
+    background: var(--c-surface);
+  }
+  /* The top button is an icon at every width, so the gutter that keeps it clear of the rows stays narrow. The label
+     stays as the accessible name and the tooltip. */
+  .z-feed__toplabel {
+    display: none;
+  }
+  /* The shell view has less top padding on a narrow screen. */
+  @media (max-width: 560px) {
+    .z-feed__dayhead {
+      top: calc(-1 * var(--sp-14));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* A plain fade, no slide. */
+    :root:not([data-motion="full"]) .z-feed__top > .z-button {
+      transform: none;
+    }
+    :root:not([data-motion="full"]) .z-feed__item[data-state~="new"] {
+      animation-duration: var(--dur-120);
+    }
+  }
+}

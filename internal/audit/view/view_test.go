@@ -38,6 +38,9 @@ func TestSelect(t *testing.T) {
 		{"session", Filter{Session: "s2"}, 0, []string{"h3", "h5"}},
 		{"monitored", Filter{Monitored: true}, 0, []string{"h3"}},
 		{"since", Filter{Since: since}, 0, []string{"h3", "h4", "h5"}},
+		{"until", Filter{Until: since}, 0, []string{"h1", "h2"}},
+		{"until is exclusive", Filter{Until: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)}, 0, []string{"h1", "h2", "h3"}},
+		{"range", Filter{Since: since, Until: time.Date(2026, 12, 2, 10, 30, 0, 0, time.UTC)}, 0, []string{"h3", "h4"}},
 		{"combined", Filter{Rule: "r.b", Since: since, Verdict: "ask"}, 0, []string{"h5"}},
 		{"limit keeps the newest", Filter{}, 2, []string{"h4", "h5"}},
 	}

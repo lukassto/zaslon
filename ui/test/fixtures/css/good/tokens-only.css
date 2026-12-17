@@ -1,0 +1,15 @@
+@layer components {
+  .z-demo {
+    background: var(--c-surface);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    color: var(--c-text);
+    margin-inline: var(--sp-8) auto;
+    padding: 0 var(--sp-12);
+    transition: background var(--dur-fast) var(--ease-out);
+  }
+  .z-demo__part[data-variant="primary"] {
+    width: min(var(--sz-440), 100%);
+    z-index: var(--z-5);
+  }
+}

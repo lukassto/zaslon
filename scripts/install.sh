@@ -53,6 +53,7 @@ set_defaults() {
   VERIFY_ONLY=0
   ASSUME_YES=0
   FORCE=0
+  WITH_UI=0
   QUIET=0
   FROM_DIR=
 
@@ -153,6 +154,7 @@ Options:
   --dry-run              show what would happen, change nothing
   --verify-only          download and verify, do not install
   --force                reinstall, or replace a file this script did not install
+  --with-ui              also install zaslon-ui, the dashboard, of the same release and verify it the same way
   --uninstall            remove the binary and the receipt this script created
   -y, --yes              answer yes to the uninstall confirmation
   -q, --quiet            print errors and the final result only
@@ -212,6 +214,7 @@ parse_args() {
       --dry-run) DRY_RUN=1 ;;
       --verify-only) VERIFY_ONLY=1 ;;
       --force) FORCE=1 ;;
+      --with-ui) WITH_UI=1 ;;
       --uninstall) ACTION=uninstall ;;
       -y | --yes) ASSUME_YES=1 ;;
       -q | --quiet) QUIET=1 ;;
@@ -593,7 +596,11 @@ extract_binary() {
   [ -f "$TMP/x/$NAME" ] && [ ! -L "$TMP/x/$NAME" ] || die 6 "archive entry $NAME is not a regular file"
   chmod 755 "$TMP/x/$NAME" || die 8 "cannot chmod the extracted binary"
   # Smoke test of the verified file before it replaces anything.
-  _v=$("$TMP/x/$NAME" version </dev/null 2>&1) || die 6 "the downloaded binary does not run on this machine: $(printf '%s' "$_v" | head -n 1 | cut -c1-120)"
+  case $NAME in
+    zaslon-ui) _va=--version ;;
+    *) _va=version ;;
+  esac
+  _v=$("$TMP/x/$NAME" "$_va" </dev/null 2>&1) || die 6 "the downloaded binary does not run on this machine: $(printf '%s' "$_v" | head -n 1 | cut -c1-120)"
   case $_v in
     *"$VERSION"*) ;;
     *) die 6 "the binary reports '$(printf '%s' "$_v" | head -n 1 | cut -c1-60)', expected version $VERSION" ;;
@@ -783,9 +790,29 @@ main() {
     uninstall)
       detect_tools_for_uninstall
       do_uninstall
+      if [ "$WITH_UI" = 1 ]; then
+        NAME=zaslon-ui
+        normalize_inputs
+        do_uninstall
+      fi
       ;;
-    *) do_install ;;
+    *)
+      do_install
+      if [ "$WITH_UI" = 1 ]; then install_ui; fi
+      ;;
   esac
+}
+
+# The dashboard is the second binary of the same release. It is installed with
+# the same checks, at exactly the version that was just installed, so the two
+# never differ.
+install_ui() {
+  [ -z "${TMP:-}" ] || rm -rf "$TMP"
+  TMP=
+  NAME=zaslon-ui
+  REQ_VERSION=$VERSION
+  normalize_inputs
+  do_install
 }
 
 detect_tools_for_uninstall() {

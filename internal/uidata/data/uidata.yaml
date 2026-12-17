@@ -1,0 +1,30 @@
+# Limits and defaults of the dashboard index. Strict decoding: an unknown key fails.
+version: 1
+index:
+  file: ui-index.sqlite
+  file_mode: 0o600
+  busy_timeout_ms: 5000
+  batch_rows: 2000
+paging:
+  default_limit: 50
+  max_limit: 500
+  facet_values: 12
+  session_events: 400
+overview:
+  default_days: 7
+  max_days: 90
+  top_n: 6
+query:
+  max_rows: 1000
+  default_limit: 200
+  timeout_ms: 5000
+  max_sql_bytes: 8192
+  max_cell_bytes: 1048576
+  max_result_bytes: 8388608
+search:
+  max_terms: 12
+  max_term_bytes: 64
+  rule_examples: 3
+  session_examples: 4
+export:
+  max_rows: 100000

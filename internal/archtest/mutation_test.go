@@ -202,3 +202,19 @@ func TestGroupOf(t *testing.T) {
 		}
 	}
 }
+
+func TestHookBinaryCheck(t *testing.T) {
+	t.Parallel()
+	r, g := syntheticRules(), cleanGraph()
+	r.Packages["internal/dash"] = groupRule{Layer: "cli", MayImport: []string{"internal/app"}}
+	r.Rules.UIOnly, r.Rules.HookBinary = []string{"internal/dash"}, "cmd/z"
+	g[mod+"/internal/dash"] = []string{mod + "/internal/app"}
+	if got := checkHookBinary(g, r); len(got) != 0 {
+		t.Fatalf("a clean graph reported %v", got)
+	}
+	g[mod+"/internal/cli"] = append(g[mod+"/internal/cli"], mod+"/internal/dash")
+	got := strings.Join(checkHookBinary(g, r), "\n")
+	if !strings.Contains(got, "rule hook_binary_no_ui") || !strings.Contains(got, "cmd/z -> internal/cli -> internal/dash") {
+		t.Fatalf("the hook binary linking the dashboard was not reported:\n%s", got)
+	}
+}

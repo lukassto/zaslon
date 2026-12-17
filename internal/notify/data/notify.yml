@@ -1,0 +1,83 @@
+# Tunables of the remote notifications. Everything a person can change in
+# notify.yml has its default here, and every limit the code enforces lives here
+# too, so no number appears in code. Loading validates every value.
+
+version: 1
+
+files:
+  settings: notify.yml   # next to config.yml
+  dir: notify            # below the state directory
+  outbox: outbox
+  state: state.json
+  lock: flush.lock
+  file_mode: 0o600
+  dir_mode: 0o700
+
+limits:
+  outbox_files: 200      # the hook drops the oldest file above this
+  event_bytes: 2048      # larger outbox files are discarded unread
+  settings_bytes: 65536
+  state_bytes: 262144
+  state_entries: 1024    # per map in the state file
+  secret_bytes: 4096     # a credential file or keychain answer
+  field_runes:
+    rule: 64
+    project: 40
+
+retry:
+  max_age: 24h           # an undelivered event is dropped after this
+  max_attempts: 10
+  lock_stale: 2m         # a flush lock older than this is taken over
+
+defaults:
+  timeout: 5s
+  dedupe_window: 10m
+  rate_max: 10           # sends per channel within rate_per
+  rate_per: 1h
+  lead: 10m              # release_expiring: tell this long before the end
+
+# The weekly digest of a channel, see digest in notify.yml.
+digest:
+  weekday: mon           # when a channel turns the digest on and names no day
+  hour: 8                # local hour, 0 to 23
+  window_days: 7         # the period a digest covers, and the one before it
+  top_rules: 3           # rules named in a digest
+
+bounds:
+  timeout: {min: 500ms, max: 30s}
+  lead: {min: 1m, max: 24h}
+  min_wait: {min: 0s, max: 1h}   # ask_waiting only, 0s sends at the next flush
+  rate_max: {min: 1, max: 1000}
+
+# Where a credential reference points. A keychain name and the tool that reads
+# it, per platform. Only the reading side exists here: the person stores the
+# secret with the tool of the platform, see docs/reference/notify.md.
+credentials:
+  keychain_service: zaslon-notify
+  security_tool: security
+  secret_tool: secret-tool
+  name_max_runes: 64
+
+# Fields each channel type takes. A field outside its type is an error, so a
+# secret cannot hide in a key that the channel never reads.
+types:
+  webhook:  {required: [url], optional: [token, allow_http]}
+  slack:    {required: [url], optional: []}
+  ntfy:     {required: [server, topic], optional: [token, allow_http]}
+  telegram: {required: [token, chat_id], optional: []}
+  command:  {required: [command], optional: []}
+
+# What the request of a channel looks like.
+channels:
+  telegram:
+    api: https://api.telegram.org
+    max_units: 4096       # UTF-16 code units, the unit of the Bot API
+  slack:
+    max_runes: 3000
+  ntfy:
+    max_runes: 4096
+    priority: {default: 3, secret_redacted: 4}
+  webhook:
+    max_runes: 4096
+
+time_layout: "15:04"

@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -204,3 +206,47 @@ func (c *Config) validateSelftest() []error {
 
 // Text renders a text of the catalogue.
 func (c *Config) Text(id string, kv ...string) string { return c.texts.Text(id, kv...) }
+
+// marked returns the configuration with texts that render as marks of their
+// id and parameters, for the dashboard to word them, see [Decode].
+func (c Config) marked(on bool) Config {
+	if on {
+		c.texts = c.texts.Marked()
+	}
+	return c
+}
+
+// terminalOnly are the ids that only the text report of a terminal uses: the
+// badges, the summary line and its words. The JSON report and the dashboard
+// carry the status as a code and count it themselves, so they need no
+// translation.
+func terminalOnly() []string { return []string{"badge.", "render.", "word."} }
+
+// TextIDs returns the ids of every text that a check result can carry, sorted.
+// The titles are among them. The terminal report's own words are not.
+func TextIDs() []string {
+	var out []string
+	for _, id := range MustDefaults().texts.Keys() {
+		if !slices.ContainsFunc(terminalOnly(), func(p string) bool { return strings.HasPrefix(id, p) }) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// Decode words the texts of a report that was made with [Env.MessageIDs]. The
+// ids of the doctor's own texts are worded with the template that lookup
+// returns, or in English when it has none. lookup also supplies the templates
+// of the ids that Zaslon's own checks bring from the message catalogue. Text
+// that is not a mark comes back unchanged.
+func Decode(text string, lookup func(id string) (string, bool)) string {
+	own := MustDefaults().texts
+	return textcat.Decode(text, func(id string) (string, bool) {
+		if lookup != nil {
+			if t, ok := lookup(id); ok {
+				return t, true
+			}
+		}
+		return own.Template(id)
+	})
+}

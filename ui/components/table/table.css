@@ -1,0 +1,44 @@
+@layer components {
+  .z-table {
+    border-collapse: collapse;
+    font-size: var(--fs-12-5);
+    width: 100%;
+  }
+  .z-table th {
+    border-bottom: var(--bw-1) solid var(--c-border);
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    font-weight: var(--fw-500);
+    padding: var(--sp-4) var(--sp-8);
+    text-align: start;
+  }
+  .z-table td {
+    border-bottom: var(--bw-1) solid var(--c-border-50);
+    padding: var(--sp-5) var(--sp-8);
+  }
+  .z-table [data-state~="loosened"] td {
+    background: var(--c-ask-9);
+  }
+  @media (max-width: 560px) {
+    .z-table thead {
+      display: none;
+    }
+    .z-table tr {
+      border-bottom: var(--bw-1) solid var(--c-border);
+      display: block;
+      padding: var(--sp-6) 0;
+    }
+    .z-table td {
+      border: 0;
+      display: flex;
+      gap: var(--sp-12);
+      justify-content: space-between;
+      padding: var(--sp-3) var(--sp-8);
+    }
+    .z-table td::before {
+      color: var(--c-text-3);
+      content: attr(data-label);
+      font-size: var(--fs-11);
+    }
+  }
+}

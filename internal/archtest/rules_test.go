@@ -32,6 +32,8 @@ type groupRule struct {
 
 type ruleSet struct {
 	NoImporters    []string    `yaml:"no_importers"`
+	UIOnly         []string    `yaml:"ui_only"`
+	HookBinary     string      `yaml:"hook_binary"`
 	TestingAllowed []string    `yaml:"testing_allowed"`
 	Network        networkRule `yaml:"network"`
 }
@@ -102,6 +104,7 @@ func (r rules) validateRefs() []string {
 	var out []string
 	refs := map[string][]string{
 		"no_importers":       r.Rules.NoImporters,
+		"ui_only":            r.Rules.UIOnly,
 		"testing_allowed":    r.Rules.TestingAllowed,
 		"hook_path":          r.Rules.Network.HookPath,
 		"network_any":        r.Rules.Network.NetworkAny,

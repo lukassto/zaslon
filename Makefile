@@ -1,6 +1,6 @@
 GO_TOOL := go tool -modfile=tools/go.mod
 
-.PHONY: check test lint lint-strict-diff fmt fuzz vuln docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs release-rehearsal
+.PHONY: check test lint lint-strict-diff fmt fuzz vuln ui-check docs docs-docker links-docker e2e-docker build eval eval-docker eval-charts generate generate-check bench-hook agent-runs release-rehearsal
 
 # Everything CI checks, in one command.
 check: fmt generate-check lint test docs
@@ -26,6 +26,12 @@ fuzz:
 
 vuln:
 	$(GO_TOOL) govulncheck ./...
+
+# Front end checks: token drift, stylelint, ESLint, types and tests. Needs Node 22 or newer and pnpm.
+# Runs inside ui/ so that corepack picks the pnpm version pinned by ui/package.json.
+ui-check:
+	cd ui && pnpm install --frozen-lockfile
+	cd ui && pnpm run check
 
 # Needs the vale binary: https://vale.sh/docs/install
 docs:

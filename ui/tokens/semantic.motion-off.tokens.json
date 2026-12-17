@@ -1,0 +1,13 @@
+{
+  "dur": {
+    "fast": {
+      "$value": "{p.duration.0}"
+    },
+    "mid": {
+      "$value": "{p.duration.0}"
+    },
+    "drawer": {
+      "$value": "{p.duration.0}"
+    }
+  }
+}

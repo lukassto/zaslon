@@ -92,14 +92,24 @@ func (r *Result) add(cond bool, code string, count, index int) {
 }
 
 func (r *Result) sig(a Anchor, pub string, n int) {
+	if code := a.CheckSig(pub); code != "" {
+		r.add(true, code, a.Count, n)
+	}
+}
+
+// CheckSig judges the signature of a alone: it returns the problem code, or ""
+// when nothing is wrong. pub is the pinned key in hex, empty when none is
+// pinned: the signature is then checked against the key the anchor names.
+func (a Anchor) CheckSig(pub string) string {
 	switch {
 	case pub != "" && a.Sig == "":
-		r.add(true, ProblemUnsigned, a.Count, n)
+		return ProblemUnsigned
 	case pub != "" && a.Pub != pub:
-		r.add(true, ProblemWrongKey, a.Count, n)
-	case a.Sig != "":
-		r.add(!a.VerifySig(a.Pub), ProblemBadSig, a.Count, n)
+		return ProblemWrongKey
+	case a.Sig != "" && !a.VerifySig(a.Pub):
+		return ProblemBadSig
 	}
+	return ""
 }
 
 func (r *Result) position(a Anchor, c *Collector, n int) {

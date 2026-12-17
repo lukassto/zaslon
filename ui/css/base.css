@@ -1,0 +1,100 @@
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    background: var(--c-bg);
+    color: var(--c-text);
+    font: var(--fs-13) / var(--lh-1-45) var(--ff-ui);
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    overflow: hidden;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ul,
+  ol,
+  dl,
+  dd {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: var(--fw-600);
+    text-wrap: balance;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    color: inherit;
+    font: inherit;
+  }
+
+  button {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+    text-align: inherit;
+  }
+
+  code,
+  pre {
+    font-family: var(--ff-mono);
+    font-variant-ligatures: none;
+  }
+
+  a {
+    color: var(--c-accent);
+  }
+
+  :focus-visible {
+    outline: var(--bw-2) solid var(--c-accent);
+    outline-offset: var(--sp-1);
+  }
+
+  ::selection {
+    background: var(--c-accent-35);
+  }
+
+  ::-webkit-scrollbar {
+    height: var(--sz-10);
+    width: var(--sz-10);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--c-border);
+    background-clip: content-box;
+    border: var(--bw-2) solid transparent;
+    border-radius: var(--r-md);
+  }
+}
+
+@layer utilities {
+  [hidden] {
+    display: none;
+  }
+}

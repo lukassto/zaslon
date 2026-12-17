@@ -158,3 +158,19 @@ When one name is defined in several scopes, local beats project and project beat
 ## Results of MCP tools
 
 The output of every MCP tool taints the session at the untrusted tier, because a server relays text from outside. `result_tier: semi` in the user or managed file lowers that to semi-trusted for one server, which matters under the `strict` preset. The output is also searched for hidden text and secrets as described in [untrusted content](../explanation/untrusted-content.md). A hit of an injection detector is a signal, not a proof.
+
+## The analyst server
+
+`zaslon mcp analyst` runs a read-only MCP server over standard input and output for an analyst who wants to ask an MCP client questions about the guard's own audit data and rules. It is a different thing from the checks above: those guard the MCP servers an agent uses, this is a server Zaslon offers. It adds no query engine and no rule engine. It uses the audit index views and the limits of the dashboard [Query page](dashboard-api.md), the verdicts of [`zaslon explain --json`](cli.md#explain) and the rule drafting of the dashboard, and it runs inside `zaslon-ui`, which `zaslon mcp analyst` starts with the places of the guard. It opens no port.
+
+It is off. It starts only when `mcp.analyst.enabled` is `true` in `config.yml` (a person sets it with `zaslon config set mcp.analyst.enabled true`), and otherwise it exits with a message that says so. It also refuses inside an agent session, with the same environment markers as [`zaslon ui`](cli.md#ui), so register it with a client that does not run under a guarded agent. The policy denies an agent to start it or to register it with a host (`selfprotect.mcp-analyst-start`, `selfprotect.mcp-analyst-register`), and `zaslon-ui` itself is denied by `selfprotect.zaslon-ui-binary`.
+
+The server speaks newline-delimited JSON-RPC 2.0 and the MCP protocol versions 2025-06-18, 2025-03-26 and 2024-11-05, and it answers with the version the client asks for when it knows it. Batches are refused. A message longer than 1 MiB is refused and the next one is read. The tools:
+
+| Tool | Arguments | Result |
+|---|---|---|
+| `query` | `sql`, optional `limit` | The rows of one SELECT over the audit views. The statement rules, the row cap and the time limit are those of the dashboard Query page. The tool description lists the views and their columns. A write, a second statement or any other verb is refused. |
+| `explain` | `command`, or `tool` with `input`, optional `cwd` and `taint` | `verdict`, `rule`, `reason` and `message`, as in `zaslon explain --json`, under the current rules. |
+| `draft_rule` | `text` (the YAML of the draft), optional `try` (up to 10 commands) | The same `text`, `saved: false`, a `validation` (`ok`, `errors` with line numbers, `rules`) and, when the draft validates, the verdict of each `try` command under the draft and under the current rules. The draft is judged in a private temporary directory that is removed afterwards. Nothing is written to a policy file. Unavailable on Windows, see [locations and ZASLON_HOME](cli.md#locations-and-zaslon_home). |
+
+The model writes the draft; the tool checks it and shows what it would change. A person applies a draft in the dashboard or by editing the policy file. A result larger than 512 KiB is replaced by an error that asks for fewer rows. An error of the guard keeps its message, any other error is reduced to a fixed sentence, so a path or an internal detail does not reach the client.

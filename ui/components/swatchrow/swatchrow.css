@@ -1,0 +1,40 @@
+@layer components {
+  .z-swatchrow {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+    margin: var(--sp-6) 0 var(--sp-12);
+  }
+  .z-swatchrow__swatch {
+    background: var(--_c);
+    border: var(--bw-2) solid var(--c-bg);
+    border-radius: var(--r-round);
+    box-shadow: var(--sh-inset-border);
+    height: var(--sz-24);
+    transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast);
+    width: var(--sz-24);
+  }
+  .z-swatchrow__swatch:hover {
+    transform: scale(1.12);
+  }
+  .z-swatchrow__swatch[data-state~="on"] {
+    box-shadow: var(--sh-ring-accent);
+  }
+  .z-swatchrow__label {
+    align-items: center;
+    color: var(--c-text-2);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: var(--fs-12);
+    gap: var(--sp-6);
+  }
+  .z-swatchrow__custom {
+    background: none;
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-md);
+    height: var(--sz-24);
+    padding: 0;
+    width: var(--sz-28);
+  }
+}

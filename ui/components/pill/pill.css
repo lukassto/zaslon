@@ -1,0 +1,48 @@
+@layer components {
+  .z-pill[data-variant="dry"] {
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-pill);
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+    margin-inline-start: auto;
+    padding: var(--sp-1) var(--sp-8);
+  }
+  .z-pill[data-variant="readonly"] {
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-pill);
+    color: var(--c-text-2);
+    font-size: var(--fs-11);
+    padding: var(--sp-1) var(--sp-8);
+  }
+  .z-pill[data-variant="current"] {
+    background: var(--c-accent);
+    border-radius: var(--r-pill);
+    color: var(--c-accent-ink);
+    font-size: var(--fs-10-5);
+    font-weight: var(--fw-600);
+    padding: 0 var(--sp-7);
+  }
+  .z-pill[data-variant="grace"] {
+    align-items: center;
+    background: var(--c-allow-10);
+    border: var(--bw-1) solid var(--c-allow-55-border);
+    border-radius: var(--r-pill);
+    color: var(--c-allow);
+    display: inline-flex;
+    font-size: var(--fs-12);
+    font-weight: var(--fw-600);
+    gap: var(--sp-6);
+    padding: var(--sp-3) var(--sp-10);
+    transition: background var(--dur-fast);
+  }
+  .z-pill[data-variant="grace"]:hover {
+    background: var(--c-allow-20);
+  }
+  .z-pill[data-variant="grace"]::before {
+    background: currentColor;
+    clip-path: var(--cp-check);
+    content: "";
+    height: var(--sz-10);
+    width: var(--sz-10);
+  }
+}

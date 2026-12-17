@@ -9,7 +9,7 @@ import (
 	"github.com/lukassto/zaslon/internal/audit"
 )
 
-// auditCmd is `zaslon audit`: verify, anchor, keygen, show, stats and export.
+// auditCmd is `zaslon audit`: verify, anchor, keygen, show, stats, export and verify-export.
 type auditCmd struct{ shared }
 
 func (c auditCmd) Run(ctx context.Context, args []string) int {
@@ -37,6 +37,8 @@ func (c auditCmd) dispatch(ctx context.Context, sub string, args []string) int {
 		return c.statsArgs(args)
 	case "export":
 		return c.exportArgs(args)
+	case "verify-export":
+		return c.verifyExportArgs(args)
 	}
 	return c.usageError("cli.usage.audit", "")
 }

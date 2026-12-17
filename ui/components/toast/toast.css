@@ -1,0 +1,79 @@
+@layer components {
+  .z-toast {
+    align-items: center;
+    animation: z-toast-in var(--dur-mid) var(--ease-out);
+    background: var(--c-surface-2);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--sh-toast);
+    display: flex;
+    gap: var(--sp-12);
+    overflow: hidden;
+    padding: var(--sp-10) var(--sp-12);
+    position: relative;
+    width: 100%;
+  }
+  .z-toast[data-state~="ok"] {
+    border-inline-start: var(--bw-3) solid var(--c-allow);
+  }
+  .z-toast[data-state~="warn"] {
+    border-inline-start: var(--bw-3) solid var(--c-ask);
+  }
+  .z-toast[data-state~="info"] {
+    border-inline-start: var(--bw-3) solid var(--c-accent);
+  }
+  .z-toast[data-state~="leaving"] {
+    opacity: 0;
+    transform: translateY(var(--sp-6));
+    transition: opacity var(--dur-120) var(--ease-in), transform var(--dur-120) var(--ease-in);
+  }
+  .z-toast__message {
+    flex: 1;
+  }
+  .z-toast__undo {
+    border-radius: var(--r-4);
+    color: var(--c-accent);
+    font-weight: var(--fw-600);
+    padding: var(--sp-2) var(--sp-6);
+  }
+  .z-toast__undo:hover {
+    background: var(--c-accent-soft);
+  }
+  .z-toast__close {
+    color: var(--c-text-3);
+    font-size: var(--fs-16);
+    line-height: 1;
+  }
+  .z-toast__bar {
+    animation: z-shrink linear forwards;
+    animation-duration: var(--_life);
+    background: var(--c-accent);
+    bottom: 0;
+    height: var(--sz-2);
+    inset-inline-start: 0;
+    position: absolute;
+    transform-origin: left;
+    width: 100%;
+  }
+  .z-toast[data-state~="paused"] .z-toast__bar {
+    animation-play-state: paused;
+  }
+  .z-toasts {
+    align-items: flex-end;
+    background: none;
+    border: 0;
+    color: var(--c-text);
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-8);
+    inset: auto var(--sp-16) var(--sp-16) auto;
+    margin: 0;
+    overflow: visible;
+    padding: 0;
+    position: fixed;
+    width: min(var(--sz-380), calc(100vw - var(--sz-32)));
+  }
+  .z-toasts[data-popover="off"] {
+    z-index: var(--z-99);
+  }
+}

@@ -1,8 +1,10 @@
 // Package messages is the one home of the wording that people read: usage
 // texts, prompts, error messages, labels and warnings of the CLI and the app
 // layer. The texts live in the embedded en.yml so that they can be reviewed
-// and prose-linted in one place. English is the only language, the catalog is
-// not a translation mechanism.
+// and prose-linted in one place. English is the language of the hook, the CLI
+// and every log: [Catalog.Text] always answers in English. The dashboard may
+// ask for a translation of the few texts it shows (see locale.go), which is a
+// separate, opt-in path that the hook never takes.
 //
 // A template contains placeholders written {name}. Parameters are data: each
 // value is passed through [hook.Sanitize] before it is inserted, and the
@@ -46,6 +48,7 @@ type Messages interface {
 // Catalog is the loaded set of templates.
 type Catalog struct {
 	templates map[string]string
+	loc       localeState
 }
 
 var placeholderRe = regexp.MustCompile(`\{([a-z][a-z0-9_]*)\}`)
@@ -127,28 +130,43 @@ func (c *Catalog) Template(key string) (string, bool) {
 }
 
 // Placeholders returns the distinct placeholder names of a template, sorted.
+// The name that selects a plural form counts as a placeholder.
 func Placeholders(tmpl string) []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, m := range placeholderRe.FindAllStringSubmatch(tmpl, -1) {
-		if !seen[m[1]] {
-			seen[m[1]] = true
-			out = append(out, m[1])
+	for _, re := range []*regexp.Regexp{placeholderRe, pluralHeadRe} {
+		for _, m := range re.FindAllStringSubmatch(tmpl, -1) {
+			if !seen[m[1]] {
+				seen[m[1]] = true
+				out = append(out, m[1])
+			}
 		}
 	}
 	sort.Strings(out)
 	return out
 }
 
-// Text implements Messages.
+// Text implements Messages. It answers in English, always.
 func (c *Catalog) Text(key string, kv ...string) string {
 	tmpl, ok := c.templates[key]
 	if !ok {
 		return "[missing message key] " + hook.Sanitize(key, maxParam)
 	}
+	return fill(tmpl, kv, "")
+}
+
+// fill inserts the parameters into a template. A plural block is resolved for
+// the locale first. The English path passes no locale and never looks for one,
+// so its output stays byte for byte what it was.
+func fill(tmpl string, kv []string, locale string) string {
 	params := make(map[string]string, len(kv)/2)
 	for i := 0; i+1 < len(kv); i += 2 {
 		params[kv[i]] = hook.Sanitize(kv[i+1], maxParam)
+	}
+	if locale != "" && strings.Contains(tmpl, "plural") {
+		if t, err := expandPlurals(tmpl, locale, params); err == nil {
+			tmpl = t
+		}
 	}
 	return placeholderRe.ReplaceAllStringFunc(tmpl, func(m string) string {
 		if v, ok := params[m[1:len(m)-1]]; ok {

@@ -1,0 +1,18 @@
+{
+  "dur": {
+    "fast": {
+      "$value": "{p.duration.0}"
+    },
+    "mid": {
+      "$value": "{p.duration.120}"
+    },
+    "drawer": {
+      "$value": "{p.duration.120}"
+    }
+  },
+  "ease": {
+    "spring": {
+      "$value": "{p.easing.ease}"
+    }
+  }
+}

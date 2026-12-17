@@ -1,0 +1,13 @@
+@layer components {
+  .z-badge {
+    background: var(--c-signal);
+    border-radius: var(--r-9);
+    color: var(--c-signal-ink);
+    font-size: var(--fs-11);
+    line-height: var(--lh-px-18);
+    margin-inline-start: auto;
+    min-width: var(--sz-18);
+    padding: 0 var(--sp-5);
+    text-align: center;
+  }
+}

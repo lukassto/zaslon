@@ -12,6 +12,7 @@ import (
 	"github.com/lukassto/zaslon/internal/mcp"
 	"github.com/lukassto/zaslon/internal/mcphost"
 	"github.com/lukassto/zaslon/internal/messages"
+	"github.com/lukassto/zaslon/internal/notify"
 	"github.com/lukassto/zaslon/internal/policy"
 )
 
@@ -36,7 +37,17 @@ func render() (map[string][]byte, error) {
 		return nil, err
 	}
 	out["internal/messages/generated_catalog.go"] = src
+	loc, err := messages.SourceLocales()
+	if err != nil {
+		return nil, err
+	}
+	if out["internal/messages/generated_locales.go"], err = renderLocales(loc); err != nil {
+		return nil, err
+	}
 	if err := renderMCP(out); err != nil {
+		return nil, err
+	}
+	if err := renderNotify(out); err != nil {
 		return nil, err
 	}
 	if err := renderSchemas(out); err != nil {
@@ -124,6 +135,33 @@ func renderMessages(tpl map[string]string) ([]byte, error) {
 	return finish(b.Bytes(), "messages")
 }
 
+// renderLocales compiles the translations of the dashboard texts. The hook
+// never calls the generated function, so its start-up does not build the maps.
+func renderLocales(byTag map[string]map[string]string) ([]byte, error) {
+	tags := make([]string, 0, len(byTag))
+	for t := range byTag {
+		tags = append(tags, t)
+	}
+	sort.Strings(tags)
+	var b bytes.Buffer
+	b.WriteString("// generatedLocales returns the translations compiled from the language files.\n")
+	b.WriteString("func generatedLocales() map[string]map[string]string {\n\treturn map[string]map[string]string{\n")
+	for _, t := range tags {
+		fmt.Fprintf(&b, "\t\t%s: {\n", strconv.Quote(t))
+		keys := make([]string, 0, len(byTag[t]))
+		for k := range byTag[t] {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			fmt.Fprintf(&b, "\t\t\t%s: %s,\n", strconv.Quote(k), strconv.Quote(byTag[t][k]))
+		}
+		b.WriteString("\t\t},\n")
+	}
+	b.WriteString("\t}\n}\n")
+	return finish(b.Bytes(), "messages")
+}
+
 // finish adds the header and package clause and formats the source.
 func finish(body []byte, pkg string) ([]byte, error) {
 	imp := ""
@@ -170,5 +208,35 @@ func renderMCP(out map[string][]byte) error {
 			return err
 		}
 	}
+	return nil
+}
+
+// renderNotify compiles the defaults and the wording of the remote
+// notifications, so the hook that queues an event parses no YAML for them.
+func renderNotify(out map[string][]byte) error {
+	cfg, err := notify.SourceConfig()
+	if err != nil {
+		return fmt.Errorf("render: %w", err)
+	}
+	texts, err := notify.SourceTexts()
+	if err != nil {
+		return fmt.Errorf("render: %w", err)
+	}
+	var all []byte
+	for _, p := range []part{
+		{"generatedConfig", "Config", reflect.ValueOf(cfg)},
+		{"generatedTexts", "Texts", reflect.ValueOf(texts)},
+	} {
+		lit, err := literal(p.value)
+		if err != nil {
+			return err
+		}
+		all = append(all, fmt.Sprintf("func %s() %s {\n\treturn %s\n}\n\n", p.name, p.typ, lit)...)
+	}
+	src, err := finish(all, "notify")
+	if err != nil {
+		return err
+	}
+	out["internal/notify/generated_defaults.go"] = src
 	return nil
 }

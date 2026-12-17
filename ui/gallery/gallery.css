@@ -1,0 +1,62 @@
+@layer components {
+  .z-gallery {
+    background: var(--c-bg);
+    color: var(--c-text);
+    display: grid;
+    gap: var(--sp-24);
+    padding: var(--sp-24);
+  }
+  .z-gallery__bar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-12);
+  }
+  .z-gallery__theme {
+    background: var(--c-bg);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-lg);
+    color: var(--c-text);
+    display: grid;
+    gap: var(--sp-16);
+    padding: var(--sp-16);
+  }
+  .z-gallery__grid {
+    display: grid;
+    gap: var(--sp-12);
+    grid-template-columns: repeat(auto-fill, minmax(var(--sz-240), 1fr));
+  }
+  .z-gallery__tile {
+    align-content: start;
+    border: var(--bw-1) dashed var(--c-border);
+    border-radius: var(--r-md);
+    display: grid;
+    gap: var(--sp-8);
+    min-width: 0;
+    padding: var(--sp-10);
+    position: relative;
+  }
+  .z-gallery__tile[data-wide] {
+    grid-column: 1 / -1;
+  }
+  .z-gallery__tile[data-tall] {
+    height: var(--sz-440);
+    overflow: hidden;
+  }
+  .z-gallery__label {
+    color: var(--c-text-3);
+    font-size: var(--fs-11);
+  }
+  .z-gallery__tile dialog {
+    display: block;
+    margin: 0;
+    position: static;
+  }
+  .z-gallery__tile .z-drawer,
+  .z-gallery__tile .z-toasts {
+    position: absolute;
+  }
+  .z-gallery__tile .z-shell {
+    height: var(--sz-380);
+  }
+}

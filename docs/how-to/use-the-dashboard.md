@@ -1,0 +1,65 @@
+# Use the dashboard
+
+The dashboard is a local web page for reading the audit log, the rules and the approvals of Zaslon. It runs on your machine, listens only on `127.0.0.1` and starts read-only. This page shows how to start it, how to allow changes, how to set the language and how to export the log. Why the server is safe to run is in [the security of the dashboard](../explanation/dashboard-security.md).
+
+## Start it
+
+The dashboard is a second program, `zaslon-ui`, that lives next to `zaslon`. Install both with the installer:
+
+```sh
+sh install.sh --with-ui
+```
+
+An existing install gets it with `zaslon ui install`. Then run it from a terminal:
+
+```sh
+zaslon ui
+```
+
+Your browser opens on the dashboard. If it does not, the terminal prints a link that works once, for one minute. Over SSH, or on Linux without a display, only the link is printed. `zaslon ui --no-open` never opens a browser, and `--port N` picks the port you want to bookmark. Stop it with Ctrl-C. It also stops after 30 idle minutes.
+
+`zaslon ui` refuses inside an agent session, on purpose. Run it in a terminal of your own. A second `zaslon ui` finds the running dashboard and prints a fresh link for it. The flags are in the [CLI reference](../reference/cli.md#ui).
+
+## Read the log
+
+The pages are Overview, Activity, Asks and approvals, Learn, Query, Rules and policy, Sessions and taint, Search, Health and Settings. Press `Cmd K` or `Ctrl K` to jump to a page or to search. Activity loads the log while you scroll, so a long log stays fast. Search takes a word such as `force` or `kubernetes` and also finds rules and sessions that use a related word.
+
+## Look at one project
+
+The project of a call is the project directory in its audit entry, shown with your home folder as `~`. Open the Project group in the facets of Activity and pick a project: the list, the counts of the other facets, the chart and the export follow it. Sessions and Search have a Project choice at the top, which keeps the sessions with a call in that project and narrows the calls of the search groups. The address holds the choice (`#/activity?project=...`, `#/sessions?project=...`, `#/search?q=...&project=...`), so you can bookmark a filtered view and open it again later. On Query, the `projects` view has one row per project, and `calls` and the other views have a `project` column:
+
+```sql
+SELECT project, calls, ask, deny FROM projects ORDER BY calls DESC
+```
+
+All of it is read-only. The pages change nothing until you allow changes.
+
+## Allow changes
+
+1. Switch on "Enable changes" in the top bar. This only arms the page.
+2. Make the change, for example approve a suggestion on Learn or save a rule.
+3. Confirm with the system prompt that appears: Touch ID or your account password on macOS, polkit on Linux.
+
+The same prompt protects the commands on the terminal, so a script cannot answer it for you. After a strong proof, further changes in a short window do not ask again. Every change is logged with `confirmed_by: ui`. What a change needs is described in [what a change needs](../explanation/dashboard-security.md#what-a-change-needs).
+
+## Make a rule from a call
+
+Hover over a row in Activity and press the rule icon, or open the row and press "Make a rule" in the explanation. In the console, `rule here` does the same for the call it shows. The Rules page opens with a card "Rule from a call" and a draft in the editor.
+
+1. Pick the verdict (allow, ask or deny), where the rule applies (this project or all projects) and how wide it matches: the exact shape, the sub-command or the whole program. Every pick drafts the rule again.
+2. Read the draft in the editor. It has the program, the words and flags of the call, an intent and a reason in your language, and the examples that the policy format asks for. The try box already holds the command, and the replay shows how many of the last 14 days of calls the rule would change, with the list.
+3. Edit the draft if you want, then save it. Saving asks for the confirmation, keeps the old file as a version and re-pins it, like any other change to the policy.
+
+The draft comes from the shape that the audit keeps, never from the text of the call, so it holds no secret and no operand. An allow names the whole command, so it needs a shape without variable parts. For a shape with variable parts, pick an ask or a deny rule, or make an approval under Asks and approvals. A call that reaches the guard or its files, and a call that a deny stopped, offer no allow, and the card says why. The route is described in [the dashboard API](../reference/dashboard-api.md#rules-from-a-recorded-call).
+
+## Set the language
+
+Open Settings, General, and pick English, Deutsch, Russian or the language of the system. The page and the sentences that the server words itself follow it: the Needs-you cards, the health notes, the reasons of the built-in rules. Codes, rule ids, paths and the output of commands stay as they are. The details are in [the dashboard API](../reference/dashboard-api.md#language).
+
+## Export the log
+
+Activity has one Export menu with "Spreadsheet (CSV)", "Lines of JSON (JSONL)" and "Verified bundle", each with a line that says what it is for. The toast after an export names the file, which carries the day, and the range, facets and search that were on. An export holds every event that the current search, facets and time range select, not only the rows on the screen, and the newest events come first. The page says so when the size cap cut the oldest rows off. The file holds what the audit log holds, so it has no command text and no secrets. The verified bundle is the exception in what it reads: it holds the entries as the log stores them, plus what someone else needs to check them offline, and it needs an anchor in the managed directory, see [share a verified audit excerpt](share-a-verified-audit-excerpt.md). The route and its limits are in [the dashboard API](../reference/dashboard-api.md).
+
+## Set up notifications
+
+Settings has a Notifications tab, see [set up notifications](set-up-notifications.md).

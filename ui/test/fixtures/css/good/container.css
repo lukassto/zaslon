@@ -1,0 +1,12 @@
+@layer components {
+  @container (max-width: 560px) {
+    .z-demo {
+      display: none;
+    }
+  }
+  @media (max-width: 980px) {
+    .z-demo {
+      padding: var(--sp-6);
+    }
+  }
+}
