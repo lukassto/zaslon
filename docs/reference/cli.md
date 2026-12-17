@@ -300,7 +300,7 @@ Creates the ed25519 signing key and writes the public key to `audit-key.pub` in 
 
 These only read. `--since` and `--until` take a duration (`90m`, `24h`, `7d`), a date or an RFC 3339 time, and select entries from `--since` on and before `--until`. `--rule`, `--verdict` and `--tool` match exactly. `--session` takes the host's session id or the stored hash. `--monitored` keeps entries that were only observed. `show` prints the last `--limit` entries (50 by default) and `--follow` keeps printing new ones until interrupted, and warns when the file shrinks. `stats` counts entries per verdict and per rule and prints the ask rate per day. `export` writes JSON, CSV or OTLP JSON logs for a SIEM, chosen with `--format` (`json` by default). Entries hold rule ids and hashes only, so every output is redacted by construction.
 
-### export --out and verify-export
+### Verified bundles: export and verify-export
 
 `export --out BUNDLE` writes a verified bundle instead: a single JSON file with the selected entries exactly as the log stores them, and what someone else needs to check them without the log. `--format` does not apply and cannot be combined with `--out`. The anchors come from `--anchors FILE`, or from `audit-anchors.jsonl` in the managed directory. The bundle carries the anchor with the smallest count that is not below the newest selected entry, so the export needs an anchor that is newer than the entries: run [`audit anchor`](#anchor) first when it says none covers them. The log must verify, and the command refuses to write over an existing file. `--out -` writes the bundle to standard output. A bundle holds no more than the log does, and every entry in it is already redacted.
 
