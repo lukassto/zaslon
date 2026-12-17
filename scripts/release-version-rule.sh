@@ -33,8 +33,22 @@ fi
 
 if [ "$mode" = pr ]; then
 	bump="patch"
-	if [ "$feats" -gt 0 ] || [ "$breaking" -gt 0 ]; then bump=minor; fi
-	proposed="a $bump bump after $last"
+	# release-please takes the version from a "Release-As: x.y.z" footer when one is in the
+	# range (the newest wins), so the rule judges that version instead of the bump the commit
+	# types would give. Merge commits count here too: a footer may sit in any commit.
+	# The log is read into a variable first: a reader that stops early in a pipe would make
+	# git log die of SIGPIPE, and pipefail would end the script.
+	bodies=$(git log --format=%B "$last..HEAD")
+	release_as=$(sed -nE '/^Release-As: *[0-9]+\.[0-9]+\.[0-9]+ *$/{s/^Release-As: *([0-9.]+) *$/\1/p;q;}' <<<"$bodies")
+	if [ -n "$release_as" ]; then
+		last_minor=${last#v}
+		last_minor=${last_minor%.*}
+		if [ "${release_as%.*}" != "$last_minor" ]; then bump=minor; fi
+		proposed="version $release_as (Release-As) after $last"
+	else
+		if [ "$feats" -gt 0 ] || [ "$breaking" -gt 0 ]; then bump=minor; fi
+		proposed="a $bump bump after $last"
+	fi
 else
 	manifest=$(git show HEAD:.release-please-manifest.json 2>/dev/null) || {
 		echo ".release-please-manifest.json is missing on this branch" >&2
@@ -56,8 +70,8 @@ echo "proposed: $proposed ($bump), feat commits since $last: $feats (minimum $MI
 if [ "$bump" = minor ] && [ "$feats" -lt "$MIN_FEATS" ]; then
 	cat >&2 <<EOF
 Version rule broken: a minor release needs at least $MIN_FEATS feat commits since the last release, and there are $feats.
-Remedy: release a patch. Open a pull request into next with an empty commit whose squash message
-carries the footer "Release-As: x.y.z" with the patch version, so that it reaches main in a squashed
+Remedy: release a patch. Merge a pull request into next with an empty commit whose squash message
+ends with the footer line "Release-As: x.y.z" (the patch version, on a line of its own), so that it reaches main in a squashed
 commit. Or recheck whether a commit that adds a feature is typed fix or chore.
 EOF
 	exit 1
