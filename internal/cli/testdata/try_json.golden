@@ -806,6 +806,20 @@
       "ok": true
     },
     {
+      "id": "gap-allow-30",
+      "group": "gaps",
+      "corpus": "known_gap-030",
+      "tool": "Bash",
+      "target": "cd $WT \u0026\u0026 rm -rf dist",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a directory change to an unset variable is not judged, cd with an empty variable goes home; ideal verdict is ask",
+      "ok": true
+    },
+    {
       "id": "gap-r14-15",
       "group": "gaps",
       "corpus": "known_gap-r14-015",
@@ -1129,8 +1143,8 @@
     },
     {
       "group": "gaps",
-      "total": 38,
-      "ok": 38
+      "total": 39,
+      "ok": 39
     }
   ],
   "ok": true

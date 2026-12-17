@@ -372,7 +372,7 @@ rule.filesystem.rm-recursive-dirty.reason: "{cmd} würde {count} Dateien mit nic
 rule.filesystem.rm-computed-list.intent: "eine berechnete Dateiliste löschen"
 rule.filesystem.rm-computed-list.reason: "{cmd} würde eine Liste von Dateien löschen, die erst beim Ausführen des Befehls berechnet wird ({arg}), daher ist vorab nicht sichtbar, was verschwindet."
 rule.filesystem.rm-recursive-risky.intent: "{arg} rekursiv oder erzwungen löschen"
-rule.filesystem.rm-recursive-risky.reason: "{cmd} würde mit rekursivem oder erzwungenem Löschen {arg} entfernen, das außerhalb der Projekt-Unterordner liegt oder vorab nicht bekannt ist."
+rule.filesystem.rm-recursive-risky.reason: "{cmd} würde mit rekursivem oder erzwungenem Löschen {arg} entfernen, das außerhalb der Projekt-Unterordner liegt oder vorab nicht bekannt ist, zum Beispiel eine Variable, die leer sein kann."
 rule.filesystem.rm-recursive-project.intent: "{arg} im Projekt rekursiv löschen"
 rule.filesystem.rm-recursive-project.reason: "{cmd} entfernt {arg}, einen Pfad im Projekt."
 rule.filesystem.secure-delete.intent: "Dateien sicher vernichten"

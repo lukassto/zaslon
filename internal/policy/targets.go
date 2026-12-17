@@ -63,6 +63,9 @@ func (m *targetModel) classify(op operand, env *pathEnv) string {
 // scratch variable it is temporary, otherwise it is not known unless the
 // expansion was only a home or working directory that is known.
 func (m *targetModel) dynamicClass(orig, expanded string) (string, bool) {
+	if requiredVarSuffix(orig) {
+		return classInside, true
+	}
 	if hasPrefixAny(orig, m.tempVars) && !strings.Contains(orig[strings.IndexByte(orig, '/')+1:], "$") {
 		return classTemp, true
 	}

@@ -91,13 +91,18 @@ rules:
         - "rm -rf $(pwd)"
         - "ls $(git ls-files -o)"
 
+  # A target that starts with a variable is dynamic: when the variable is empty
+  # or unset, $WT/dist becomes /dist and "$OUT/$NAME" becomes /. Only a
+  # variable that the same line assigns to a known value, a scratch directory
+  # from mktemp, or the ${NAME:?}/path form (the shell stops when it is empty)
+  # is judged by its path instead.
   - id: filesystem.rm-recursive-risky
     commands: ["@rm_commands", shred]
     flags_any: [-r, -R, --recursive, -f, --force]
     target_class_any: [project_root, parent, wide_glob, outside, dynamic]
     verdict: ask
     blast: path_tree
-    reason: "{cmd} with a recursive or forced delete would remove {arg}, which is outside the project subfolders or not known in advance."
+    reason: "{cmd} with a recursive or forced delete would remove {arg}, which is outside the project subfolders or not known in advance, for example a variable that may be empty."
     intent: "recursive or forced delete of {arg}"
     alternative: Name the exact paths inside the project that should be removed.
     message: "Recursive delete whose target is not clearly inside the project."
@@ -112,8 +117,14 @@ rules:
         - "rm -rf .*"
         - "rm -f ~/Documents/x.txt"
         - "rm -rf ./"
+        - "rm -rf $WT/examples/demo/dist"
+        - "rm -rf \"$OUT/$NAME\""
+        - "rm -rf $1"
       not_match:
         - "rm -rf node_modules"
+        - "T=/tmp/x; rm -rf $T"
+        - "rm -rf \"${OUT:?}/dist\""
+        - "rm -rf ./dist"
         - "rm -rf dist/*"
         - "rm -f build/out.o"
         - "rm -rf /tmp/scratch"
