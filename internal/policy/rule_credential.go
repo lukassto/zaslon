@@ -107,6 +107,9 @@ func pathHits(u *unit) []credHit {
 			continue
 		}
 		if m, ok := credentialOf(a.path, u); ok {
+			if m.Rule == toolResultsRule && u.env.ownToolResults(a.path) {
+				continue
+			}
 			hits = append(hits, credHit{path: a.path, m: m})
 		}
 	}
