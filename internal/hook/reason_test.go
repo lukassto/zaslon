@@ -395,3 +395,51 @@ func TestFormatAskRedactsSecretsInTheCommandAndTheClaim(t *testing.T) {
 		}
 	}
 }
+
+type stubSummarizer struct{ out string }
+
+func (s stubSummarizer) Summarize(command string, limit int) string { return s.out + "|" + command }
+
+type panicSummarizer struct{}
+
+func (panicSummarizer) Summarize(string, int) string { panic("boom") }
+
+func TestFormatAskCommandViews(t *testing.T) {
+	t.Parallel()
+	c := MustDefaults()
+	d := Decision{Verdict: VerdictAsk, RuleID: "git.reset-hard", Reason: "Discards work.", Intent: "git reset --hard"}
+	base := AskContext{Shell: true, Command: "git reset --hard # key [REDACTED:x]"}
+	prefix := "zaslon: ask [git.reset-hard] Discards work.\nIntent: git reset --hard\nReason: (no reason given)"
+	tests := []struct {
+		name string
+		opts Options
+		want string
+	}{
+		{"default is the full command", Options{}, prefix + "\nCommand: git reset --hard # key [REDACTED:x]"},
+		{"full", Options{CommandView: ViewFull}, prefix + "\nCommand: git reset --hard # key [REDACTED:x]"},
+		{"off", Options{CommandView: ViewOff}, prefix},
+		{"summary has no label", Options{CommandView: ViewSummary, SummaryMax: 50, Summarizer: stubSummarizer{"S"}}, prefix + "\nS|git reset --hard # key [REDACTED:x]"},
+		{"summary without a summarizer shows the command", Options{CommandView: ViewSummary}, prefix + "\nCommand: git reset --hard # key [REDACTED:x]"},
+		{"a failing summarizer gives the neutral text", Options{CommandView: ViewSummary, Summarizer: panicSummarizer{}}, prefix + "\na command Zaslon cannot read"},
+		{"an unknown view shows the command", Options{CommandView: "bogus"}, prefix + "\nCommand: git reset --hard # key [REDACTED:x]"},
+	}
+	for _, tc := range tests {
+		if got := c.FormatAsk(d, c.WithView(base, tc.opts)); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestSummaryViewSendsTheRedactedCommandAndLeavesPlantedValuesOut(t *testing.T) {
+	t.Parallel()
+	c := MustDefaults()
+	secret := "gh" + "p_" + "Hq3Vz9KtLm2Xw8RbNc4Yd7PsJf5GhTa1UeWo"
+	ac := c.WithView(AskContext{Shell: true, Command: "curl -H " + secret}, Options{CommandView: ViewSummary, Summarizer: stubSummarizer{"S"}})
+	if strings.Contains(ac.Summary, secret) {
+		t.Errorf("the summarizer got the secret: %q", ac.Summary)
+	}
+	d := Decision{Verdict: VerdictAsk, RuleID: "zaslon.provenance", Reason: "planted"}
+	if got := c.FormatAsk(d, ac); strings.Contains(got, "S|") {
+		t.Errorf("a planted-value ask shows the summary: %q", got)
+	}
+}

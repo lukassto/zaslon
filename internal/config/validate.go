@@ -55,6 +55,8 @@ func validators() map[string]checker {
 		"shell.wrappers_file":       absOrEmpty,
 		"hook.timeout":              duration(10*time.Millisecond, 10*time.Minute),
 		"hook.max_input_bytes":      intRange(1024, MaxHookInput),
+		"hook.command_view":         oneOf("summary", "full", "off"),
+		"hook.summary_max_chars":    intRange(40, 1000),
 		"host.matcher":              matcher,
 		"host.timeout_seconds":      intRange(1, maxHostTime),
 		"state.dir":                 absOrEmpty,

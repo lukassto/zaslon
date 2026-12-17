@@ -93,6 +93,60 @@ type AskContext struct {
 	// host named, which may be empty.
 	Subagent  bool
 	AgentType string
+	// View says how the command is shown: ViewSummary, ViewFull or ViewOff.
+	// The zero value is ViewFull. Summary is the text for ViewSummary, built
+	// by [Config.WithView] from the redacted command.
+	View    string
+	Summary string
+}
+
+// The ways an ask shows the command, see hook.command_view.
+const (
+	// ViewSummary shows a short line of what the command does, on a line of its
+	// own.
+	ViewSummary = "summary"
+	// ViewFull repeats the whole command after "Command:".
+	ViewFull = "full"
+	// ViewOff leaves the command out.
+	ViewOff = "off"
+)
+
+// CommandSummarizer turns a redacted command into a short line for a person.
+type CommandSummarizer interface {
+	Summarize(command string, limit int) string
+}
+
+// neutralSummary is shown when the summarizer fails, so that a bug in it never
+// hides that there is a command and never changes the verdict.
+const neutralSummary = "a command Zaslon cannot read"
+
+// WithView prepares ac for the view of the options. The summary is built from
+// the redacted command, so it holds the same labels the full view would. A
+// view of "summary" without a summarizer falls back to the full command, which
+// shows more and never less.
+func (c *Config) WithView(ac AskContext, opts Options) AskContext {
+	ac.View = opts.CommandView
+	switch ac.View {
+	case ViewOff, ViewFull:
+	case ViewSummary:
+		if opts.Summarizer == nil {
+			ac.View = ViewFull
+			break
+		}
+		ac.Summary = summarize(opts.Summarizer, redacted(ac.Command), opts.SummaryMax)
+	default:
+		ac.View = ViewFull
+	}
+	return ac
+}
+
+func summarize(s CommandSummarizer, command string, limit int) (out string) {
+	defer func() {
+		if recover() != nil {
+			out = neutralSummary
+		}
+	}()
+	return s.Summarize(command, limit)
 }
 
 // AskContextOf reads the agent of an input and the claim of its command.
@@ -174,11 +228,31 @@ func (c *Config) formatHead(d Decision, id, reason string, ac AskContext) string
 		case ac.Shell:
 			head.WriteString("\n" + c.Text("denial.no_reason"))
 		}
-		if cmd := Sanitize(redacted(ac.Command), c.Denial.MaxCommandRunes); ac.Shell && cmd != "" && !slices.Contains(c.Denial.NoCommandRules, id) {
-			head.WriteString("\n" + c.Text("denial.label_command") + cmd)
+		if ac.Shell && !slices.Contains(c.Denial.NoCommandRules, id) {
+			head.WriteString(c.commandLine(ac))
 		}
 	}
 	return head.String()
+}
+
+// commandLine is the line (with its line break) that shows the command, or ""
+// when the view leaves it out. The summary has no label: it is a line of its
+// own. The limit here is only a bound, the summarizer keeps its own length and
+// never gets a danger step cut by it.
+func (c *Config) commandLine(ac AskContext) string {
+	switch ac.View {
+	case ViewOff:
+		return ""
+	case ViewSummary:
+		if sum := Sanitize(ac.Summary, c.Denial.MaxCommandRunes); sum != "" {
+			return "\n" + sum
+		}
+		return ""
+	}
+	if cmd := Sanitize(redacted(ac.Command), c.Denial.MaxCommandRunes); cmd != "" {
+		return "\n" + c.Text("denial.label_command") + cmd
+	}
+	return ""
 }
 
 // redacted removes the secrets from a text the agent wrote before the ask shows

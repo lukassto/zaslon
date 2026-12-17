@@ -149,6 +149,8 @@ func TestResolveErrorsNameTheKey(t *testing.T) {
 		{"bad duration", "hook:\n  timeout: soon\n", nil, nil, "hook.timeout", CodeOutOfRange},
 		{"duration too long", "hook:\n  timeout: 1h\n", nil, nil, "hook.timeout", CodeOutOfRange},
 		{"input cap too high", "hook:\n  max_input_bytes: 99999999\n", nil, nil, "hook.max_input_bytes", CodeOutOfRange},
+		{"unknown command view", "hook:\n  command_view: brief\n", nil, nil, "hook.command_view", CodeBadValue},
+		{"summary too short", "hook:\n  summary_max_chars: 10\n", nil, nil, "hook.summary_max_chars", CodeOutOfRange},
 		{"relative state dir", "state:\n  dir: rel\n", nil, nil, "state.dir", CodeNotAbs},
 		{"relative notify command", "notify:\n  command: beep\n", nil, nil, "notify.command", CodeNotAbs},
 		{"unknown notify event", "notify:\n  on: [ask, sms]\n", nil, nil, "notify.on", CodeBadName},
