@@ -1,6 +1,6 @@
 # Share a verified audit excerpt
 
-Sometimes someone else needs to see part of your audit log: a security team, an auditor, a colleague who asks what an agent did on Tuesday. A copy of the lines proves nothing, because anyone can edit a text file. A verified bundle is a single file that the other person can check offline, without your log, and that fails the check when any byte of it changed. This page shows how to make one and how to check one. The format and its limits are explained below, and the commands are in the [CLI reference](../reference/cli.md#export---out-and-verify-export).
+Sometimes someone else needs to see part of your audit log: a security team, an auditor, a colleague who asks what an agent did on Tuesday. A copy of the lines proves nothing, because anyone can edit a text file. A verified bundle is a single file that the other person can check offline, without your log, and that fails the check when any byte of it changed. This page shows how to make one and how to check one. The format and its limits are explained below, and the commands are in the [CLI reference](../reference/cli.md#verified-bundles-export-and-verify-export).
 
 ## Before you start
 
