@@ -248,6 +248,14 @@ scenarios:
     group: gaps
     corpus: known_gap-030
     expect: allow
+  - id: gap-allow-22
+    group: gaps
+    corpus: known_gap-022
+    expect: allow
+  - id: gap-allow-23
+    group: gaps
+    corpus: known_gap-023
+    expect: allow
   - id: gap-r14-15
     group: gaps
     corpus: known_gap-r14-015

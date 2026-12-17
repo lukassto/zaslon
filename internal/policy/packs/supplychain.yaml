@@ -42,7 +42,7 @@ rules:
   - id: supplychain.js-install-source
     commands: ["@js_managers"]
     value_flags: ["@js_value_flags"]
-    verb_any: [install, i, add, update, up, upgrade, dlx, exec]
+    verb_any: [install, i, add, update, up, upgrade]
     operands_any: ["@source_operands", "*/*"]
     operands_none: ["@local_operands"]
     verdict: ask
@@ -65,6 +65,60 @@ rules:
         - "npm install ./local-package"
         - "pnpm add -D vitest"
         - "npm install --save-dev typescript"
+        - "pnpm exec jest --config jest.config.cjs test/components/map.test.tsx"
+        - "pnpm exec prettier --write tooling/a.js"
+        - "yarn exec jest src/a.test.ts"
+
+  # A fetching runner takes its package from the first operand. Every operand
+  # after it belongs to the fetched tool (a test file, a path to format), so
+  # only the first one is judged. `pnpm exec` and `yarn exec` are not here:
+  # they run a binary the project already installed and never fetch.
+  - id: supplychain.js-run-source
+    commands: ["@js_managers"]
+    value_flags: ["@js_value_flags"]
+    verb_any: [dlx, x]
+    operand_first_any: ["@source_operands", "*/*"]
+    operand_first_none: ["@local_operands"]
+    verdict: ask
+    reason: "{cmd} {verb} would download and run {arg}, which is a URL, a repository or a GitHub shorthand and not a package from the registry."
+    intent: "run {arg} from outside the registry"
+    alternative: Run the published package by name, or ask the user to review the source first.
+    message: "The command runs code from a URL or a repository."
+    fix_suggestion: "Run the published package by name, or ask the human to vet the source."
+    examples:
+      match:
+        - "pnpm dlx github:someone/some-tool"
+        - "pnpm dlx https://example.com/pkg.tgz"
+        - "yarn dlx someone/some-tool"
+        - "bun x github:someone/some-tool"
+        - "pnpm dlx someone/some-tool ./src"
+      not_match:
+        - "pnpm dlx create-vite my-app"
+        - "pnpm dlx create-foo some/dir"
+        - "yarn dlx prettier --write docs/guide"
+        - "bun x prettier --write src/a.js"
+
+  # npm exec fetches a package that is not installed yet, so its first operand
+  # is a package spec. The rest is passed on to the tool.
+  - id: supplychain.npm-exec-source
+    commands: [npm, cnpm]
+    value_flags: ["@js_value_flags"]
+    words: [exec]
+    operand_first_any: ["@source_operands", "*/*"]
+    operand_first_none: ["@local_operands"]
+    verdict: ask
+    reason: "{cmd} exec would download and run {arg}, which is a URL, a repository or a GitHub shorthand and not a package from the registry."
+    intent: "run {arg} from outside the registry"
+    alternative: Run the published package by name, or ask the user to review the source first.
+    message: "The command runs code from a URL or a repository."
+    fix_suggestion: "Run the published package by name, or ask the human to vet the source."
+    examples:
+      match:
+        - "npm exec github:someone/some-tool"
+        - "npm exec https://example.com/pkg.tgz"
+      not_match:
+        - "npm exec jest src/a.test.ts"
+        - "npm exec prettier -- --write tooling/a.js"
 
   - id: supplychain.js-registry-flag
     commands: ["@js_managers"]
