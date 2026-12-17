@@ -7,7 +7,6 @@ unknown_project = "(no working directory)"
 # Header
 brand = "Zaslon"
 chip = "Needs you"
-chip_countdown = "Needs you, {n} s"
 
 # What the request does, in one plain sentence
 sentence_bash_known = "{phrase}"
@@ -42,14 +41,24 @@ line_windows = "Time permissions here: {rows}"
 line_window = "{tool} {shape} ({minutes} min left)"
 line_window_project = "everything ({minutes} min left)"
 rows_separator = ", "
-footer_timeout = "No answer in {seconds} s: Claude Code asks in the terminal."
+# {time} is the time left as m:ss while counting, or the fixed wait ("5 min"); {host} the app.
+footer_timeout = "No answer in {time}: Claude Code also asks in {host}."
+host_unknown = "the terminal"
+wait_minutes = "{n} min"
+wait_seconds = "{n} s"
 footer_click_first = "Click the window first to use keys"
 
 # The reminder state: the wait is over and the question is also open in the host app
 reminder_title = "Waiting in {host}"
 reminder_title_unknown = "Waiting in Claude Code"
-reminder_text = "Claude Code asks there now. This window closes when it moves on, or after {minutes} min."
+reminder_text = "Claude Code asks there now. This window closes when it moves on."
+reminder_text_limited = "Claude Code asks there now. This window closes when it moves on, or after {minutes} min."
 close_label = "Close"
+ok_label = "OK"
+open_session_label = "Open session"
+open_app_label = "Open {app}"
+hint_open_session = "Bring the waiting Claude Code session forward. This does not answer the request."
+hint_open_app = "Bring {app} forward. This does not answer the request."
 
 # Why no time permission is offered
 refusal_no_project = "No time permission for a kind: the working directory is unknown."

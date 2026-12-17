@@ -13,6 +13,7 @@ import (
 	"github.com/lukassto/zaslon/internal/popup/bashread"
 	"github.com/lukassto/zaslon/internal/popup/conf"
 	"github.com/lukassto/zaslon/internal/popup/guard"
+	"github.com/lukassto/zaslon/internal/popup/hosts"
 	"github.com/lukassto/zaslon/internal/popup/look"
 	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/popup/sound"
@@ -181,12 +182,12 @@ func (a *App) service(cfg conf.Config, tok *look.Tokens) *service {
 			Sound: func() sound.Plan { return planner.Next(false) }, Player: e.player(), SoundTool: e.afplay(), Process: e.process(),
 		}
 	}
-	host := cfg.Hosts.Names[e.Getenv(cfg.Hosts.EnvVar)]
+	resolver := hosts.Resolver{Cfg: cfg.Hosts, Getenv: e.Getenv, Executable: e.executable()}
 	return &service{
 		cfg: cfg, m: a.m, rules: bashread.NewShapeRules(cfg.Shape), windows: a.windowStore(cfg),
 		events: store.NewEvents(e.StateDir, e.clock), runner: runner, matcher: e.Matcher, env: e, warn: a.warn,
-		presenter: present.NewPresenter(a.m, cfg, e.Home, host),
-		notify:    func(body string) { window.Notify(e.process(), e.osascript(), a.m.T("notify_title"), body) },
+		presenter: present.NewPresenter(a.m, cfg, e.Home), hosts: resolver,
+		notify: func(body string) { window.Notify(e.process(), e.osascript(), a.m.T("notify_title"), body) },
 	}
 }
 

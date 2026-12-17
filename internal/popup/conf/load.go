@@ -35,13 +35,13 @@ func between(name string, v, low, high int) error {
 func (c Config) validate() error {
 	checks := []error{
 		between("popup.wait_seconds", c.Popup.WaitSeconds, 1, MaxPopupSeconds),
-		between("popup.reminder_max_minutes", c.Popup.ReminderMaxMinutes, 1, MaxReminderMinutes),
+		between("popup.reminder_max_minutes", c.Popup.ReminderMaxMinutes, 0, MaxReminderMinutes),
 		between("popup.first_line_grace_seconds", c.Popup.FirstLineGrace, 1, 60),
 		between("popup.log_stderr_chars", c.Popup.LogStderrChars, 0, 2000),
 		between("popup.sound_wait_seconds", c.Popup.SoundWaitSeconds, 1, 60),
 		between("learn.match_timeout_ms", c.Learn.MatchTimeoutMS, 1, MaxMatchMS),
 		between("learn.apply_timeout_ms", c.Learn.ApplyTimeoutMS, 1, MaxApplyMS),
-		c.validateReturn(), c.validateDiagnostics(), c.validateDisplay(), c.validateWindows(),
+		c.validateReturn(), c.validateCountdown(), c.Hosts.validate(), c.validateDiagnostics(), c.validateDisplay(), c.validateWindows(),
 	}
 	return errors.Join(checks...)
 }
@@ -51,6 +51,14 @@ func (c Config) validateReturn() error {
 		return errors.New(`popup.return_answer must be "deny" or "once"`)
 	}
 	return nil
+}
+
+func (c Config) validateCountdown() error {
+	switch c.Popup.Countdown {
+	case CountdownAlways, CountdownLast, CountdownOff:
+		return nil
+	}
+	return errors.New(`popup.countdown must be "always", "last" or "off"`)
 }
 
 func (c Config) validateDiagnostics() error {

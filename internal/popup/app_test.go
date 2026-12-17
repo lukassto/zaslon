@@ -134,7 +134,7 @@ func TestAllowOnceAndDeny(t *testing.T) {
 	if rec := r.lastRun(); rec["reason"] != "answered" || rec["button_index"] != 0.0 {
 		t.Errorf("last run = %v", rec)
 	}
-	if len(r.runner.calls) != 1 || r.runner.waits[0] != 60 {
+	if len(r.runner.calls) != 1 || r.runner.waits[0] != 300 {
 		t.Errorf("calls %d waits %v", len(r.runner.calls), r.runner.waits)
 	}
 	req := r.runner.calls[0]
@@ -488,5 +488,83 @@ func TestRender(t *testing.T) {
 	}
 	if got := Render(Outcome{Behavior: Deny, Message: "no"}); !strings.Contains(got, `"behavior":"deny","message":"no"`) {
 		t.Errorf("deny = %s", got)
+	}
+}
+
+func (r *rig) setEnv(env map[string]string) {
+	r.env.Getenv = func(k string) string { return env[k] }
+}
+
+func TestHostActionIsPreparedByTheHookFromItsEnvironment(t *testing.T) {
+	tests := []struct {
+		name   string
+		env    map[string]string
+		config string
+		title  string
+		kind   string // empty: no action
+		label  string
+		close  string
+	}{
+		{"vscode", map[string]string{"TERM_PROGRAM": "vscode", "HOME": "/Users/x"}, "", "Waiting in VS Code", "session", "Open session", "Close"},
+		{"ghostty", map[string]string{"TERM_PROGRAM": "ghostty"}, "", "Waiting in Ghostty", "app", "Open Ghostty", "Close"},
+		{"cursor", map[string]string{"TERM_PROGRAM": "vscode", "__CFBundleIdentifier": "com.todesktop.230313mzl4w4u92"}, "", "Waiting in Cursor", "app", "Open Cursor", "Close"},
+		{"unknown host", map[string]string{"TERM_PROGRAM": "unheard"}, "", "Waiting in Claude Code", "", "", "OK"},
+		{"open_session off", map[string]string{"TERM_PROGRAM": "vscode"}, "[popup]\nopen_session = false\n", "Waiting in VS Code", "", "", "OK"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+			r.setEnv(tc.env)
+			if tc.config != "" {
+				if err := os.MkdirAll(r.env.StateDir, 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(r.env.StateDir, "config.toml"), []byte(tc.config), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			r.hook("Bash", `{"command":"git push"}`)
+			req := r.runner.calls[0]
+			if req.ReminderTitle != tc.title || req.CloseLabel != tc.close || req.OpenLabel != tc.label {
+				t.Errorf("title %q close %q open %q", req.ReminderTitle, req.CloseLabel, req.OpenLabel)
+			}
+			if tc.kind == "" {
+				if req.Open != nil {
+					t.Errorf("action %+v", req.Open)
+				}
+				return
+			}
+			if req.Open == nil || req.Open.Kind != tc.kind {
+				t.Fatalf("action %+v", req.Open)
+			}
+			for _, step := range req.Open.Steps {
+				if !strings.HasPrefix(step[0], "/") {
+					t.Errorf("program %q", step[0])
+				}
+			}
+			if tc.name == "vscode" {
+				last := req.Open.Steps[len(req.Open.Steps)-1]
+				if last[1] != "vscode://anthropic.claude-code/open?session=s-1" || req.Open.Env["HOME"] != "/Users/x" {
+					t.Errorf("last step %q env %v", last, req.Open.Env)
+				}
+			}
+		})
+	}
+}
+
+func TestHostileSessionAndCwdNeverReachTheAction(t *testing.T) {
+	r := newRig(t)
+	raw := `{"hook_event_name":"PermissionRequest","session_id":"s-1\nopen -a Calculator","cwd":"/tmp/x\n--bad","tool_name":"Bash","tool_input":{"command":"git push"}}`
+	r.hookRaw(raw)
+	req := r.runner.calls[0]
+	if req.Open == nil || req.Open.Kind != "app" {
+		t.Fatalf("action %+v", req.Open)
+	}
+	for _, step := range req.Open.Steps {
+		for _, arg := range step {
+			if strings.ContainsAny(arg, "\n") || strings.Contains(arg, "Calculator") || strings.Contains(arg, "--bad") {
+				t.Errorf("hostile value in %q", step)
+			}
+		}
 	}
 }

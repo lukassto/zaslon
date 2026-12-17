@@ -2,6 +2,7 @@ package popup
 
 import (
 	"io"
+	"os"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/popup/guard"
@@ -36,6 +37,21 @@ type Env struct {
 	Spawn   window.Spawner
 	Player  sound.Player
 	Process proc.Runner
+	// Executable says whether a path is an existing executable file; nil means
+	// the real file system. Used to find the programs a host action needs.
+	Executable func(string) bool
+}
+
+func (e Env) executable() func(string) bool {
+	if e.Executable != nil {
+		return e.Executable
+	}
+	return isExecutable
+}
+
+func isExecutable(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
 }
 
 func (e Env) osascript() string {

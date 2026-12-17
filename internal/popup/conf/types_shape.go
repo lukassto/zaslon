@@ -21,10 +21,46 @@ type Headline struct {
 	Danger           map[string]int `toml:"danger"`
 }
 
-// Hosts is the [hosts] table: names of the app that runs Claude Code.
+// HostMatch is one test of a host row against the hook environment: Var equals
+// Equals, starts with Prefix, or (Set) is not empty. Exactly one of the three is given.
+type HostMatch struct {
+	Var    string `toml:"var"`
+	Equals string `toml:"equals"`
+	Prefix string `toml:"prefix"`
+	Set    bool   `toml:"set"`
+}
+
+// HostApp is one app that can run Claude Code: how it is recognised, how it is
+// named and which actions the reminder may offer for it, best first.
+type HostApp struct {
+	Name     string      `toml:"name"`
+	Rank     int         `toml:"rank"`
+	BundleID string      `toml:"bundle_id"`
+	Scheme   string      `toml:"scheme"`
+	Strict   bool        `toml:"strict_bundle"`
+	Match    []HostMatch `toml:"match"`
+	Actions  []string    `toml:"actions"`
+}
+
+// HostAction is a recipe the window may run after a click: argument lists that are
+// executed one after the other without a shell. Placeholders in braces are filled by
+// the hook from validated values only (see [Placeholders]).
+type HostAction struct {
+	Label    string     `toml:"label"`
+	Programs []string   `toml:"programs"`
+	Steps    [][]string `toml:"steps"`
+}
+
+// Hosts is the [hosts] table: the apps that run Claude Code and what the
+// reminder can do for each.
 type Hosts struct {
-	EnvVar string            `toml:"env_var"`
-	Names  map[string]string `toml:"names"`
+	BundleEnv       string                `toml:"bundle_env"`
+	PaneEnv         string                `toml:"pane_env"`
+	ItermEnv        string                `toml:"iterm_env"`
+	EnvPass         []string              `toml:"env_pass"`
+	ActionTimeoutMS int                   `toml:"action_timeout_ms"`
+	Apps            map[string]HostApp    `toml:"apps"`
+	Actions         map[string]HostAction `toml:"actions"`
 }
 
 // Learn is the [learn] table.

@@ -7,6 +7,7 @@ import (
 	"github.com/lukassto/zaslon/internal/popup/bashread"
 	"github.com/lukassto/zaslon/internal/popup/conf"
 	"github.com/lukassto/zaslon/internal/popup/guard"
+	"github.com/lukassto/zaslon/internal/popup/hosts"
 	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/popup/store"
 	"github.com/lukassto/zaslon/internal/popup/text"
@@ -23,6 +24,7 @@ type service struct {
 	runner    window.Runner
 	notify    func(body string)
 	presenter *present.Presenter
+	hosts     hosts.Resolver
 	matcher   guard.Matcher
 	env       Env
 	warn      func(string)
@@ -51,7 +53,7 @@ func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 		}
 	}
 	offer, report := s.offer(h, raw)
-	req := s.presenter.Build(h, present.Context{Root: root, Shape: shape, Windows: s.open(root, now), Learn: offer})
+	req := s.presenter.Build(h, present.Context{Root: root, Shape: shape, Windows: s.open(root, now), Learn: offer, Host: s.hosts.Resolve(hosts.Input{SessionID: h.SessionID, Cwd: h.Cwd}, s.cfg.Popup.OpenSession)})
 	req = s.withEvent(h.SessionID, req)
 	started := s.env.Now()
 	res := s.runner.Ask(req, s.cfg.Popup.WaitSeconds)
