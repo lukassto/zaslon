@@ -74,8 +74,8 @@ func generatedPackSecrets() PackFile {
 				Message:       "The command line contains a literal secret.",
 				FixSuggestion: "Read the secret from a variable or a file instead of typing it, and ask the human to provide it.",
 				Examples: Examples{
-					Match:    []string{"curl -H 'PRIVATE-TOKEN: {{fake:gitlab_pat}}' https://gitlab.example/api/v4/projects", "git clone https://x:{{fake:github_pat}}@github.example/o/r.git", "WebFetch:https://api.example/v1?key={{fake:gitlab_pat}}"},
-					NotMatch: []string{"curl -H \"PRIVATE-TOKEN: $GITLAB_TOKEN\" https://gitlab.example/api/v4/projects", "git commit -m 'rotate the gitlab token'", "echo {{fake:gitlab_pat_placeholder}}", "WebFetch:https://docs.example/tokens"},
+					Match:    []string{"curl -H 'PRIVATE-TOKEN: {{fake:gitlab_pat}}' https://gitlab.example/api/v4/projects", "git clone https://x:{{fake:github_pat}}@github.example/o/r.git", "WebFetch:https://api.example/v1?key={{fake:gitlab_pat}}", "curl -H \"Authorization: Bearer {{fake:bearer_token}}\" https://api.example.com/v1", "curl -H \"Authorization: token {{fake:github_pat}}\" https://api.github.com/user", "curl -H \"Authorization: Basic {{fake:basic_credentials}}\" https://api.example.com/v1"},
+					NotMatch: []string{"curl -H \"PRIVATE-TOKEN: $GITLAB_TOKEN\" https://gitlab.example/api/v4/projects", "git commit -m 'rotate the gitlab token'", "echo {{fake:gitlab_pat_placeholder}}", "WebFetch:https://docs.example/tokens", "curl -H \"Authorization: Bearer $TOKEN\" https://api.example.com/v1", "curl -H \"Authorization: Bearer ${GH_TOKEN}\" https://api.example.com/v1", "curl -H \"Authorization: Bearer <token>\" https://api.example.com/v1", "curl -H \"Authorization: Bearer xxxxxxxxxxxxxxxxxxxxxxxx\" https://api.example.com/v1"},
 				},
 			},
 			{
