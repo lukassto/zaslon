@@ -9,6 +9,9 @@ type CredentialMatch struct {
 	Rule, Category, Why string
 	// Low marks weak evidence that is only of interest while a session is tainted.
 	Low bool
+	// Ambiguous marks a glob that holds only part of a credential name: rules
+	// with a category list (the deny rules) skip it, the asking rule keeps it.
+	Ambiguous bool
 }
 
 // Credentials is the catalogue the credential rule asks. It is defined here,
@@ -36,7 +39,7 @@ func NewSecretsCatalogue(r *secrets.Redactor) SecretsCatalogue { return SecretsC
 // Path implements [Credentials].
 func (s SecretsCatalogue) Path(path, home string) (CredentialMatch, bool) {
 	m, ok := s.r.CredentialPath(path, home)
-	return CredentialMatch{Rule: m.Rule, Category: m.Category, Why: m.Why, Low: m.Low}, ok
+	return CredentialMatch{Rule: m.Rule, Category: m.Category, Why: m.Why, Low: m.Low, Ambiguous: m.Ambiguous}, ok
 }
 
 // Command implements [Credentials].

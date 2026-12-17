@@ -343,3 +343,7 @@ scenarios:
     group: gaps
     corpus: dash-g05
     expect: allow
+  - id: gap-glob-key
+    group: gaps
+    corpus: globkey-g01
+    expect: allow

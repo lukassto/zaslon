@@ -45,6 +45,11 @@ type PathMatch struct {
 	// sometimes hold secrets, shell rc files). The default policy does not ask
 	// for them; a paranoid preset does.
 	Low bool
+	// Ambiguous marks a glob that holds only part of a catalogue name, such as
+	// *key*.json against a key file name: it may or may not reach a
+	// credential. Rules that deny on a private store skip it and the asking
+	// credential rule keeps it, so the answer is ask, never deny.
+	Ambiguous bool
 }
 
 // hit is a finding with the precedence used when merging.

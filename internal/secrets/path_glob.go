@@ -11,51 +11,61 @@ import (
 // path segment made of wildcards alone (the * in ~/.aws/*) stand for a
 // concrete catalogue name, and only after at least one named segment. Without
 // this, every cat * would match every name pattern such as **/*.pem.
-func segsIntersect(pat, p []string, rooted bool) bool {
+//
+// minLevel is the weakest segment agreement that counts, see segLevel.
+func segsIntersect(pat, p []string, rooted bool, minLevel int) bool {
+	x := &intersection{pat: pat, p: p, rooted: rooted, minLevel: minLevel}
 	// table[i][j]: pat[i:] and p[j:] can describe the same remainder.
-	np, nq := len(pat), len(p)
-	table := make([][]bool, np+1)
-	for i := range table {
-		table[i] = make([]bool, nq+1)
+	x.table = make([][]bool, len(pat)+1)
+	for i := range x.table {
+		x.table[i] = make([]bool, len(p)+1)
 	}
-	for i := np; i >= 0; i-- {
-		for j := nq; j >= 0; j-- {
-			table[i][j] = intersectCell(table, pat, p, i, j, rooted)
+	for i := len(pat); i >= 0; i-- {
+		for j := len(p); j >= 0; j-- {
+			x.table[i][j] = x.cell(i, j)
 		}
 	}
-	return table[0][0]
+	return x.table[0][0]
 }
 
-func intersectCell(table [][]bool, pat, p []string, i, j int, rooted bool) bool {
-	np, nq := len(pat), len(p)
+// intersection is the state of one segsIntersect run.
+type intersection struct {
+	pat, p   []string
+	rooted   bool
+	minLevel int
+	table    [][]bool
+}
+
+func (x *intersection) cell(i, j int) bool {
 	switch {
-	case i == np && j == nq:
+	case i == len(x.pat) && j == len(x.p):
 		return true
-	case isStar(pat, i):
-		return cellAt(table, i+1, j) || cellAt(table, i, j+1)
-	case isStar(p, j):
-		return cellAt(table, i, j+1) || cellAt(table, i+1, j)
+	case isStar(x.pat, i):
+		return x.at(i+1, j) || x.at(i, j+1)
+	case isStar(x.p, j):
+		return x.at(i, j+1) || x.at(i+1, j)
 	}
-	return namesMatch(table, pat, p, i, j, rooted)
+	return x.namesMatch(i, j)
 }
 
 // namesMatch compares the named segments at pat[i] and p[j] and, when they
 // can name the same file, continues with the rest.
-func namesMatch(table [][]bool, pat, p []string, i, j int, rooted bool) bool {
-	if i >= len(pat) || j >= len(p) {
+func (x *intersection) namesMatch(i, j int) bool {
+	if i >= len(x.pat) || j >= len(x.p) {
 		return false
 	}
-	return cellAt(table, i+1, j+1) && segComparable(p[j], j, rooted) && segMatch(pat[i], p[j])
+	return x.at(i+1, j+1) && segComparable(x.p[j], j, x.rooted) &&
+		segLevel(x.pat[i], x.p[j], !x.rooted && i == len(x.pat)-1) >= x.minLevel
+}
+
+// at reads a table cell, with cells outside the table counting as false.
+func (x *intersection) at(i, j int) bool {
+	return i < len(x.table) && j < len(x.table[i]) && x.table[i][j]
 }
 
 // isStar reports whether segment k exists and is the "**" wildcard.
 func isStar(segs []string, k int) bool {
 	return k < len(segs) && segs[k] == "**"
-}
-
-// cellAt reads a table cell, with cells outside the table counting as false.
-func cellAt(table [][]bool, i, j int) bool {
-	return i < len(table) && j < len(table[i]) && table[i][j]
 }
 
 // segComparable reports whether the path segment at index j may stand for a
@@ -91,4 +101,100 @@ func segMatch(pat, p string) bool {
 func globMatch(pattern, name string) bool {
 	ok, err := path.Match(pattern, name)
 	return err == nil && ok
+}
+
+// Agreement levels of one name segment, see segLevel.
+const (
+	levelNone   = 0 // The names cannot be the same file.
+	levelWeak   = 1 // A glob that could reach the catalogue name, but only by chance.
+	levelStrong = 2 // A literal name, or a glob that names the distinguishing part.
+)
+
+// segLevel grades segMatch for the last segment of a pattern that is not
+// anchored below a known directory (**/name). There the file name is the only
+// evidence, and a glob that spells nothing but the extension, such as *.json
+// against **/client_secret*.json, would reach it only through a name nobody
+// wrote: every source glob would count as a key file. Such a glob is no match.
+// A glob that holds part of the distinguishing text of the name, such as
+// *secret*.json, is weak: it may or may not reach it, so callers ask instead of
+// deny. Everything else, and every segment of an anchored pattern (~/.ssh/id_*,
+// where the directory already says what it is), keeps its full strength.
+func segLevel(pat, p string, bareName bool) int {
+	if !segMatch(pat, p) {
+		return levelNone
+	}
+	if !bareName || pat == p || !strings.ContainsAny(p, "*?[") {
+		return levelStrong
+	}
+	stem := strings.TrimSuffix(pat, nameExt(pat))
+	dist := longestRun(literalRuns(stem))
+	if dist == "" {
+		// The extension is the whole distinguishing part (*.pem, *.tfstate).
+		return levelStrong
+	}
+	ext := nameExt(pat)
+	runs := literalRuns(p)
+	generic := ext != ""
+	for _, r := range runs {
+		if strings.Contains(r, dist) {
+			return levelStrong
+		}
+		if !strings.Contains(ext, r) {
+			generic = false
+		}
+	}
+	if generic {
+		return levelNone
+	}
+	return levelWeak
+}
+
+// nameExt returns the extension of a catalogue name, dot included, or "" when
+// the name has none (.env is a name, not an extension) or the extension itself
+// holds a wildcard (*.tfstate.*).
+func nameExt(name string) string {
+	i := strings.LastIndexByte(name, '.')
+	if i <= 0 || strings.ContainsAny(name[i:], "*?[") {
+		return ""
+	}
+	return name[i:]
+}
+
+// literalRuns splits a glob segment at its wildcards and bracket classes and
+// returns the literal pieces.
+func literalRuns(s string) []string {
+	var runs []string
+	var cur strings.Builder
+	flush := func() {
+		if cur.Len() > 0 {
+			runs = append(runs, cur.String())
+			cur.Reset()
+		}
+	}
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '*', '?':
+			flush()
+		case '[':
+			flush()
+			if end := strings.IndexByte(s[i:], ']'); end > 0 {
+				i += end
+			}
+		default:
+			cur.WriteByte(s[i])
+		}
+	}
+	flush()
+	return runs
+}
+
+// longestRun returns the longest string of runs, the first one on a tie.
+func longestRun(runs []string) string {
+	best := ""
+	for _, r := range runs {
+		if len(r) > len(best) {
+			best = r
+		}
+	}
+	return best
 }
