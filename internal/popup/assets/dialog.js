@@ -3,7 +3,8 @@
 // timeout marker when the wait is over. After the marker the script does not exit: the
 // window turns into a reminder ("Waiting in VS Code") that never prints again and exits
 // by itself (or, with req.reminder off, the window just closes). No network, no sockets, writes
-// nothing. It reads, in the reminder, one event timestamp file. The reminder may start the
+// nothing; the one file it removes is req.slot_file, its stacking position, when the reminder ends. It
+// reads, in the reminder, two event timestamp files (the session's and the request's own call). The reminder may start the
 // programs of req.open_action (prepared by the hook, run without a shell, only after a click or
 // Cmd-Return on the armed button; see runOpen). The sound is played by the hook (afplay), not here.
 //
@@ -1225,7 +1226,7 @@ function screenRoom() {
 
 // Centred on the screen, the top edge at one third of the height; never below the
 // visible area. Returns the resting origin.
-function place(ui) {
+function place(ui, req) {
   const screen = $.NSScreen.mainScreen;
   if (screen.isNil()) {
     ui.win.center;
@@ -1234,9 +1235,13 @@ function place(ui) {
   const area = screen.visibleFrame;
   const left = Number(area.origin.x) + (Number(area.size.width) - ui.width) / 2;
   const topEdge = Number(area.origin.y) + Number(area.size.height) - Number(area.size.height) / T.size.window_top_divisor;
-  const bottom = Math.max(Number(area.origin.y), topEdge - ui.total);
-  ui.win.setFrameOrigin($.NSMakePoint(left, bottom));
-  return { x: left, y: bottom };
+  // A further window of a request that waits at the same time lies down and to the right of
+  // the first one (stack_dx/stack_dy come from the hook), but never off the visible area.
+  const right = Number(area.origin.x) + Number(area.size.width) - ui.width;
+  const x = Math.min(left + Number(req.stack_dx || 0), Math.max(left, right));
+  const bottom = Math.max(Number(area.origin.y), topEdge - ui.total - Number(req.stack_dy || 0));
+  ui.win.setFrameOrigin($.NSMakePoint(x, bottom));
+  return { x: x, y: bottom };
 }
 
 // ---------------------------------------------------------------- keys and state
@@ -2317,6 +2322,14 @@ function leave(ui, req, app, kind) {
   ui.win.orderOut($());
 }
 
+// A reminder outlives the hook, so it gives its stacking position (a file the hook made) back
+// itself. Every other state ends with the hook, which gives the position back.
+function releaseSlot(req) {
+  if (req.slot_file) {
+    $.NSFileManager.defaultManager.removeItemAtPathError($(req.slot_file), $());
+  }
+}
+
 // Reads the session's last event time written by "zaslon-popup event" (read only).
 function latestEvent(path) {
   if (!path) {
@@ -2369,7 +2382,9 @@ function reminderDone(ui, req, now) {
   }
   if (now >= ui.nextEventCheck) {
     ui.nextEventCheck = now + EVENT_POLL_MS;
-    return latestEvent(req.event_file) > req.event_since;
+    // Only the end of this request's own tool call, or a session level event (the turn ended),
+    // ends the reminder. A call of a parallel request does not: that one still waits.
+    return Math.max(latestEvent(req.event_file), latestEvent(req.call_event_file)) > req.event_since;
   }
   return false;
 }
@@ -2568,7 +2583,7 @@ function run(argv) {
     }
     return DRY;
   }
-  ui.rest = place(ui);
+  ui.rest = place(ui, req);
   // Fully opaque from the first frame; the entrance only moves the window.
   ui.win.alphaValue = 1;
   state.startedAt = Date.now();
@@ -2628,7 +2643,11 @@ function run(argv) {
     }
     if (reported && !ui.win.visible && !req.headless) {
       endInputLog(req);
-      return state.mode === "reminder" ? $.exit(0) : CANCEL;
+      if (state.mode === "reminder") {
+        releaseSlot(req);
+        return $.exit(0);
+      }
+      return CANCEL;
     }
     if (state.mode === "review") {
       if (state.closeRequested || now - state.startedAt >= req.review_max_minutes * SECONDS_PER_MINUTE * MS_PER_SECOND || (autoCloseMs > 0 && now - state.startedAt >= autoCloseMs)) {
@@ -2641,6 +2660,7 @@ function run(argv) {
     if (state.mode === "reminder") {
       if (reminderDone(ui, req, now) || (autoCloseMs > 0 && now - state.startedAt >= autoCloseMs)) {
         endInputLog(req);
+        releaseSlot(req);
         leave(ui, req, app, "deny");
         $.exit(0);
       }

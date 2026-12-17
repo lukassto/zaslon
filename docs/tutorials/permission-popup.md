@@ -40,7 +40,7 @@ Keep the timeout above `popup.wait_seconds` plus `popup.first_line_grace_seconds
 
 ## Optional: the event hook
 
-A reminder window stays open after the wait, so you notice that Claude is still waiting. By default it has no time limit (`popup.reminder_max_minutes = 0`), so without the event hook it stays until you close it. To close it as soon as you answer in the terminal, register `zaslon popup event` for `PreToolUse`, `PostToolUse` and `Stop`. It records that the session moved on and prints nothing.
+A reminder window stays open after the wait, so you notice that Claude is still waiting. By default it has no time limit (`popup.reminder_max_minutes = 0`), so without the event hook it stays until you close it. To close it as soon as you answer in the terminal, register `zaslon popup event` for `PreToolUse`, `PostToolUse` and `Stop`. It prints nothing. The end of a tool call closes the reminder of that call only, and `Stop` closes every reminder of the session, so a parallel request that still waits keeps its window.
 
 ## Answers and keys
 
@@ -56,6 +56,12 @@ Clicks and keys count only after a short arming delay (600 ms), so a keystroke y
 While the window waits, the footer counts down the time left as minutes and seconds, for example "No answer in 4:59: Claude Code also asks in VS Code." The chip stays "Needs you". Set `popup.countdown` to `"last"` to show the fixed sentence ("No answer in 5 min: ...") until the last seconds, or to `"off"` to never count.
 
 After the wait the window turns into a reminder with no answer buttons, and the hook hands over to Claude Code's own prompt. The reminder never answers the request. It closes when the session continues, on Close, or on Esc. Set `popup.reminder = false` to close the window when the wait ends instead. Set `popup.reminder_max_minutes` above 0 to close the reminder by itself after that many minutes.
+
+## Several requests at once
+
+When parallel tool calls or subagents ask at the same time, every request gets its own window, and each further window lies a little down and to the right of the one before, so you see all of them. Answer each one. A window that nobody answers turns into a reminder after the wait, and the host then asks itself. A background subagent cannot show a prompt, so Claude Code reports that call as denied.
+
+To find out later why a call was denied, run `zaslon popup doctor`. It lists the newest runs with their reason and behavior. `fallback` means the popup gave no answer.
 
 ## Open the waiting session
 

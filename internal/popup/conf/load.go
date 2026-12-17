@@ -39,6 +39,8 @@ func (c Config) validate() error {
 		between("popup.first_line_grace_seconds", c.Popup.FirstLineGrace, 1, 60),
 		between("popup.log_stderr_chars", c.Popup.LogStderrChars, 0, 2000),
 		between("popup.sound_wait_seconds", c.Popup.SoundWaitSeconds, 1, 60),
+		between("popup.stack_max", c.Popup.StackMax, 1, 20),
+		between("popup.stack_stale_minutes", c.Popup.StackStaleMinutes, 1, 10080),
 		between("learn.match_timeout_ms", c.Learn.MatchTimeoutMS, 1, MaxMatchMS),
 		between("learn.apply_timeout_ms", c.Learn.ApplyTimeoutMS, 1, MaxApplyMS),
 		c.validateReturn(), c.validateCountdown(), c.Hosts.validate(), c.validateDiagnostics(), c.validateDisplay(), c.validateWindows(),
@@ -67,7 +69,9 @@ func (c Config) validateDiagnostics() error {
 		return errors.New("diagnostics.probe_ms must be positive and ascending")
 	}
 	return errors.Join(between("diagnostics.probe_timeout_seconds", d.ProbeTimeoutSeconds, 1, 60),
-		between("diagnostics.input_log_max", d.InputLogMax, 1, 100000))
+		between("diagnostics.input_log_max", d.InputLogMax, 1, 100000),
+		between("diagnostics.run_history", d.RunHistory, 1, 1000),
+		between("diagnostics.doctor_runs", d.DoctorRuns, 1, 50))
 }
 
 func (c Config) validateDisplay() error {

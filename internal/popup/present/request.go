@@ -73,7 +73,11 @@ type Request struct {
 	OpenKeys      []string    `json:"open_keys"`
 	Open          *hosts.Open `json:"open_action"`
 	EventFile     string      `json:"event_file"`
+	CallEventFile string      `json:"call_event_file"`
 	EventSince    float64     `json:"event_since"`
+	StackDX       float64     `json:"stack_dx"`
+	StackDY       float64     `json:"stack_dy"`
+	SlotFile      string      `json:"slot_file"`
 	Learn         *LearnRow   `json:"learn"`
 }
 

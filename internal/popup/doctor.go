@@ -129,7 +129,7 @@ func (a *App) checks() []Check {
 	if osa.OK {
 		checks = append(checks, a.checkScript(cfg, tok))
 	}
-	return append(checks, a.checkLearn(cfg), a.checkSounds(tok), a.checkMark(tok), a.checkEvents(), a.checkState(), a.lastRun())
+	return append(checks, a.checkLearn(cfg), a.checkSounds(tok), a.checkMark(tok), a.checkEvents(), a.checkState(), a.lastRun(), a.recentRuns(cfg))
 }
 
 func (a *App) checkOsascript() Check {
@@ -317,6 +317,35 @@ func (a *App) lastRun() Check {
 		return "none"
 	}
 	return good(name, m.T("doctor_last_info", "reason", f("reason"), "time", f("timestamp"), "button", f("button_index"), "code", f("osascript_exit_code"), "ms", f("elapsed_ms")))
+}
+
+// recentRuns lists the newest runs of the history, so "why was this call
+// denied" can be answered when requests ran in parallel and last-run.json only
+// holds the newest one.
+func (a *App) recentRuns(cfg conf.Config) Check {
+	m, name := a.m, a.m.T("doctor_runs")
+	runs := store.ReadRuns(a.env.StateDir, cfg.Diagnostics.DoctorRuns)
+	if len(runs) == 0 {
+		return good(name, m.T("doctor_runs_none"))
+	}
+	f := func(r map[string]any, k string) string {
+		if v := r[k]; v != nil {
+			return fmt.Sprint(v)
+		}
+		return "none"
+	}
+	parts := make([]string, 0, len(runs))
+	for _, r := range runs {
+		parts = append(parts, m.T("doctor_runs_item", "time", f(r, "timestamp"), "reason", f(r, "reason"), "behavior", f(r, "behavior"), "tool", f(r, "tool"),
+			"call", shortHash(f(r, "call")), "slot", f(r, "slot"), "ms", f(r, "elapsed_ms")))
+	}
+	return good(name, m.T("doctor_runs_some", "count", strconv.Itoa(len(runs)), "runs", strings.Join(parts, "; ")))
+}
+
+// shortHash keeps the first characters of a hash: enough to tell two calls apart.
+func shortHash(h string) string {
+	const shown = 8
+	return h[:min(len(h), shown)]
 }
 
 // isWav reports whether the bytes start like a RIFF WAVE file.

@@ -22,6 +22,16 @@ type Outcome struct {
 	Message   string
 	Result    *window.Result
 	ElapsedMS int
+	Meta      RunMeta
+}
+
+// RunMeta says which request a run was, without any request text: hashes of the
+// call and the session, the tool name, whether a subagent asked and the
+// window position.
+type RunMeta struct {
+	Call, Session, Tool string
+	Subagent            bool
+	Slot                *int
 }
 
 type decision struct {

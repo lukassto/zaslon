@@ -287,10 +287,13 @@ func TestTimeoutMarkerBecomesTheReminderAndAnswersNothing(t *testing.T) {
 	if r.lastRun()["reason"] != "timeout_reminder" || !strings.Contains(stderr, "timeout_reminder") {
 		t.Errorf("last run %v stderr %q", r.lastRun(), stderr)
 	}
-	entries, err := os.ReadDir(filepath.Join(r.state, "events"))
+	// The request only names its event files; the event hook writes them.
 	p := r.payload()
-	if err != nil || len(entries) != 1 || p["event_file"] == "" || p["event_since"] == 0.0 {
-		t.Errorf("the reminder has no event file: %v %v %v", entries, err, p["event_file"])
+	if p["event_file"] == "" || p["call_event_file"] == "" || p["event_since"] == 0.0 {
+		t.Errorf("the reminder has no event files: %v %v", p["event_file"], p["call_event_file"])
+	}
+	if _, err := os.Stat(filepath.Join(r.state, "events")); err == nil {
+		t.Error("a request wrote an event file: it would end the reminders of its parallel requests")
 	}
 }
 
