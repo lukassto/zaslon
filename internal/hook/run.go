@@ -63,6 +63,14 @@ type Options struct {
 	// user's own permission flow (including prompts) in charge. Deny and ask
 	// rules of the user apply either way.
 	EmitAllow bool
+	// CommandView is how an ask shows the command: ViewSummary, ViewFull or
+	// ViewOff. Empty means ViewFull.
+	CommandView string
+	// SummaryMax is the length the summary aims for, in runes.
+	SummaryMax int
+	// Summarizer builds the summary. Without one, ViewSummary shows the full
+	// command.
+	Summarizer CommandSummarizer
 }
 
 // Streams are the three standard streams of one hook process.
@@ -242,7 +250,7 @@ func (c *Config) preResponse(ctx context.Context, ev Evaluator, in Input, opts O
 		return Response{}, nil
 	}
 	if d.UpdatedInput != nil && len(d.UpdatedInput.Fields) > 0 {
-		return c.rewriteResponse(d, in)
+		return c.rewriteResponse(d, in, opts)
 	}
 	var reason string
 	switch d.Verdict {
@@ -251,7 +259,7 @@ func (c *Config) preResponse(ctx context.Context, ev Evaluator, in Input, opts O
 			return Response{}, nil
 		}
 	case VerdictAsk, VerdictDeny:
-		reason = c.FormatAsk(d, AskContextOf(in))
+		reason = c.FormatAsk(d, c.WithView(AskContextOf(in), opts))
 	default:
 		return Response{}, &failure{failEvaluator, c.Text("fail.verdict", "verdict", quote(d.Verdict))}
 	}
@@ -266,7 +274,7 @@ func (c *Config) preResponse(ctx context.Context, ev Evaluator, in Input, opts O
 // An empty verdict leaves the decision to the host's own permission flow, on
 // the rewritten input. An allow is written even without Options.EmitAllow,
 // because the evaluator asked for the rewritten call to run.
-func (c *Config) rewriteResponse(d Decision, in Input) (Response, *failure) {
+func (c *Config) rewriteResponse(d Decision, in Input, opts Options) (Response, *failure) {
 	var reason string
 	if d.Verdict == VerdictAsk {
 		ac := AskContextOf(in)
@@ -274,7 +282,7 @@ func (c *Config) rewriteResponse(d Decision, in Input) (Response, *failure) {
 		if cmd, ok := d.UpdatedInput.Fields["command"].(string); ok {
 			ac.Command = cmd
 		}
-		reason = c.FormatAsk(d, ac)
+		reason = c.FormatAsk(d, c.WithView(ac, opts))
 	}
 	resp, err := PreToolUseRewrite(d.Verdict, reason, Sanitize(d.Notice, maxNoticeRunes), d.UpdatedInput.Fields)
 	if err != nil {

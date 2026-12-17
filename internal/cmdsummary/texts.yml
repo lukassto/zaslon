@@ -1,0 +1,18 @@
+# English wording of the command summary. The hook answers in English only.
+
+script.one: "{program} inline script (1 line)"
+script.many: "{program} inline script ({n} lines)"
+script.writes: "may write {paths}"
+script.reads: "reads {paths}"
+paths.more: "{paths} and {n} more"
+count.paths: "{n} paths"
+count.files: "{n} files"
+all: "all"
+pipes_into: "pipes into {program}"
+filtered: "output filtered by {programs}"
+writes: "writes {path}"
+dynamic: "a command whose name is computed"
+unreadable: "a command Zaslon cannot read: {program}"
+unreadable.bare: "a command Zaslon cannot read"
+more_steps: "{n} more steps"
+upload: "sends data to {hosts}"

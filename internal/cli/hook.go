@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/lukassto/zaslon/internal/app"
+	"github.com/lukassto/zaslon/internal/cmdsummary"
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/hook"
 )
@@ -128,7 +129,15 @@ func (c hookCmd) hookFlags(args []string) (flags map[string]string, done bool, c
 // could not return through hook.Evaluator is added when the adapter had
 // nothing to say.
 func (c hookCmd) runHook(ctx context.Context, ev hook.Evaluator, pc *postCapture, event string, cfg config.Config) int {
-	opts := hook.Options{Timeout: cfg.HookTimeout(), EmitAllow: cfg.Hook.EmitAllow}
+	opts := hook.Options{
+		Timeout: cfg.HookTimeout(), EmitAllow: cfg.Hook.EmitAllow,
+		CommandView: cfg.Hook.CommandView, SummaryMax: cfg.Hook.SummaryMaxChars,
+		Summarizer: cmdsummary.New(func() []byte {
+			// A table that cannot be read is left out: the summary is only text.
+			w, _ := c.wrappers(cfg)
+			return w
+		}),
+	}
 	var buf bytes.Buffer
 	code := hook.RunWith(ctx, ev, event, &cappedReader{r: c.In, left: int64(cfg.Hook.MaxInputBytes)}, &buf, c.Err, opts)
 	if warn := pc.warning(); warn != "" {

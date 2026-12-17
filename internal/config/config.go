@@ -170,6 +170,10 @@ type hookConfig struct {
 	Timeout       string `yaml:"timeout"`
 	MaxInputBytes int    `yaml:"max_input_bytes"`
 	EmitAllow     bool   `yaml:"emit_allow"`
+	// CommandView is how an ask shows the command: summary, full or off.
+	CommandView string `yaml:"command_view"`
+	// SummaryMaxChars is the length the summary aims for.
+	SummaryMaxChars int `yaml:"summary_max_chars"`
 }
 
 // hostConfig tunes what the installer writes into the host settings.

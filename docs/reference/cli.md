@@ -265,6 +265,8 @@ zaslon config list
 zaslon config path
 ```
 
+`hook.command_view` sets how the message of an ask shows the command: `summary` (default) is one short line of what it does, `full` repeats the whole command after `Command:`, and `off` leaves the command out. `hook.summary_max_chars` (default 160, from 40 to 1000) is the length the summary aims for, see [denial messages](../agents/denials.md). Neither changes a verdict.
+
 `zaslon config set mode monitor` switches on [monitor mode](policy.md#monitor-mode). `list` shows every key with its effective value and where the value comes from (default, file, env or flag). Lists are written with commas. `path` prints the location of `config.yml`. Settings are read in this order, later wins: built-in defaults, `config.yml`, `ZASLON_*` environment variables, flags, and last the [managed config file](policy.md#managed-config-file). The hook is the exception: it reads the defaults, the `config.yml` at its default place (below [`ZASLON_HOME`](#locations-and-zaslon_home) when that is set) and the managed file, and no other `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
 
 ## audit

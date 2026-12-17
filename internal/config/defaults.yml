@@ -53,6 +53,13 @@ hook:
   max_input_bytes: 8388608
   # Let an allow verdict skip the host's own permission prompt. Keep it false.
   emit_allow: false
+  # What the message of an ask shows about the command. "summary" is one short
+  # line of what it does, "full" repeats the whole command, "off" shows no
+  # command. It changes the text only, never the verdict.
+  command_view: summary
+  # The length the summary aims for, in characters. A step that is dangerous
+  # (delete, force, a skipped check, sudo) is never cut to fit.
+  summary_max_chars: 160
 
 host:
   # Tool matcher the installer writes into the host settings. "*" guards every

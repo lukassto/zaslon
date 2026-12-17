@@ -65,6 +65,7 @@ packages:
   internal/app:
     layer: app
     may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/mcphost, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/toolclass, internal/untrusted]
+  internal/cmdsummary: {layer: app, may_import: [internal/policy, internal/shell, internal/textcat]}
   internal/learn:     {layer: app, may_import: [internal/approval, internal/audit, internal/toolclass]}
   internal/improve:   {layer: app, may_import: [internal/approval, internal/secrets]}
   internal/doctor:    {layer: app, may_import: [internal/hook, internal/settings, internal/textcat]}
@@ -88,6 +89,7 @@ packages:
       - internal/banner
       - internal/blast
       - internal/canary
+      - internal/cmdsummary
       - internal/config
       - internal/doctor
       - internal/hook
