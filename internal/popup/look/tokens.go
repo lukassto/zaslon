@@ -37,10 +37,23 @@ type Size struct {
 
 // Motion is the [motion] table.
 type Motion struct {
-	ArmMS             int     `toml:"arm_ms"`
-	ArmFadeMS         int     `toml:"arm_fade_ms"`
-	ArmOpacity        float64 `toml:"arm_opacity"`
-	CountdownVisibleS int     `toml:"countdown_visible_s"`
+	ArmMS             int       `toml:"arm_ms"`
+	ArmFadeMS         int       `toml:"arm_fade_ms"`
+	ArmOpacity        float64   `toml:"arm_opacity"`
+	ArmRestFadeMS     int       `toml:"arm_rest_fade_ms"`
+	ArmTraceWidth     float64   `toml:"arm_trace_width"`
+	ArmTraceCurve     []float64 `toml:"arm_trace_curve"`
+	ArmFillMS         int       `toml:"arm_fill_ms"`
+	ArmTraceFadeMS    int       `toml:"arm_trace_fade_ms"`
+	ArmHighlightAlpha float64   `toml:"arm_highlight_alpha"`
+	ArmHighlightMS    int       `toml:"arm_highlight_ms"`
+	ArmHighlightPeak  float64   `toml:"arm_highlight_peak"`
+	ArmReducedFadeMS  int       `toml:"arm_reduced_fade_ms"`
+	ArmPulseMS        int       `toml:"arm_pulse_ms"`
+	ArmPulseScale     float64   `toml:"arm_pulse_scale"`
+	ArmPulsePeak      float64   `toml:"arm_pulse_peak"`
+	ArmPulseFlash     float64   `toml:"arm_pulse_flash"`
+	CountdownVisibleS int       `toml:"countdown_visible_s"`
 }
 
 // Animation is the [animation] table. A curve is a cubic bezier (x1, y1, x2, y2).
