@@ -43,14 +43,14 @@ func TestShapeAndProjectWindows(t *testing.T) {
 	if _, ok := w.Find("/q", "Bash", "git push"); ok {
 		t.Error("another project matched")
 	}
-	if got, ok := w.FindProject("/p"); !ok || got.MinutesLeft(clk.now) != 30 {
+	if got, ok := w.FindProject("/p", "/home/u"); !ok || got.MinutesLeft(clk.now) != 30 {
 		t.Errorf("project window = %+v %v", got, ok)
 	}
 	if len(w.ForProject("/p")) != 2 {
 		t.Error("ForProject")
 	}
 	clk.now += 31 * 60
-	if _, ok := w.FindProject("/p"); ok {
+	if _, ok := w.FindProject("/p", "/home/u"); ok {
 		t.Error("project window did not expire")
 	}
 	clk.now += 40 * 60
@@ -292,5 +292,28 @@ func TestCallKey(t *testing.T) {
 	}
 	if CallFromJSON([]byte(`{"session_id":"s","tool_use_id":"toolu_1"}`)) != "id:toolu_1" {
 		t.Error("a PostToolUse payload names its call")
+	}
+}
+
+func TestProjectWindowCoversNestedFolders(t *testing.T) {
+	w, _, _ := newWindows(t)
+	const home = "/home/u"
+	for _, dir := range []string{"/home/u/work/morozlabs", home, "/"} {
+		if err := w.AddProject(dir, 30); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for project, want := range map[string]string{
+		"/home/u/work/morozlabs":                      "/home/u/work/morozlabs",
+		"/home/u/work/morozlabs/infrastructure/hosts": "/home/u/work/morozlabs", // a nested repository
+		"/home/u/work/morozlabs-evil":                 "",                       // a sibling with the same prefix
+		"/home/u/work/other":                          "",                       // home covers nothing below it
+		"/srv/app":                                    "",                       // neither does the root
+		home:                                          home,                     // only itself
+	} {
+		got, ok := w.FindProject(project, home)
+		if (want == "") == ok || (ok && got.Project != want) {
+			t.Errorf("FindProject(%q) = %q %v, want %q", project, got.Project, ok, want)
+		}
 	}
 }

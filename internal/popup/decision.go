@@ -39,7 +39,7 @@ func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 	root := present.FindProjectRoot(h.Cwd)
 	now := s.env.clock()
 	if root != "" {
-		if w, ok := s.windows.FindProject(root); ok {
+		if w, ok := s.windows.FindProject(root, s.env.Home); ok {
 			s.noticeProject(root, w.MinutesLeft(now))
 			return Outcome{Behavior: Allow, Result: &allowedWithoutWindow}
 		}
