@@ -33,6 +33,8 @@ esac
 GH
 chmod +x "$WORK/bin/gh"
 export FAKE=$WORK/fake GH_REPO=example/repo PATH="$WORK/bin:$PATH"
+# The test tags are minutes old: no gap, except in the test of the gap itself.
+export RELEASE_TRAIN_MIN_GAP_HOURS=0
 
 expect() { # name want_exit command...
 	local name=$1 want=$2 got
@@ -123,6 +125,8 @@ set_checks success none
 expect "missing version-rule holds" 10 bash "$TRAIN" assess 7
 set_checks success success
 expect "green again" 0 bash "$TRAIN" assess 7
+expect "a release within the gap holds" 10 env RELEASE_TRAIN_MIN_GAP_HOURS=20 bash "$TRAIN" assess 7
+expect_out "the gap is named" 'waits 20 hours between releases'
 
 sha=$(jq -r .headRefOid "$FAKE/pr.json")
 set_pr CLOSED main release-please--branches--main false "autorelease: pending" "$sha" CHANGELOG.md
