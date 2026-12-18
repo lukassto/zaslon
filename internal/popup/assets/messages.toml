@@ -92,10 +92,10 @@ duration_minute_one = "{n} minute"
 duration_minute_other = "{n} minutes"
 
 # Messages to the agent
-deny_message = "The user denied this request in the Zaslon popup. Do not retry the same action without asking."
+deny_message = "The user denied this request in Zaslon. Do not retry the same action without asking."
 
 # Notification and CLI
-notify_title = "Zaslon popup"
+notify_title = "Zaslon"
 notify_window_allowed = "Allowed for {minutes} min: {shape} in {project}. End it: zaslon popup windows revoke-all"
 notify_project_allowed = "Allowed for {minutes} min: all requests in {project}. End it: zaslon popup windows revoke-all"
 cli_everything = "everything"
