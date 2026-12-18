@@ -24,8 +24,10 @@ first_line_grace_seconds = 5
 notify_on_window_allow = false
 # Show a quiet notification when a project window answers a request without a popup.
 notify_on_project_allow = true
-# What the Return key answers: "deny" (the safe default) or "once". Esc always denies.
-return_answer = "deny"
+# What the Return key answers: "none" (the default: Return does nothing, so a Return meant
+# as "fine" or typed into another window never answers), "deny" or "once". Esc always
+# denies and Cmd-Return always allows once.
+return_answer = "none"
 # Characters of the script's stderr kept in last-run.json (request text is removed first).
 log_stderr_chars = 300
 # Seconds "doctor --sound" waits for the sound player to finish.

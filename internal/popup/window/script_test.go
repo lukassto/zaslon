@@ -253,6 +253,8 @@ func TestDryRunBuildsAndSelfTestsWithoutAWindow(t *testing.T) {
 		"debug skips":   samplePayload(t, sampleRequest(t, true), skip("hover", "cue", "countdown", "keys", "spaces", "layers", "fade", "animations")),
 		"no animations": samplePayload(t, sampleRequest(t, true), skip("animations")),
 		"return once":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "once" }),
+		"return deny":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "deny" }),
+		"return none":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "none" }),
 		"two buttons":   samplePayload(t, sampleRequest(t, false), nil),
 	}
 	for name, payload := range cases {

@@ -246,7 +246,7 @@ func TestAllowOnce(t *testing.T) {
 	if p["sentence"] != "Push to the remote" || p["reason"] != "“ship the fix”" || p["body"] != "git push origin main" || p["dry_run"] != false {
 		t.Errorf("payload sentence %v reason %v body %v dry_run %v", p["sentence"], p["reason"], p["body"], p["dry_run"])
 	}
-	if p["reminder_title"] != "Waiting in VS Code" || p["wait_seconds"] != 300.0 || p["timeout_marker"] != "timeout" || p["return_answer"] != "deny" {
+	if p["reminder_title"] != "Waiting in VS Code" || p["wait_seconds"] != 300.0 || p["timeout_marker"] != "timeout" || p["return_answer"] != "none" {
 		t.Errorf("payload: %v", p)
 	}
 	rec := r.lastRun()
