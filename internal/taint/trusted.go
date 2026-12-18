@@ -1,6 +1,7 @@
 package taint
 
 import (
+	"errors"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -44,19 +45,7 @@ func NewHostSet(patterns []string) (HostSet, error) {
 
 func (s *HostSet) add(p string) error {
 	if strings.Contains(p, "/") {
-		prefix, err := netip.ParsePrefix(p)
-		if err != nil {
-			return fmt.Errorf("not a CIDR network")
-		}
-		min := minTrustedBitsV4
-		if prefix.Addr().Is6() && !prefix.Addr().Is4In6() {
-			min = minTrustedBitsV6
-		}
-		if prefix.Bits() < min {
-			return fmt.Errorf("network wider than /%d", min)
-		}
-		s.prefixes = append(s.prefixes, prefix.Masked())
-		return nil
+		return s.addNetwork(p)
 	}
 	if addr, err := netip.ParseAddr(p); err == nil {
 		s.prefixes = append(s.prefixes, netip.PrefixFrom(addr, addr.BitLen()))
@@ -70,9 +59,27 @@ func (s *HostSet) add(p string) error {
 		return nil
 	}
 	if !hostName(p) {
-		return fmt.Errorf("not a host name, IP address or CIDR network")
+		return errors.New("not a host name, IP address or CIDR network")
 	}
 	s.exact[p] = true
+	return nil
+}
+
+// addNetwork adds a CIDR network that is not wider than the minimum prefix
+// of its address family.
+func (s *HostSet) addNetwork(p string) error {
+	prefix, err := netip.ParsePrefix(p)
+	if err != nil {
+		return errors.New("not a CIDR network")
+	}
+	minBits := minTrustedBitsV4
+	if prefix.Addr().Is6() && !prefix.Addr().Is4In6() {
+		minBits = minTrustedBitsV6
+	}
+	if prefix.Bits() < minBits {
+		return fmt.Errorf("network wider than /%d", minBits)
+	}
+	s.prefixes = append(s.prefixes, prefix.Masked())
 	return nil
 }
 
@@ -83,18 +90,23 @@ func hostName(s string) bool {
 		return false
 	}
 	for _, label := range strings.Split(s, ".") {
-		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+		if !hostLabel(label) {
 			return false
-		}
-		for i := range len(label) {
-			c := label[i]
-			if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
-				return false
-			}
 		}
 	}
 	return true
 }
+
+// hostLabel reports whether label is one valid label of a DNS name.
+func hostLabel(label string) bool {
+	if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+		return false
+	}
+	return strings.Trim(label, hostLabelChars) == ""
+}
+
+// hostLabelChars are the characters a lower case DNS label may hold.
+const hostLabelChars = "abcdefghijklmnopqrstuvwxyz0123456789-"
 
 // Empty reports whether the set trusts nothing.
 func (s HostSet) Empty() bool {
