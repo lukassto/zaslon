@@ -1246,8 +1246,8 @@ function place(ui, req) {
 
 // ---------------------------------------------------------------- keys and state
 
-// Keys: Esc denies. Return denies (the safe default) or allows once, as return_answer
-// says; Cmd-Return always allows once; Option-1 allows the kind of request for a time.
+// Keys: Esc denies. Return does nothing (the default), denies or allows once, as
+// return_answer says ("none", "deny", "once"); Cmd-Return always allows once; Option-1 allows the kind of request for a time.
 // The wide permission has no key. Returns the index of the button a key press stands
 // for, or null. Exact modifier match: anything else is ignored.
 function keyAnswer(event, ui, returnAnswer) {
@@ -1267,7 +1267,7 @@ function keyAnswer(event, ui, returnAnswer) {
   if (code === KEY_ESCAPE && !cmd && !opt && !shift && !ctrl) {
     kind = "deny";
   } else if ((code === KEY_RETURN || code === KEY_ENTER) && !opt && !shift && !ctrl) {
-    kind = cmd ? "allow_once" : returnAnswer === "once" ? "allow_once" : "deny";
+    kind = cmd ? "allow_once" : returnAnswer === "once" ? "allow_once" : returnAnswer === "deny" ? "deny" : null;
   } else if (code === KEY_DIGIT_1 && opt && !cmd && !shift && !ctrl) {
     kind = "allow_window";
   }
@@ -2081,7 +2081,7 @@ function selfTest(app, ui, req) {
   const option = Number($.NSEventModifierFlagOption);
   const cases = [
     [KEY_ESCAPE, NO_MODIFIERS, none ? null : denyIndex],
-    [KEY_RETURN, NO_MODIFIERS, none ? null : req.return_answer === "once" ? once : denyIndex],
+    [KEY_RETURN, NO_MODIFIERS, none ? null : req.return_answer === "once" ? once : req.return_answer === "deny" ? denyIndex : null],
     [KEY_RETURN, command, none ? null : once],
     [KEY_RETURN, Number($.NSEventModifierFlagControl), null],
     [KEY_DIGIT_1, NO_MODIFIERS, null],

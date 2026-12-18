@@ -105,6 +105,10 @@ func TestKeysFollowReturnAnswer(t *testing.T) {
 	if deny.Buttons[0].Keys[0] != "esc" || deny.Buttons[1].Keys[0] != "cmd-return" || deny.Buttons[2].Keys[0] != "opt-1" {
 		t.Errorf("default keys: %+v", deny.Buttons)
 	}
+	f.cfg.Popup.ReturnAnswer = "deny"
+	if d := f.build(h); d.Buttons[0].Keys[0] != "esc" || d.Buttons[1].Keys[0] != "cmd-return" {
+		t.Errorf("deny keys: %+v", d.Buttons)
+	}
 	f.cfg.Popup.ReturnAnswer = "once"
 	once := f.build(h)
 	if once.Buttons[1].Keys[0] != "return" {

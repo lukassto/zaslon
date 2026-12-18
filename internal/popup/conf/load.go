@@ -49,8 +49,8 @@ func (c Config) validate() error {
 }
 
 func (c Config) validateReturn() error {
-	if c.Popup.ReturnAnswer != "deny" && c.Popup.ReturnAnswer != "once" {
-		return errors.New(`popup.return_answer must be "deny" or "once"`)
+	if c.Popup.ReturnAnswer != "none" && c.Popup.ReturnAnswer != "deny" && c.Popup.ReturnAnswer != "once" {
+		return errors.New(`popup.return_answer must be "none", "deny" or "once"`)
 	}
 	return nil
 }

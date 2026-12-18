@@ -11,7 +11,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Popup.WaitSeconds != 300 || c.Popup.ReminderMaxMinutes != 0 || c.Popup.Countdown != CountdownAlways || !c.Popup.Reminder || !c.Popup.OpenSession || c.Popup.ReturnAnswer != "deny" || c.Popup.SoundWaitSeconds != 10 {
+	if c.Popup.WaitSeconds != 300 || c.Popup.ReminderMaxMinutes != 0 || c.Popup.Countdown != CountdownAlways || !c.Popup.Reminder || !c.Popup.OpenSession || c.Popup.ReturnAnswer != "none" || c.Popup.SoundWaitSeconds != 10 {
 		t.Errorf("popup defaults: %+v", c.Popup)
 	}
 	if c.Learn.Enabled || c.Learn.MatchTimeoutMS != 200 || c.Learn.ApplyTimeoutMS != 5000 {

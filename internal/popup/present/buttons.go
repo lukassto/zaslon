@@ -8,8 +8,9 @@ import (
 	"github.com/lukassto/zaslon/internal/popup/guard"
 )
 
-// keys returns the key caps for an answer. Return answers Deny unless
-// popup.return_answer is "once". Deny prints only Esc: it is the key that
+// keys returns the key caps for an answer. Return shows on Allow once only when
+// popup.return_answer is "once"; with "none" it answers nothing and with "deny"
+// it stays off the narrow Deny button. Deny prints only Esc: it is the key that
 // always denies, and the button is narrow.
 func (p *Presenter) keys(kind string) []string {
 	m, once := p.m, p.cfg.Popup.ReturnAnswer == "once"
