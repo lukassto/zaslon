@@ -284,6 +284,18 @@
       },
       "type": "object"
     },
+    "taint": {
+      "additionalProperties": false,
+      "properties": {
+        "trusted_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "update": {
       "additionalProperties": false,
       "properties": {

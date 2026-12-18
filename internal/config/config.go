@@ -105,7 +105,17 @@ type Config struct {
 	Blast        blastConfig      `yaml:"blast"`
 	Redirect     redirectConfig   `yaml:"redirect"`
 	Provenance   provenanceConfig `yaml:"provenance"`
+	Taint        taintConfig      `yaml:"taint"`
 	MCP          mcpConfig        `yaml:"mcp"`
+}
+
+// taintConfig tunes the taint of a session, see docs/explanation/untrusted-content.md.
+type taintConfig struct {
+	// TrustedHosts are the person's own servers: host names, *.domain
+	// wildcards, IP addresses or CIDR networks. A fetch whose URLs all point at
+	// them brings no foreign content into the session, so it taints nothing.
+	// The internal/taint package checks the patterns.
+	TrustedHosts []string `yaml:"trusted_hosts"`
 }
 
 // mcpConfig holds the switches of the MCP servers that Zaslon itself offers,

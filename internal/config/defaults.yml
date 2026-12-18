@@ -151,6 +151,12 @@ provenance:
   # A WebFetch of a URL that this session's own WebSearch returned passes once
   # per origin. A link that only stood inside a fetched page still asks.
   research_fetch: true
+taint:
+  # Your own servers: host names (git.example.org), wildcards for every
+  # subdomain (*.example.org), IP addresses or CIDR networks (10.0.0.0/24).
+  # A fetch whose URLs all point at them does not mark the session untrusted.
+  # Only a person sets this: `zaslon config` refuses inside an agent session.
+  trusted_hosts: []
 blast:
   # Add a line of numbers to the prompt of an ask or deny, such as how many
   # files a delete would remove. Rules that have no measurement are not touched.

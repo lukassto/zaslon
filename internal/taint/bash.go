@@ -51,10 +51,18 @@ func lowerAll(in []string) []string {
 // first of equal tiers is reported. The Ref is a host or a command name,
 // never an argument that could hold a secret.
 func (c *Classifier) ClassifyBash(cmds []Invocation) (Source, bool) {
+	return c.ClassifyBashTrusting(cmds, HostSet{})
+}
+
+// ClassifyBashTrusting is ClassifyBash with the person's trusted hosts: a
+// command whose URL arguments all point at trusted hosts brings no foreign
+// content and taints nothing. A command that names no host (gh api) is
+// classified as before, since its source is not known.
+func (c *Classifier) ClassifyBashTrusting(cmds []Invocation, trusted HostSet) (Source, bool) {
 	var best Source
 	var found bool
 	for _, cmd := range cmds {
-		src, ok := c.bash.classify(cmd)
+		src, ok := c.bash.classify(cmd, trusted)
 		if ok && (!found || src.Tier > best.Tier) {
 			best, found = src, true
 		}
@@ -62,9 +70,12 @@ func (c *Classifier) ClassifyBash(cmds []Invocation) (Source, bool) {
 	return best, found
 }
 
-func (b bashClassifier) classify(cmd Invocation) (Source, bool) {
+func (b bashClassifier) classify(cmd Invocation, trusted HostSet) (Source, bool) {
 	name := strings.ToLower(cmd.Name)
 	hosts, remote := b.urlHosts(cmd.Args)
+	if trusted.containsAll(hosts) {
+		return Source{}, false
+	}
 	for _, r := range b.rules {
 		if !r.matches(name, cmd.Args, remote) {
 			continue
@@ -166,4 +177,14 @@ func ClassifyBash(cmds []Invocation) (Source, bool) {
 		return Source{Kind: KindBashNetwork, Ref: "unknown", Tier: TierUntrusted}, true
 	}
 	return c.ClassifyBash(cmds)
+}
+
+// ClassifyBashTrusting classifies with the embedded default rules and the
+// person's trusted hosts, see Classifier.ClassifyBashTrusting.
+func ClassifyBashTrusting(cmds []Invocation, trusted HostSet) (Source, bool) {
+	c, err := defaultClassifier()
+	if err != nil {
+		return Source{Kind: KindBashNetwork, Ref: "unknown", Tier: TierUntrusted}, true
+	}
+	return c.ClassifyBashTrusting(cmds, trusted)
 }

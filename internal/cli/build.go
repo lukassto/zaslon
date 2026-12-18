@@ -157,6 +157,7 @@ func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 	}
 	deps.Notify = s.notifier(c)
 	deps.Fingerprints = s.openFingerprints(store)
+	deps.TrustedHosts = s.trustedHosts(c)
 	if deps.MCP, err = s.openMCP(c); err != nil {
 		return nil, err
 	}
@@ -177,6 +178,18 @@ func (s shared) openFingerprints(store app.TaintStore) *app.Fingerprints {
 		return nil
 	}
 	return f
+}
+
+// trustedHosts parses taint.trusted_hosts. A pattern that does not parse is
+// reported and the whole list is dropped, so a typo trusts nothing instead of
+// something unintended.
+func (s shared) trustedHosts(c config.Config) taint.HostSet {
+	set, err := taint.NewHostSet(c.Taint.TrustedHosts)
+	if err != nil {
+		s.printf(s.Err, "cli.hook.warning", "error", s.errText(err))
+		return taint.HostSet{}
+	}
+	return set
 }
 
 func (s shared) openTaint(c config.Config) app.TaintStore {
