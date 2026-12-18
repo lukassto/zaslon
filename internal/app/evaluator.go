@@ -56,6 +56,9 @@ type Deps struct {
 	// Wrappers is the user's table of extra command wrappers, see
 	// [shell.Options]. Nil means none.
 	Wrappers []byte
+	// TrustedHosts are the person's own servers: a fetch from them does not
+	// taint the session. The zero value trusts nothing.
+	TrustedHosts taint.HostSet
 }
 
 // Evaluator implements [hook.Evaluator] on top of a [Judge].

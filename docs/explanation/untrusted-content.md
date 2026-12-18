@@ -26,6 +26,12 @@ The guard does not need to know whether a text is an attack, only that it came f
 
 A session keeps the highest tier it ever reached. Only a person clears it, with [`zaslon taint clear`](../reference/cli.md#taint).
 
+### Your own servers
+
+A fetch from your own servers is not foreign content. `taint.trusted_hosts` lists them: host names (`git.example.org`), wildcards for every subdomain (`*.example.org`, which does not include `example.org` itself), IP addresses or CIDR networks (`10.0.0.0/24`). A Bash network command whose URL arguments all point at trusted hosts, and a `WebFetch` of a trusted host, do not taint the session, so their output is not recorded for value provenance either. A command that also names another host, or names no host at all (`gh api`), taints as before.
+
+Only a person sets the list, with `zaslon config set taint.trusted_hosts "10.0.0.0/24,*.example.org"`; `zaslon config` refuses inside an agent session and the agent cannot write the config file. A pattern that would trust too much is refused: `*`, a wildcard over a single label such as `*.dev`, an IPv4 network wider than /8 or an IPv6 network wider than /16. If one pattern does not parse, the hook warns and trusts no host at all.
+
 ## What taint changes
 
 While a session is tainted, a rule that observes a gated capability gets one step stricter: allow becomes ask, ask becomes deny. The gated capabilities are `credential_read`, `net_upload` and `config_write`. So `cat .env` is ask in a clean session and deny in a tainted one, and so is uploading a file to a new host. The preset sets from which tier on this applies, see [presets](../reference/policy.md#presets). If the state file cannot be read, the session counts as untrusted. Check a call with `zaslon explain --taint untrusted`.
