@@ -68,6 +68,11 @@ func TestUserTokensAreMergedAndValidated(t *testing.T) {
 	for _, bad := range []string{
 		"[motion]\narm_ms = 9000\n",
 		"[motion]\nunknown_key = 1\n",
+		"[motion]\narm_trace_width = 0\n",
+		"[motion]\narm_fill_ms = 0\n",
+		"[motion]\narm_highlight_alpha = 2\n",
+		"[motion]\narm_pulse_scale = 1.5\n",
+		"[motion]\narm_trace_curve = [0.1, 0.2]\n",
 		"[palette]\norchid = \"red\"\n",
 		"[space]\ns1 = 5\n",
 		"[sound]\nfiles = [\"../x.wav\"]\n",

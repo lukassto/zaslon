@@ -93,6 +93,10 @@ const EVENT_MASK_ALL = Math.pow(2, EVENT_MASK_BITS) - 1;
 // The subtype of the application-defined event the dry run posts to its own queue (never
 // an input event) to prove that the loop's mask dequeues events.
 const SELF_TEST_SUBTYPE = 7;
+// Decimals of an arming share that count as a change (the share is a 0 to 1 opacity).
+const ARMING_DIGITS = 3;
+// The bezier search is not exact: a share this close to 0 counts as 0 in the self test.
+const ARMING_EPSILON = 0.001;
 // The PNG of a dry run: 8 bits of 4 channels per pixel.
 const BITS_PER_SAMPLE = 8;
 const SAMPLES_PER_PIXEL = 4;
@@ -529,6 +533,8 @@ function makeCap(text, textHex, lineHex) {
 // quiet or not). The chrome is what shrinks when the button is pressed.
 function makeAnswer(spec, look, width, height, c) {
   const primary = look === "primary";
+  // Only Allow once plays the arming trace; the reminder's primary button is never muted.
+  const arming = primary && spec.kind === "allow_once";
   const row = look === "row" || look === "quiet";
   const pad = row ? T.space.s1 : T.space.s3;
   const box = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, width, height));
@@ -567,8 +573,64 @@ function makeAnswer(spec, look, width, height, c) {
   }
   box.addSubview(first.view);
   box.toolTip = $(spec.hint || "");
-  box.alphaValue = T.motion.arm_opacity;
-  return { view: box, chrome: chrome, height: height, primary: primary, row: row, caps: caps };
+  const made = { view: box, chrome: chrome, height: height, primary: primary, row: row, caps: caps, arming: null };
+  if (arming) {
+    made.arming = armingLook(box, chrome, first, spec, room, top, c);
+  } else {
+    box.alphaValue = T.motion.arm_opacity;
+  }
+  return made;
+}
+
+// The muted look of Allow once while the gate is closed: no fill, a muted label drawn over the
+// real one (a text colour cannot be tweened, so the two cross-fade), an outline track and the
+// Orchid trace on top of it. The button itself stays at full opacity: only these parts move.
+function armingLook(box, chrome, label, spec, room, top, c) {
+  const muted = oneLine(spec.label, "label_primary", c.text_tertiary, room);
+  muted.view.frame = $.NSMakeRect(T.space.s3, top, room, muted.height);
+  box.addSubview(muted.view);
+  chrome.layer.opacity = 0;
+  label.view.alphaValue = 0;
+  const look = { label: label.view, muted: muted.view, track: null, trace: null, glow: null };
+  if (skipped("layers")) {
+    return look;
+  }
+  box.wantsLayer = true;
+  const w = Number(box.frame.size.width);
+  const h = Number(box.frame.size.height);
+  const inset = T.motion.arm_trace_width / 2;
+  const radius = T.radius.control - inset;
+  // Clockwise from the top centre (the view is not flipped, so the top is y = h).
+  const path = $.CGPathCreateMutable();
+  $.CGPathMoveToPoint(path, $(), w / 2, h - inset);
+  $.CGPathAddArcToPoint(path, $(), w - inset, h - inset, w - inset, h - inset - radius, radius);
+  $.CGPathAddArcToPoint(path, $(), w - inset, inset, w - inset - radius, inset, radius);
+  $.CGPathAddArcToPoint(path, $(), inset, inset, inset, inset + radius, radius);
+  $.CGPathAddArcToPoint(path, $(), inset, h - inset, inset + radius, h - inset, radius);
+  $.CGPathCloseSubpath(path);
+  const outline = function (hex, strokeEnd) {
+    const layer = $.CAShapeLayer.layer;
+    layer.frame = $.NSMakeRect(0, 0, w, h);
+    layer.path = path;
+    layer.fillColor = $.CGColorCreateSRGB(0, 0, 0, 0);
+    layer.strokeColor = cg(hex);
+    layer.lineWidth = T.motion.arm_trace_width;
+    layer.lineCap = "round";
+    layer.strokeEnd = strokeEnd;
+    box.layer.addSublayer(layer);
+    return layer;
+  };
+  look.track = outline(c.button_border, 1);
+  look.trace = outline(c.primary_fill, 0);
+  const glow = $.CALayer.layer;
+  glow.frame = $.NSMakeRect(0, 0, w, h);
+  glow.cornerRadius = T.radius.control;
+  glow.borderWidth = T.size.border_width;
+  glow.borderColor = $.CGColorCreateSRGB(1, 1, 1, T.motion.arm_highlight_alpha);
+  glow.opacity = 0;
+  box.layer.addSublayer(glow);
+  look.glow = glow;
+  return look;
 }
 
 function codeBox(req, c, width, maxLines) {
@@ -1375,9 +1437,58 @@ function stepGate(gate, now, isKey) {
   return gate;
 }
 
+// How long after the window appeared every arming animation has finished: arm_ms plus the
+// longest fade, highlight or pulse that follows it.
+function armSettleMs() {
+  const m = T.motion;
+  return m.arm_ms + Math.max(m.arm_fade_ms, m.arm_rest_fade_ms, m.arm_fill_ms, m.arm_trace_fade_ms, m.arm_highlight_ms, m.arm_reduced_fade_ms);
+}
+
+function clamp01(x) {
+  return Math.min(1, Math.max(0, x));
+}
+
+// What Allow once shows at "now", as shares from 0 to 1: how much of the outline the trace has
+// drawn (stroke), how visible the trace and its muted track are, the fill and the label, and the
+// inner highlight. Pure, so the dry run checks it under a simulated clock. The animation reads
+// arm_ms, the same number the gate uses, so the line closes the moment clicks start to count.
+// Reduced motion (or the debug skip "animations") has no line and no highlight: the muted state
+// lasts arm_ms, then one plain fade.
+function armingLook01(gate, now) {
+  const m = T.motion;
+  const since = now - (gate.clickAt - m.arm_ms);
+  const after = since - m.arm_ms;
+  if (skipped("fade")) {
+    return { stroke: 1, line: 0, fill: 1, glow: 0 };
+  }
+  if (reduced || skipped("animations")) {
+    const fill = after < 0 ? 0 : clamp01(after / m.arm_reduced_fade_ms);
+    return { stroke: 0, line: 1 - fill, fill: fill, glow: 0 };
+  }
+  const stroke = bezier(m.arm_trace_curve, clamp01(since / m.arm_ms));
+  if (after < 0) {
+    return { stroke: stroke, line: 1, fill: 0, glow: 0 };
+  }
+  const share = clamp01(after / m.arm_highlight_ms);
+  const peak = m.arm_highlight_peak;
+  const bump = share < peak ? share / peak : (1 - share) / (1 - peak);
+  return { stroke: 1, line: 1 - clamp01(after / m.arm_trace_fade_ms), fill: clamp01(after / m.arm_fill_ms), glow: bump };
+}
+
+// How far into its pulse a button is that got an early click or key: 0 at rest, 1 at the peak.
+// The button shrinks to arm_pulse_scale by that share; with reduced motion it brightens instead.
+function pulseShare(entry, now) {
+  const m = T.motion;
+  if (entry.nudgeAt === undefined || now - entry.nudgeAt >= m.arm_pulse_ms) {
+    return 0;
+  }
+  const p = clamp01((now - entry.nudgeAt) / m.arm_pulse_ms);
+  return p < m.arm_pulse_peak ? p / m.arm_pulse_peak : (1 - p) / (1 - m.arm_pulse_peak);
+}
+
 // A gate that is open now (the reminder: its only button closes it, it never answers).
 function openGate(now) {
-  const gate = newGate(now - T.motion.arm_ms - T.motion.arm_fade_ms);
+  const gate = newGate(now - armSettleMs());
   gate.wasKey = true;
   return stepGate(gate, now, true);
 }
@@ -1569,6 +1680,9 @@ function pointer(ui, type, x, y) {
       return "";
     }
     state.press = { entry: hit, armed: state.gate.clicks };
+    if (!state.gate.clicks) {
+      nudge(hit);
+    }
     return "press";
   }
   if (state.press === null) {
@@ -1603,6 +1717,12 @@ function pointer(ui, type, x, y) {
   }
   state.answer = hit.index;
   return "answer";
+}
+
+// An early click or key: the button pulses once and nothing else happens. The input itself is
+// dropped exactly as before: nothing is queued to run when the gate opens.
+function nudge(entry) {
+  entry.nudgeAt = Date.now();
 }
 
 // A click on a learning action (the guard's commands are run here and nowhere else), after
@@ -1647,6 +1767,27 @@ function breathShare(ui, now) {
   return T.animation.pulse_amplitude * bezier(T.animation.pulse_curve, triangle);
 }
 
+// Puts Allow once into the state armingLook01 computed. Only values that changed are written:
+// every property set is a call over the bridge, and after the animation nothing changes.
+function applyArming(look, share, entry, flash) {
+  const key = [share.stroke, share.line, share.fill, share.glow, flash].map(function (x) {
+    return x.toFixed(ARMING_DIGITS);
+  }).join(" ");
+  if (entry.armingKey === key) {
+    return;
+  }
+  entry.armingKey = key;
+  entry.made.chrome.layer.opacity = share.fill;
+  look.label.alphaValue = share.fill;
+  look.muted.alphaValue = Math.min(1, 1 - share.fill + flash);
+  if (look.trace !== null) {
+    look.trace.strokeEnd = share.stroke;
+    look.trace.opacity = share.line;
+    look.track.opacity = share.line;
+    look.glow.opacity = share.glow;
+  }
+}
+
 // Buttons: hover, press, arming and the colours that go with them.
 function updateButtons(ui, now) {
   if (skipped("hover")) {
@@ -1655,8 +1796,8 @@ function updateButtons(ui, now) {
   const point = ui.win.mouseLocationOutsideOfEventStream;
   const gate = state.gate;
   const disarmed = skipped("fade") ? 1 : T.motion.arm_opacity;
-  const fadeMs = Math.max(1, T.motion.arm_fade_ms);
-  const fade = Math.min(1, Math.max(0, (now - gate.clickAt) / fadeMs));
+  const fadeMs = reduced || skipped("animations") ? T.motion.arm_reduced_fade_ms : T.motion.arm_rest_fade_ms;
+  const fade = clamp01((now - gate.clickAt) / fadeMs);
   const c = ui.colours;
   ui.hovered = null;
   ui.laid.entries.forEach(function (entry) {
@@ -1666,7 +1807,13 @@ function updateButtons(ui, now) {
     if (inside) {
       ui.hovered = entry.kind === "close" ? null : entry.kind;
     }
-    entry.view.alphaValue = gate.clicks ? disarmed + (1 - disarmed) * fade : disarmed;
+    const pulse = pulseShare(entry, now);
+    const flash = reduced || skipped("animations") ? pulse * T.motion.arm_pulse_flash : 0;
+    if (entry.made.arming === null) {
+      entry.view.alphaValue = Math.min(1, (gate.clicks ? disarmed + (1 - disarmed) * fade : disarmed) + flash);
+    } else {
+      applyArming(entry.made.arming, armingLook01(gate, now), entry, pulse > 0 ? flash : 0);
+    }
     // Key caps show only while keys count.
     entry.made.caps.forEach(function (cap) {
       cap.view.hidden = !gate.keys;
@@ -1675,7 +1822,7 @@ function updateButtons(ui, now) {
       entry.press = newTween(1);
     }
     retarget(entry.press, pressed ? T.animation.press_scale : 1, now, T.animation.press_ms, T.animation.press_curve);
-    const scale = tweenValue(entry.press, now);
+    const scale = tweenValue(entry.press, now) * (reduced || skipped("animations") ? 1 : 1 - (1 - T.motion.arm_pulse_scale) * pulse);
     const bounds = entry.view.bounds;
     const w = Number(bounds.size.width);
     const h = Number(bounds.size.height);
@@ -1744,6 +1891,12 @@ function animate(ui, now) {
 }
 
 function animating(ui, now) {
+  // The arming animation, and with reduced motion its plain fade, also needs frames.
+  if (now - state.startedAt < armSettleMs() || ui.laid.entries.some(function (entry) {
+    return pulseShare(entry, now) > 0;
+  })) {
+    return true;
+  }
   if (reduced || skipped("animations")) {
     return false;
   }
@@ -1902,6 +2055,59 @@ function checkGate() {
   stepGate(g, later + 2 + arm, true);
   if (!g.keys || g.restarts !== 2) {
     fail("key gate does not end after becoming key again");
+  }
+  checkArmingLook();
+}
+
+// What Allow once shows during the gate, under a simulated clock: the line is half way drawn
+// before arm_ms and closes exactly when clicks start to count (the animation reads the number
+// the gate uses), the fill follows, the trace is gone and the button is exactly the enabled
+// one afterwards. Reduced motion has no line and a plain fade after arm_ms.
+function checkArmingLook() {
+  if (skipped("fade")) {
+    return;
+  }
+  const m = T.motion;
+  const t0 = Date.now();
+  const gate = stepGate(newGate(t0), t0, false);
+  if (gate.clickAt - t0 !== m.arm_ms) {
+    fail("the gate and the arming animation disagree: " + (gate.clickAt - t0) + " ms, arm_ms " + m.arm_ms);
+  }
+  const was = reduced;
+  if (!was && !skipped("animations")) {
+    checkTrace(gate, t0);
+  }
+  reduced = true;
+  const plain = armingLook01(gate, t0 + m.arm_ms - 1);
+  const fading = armingLook01(gate, t0 + m.arm_ms + m.arm_reduced_fade_ms / 2);
+  const over = armingLook01(gate, t0 + m.arm_ms + m.arm_reduced_fade_ms);
+  reduced = was;
+  if (plain.fill !== 0 || plain.stroke !== 0 || fading.fill <= 0 || fading.fill >= 1 || over.fill !== 1 || over.glow !== 0) {
+    fail("arming look with reduced motion: " + JSON.stringify([plain, fading, over]));
+  }
+  // An open gate (the reminder) is settled at once.
+  const open = armingLook01(openGate(t0), t0);
+  if (open.fill !== 1 || open.line !== 0) {
+    fail("an open gate is not settled: " + JSON.stringify(open));
+  }
+}
+
+// The animated look (no reduced motion, no debug skip of the animations).
+function checkTrace(gate, t0) {
+  const m = T.motion;
+  const start = armingLook01(gate, t0);
+  const mid = armingLook01(gate, t0 + m.arm_ms / 2);
+  const justBefore = armingLook01(gate, t0 + m.arm_ms - 1);
+  const closed = armingLook01(gate, t0 + m.arm_ms);
+  const done = armingLook01(gate, t0 + armSettleMs());
+  const fine = start.stroke < ARMING_EPSILON && start.fill === 0 && start.line === 1 &&
+    mid.stroke > 0 && mid.stroke < 1 && mid.fill === 0 &&
+    justBefore.stroke < 1 && justBefore.fill === 0 &&
+    closed.stroke === 1 && closed.fill === 0 &&
+    done.fill === 1 && done.line === 0 && done.glow === 0 &&
+    armingLook01(gate, t0 + m.arm_ms + m.arm_highlight_ms * m.arm_highlight_peak).glow > 0;
+  if (!fine) {
+    fail("arming look: " + JSON.stringify([start, mid, justBefore, closed, done]));
   }
 }
 
@@ -2073,7 +2279,12 @@ function selfTest(app, ui, req) {
   }
   state.gate = newGate(now);
   stepGate(state.gate, now, true);
+  deny.nudgeAt = undefined;
   pointer(ui, "down", fd.x + fd.w / 2, fd.y + fd.h / 2);
+  // An early press pulses the button, and a pulse is over after arm_pulse_ms.
+  if (pulseShare(deny, Date.now()) < 0 || deny.nudgeAt === undefined || pulseShare(deny, deny.nudgeAt + T.motion.arm_pulse_ms) !== 0) {
+    fail("an early press did not pulse the button");
+  }
   state.gate = openGate(now);
   if (pointer(ui, "up", fd.x + fd.w / 2, fd.y + fd.h / 2) !== "unarmed") {
     fail("a press during the arming delay answered");
@@ -2525,8 +2736,15 @@ function handleEvent(app, ui, req, event, kinds) {
     if (state.mode === "reminder") {
       return reminderKey(ui, req, event);
     }
-    // Keys typed before the key gate is open are dropped, not delivered.
+    // Keys typed before the key gate is open are dropped, not delivered. The button the key
+    // was meant for pulses, so it is clear the key was seen and ignored.
     if (!state.gate.keys) {
+      const early = keyAnswer(event, ui, req.return_answer);
+      ui.laid.entries.forEach(function (entry) {
+        if (early !== null && entry.index === early) {
+          nudge(entry);
+        }
+      });
       return "unarmed";
     }
     const key = keyAnswer(event, ui, req.return_answer);

@@ -183,10 +183,37 @@ window_top_divisor = 3
 window_offset = 24
 
 # Buttons and keys are ignored this long after the window appears and every time it becomes key.
+# The arming animation runs for exactly this long, so what the person sees is what the gate does.
 [motion]
-arm_ms = 600
+arm_ms = 700
+# The reminder builds an already open gate from these; Deny and the time rows are muted at
+# arm_opacity during arming (Allow once is muted by its own look, see arm_trace_* below).
 arm_fade_ms = 120
 arm_opacity = 0.4
+# Deny and the time rows fade from arm_opacity to full over this long once the gate opens.
+arm_rest_fade_ms = 200
+# Allow once: a thin Orchid line draws once around its outline, from the top centre, over arm_ms
+# (cubic bezier like CSS), while the button has no fill and a muted label. When the gate opens
+# the fill fades in under the line over arm_fill_ms and the line fades out over arm_trace_fade_ms.
+arm_trace_width = 1.5
+arm_trace_curve = [0.45, 0.2, 0.35, 1.0]
+arm_fill_ms = 200
+arm_trace_fade_ms = 200
+# A 1 px inner white highlight glows once when the gate opens: it peaks at arm_highlight_peak
+# (a share of arm_highlight_ms, with arm_highlight_alpha as its colour) and fades out.
+arm_highlight_alpha = 0.25
+arm_highlight_ms = 800
+arm_highlight_peak = 0.25
+# With the system setting "reduce motion" there is no line: the plain muted state lasts arm_ms,
+# then everything fades over arm_reduced_fade_ms.
+arm_reduced_fade_ms = 160
+# A click or key during arming answers nothing; the button it was meant for pulses once:
+# it shrinks to arm_pulse_scale and back over arm_pulse_ms (peak at arm_pulse_peak of the time).
+# With reduced motion it brightens by arm_pulse_flash instead of moving.
+arm_pulse_ms = 300
+arm_pulse_scale = 0.975
+arm_pulse_peak = 0.35
+arm_pulse_flash = 0.3
 # The chip shows the seconds left during the last countdown_visible_s seconds.
 countdown_visible_s = 15
 

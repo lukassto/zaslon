@@ -55,7 +55,7 @@ The project is the git root of the session's working directory. Allowing everyth
 
 Return answers nothing by default, so a Return typed as "fine" or meant for another window cannot deny or allow. `popup.return_answer` makes it deny (`"deny"`) or allow once (`"once"`).
 
-Clicks and keys count only after a short arming delay (600 ms), so a keystroke you were typing elsewhere cannot answer by mistake. A click must start and end on the same button.
+Clicks and keys count only after a short arming delay (700 ms), so a keystroke you were typing elsewhere cannot answer by mistake. During it Allow once is muted and a thin Orchid line draws once around its outline, then the button fills in; an early click or key only makes the button pulse. A click must start and end on the same button.
 
 While the window waits, the footer counts down the time left as minutes and seconds, for example "No answer in 4:59: Claude Code also asks in VS Code." The chip stays "Needs you". Set `popup.countdown` to `"last"` to show the fixed sentence ("No answer in 5 min: ...") until the last seconds, or to `"off"` to never count.
 

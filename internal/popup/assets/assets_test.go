@@ -30,14 +30,13 @@ func TestEmbeddedFilesArePresent(t *testing.T) {
 // The window script, the mark and the sound are approved and frozen. A change
 // to one of them is a change of the approved popup and needs a new approval,
 // so these hashes must be updated on purpose, never to make a test pass. The dialog.js hash
-// last changed for the footer self test: with countdown_visible_s at or above wait_seconds the
-// "last" mode counts from the start. The drawn window is unchanged.
+// last changed for the approved arming animation (owner approval 2026-12-18): Allow once draws a trace line around its outline during the arming delay and the other buttons fade in. The drawn window is otherwise unchanged.
 func TestApprovedFilesAreUnchanged(t *testing.T) {
 	want := map[string]struct {
 		data []byte
 		hash string
 	}{
-		"dialog.js":       {DialogJS, "7a20d9736ebc90a5d3c3b566456d65a4ca81a9d34ffa56b297cbbadeb0d49b96"},
+		"dialog.js":       {DialogJS, "93bd272e9fcb2418994052572356049ca9c8efd7e0e30784432f6700572b0749"},
 		"zaslon-mark.svg": {MarkSVG, "e9425c917ac3875a7b4578edb3fac3a79123b070df89964dc6171c2808d798c8"},
 		"sounds/klar.wav": {KlarWAV, "549042e1bba67a6d4a17d81a6b7f63da88a5c63fcf2cda0503024ef9004d3854"},
 	}

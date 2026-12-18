@@ -48,6 +48,7 @@ var technical = map[string]bool{
 	"UNBOUNDED": true, "FRAME_SECONDS": true, "SECONDS_PER_MINUTE": true, "EVENT_POLL_MS": true, "BEZIER_STEPS": true,
 	"BEZIER_COEFFICIENT": true, "NO_MODIFIERS": true, "EVENT_MASK_BITS": true, "EVENT_MASK_ALL": true,
 	"SELF_TEST_SUBTYPE": true, "INPUT_LOG_MAX": true, "BITS_PER_SAMPLE": true, "SAMPLES_PER_PIXEL": true,
+	"ARMING_DIGITS": true, "ARMING_EPSILON": true,
 }
 
 func literalProblems(src string) []string {
