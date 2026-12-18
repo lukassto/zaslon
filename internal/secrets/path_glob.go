@@ -43,7 +43,13 @@ func (x *intersection) cell(i, j int) bool {
 	case isStar(x.pat, i):
 		return x.at(i+1, j) || x.at(i, j+1)
 	case isStar(x.p, j):
-		return x.at(i, j+1) || x.at(i+1, j)
+		// A trailing ** of the path (src/**, everything below) that takes up a
+		// catalogue name stands for that name like a bare * does, so it obeys the same
+		// rule: without it git grep -- 'src/**' would reach every name pattern such as
+		// **/*.pem, while cat * does not. A ** between named segments, as find -name
+		// gives (~/**/credentials), keeps matching: the name after it is the evidence.
+		trailing := j == len(x.p)-1
+		return x.at(i, j+1) || ((!trailing || segComparable(x.p[j], j, x.rooted)) && x.at(i+1, j))
 	}
 	return x.namesMatch(i, j)
 }
