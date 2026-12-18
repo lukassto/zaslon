@@ -51,6 +51,8 @@ A reminder window stays open after the wait, so you notice that Claude is still 
 | Allow a kind of request for 1 hour | Option-1, only for simple commands |
 | Allow everything in the project | Click only, no key |
 
+The project is the git root of the session's working directory. Allowing everything in a project also covers the folders and repositories inside it, such as a nested repository or a worktree, so they do not ask again. Your home folder and the root of the file system never cover the projects below them.
+
 Clicks and keys count only after a short arming delay (600 ms), so a keystroke you were typing elsewhere cannot answer by mistake. A click must start and end on the same button.
 
 While the window waits, the footer counts down the time left as minutes and seconds, for example "No answer in 4:59: Claude Code also asks in VS Code." The chip stays "Needs you". Set `popup.countdown` to `"last"` to show the fixed sentence ("No answer in 5 min: ...") until the last seconds, or to `"off"` to never count.
