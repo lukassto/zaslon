@@ -8,7 +8,7 @@ package messages
 func generatedTemplates() map[string]string {
 	return map[string]string{
 		"app.fingerprint.denied":                           "zaslon blocked this {tool} call: it carries a value that this session read earlier from a credential or a tool output. Credentials must not leave the machine through the agent.",
-		"app.fingerprint.denied_fix":                       "Remove the secret from the call. If the user really wants it sent, they can run the command themselves outside the agent.",
+		"app.fingerprint.denied_fix":                       "Remove the secret from the call. If the value is no secret (a name or a group, for example), the user can release the values this session read in their own terminal: `zaslon taint list` shows the session, `zaslon taint clear --session ID` releases it. The session goes on, a new one is not needed. If the user really wants a secret sent, they can run the command themselves outside the agent.",
 		"app.fingerprint.denied_message":                   "The call contains a secret that was read in this session, possibly encoded. The session is now marked as untrusted.",
 		"app.fingerprint.unavailable":                      "zaslon could not check this {tool} call against the secrets read in this session, because its record is damaged. Allow it only if the call carries no credential.",
 		"app.mcp.config_invalid":                           "zaslon could not load the MCP policy, so it asks before {tool} and every other MCP tool. Run zaslon mcp status to see why.",
