@@ -225,6 +225,8 @@ func pathCases() []pathCase {
 		{"glob star does not reach dotfiles", "~/*", linuxHome, false, ""},
 		{"glob star txt is benign", "/work/app/*.txt", linuxHome, false, ""},
 		{"glob unrelated is benign", "/work/app/src/*.go", linuxHome, false, ""},
+		{"glob double star directory is benign", "/work/app/internal/**", linuxHome, false, ""},
+		{"glob double star under ssh", "~/.ssh/**", linuxHome, false, "ssh-private-key-glob"},
 		{"glob dot star dirs", "~/.*", linuxHome, false, "claude-credentials-glob"},
 		{"glob extension only is no key file", "/work/app/config/*.json", linuxHome, false, ""},
 		{"glob js star is no key file", "../../*.js*", linuxHome, false, ""},
