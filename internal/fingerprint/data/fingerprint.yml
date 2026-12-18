@@ -26,10 +26,13 @@ limits:
 values:
   # A span the secret redactor reported.
   finding: {min_len: 12, min_entropy: 3.0}
-  # A token of a file that the credential path catalogue names.
-  credential_file: {min_len: 16, min_entropy: 3.5}
+  # A token of a file that the credential path catalogue names. Such a file also
+  # holds names, groups and slugs (developer-onboarding), so words are skipped.
+  credential_file: {min_len: 16, min_entropy: 3.5, skip_words: true}
   # Characters that separate tokens in a credential file.
   separators: " \t\r\n\"'=:,;<>()[]{}"
+  # Characters that join words inside one token, for skip_words.
+  word_joiners: "-_./"
 
 # Tools whose input can carry a value out of the session.
 tools:
