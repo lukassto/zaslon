@@ -285,6 +285,13 @@ func TestCwdIsCleaned(t *testing.T) {
 	if !ok || got != "/work/proj/src" {
 		t.Errorf("got %q %v", got, ok)
 	}
+	// The directory is a macOS path on every build, so a drive path is no working
+	// directory even where the tests run on Windows.
+	for _, dir := range []string{`C:\work\proj`, "C:/work/proj", "work/proj", "/", "/.."} {
+		if got, ok := Cwd(dir); ok {
+			t.Errorf("Cwd(%q) = %q, want rejected", dir, got)
+		}
+	}
 }
 
 func TestValidators(t *testing.T) {
