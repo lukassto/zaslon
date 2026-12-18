@@ -128,7 +128,50 @@ func (s *Set) lengths() []int {
 // Eligible reports whether value is long and random enough to fingerprint.
 func Eligible(value string, class Class, cfg Config) bool {
 	t := cfg.threshold(class)
+	if t.SkipWords && wordLike(value, cfg.Values.WordJoiners) {
+		return false
+	}
 	return len(value) >= t.MinLen && entropy(value) >= t.MinEntropy
+}
+
+// wordLike reports whether value is words joined by joiners, each word in one
+// case (read, READ or Read). A credential file also holds names, groups and
+// slugs such as developer-onboarding: their byte entropy passes the threshold,
+// and a fingerprint of one would deny every later command that names the
+// group. A real token mixes cases inside a word, digits or other characters.
+// A random token of lowercase letters alone is skipped too, a gap the
+// documentation names.
+func wordLike(value, joiners string) bool {
+	parts := strings.FieldsFunc(value, func(r rune) bool { return strings.ContainsRune(joiners, r) })
+	if len(parts) == 0 {
+		return false
+	}
+	for _, w := range parts {
+		if !oneCaseWord(w) {
+			return false
+		}
+	}
+	return true
+}
+
+// oneCaseWord reports whether w is ASCII letters in lower case, in upper case,
+// or capitalised.
+func oneCaseWord(w string) bool {
+	lower, upper := 0, 0
+	for i := range len(w) {
+		switch c := w[i]; {
+		case c >= 'a' && c <= 'z':
+			lower++
+		case c >= 'A' && c <= 'Z':
+			if i > 0 && lower > 0 {
+				return false
+			}
+			upper++
+		default:
+			return false
+		}
+	}
+	return lower == 0 || upper <= 1
 }
 
 // Tokens returns the eligible values of a text of the given class: its tokens

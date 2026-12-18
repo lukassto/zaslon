@@ -118,3 +118,28 @@ func TestTokensSplitsCredentialFile(t *testing.T) {
 		t.Errorf("tokens = %v", got)
 	}
 }
+
+func TestCredentialFileSkipsWords(t *testing.T) {
+	cfg, err := DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for value, want := range map[string]bool{
+		"developer-onboarding":   false, // a group name: words joined by a hyphen
+		"Developer-Onboarding":   false,
+		"DEVELOPER_ONBOARDING":   false,
+		"platform.team/readonly": false,
+		"internationalisations":  false, // one long word
+		"developer-onboarding-9": true,  // a digit is no word
+		"deVeloper-onboarding":   true,  // case changes inside a word
+		"plainWordsJoinedCamel":  true,  // camel case is no single word
+	} {
+		if got := Eligible(value, ClassCredentialFile, cfg); got != want {
+			t.Errorf("Eligible(%q, credential file) = %v, want %v", value, got, want)
+		}
+	}
+	// A span the redactor reported is a secret whatever it looks like.
+	if !Eligible("developer-onboarding", ClassFinding, cfg) {
+		t.Error("a redactor finding made of words must still be fingerprinted")
+	}
+}
