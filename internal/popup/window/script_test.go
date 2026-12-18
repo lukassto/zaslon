@@ -255,7 +255,11 @@ func TestDryRunBuildsAndSelfTestsWithoutAWindow(t *testing.T) {
 		"return once":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "once" }),
 		"return deny":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "deny" }),
 		"return none":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "none" }),
-		"two buttons":   samplePayload(t, sampleRequest(t, false), nil),
+		"long countdown": samplePayload(t, sampleRequest(t, true), func(p map[string]any) {
+			p["countdown"] = "last"
+			p["tokens"].(map[string]any)["motion"].(map[string]any)["countdown_visible_s"] = p["wait_seconds"]
+		}),
+		"two buttons": samplePayload(t, sampleRequest(t, false), nil),
 	}
 	for name, payload := range cases {
 		if code, out, errText := runDry(t, script, payload); code != 0 || out != "dry" {

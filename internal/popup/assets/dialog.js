@@ -1958,7 +1958,11 @@ function checkFooter(req) {
   debug.skip = [];
   const modes = {
     always: [[req.wait_seconds, counted(req.wait_seconds)], [visible, counted(visible)]],
-    last: [[req.wait_seconds, req.footer_fixed], [visible + 1, req.footer_fixed], [visible, counted(visible)]],
+    // When the countdown is visible for the whole wait (countdown_visible_s >= wait_seconds),
+    // "last" counts from the start like "always": there is no time for the fixed sentence.
+    last: visible < req.wait_seconds
+      ? [[req.wait_seconds, req.footer_fixed], [visible + 1, req.footer_fixed], [visible, counted(visible)]]
+      : [[req.wait_seconds, counted(req.wait_seconds)], [visible, counted(visible)]],
     off: [[req.wait_seconds, req.footer_fixed], [visible, req.footer_fixed]],
   };
   Object.keys(modes).forEach(function (mode) {
