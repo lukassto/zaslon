@@ -29,6 +29,8 @@ const (
 type Threshold struct {
 	MinLen     int     `yaml:"min_len"`
 	MinEntropy float64 `yaml:"min_entropy"`
+	// SkipWords drops values made of words alone, see wordLike.
+	SkipWords bool `yaml:"skip_words"`
 }
 
 // Config is the typed form of data/fingerprint.yml.
@@ -47,6 +49,7 @@ type Config struct {
 		Finding        Threshold `yaml:"finding"`
 		CredentialFile Threshold `yaml:"credential_file"`
 		Separators     string    `yaml:"separators"`
+		WordJoiners    string    `yaml:"word_joiners"`
 	} `yaml:"values"`
 	Tools struct {
 		Outbound         []string `yaml:"outbound"`

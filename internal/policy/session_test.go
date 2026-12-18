@@ -314,3 +314,45 @@ func plainSegment(s string) bool {
 	}
 	return !strings.Contains(s, "//")
 }
+
+func TestOwnToolResultsReadsAreNotCredentialReads(t *testing.T) {
+	e := sessionEngine(t, map[string]string{"/work/proj/peek": testHome + "/.claude/projects/-work-proj/other/tool-results"})
+	const rule = "secrets.credential-read"
+	dir := "~/.claude/projects/-work-proj/"
+	tests := []struct {
+		name, cmd, session string
+		hit                bool
+	}{
+		{"no-match: own saved output", "sed -n 1,40p " + dir + "abc/tool-results/b1.txt", "abc", false},
+		{"no-match: own saved output copied", "cp " + dir + "abc/tool-results/w.pdf x.pdf", "abc", false},
+		{"no-match: absolute form", "cat " + testHome + "/.claude/projects/-work-proj/abc/tool-results/b1.txt", "abc", false},
+		{"no-match: the directory itself", "ls " + dir + "abc/tool-results", "abc", false},
+		{"match: another session", "cat " + dir + "xyz/tool-results/b1.txt", "abc", true},
+		{"match: no session known", "cat " + dir + "abc/tool-results/b1.txt", "", true},
+		{"match: session id is a prefix of the folder", "cat " + dir + "abc-2/tool-results/b1.txt", "abc", true},
+		{"match: folder id is a prefix of the session", "cat " + dir + "ab/tool-results/b1.txt", "abc", true},
+		{"match: parent steps into another session", "cat " + dir + "abc/tool-results/../../xyz/tool-results/b1.txt", "abc", true},
+		{"match: parent step out of tool-results", "cat " + dir + "abc/tool-results/../abc.jsonl", "abc", true},
+		{"match: transcript of the own session", "cat " + dir + "abc.jsonl", "abc", true},
+		{"match: a link to another session", "cat peek/b1.txt", "abc", true},
+		{"no-match: variable path stays unresolved and is not a catalogue path", "cat $X/abc/tool-results/b1.txt", "abc", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := bash(tc.cmd)
+			c.Session = tc.session
+			d := e.Evaluate(c, taint.State{})
+			if got := d.RuleID == rule; got != tc.hit {
+				t.Errorf("%q session %q: rule %s verdict %s, want hit %v", tc.cmd, tc.session, d.RuleID, d.Verdict, tc.hit)
+			}
+		})
+	}
+	t.Run("Read tool", func(t *testing.T) {
+		for session, hit := range map[string]bool{"abc": false, "xyz": true, "": true} {
+			c := Call{Tool: "Read", Paths: []string{testHome + "/.claude/projects/-work-proj/abc/tool-results/b1.txt"}, Cwd: testCwd, ProjectDir: testCwd, Home: testHome, Session: session}
+			if d := e.Evaluate(c, taint.State{}); (d.RuleID == rule) != hit {
+				t.Errorf("session %q: rule %s, want hit %v", session, d.RuleID, hit)
+			}
+		}
+	})
+}

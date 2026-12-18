@@ -2,13 +2,16 @@
 // stdout: the index of the pressed button, "cancel" when the window disappeared, or the
 // timeout marker when the wait is over. After the marker the script does not exit: the
 // window turns into a reminder ("Waiting in VS Code") that never prints again and exits
-// by itself. No network, no sockets, writes nothing. It reads, in the reminder, one
-// event timestamp file. The sound is played by the hook
-// (afplay), not here.
+// by itself (or, with req.reminder off, the window just closes). No network, no sockets, writes
+// nothing; the one file it removes is req.slot_file, its stacking position, when the reminder ends. It
+// reads, in the reminder, two event timestamp files (the session's and the request's own call). The reminder may start the
+// programs of req.open_action (prepared by the hook, run without a shell, only after a click or
+// Cmd-Return on the armed button; see runOpen). The sound is played by the hook (afplay), not here.
 //
 // Top to bottom: header band (chip, project, folder and branch, the mark as a badge on the
 // right content edge), the action sentence, check lines, the command box, the agent's reason,
-// the two verdict buttons, two "for a time" rows, the footer; what the footer shows of the
+// the two verdict buttons, two "for a time" rows, the footer (its sentence counts down, see
+// footerText); what the footer shows of the
 // brand depends on layout.brand_variant (a: a brand line, b: a band, c: nothing). Dark only. Every colour,
 // size, space, radius, duration and curve comes from the request ("tokens", built from
 // data/tokens.toml); every string comes from the request (data/messages.toml). This file
@@ -78,6 +81,7 @@ const DEFAULT_FOCUS = "regardless";
 const PROBE_PREFIX = "zaslon-popup: probe ";
 const INPUT_PREFIX = "zaslon-popup: input ";
 const LEARN_PREFIX = "zaslon-popup: learn ";
+const OPEN_PREFIX = "zaslon-popup: open ";
 const SELF_TEST_PREFIX = "zaslon-popup: selftest ";
 const TOOL_POLL_SECONDS = 0.01;
 const CLOSED = "closed";
@@ -89,6 +93,10 @@ const EVENT_MASK_ALL = Math.pow(2, EVENT_MASK_BITS) - 1;
 // The subtype of the application-defined event the dry run posts to its own queue (never
 // an input event) to prove that the loop's mask dequeues events.
 const SELF_TEST_SUBTYPE = 7;
+// Decimals of an arming share that count as a change (the share is a 0 to 1 opacity).
+const ARMING_DIGITS = 3;
+// The bezier search is not exact: a share this close to 0 counts as 0 in the self test.
+const ARMING_EPSILON = 0.001;
 // The PNG of a dry run: 8 bits of 4 channels per pixel.
 const BITS_PER_SAMPLE = 8;
 const SAMPLES_PER_PIXEL = 4;
@@ -97,6 +105,8 @@ const SAMPLES_PER_PIXEL = 4;
 const debug = { skip: [] };
 let T = null;
 let reduced = false;
+// Dry runs never start the programs of an action; they only count the runs.
+let dryRun = false;
 
 function skipped(name) {
   return debug.skip.indexOf(name) >= 0;
@@ -523,6 +533,8 @@ function makeCap(text, textHex, lineHex) {
 // quiet or not). The chrome is what shrinks when the button is pressed.
 function makeAnswer(spec, look, width, height, c) {
   const primary = look === "primary";
+  // Only Allow once plays the arming trace; the reminder's primary button is never muted.
+  const arming = primary && spec.kind === "allow_once";
   const row = look === "row" || look === "quiet";
   const pad = row ? T.space.s1 : T.space.s3;
   const box = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, width, height));
@@ -561,8 +573,64 @@ function makeAnswer(spec, look, width, height, c) {
   }
   box.addSubview(first.view);
   box.toolTip = $(spec.hint || "");
-  box.alphaValue = T.motion.arm_opacity;
-  return { view: box, chrome: chrome, height: height, primary: primary, row: row, caps: caps };
+  const made = { view: box, chrome: chrome, height: height, primary: primary, row: row, caps: caps, arming: null };
+  if (arming) {
+    made.arming = armingLook(box, chrome, first, spec, room, top, c);
+  } else {
+    box.alphaValue = T.motion.arm_opacity;
+  }
+  return made;
+}
+
+// The muted look of Allow once while the gate is closed: no fill, a muted label drawn over the
+// real one (a text colour cannot be tweened, so the two cross-fade), an outline track and the
+// Orchid trace on top of it. The button itself stays at full opacity: only these parts move.
+function armingLook(box, chrome, label, spec, room, top, c) {
+  const muted = oneLine(spec.label, "label_primary", c.text_tertiary, room);
+  muted.view.frame = $.NSMakeRect(T.space.s3, top, room, muted.height);
+  box.addSubview(muted.view);
+  chrome.layer.opacity = 0;
+  label.view.alphaValue = 0;
+  const look = { label: label.view, muted: muted.view, track: null, trace: null, glow: null };
+  if (skipped("layers")) {
+    return look;
+  }
+  box.wantsLayer = true;
+  const w = Number(box.frame.size.width);
+  const h = Number(box.frame.size.height);
+  const inset = T.motion.arm_trace_width / 2;
+  const radius = T.radius.control - inset;
+  // Clockwise from the top centre (the view is not flipped, so the top is y = h).
+  const path = $.CGPathCreateMutable();
+  $.CGPathMoveToPoint(path, $(), w / 2, h - inset);
+  $.CGPathAddArcToPoint(path, $(), w - inset, h - inset, w - inset, h - inset - radius, radius);
+  $.CGPathAddArcToPoint(path, $(), w - inset, inset, w - inset - radius, inset, radius);
+  $.CGPathAddArcToPoint(path, $(), inset, inset, inset, inset + radius, radius);
+  $.CGPathAddArcToPoint(path, $(), inset, h - inset, inset + radius, h - inset, radius);
+  $.CGPathCloseSubpath(path);
+  const outline = function (hex, strokeEnd) {
+    const layer = $.CAShapeLayer.layer;
+    layer.frame = $.NSMakeRect(0, 0, w, h);
+    layer.path = path;
+    layer.fillColor = $.CGColorCreateSRGB(0, 0, 0, 0);
+    layer.strokeColor = cg(hex);
+    layer.lineWidth = T.motion.arm_trace_width;
+    layer.lineCap = "round";
+    layer.strokeEnd = strokeEnd;
+    box.layer.addSublayer(layer);
+    return layer;
+  };
+  look.track = outline(c.button_border, 1);
+  look.trace = outline(c.primary_fill, 0);
+  const glow = $.CALayer.layer;
+  glow.frame = $.NSMakeRect(0, 0, w, h);
+  glow.cornerRadius = T.radius.control;
+  glow.borderWidth = T.size.border_width;
+  glow.borderColor = $.CGColorCreateSRGB(1, 1, 1, T.motion.arm_highlight_alpha);
+  glow.opacity = 0;
+  box.layer.addSublayer(glow);
+  look.glow = glow;
+  return look;
 }
 
 function codeBox(req, c, width, maxLines) {
@@ -788,6 +856,24 @@ function learnBlock(req, c, inner) {
   return made;
 }
 
+// The time left as m:ss. A whole second counts as elapsed once it started, so a window that
+// has just opened shows one second less than the wait ("4:59" for 300).
+function clockText(left) {
+  const whole = Math.max(0, Math.ceil(left) - 1);
+  return Math.floor(whole / SECONDS_PER_MINUTE) + ":" + String(whole % SECONDS_PER_MINUTE).padStart(2, "0");
+}
+
+// The footer sentence for a time left (seconds). countdown "always" counts from the start,
+// "last" only in the last motion.countdown_visible_s seconds, "off" never; otherwise the fixed
+// sentence that names the whole wait. The debug skip "countdown" keeps it fixed.
+function footerText(req, left) {
+  const counting = req.countdown === "always" || (req.countdown === "last" && left <= T.motion.countdown_visible_s);
+  if (!counting || skipped("countdown")) {
+    return req.footer_fixed;
+  }
+  return req.footer_timeout.replace("{time}", clockText(left));
+}
+
 function layoutMain(req, c, maxLines) {
   const width = T.size.window_width;
   const pad = T.space.s5;
@@ -904,7 +990,7 @@ function layoutMain(req, c, maxLines) {
 
   // Footer: the fixed timeout sentence (or, while the window is not key, how to get the
   // keys) at the start, the short id at the end.
-  const timeoutText = req.footer_timeout.replace("{seconds}", String(req.wait_seconds));
+  const timeoutText = footerText(req, req.wait_seconds);
   const footer = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, inner, footerLine));
   let tagWidth = 0;
   if (req.tag && brand.footer !== "line") {
@@ -913,8 +999,8 @@ function layoutMain(req, c, maxLines) {
     tag.view.frame = $.NSMakeRect(inner - tag.width, 0, tag.width, footerLine);
     footer.addSubview(tag.view);
   }
-  const footerText = oneLine(timeoutText, "caption", c.text_tertiary, inner - tagWidth);
-  footer.addSubview(footerText.view);
+  const footerLabel = oneLine(timeoutText, "caption", c.text_tertiary, inner - tagWidth);
+  footer.addSubview(footerLabel.view);
   add({ view: footer, height: footerLine }, T.space.s4);
   if (brand.footer === "line") {
     add(layoutBrandLine(req, c, inner, req.tag), T.space.s2);
@@ -934,10 +1020,8 @@ function layoutMain(req, c, maxLines) {
     box: box,
     band: band,
     mark: band.mark,
-    chipText: req.chip,
-    footerText: footerText,
+    footerText: footerLabel,
     footerWidth: inner - tagWidth,
-    timeoutText: timeoutText,
     clickText: req.footer_click_first,
     inner: inner,
   };
@@ -961,8 +1045,28 @@ function layoutReminder(req, c) {
   add(wrapped(req.reminder_title, "action", c.text, inner, 2, req.ellipsis), pad);
   add(wrapped(req.reminder_text, "caption", c.text_secondary, inner, 2, req.ellipsis), T.space.s2);
   const spec = { label: req.close_label, kind: "close", hint: "", keys: req.close_keys, sublabel: "" };
-  const made = makeAnswer(spec, "outline", inner, T.size.button_height, c);
-  add(made, pad);
+  const entries = [];
+  if (req.open_action) {
+    // Close (outline) and the primary button that opens the session or the app, in the
+    // proportions of the question's verdict row.
+    const gap = T.space.s2;
+    const unit = (inner - gap) / (1 + T.size.verdict_ratio);
+    const row = $.NSView.alloc.initWithFrame($.NSMakeRect(0, 0, inner, T.size.button_height));
+    const close = makeAnswer(spec, "outline", unit, T.size.button_height, c);
+    const openSpec = { label: req.open_label, kind: "open", hint: req.open_hint, keys: req.open_keys, sublabel: "" };
+    const open = makeAnswer(openSpec, "primary", inner - gap - unit, T.size.button_height, c);
+    close.view.frame = $.NSMakeRect(0, 0, unit, T.size.button_height);
+    open.view.frame = $.NSMakeRect(unit + gap, 0, inner - gap - unit, T.size.button_height);
+    row.addSubview(close.view);
+    row.addSubview(open.view);
+    add({ view: row, height: T.size.button_height }, pad);
+    entries.push({ view: close.view, hint: "", kind: "close", index: 0, made: close });
+    entries.push({ view: open.view, hint: req.open_hint, kind: "open", index: -1, made: open });
+  } else {
+    const made = makeAnswer(spec, "outline", inner, T.size.button_height, c);
+    add(made, pad);
+    entries.push({ view: made.view, hint: "", kind: "close", index: 0, made: made });
+  }
   const brand = brandSpec();
   if (brand.footer === "line") {
     add(layoutBrandLine(req, c, inner, ""), pad);
@@ -976,7 +1080,7 @@ function layoutReminder(req, c) {
   return {
     items: items,
     total: cursor,
-    entries: [{ view: made.view, hint: "", kind: "close", index: 0, made: made }],
+    entries: entries,
     colours: c,
     mark: band.mark,
   };
@@ -1184,7 +1288,7 @@ function screenRoom() {
 
 // Centred on the screen, the top edge at one third of the height; never below the
 // visible area. Returns the resting origin.
-function place(ui) {
+function place(ui, req) {
   const screen = $.NSScreen.mainScreen;
   if (screen.isNil()) {
     ui.win.center;
@@ -1193,15 +1297,19 @@ function place(ui) {
   const area = screen.visibleFrame;
   const left = Number(area.origin.x) + (Number(area.size.width) - ui.width) / 2;
   const topEdge = Number(area.origin.y) + Number(area.size.height) - Number(area.size.height) / T.size.window_top_divisor;
-  const bottom = Math.max(Number(area.origin.y), topEdge - ui.total);
-  ui.win.setFrameOrigin($.NSMakePoint(left, bottom));
-  return { x: left, y: bottom };
+  // A further window of a request that waits at the same time lies down and to the right of
+  // the first one (stack_dx/stack_dy come from the hook), but never off the visible area.
+  const right = Number(area.origin.x) + Number(area.size.width) - ui.width;
+  const x = Math.min(left + Number(req.stack_dx || 0), Math.max(left, right));
+  const bottom = Math.max(Number(area.origin.y), topEdge - ui.total - Number(req.stack_dy || 0));
+  ui.win.setFrameOrigin($.NSMakePoint(x, bottom));
+  return { x: x, y: bottom };
 }
 
 // ---------------------------------------------------------------- keys and state
 
-// Keys: Esc denies. Return denies (the safe default) or allows once, as return_answer
-// says; Cmd-Return always allows once; Option-1 allows the kind of request for a time.
+// Keys: Esc denies. Return does nothing (the default), denies or allows once, as
+// return_answer says ("none", "deny", "once"); Cmd-Return always allows once; Option-1 allows the kind of request for a time.
 // The wide permission has no key. Returns the index of the button a key press stands
 // for, or null. Exact modifier match: anything else is ignored.
 function keyAnswer(event, ui, returnAnswer) {
@@ -1221,7 +1329,7 @@ function keyAnswer(event, ui, returnAnswer) {
   if (code === KEY_ESCAPE && !cmd && !opt && !shift && !ctrl) {
     kind = "deny";
   } else if ((code === KEY_RETURN || code === KEY_ENTER) && !opt && !shift && !ctrl) {
-    kind = cmd ? "allow_once" : returnAnswer === "once" ? "allow_once" : "deny";
+    kind = cmd ? "allow_once" : returnAnswer === "once" ? "allow_once" : returnAnswer === "deny" ? "deny" : null;
   } else if (code === KEY_DIGIT_1 && opt && !cmd && !shift && !ctrl) {
     kind = "allow_window";
   }
@@ -1238,11 +1346,37 @@ function byKindIndex(ui, kind) {
   return null;
 }
 
-// In the reminder Esc and Return (no modifiers) close it. It never answers anything.
-function closesReminder(event) {
+// In the reminder Esc (no modifiers) closes it; so does Return when there is no button that
+// opens something (then OK carries both keys). It never answers anything.
+function closesReminder(event, hasOpen) {
   const code = Number(event.keyCode);
   return Number(event.modifierFlags & Number($.NSEventModifierFlagDeviceIndependentFlagsMask)) === NO_MODIFIERS &&
-    (code === KEY_ESCAPE || code === KEY_RETURN || code === KEY_ENTER);
+    (code === KEY_ESCAPE || (!hasOpen && (code === KEY_RETURN || code === KEY_ENTER)));
+}
+
+// Cmd-Return (and nothing else) opens the session or the app from the reminder.
+function opensReminder(event) {
+  const code = Number(event.keyCode);
+  const flags = Number(event.modifierFlags & Number($.NSEventModifierFlagDeviceIndependentFlagsMask));
+  return (code === KEY_RETURN || code === KEY_ENTER) && flags === Number($.NSEventModifierFlagCommand);
+}
+
+// A key in the reminder: what it did, for the input log. Closing needs no arming; opening
+// does (keys count only once the arming gate lets them).
+function reminderKey(ui, req, event) {
+  const hasOpen = Boolean(req.open_action);
+  if (closesReminder(event, hasOpen)) {
+    state.closeRequested = true;
+    return "close";
+  }
+  if (hasOpen && opensReminder(event)) {
+    if (!state.gate.keys) {
+      return "unarmed";
+    }
+    openSession(req);
+    return "open";
+  }
+  return "ignored";
 }
 
 // In the review window only Esc (no modifiers) closes it; no key answers or runs anything.
@@ -1253,6 +1387,9 @@ function closesReview(event) {
 
 const state = {
   answer: null,
+  // How often the reminder started its action (the dry run only counts; see runOpen).
+  openRuns: 0,
+  openRequested: false,
   gate: null,
   // The answer a left mouse button went down on, and whether clicks were armed then.
   press: null,
@@ -1300,11 +1437,110 @@ function stepGate(gate, now, isKey) {
   return gate;
 }
 
+// How long after the window appeared every arming animation has finished: arm_ms plus the
+// longest fade, highlight or pulse that follows it.
+function armSettleMs() {
+  const m = T.motion;
+  return m.arm_ms + Math.max(m.arm_fade_ms, m.arm_rest_fade_ms, m.arm_fill_ms, m.arm_trace_fade_ms, m.arm_highlight_ms, m.arm_reduced_fade_ms);
+}
+
+function clamp01(x) {
+  return Math.min(1, Math.max(0, x));
+}
+
+// What Allow once shows at "now", as shares from 0 to 1: how much of the outline the trace has
+// drawn (stroke), how visible the trace and its muted track are, the fill and the label, and the
+// inner highlight. Pure, so the dry run checks it under a simulated clock. The animation reads
+// arm_ms, the same number the gate uses, so the line closes the moment clicks start to count.
+// Reduced motion (or the debug skip "animations") has no line and no highlight: the muted state
+// lasts arm_ms, then one plain fade.
+function armingLook01(gate, now) {
+  const m = T.motion;
+  const since = now - (gate.clickAt - m.arm_ms);
+  const after = since - m.arm_ms;
+  if (skipped("fade")) {
+    return { stroke: 1, line: 0, fill: 1, glow: 0 };
+  }
+  if (reduced || skipped("animations")) {
+    const fill = after < 0 ? 0 : clamp01(after / m.arm_reduced_fade_ms);
+    return { stroke: 0, line: 1 - fill, fill: fill, glow: 0 };
+  }
+  const stroke = bezier(m.arm_trace_curve, clamp01(since / m.arm_ms));
+  if (after < 0) {
+    return { stroke: stroke, line: 1, fill: 0, glow: 0 };
+  }
+  const share = clamp01(after / m.arm_highlight_ms);
+  const peak = m.arm_highlight_peak;
+  const bump = share < peak ? share / peak : (1 - share) / (1 - peak);
+  return { stroke: 1, line: 1 - clamp01(after / m.arm_trace_fade_ms), fill: clamp01(after / m.arm_fill_ms), glow: bump };
+}
+
+// How far into its pulse a button is that got an early click or key: 0 at rest, 1 at the peak.
+// The button shrinks to arm_pulse_scale by that share; with reduced motion it brightens instead.
+function pulseShare(entry, now) {
+  const m = T.motion;
+  if (entry.nudgeAt === undefined || now - entry.nudgeAt >= m.arm_pulse_ms) {
+    return 0;
+  }
+  const p = clamp01((now - entry.nudgeAt) / m.arm_pulse_ms);
+  return p < m.arm_pulse_peak ? p / m.arm_pulse_peak : (1 - p) / (1 - m.arm_pulse_peak);
+}
+
 // A gate that is open now (the reminder: its only button closes it, it never answers).
 function openGate(now) {
-  const gate = newGate(now - T.motion.arm_ms - T.motion.arm_fade_ms);
+  const gate = newGate(now - armSettleMs());
   gate.wasKey = true;
   return stepGate(gate, now, true);
+}
+
+// ---------------------------------------------------------------- the reminder's action
+
+// Runs the programs the hook prepared (req.open_action: argument lists, the first item of each an
+// absolute path), one after the other, without a shell, with the environment from the request,
+// no input and no output. Failures are counted and never stop the others: the action only brings
+// something forward. Only openSession calls it, which only an armed click or key reaches. A dry
+// run counts and starts nothing. Never throws.
+function runOpen(spec) {
+  state.openRuns += 1;
+  if (dryRun || !spec || !Array.isArray(spec.steps)) {
+    return;
+  }
+  let ok = 0;
+  spec.steps.forEach(function (step) {
+    const valid = Array.isArray(step) && step.length > 0 && String(step[0]).charAt(0) === "/" && $.NSFileManager.defaultManager.isExecutableFileAtPath($(String(step[0])));
+    if (!valid) {
+      return;
+    }
+    const started = Date.now();
+    const task = $.NSTask.alloc.init;
+    task.launchPath = $(String(step[0]));
+    task.arguments = $(step.slice(1).map(String));
+    task.environment = $(spec.env || {});
+    task.standardInput = $.NSFileHandle.fileHandleWithNullDevice;
+    task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
+    task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
+    task.launch;
+    while (task.isRunning && Date.now() - started < spec.timeout_ms) {
+      $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(TOOL_POLL_SECONDS));
+    }
+    if (task.isRunning) {
+      task.terminate;
+      return;
+    }
+    ok += task.terminationStatus === 0 ? 1 : 0;
+  });
+  console.log(OPEN_PREFIX + JSON.stringify({ ok: ok, steps: spec.steps.length }));
+}
+
+// What a click or key on the open button does: start the action, then close the reminder (its
+// job is done). Does nothing without an action.
+function openSession(req) {
+  if (!req.open_action) {
+    return;
+  }
+  runOpen(req.open_action);
+  state.openRequested = true;
+  state.closeRequested = true;
 }
 
 // ---------------------------------------------------------------- the guard (learning)
@@ -1444,6 +1680,9 @@ function pointer(ui, type, x, y) {
       return "";
     }
     state.press = { entry: hit, armed: state.gate.clicks };
+    if (!state.gate.clicks) {
+      nudge(hit);
+    }
     return "press";
   }
   if (state.press === null) {
@@ -1457,6 +1696,11 @@ function pointer(ui, type, x, y) {
   if (hit !== press.entry) {
     return "released";
   }
+  if (hit.kind === "close" && state.mode === "reminder") {
+    // Closing the reminder is harmless and needs no arming.
+    state.closeRequested = true;
+    return "close";
+  }
   if (!press.armed || !state.gate.clicks) {
     return "unarmed";
   }
@@ -1464,11 +1708,21 @@ function pointer(ui, type, x, y) {
     state.closeRequested = true;
     return "close";
   }
+  if (hit.kind === "open") {
+    openSession(ui.req);
+    return "open";
+  }
   if (hit.act !== undefined) {
     return learnClick(ui, hit.act);
   }
   state.answer = hit.index;
   return "answer";
+}
+
+// An early click or key: the button pulses once and nothing else happens. The input itself is
+// dropped exactly as before: nothing is queued to run when the gate opens.
+function nudge(entry) {
+  entry.nudgeAt = Date.now();
 }
 
 // A click on a learning action (the guard's commands are run here and nowhere else), after
@@ -1513,6 +1767,27 @@ function breathShare(ui, now) {
   return T.animation.pulse_amplitude * bezier(T.animation.pulse_curve, triangle);
 }
 
+// Puts Allow once into the state armingLook01 computed. Only values that changed are written:
+// every property set is a call over the bridge, and after the animation nothing changes.
+function applyArming(look, share, entry, flash) {
+  const key = [share.stroke, share.line, share.fill, share.glow, flash].map(function (x) {
+    return x.toFixed(ARMING_DIGITS);
+  }).join(" ");
+  if (entry.armingKey === key) {
+    return;
+  }
+  entry.armingKey = key;
+  entry.made.chrome.layer.opacity = share.fill;
+  look.label.alphaValue = share.fill;
+  look.muted.alphaValue = Math.min(1, 1 - share.fill + flash);
+  if (look.trace !== null) {
+    look.trace.strokeEnd = share.stroke;
+    look.trace.opacity = share.line;
+    look.track.opacity = share.line;
+    look.glow.opacity = share.glow;
+  }
+}
+
 // Buttons: hover, press, arming and the colours that go with them.
 function updateButtons(ui, now) {
   if (skipped("hover")) {
@@ -1521,8 +1796,8 @@ function updateButtons(ui, now) {
   const point = ui.win.mouseLocationOutsideOfEventStream;
   const gate = state.gate;
   const disarmed = skipped("fade") ? 1 : T.motion.arm_opacity;
-  const fadeMs = Math.max(1, T.motion.arm_fade_ms);
-  const fade = Math.min(1, Math.max(0, (now - gate.clickAt) / fadeMs));
+  const fadeMs = reduced || skipped("animations") ? T.motion.arm_reduced_fade_ms : T.motion.arm_rest_fade_ms;
+  const fade = clamp01((now - gate.clickAt) / fadeMs);
   const c = ui.colours;
   ui.hovered = null;
   ui.laid.entries.forEach(function (entry) {
@@ -1532,7 +1807,13 @@ function updateButtons(ui, now) {
     if (inside) {
       ui.hovered = entry.kind === "close" ? null : entry.kind;
     }
-    entry.view.alphaValue = gate.clicks ? disarmed + (1 - disarmed) * fade : disarmed;
+    const pulse = pulseShare(entry, now);
+    const flash = reduced || skipped("animations") ? pulse * T.motion.arm_pulse_flash : 0;
+    if (entry.made.arming === null) {
+      entry.view.alphaValue = Math.min(1, (gate.clicks ? disarmed + (1 - disarmed) * fade : disarmed) + flash);
+    } else {
+      applyArming(entry.made.arming, armingLook01(gate, now), entry, pulse > 0 ? flash : 0);
+    }
     // Key caps show only while keys count.
     entry.made.caps.forEach(function (cap) {
       cap.view.hidden = !gate.keys;
@@ -1541,7 +1822,7 @@ function updateButtons(ui, now) {
       entry.press = newTween(1);
     }
     retarget(entry.press, pressed ? T.animation.press_scale : 1, now, T.animation.press_ms, T.animation.press_curve);
-    const scale = tweenValue(entry.press, now);
+    const scale = tweenValue(entry.press, now) * (reduced || skipped("animations") ? 1 : 1 - (1 - T.motion.arm_pulse_scale) * pulse);
     const bounds = entry.view.bounds;
     const w = Number(bounds.size.width);
     const h = Number(bounds.size.height);
@@ -1577,25 +1858,12 @@ function updateCue(ui) {
   laid.cue.view.hidden = remaining <= SCROLL_SLACK;
 }
 
-// The chip counts down in the last seconds only; the footer sentence is fixed. While
-// the window is not key the footer says how to get the keys.
+// The footer sentence counts down (footerText). While the window is not key the footer says
+// how to get the keys. The chip stays as it is.
 function updateTexts(ui, req, now) {
   const laid = ui.laid;
-  if (!skipped("countdown")) {
-    const left = Math.max(0, req.wait_seconds - (now - state.startedAt) / MS_PER_SECOND);
-    const visible = T.motion.countdown_visible_s;
-    const text = left <= visible ? req.chip_countdown.replace("{n}", String(Math.ceil(left))) : req.chip;
-    if (text !== laid.chipText) {
-      laid.chipText = text;
-      const fresh = makeChip(text, ui.colours);
-      const old = laid.band.chip;
-      old.view.removeFromSuperview;
-      fresh.view.frame = $.NSMakeRect(T.space.s5, old.view.frame.origin.y, fresh.width, T.size.chip_height);
-      laid.band.view.addSubview(fresh.view);
-      laid.band.chip = fresh;
-    }
-  }
-  const wanted = state.gate.wasKey ? laid.timeoutText : laid.clickText;
+  const left = Math.max(0, req.wait_seconds - (now - state.startedAt) / MS_PER_SECOND);
+  const wanted = state.gate.wasKey ? footerText(req, left) : laid.clickText;
   if (ObjC.unwrap(laid.footerText.view.stringValue) !== wanted) {
     laid.footerText.view.attributedStringValue = styled(wanted, "caption", ui.colours.text_tertiary);
   }
@@ -1623,6 +1891,12 @@ function animate(ui, now) {
 }
 
 function animating(ui, now) {
+  // The arming animation, and with reduced motion its plain fade, also needs frames.
+  if (now - state.startedAt < armSettleMs() || ui.laid.entries.some(function (entry) {
+    return pulseShare(entry, now) > 0;
+  })) {
+    return true;
+  }
   if (reduced || skipped("animations")) {
     return false;
   }
@@ -1782,6 +2056,59 @@ function checkGate() {
   if (!g.keys || g.restarts !== 2) {
     fail("key gate does not end after becoming key again");
   }
+  checkArmingLook();
+}
+
+// What Allow once shows during the gate, under a simulated clock: the line is half way drawn
+// before arm_ms and closes exactly when clicks start to count (the animation reads the number
+// the gate uses), the fill follows, the trace is gone and the button is exactly the enabled
+// one afterwards. Reduced motion has no line and a plain fade after arm_ms.
+function checkArmingLook() {
+  if (skipped("fade")) {
+    return;
+  }
+  const m = T.motion;
+  const t0 = Date.now();
+  const gate = stepGate(newGate(t0), t0, false);
+  if (gate.clickAt - t0 !== m.arm_ms) {
+    fail("the gate and the arming animation disagree: " + (gate.clickAt - t0) + " ms, arm_ms " + m.arm_ms);
+  }
+  const was = reduced;
+  if (!was && !skipped("animations")) {
+    checkTrace(gate, t0);
+  }
+  reduced = true;
+  const plain = armingLook01(gate, t0 + m.arm_ms - 1);
+  const fading = armingLook01(gate, t0 + m.arm_ms + m.arm_reduced_fade_ms / 2);
+  const over = armingLook01(gate, t0 + m.arm_ms + m.arm_reduced_fade_ms);
+  reduced = was;
+  if (plain.fill !== 0 || plain.stroke !== 0 || fading.fill <= 0 || fading.fill >= 1 || over.fill !== 1 || over.glow !== 0) {
+    fail("arming look with reduced motion: " + JSON.stringify([plain, fading, over]));
+  }
+  // An open gate (the reminder) is settled at once.
+  const open = armingLook01(openGate(t0), t0);
+  if (open.fill !== 1 || open.line !== 0) {
+    fail("an open gate is not settled: " + JSON.stringify(open));
+  }
+}
+
+// The animated look (no reduced motion, no debug skip of the animations).
+function checkTrace(gate, t0) {
+  const m = T.motion;
+  const start = armingLook01(gate, t0);
+  const mid = armingLook01(gate, t0 + m.arm_ms / 2);
+  const justBefore = armingLook01(gate, t0 + m.arm_ms - 1);
+  const closed = armingLook01(gate, t0 + m.arm_ms);
+  const done = armingLook01(gate, t0 + armSettleMs());
+  const fine = start.stroke < ARMING_EPSILON && start.fill === 0 && start.line === 1 &&
+    mid.stroke > 0 && mid.stroke < 1 && mid.fill === 0 &&
+    justBefore.stroke < 1 && justBefore.fill === 0 &&
+    closed.stroke === 1 && closed.fill === 0 &&
+    done.fill === 1 && done.line === 0 && done.glow === 0 &&
+    armingLook01(gate, t0 + m.arm_ms + m.arm_highlight_ms * m.arm_highlight_peak).glow > 0;
+  if (!fine) {
+    fail("arming look: " + JSON.stringify([start, mid, justBefore, closed, done]));
+  }
 }
 
 // Dry run: besides building every view, run the code the live loop runs on each pass
@@ -1817,6 +2144,99 @@ function checkInputLog() {
   if (marks !== 1 || log.lines !== SELF_TEST_SUBTYPE || log.dropped !== SELF_TEST_SUBTYPE + 2) {
     fail("input log: truncation marker or dropped count");
   }
+}
+
+// The footer sentence: the clock format and what each countdown mode shows at the start and in
+// the last seconds. The fixed sentence is the one that names the whole wait.
+function checkFooter(req) {
+  const minute = SECONDS_PER_MINUTE;
+  const clocks = [[0, "0:00"], [1, "0:00"], [2, "0:01"], [minute, "0:59"], [minute + 1, "1:00"], [2 * minute, "1:59"]];
+  clocks.forEach(function (pair) {
+    if (clockText(pair[0]) !== pair[1]) {
+      fail("clock " + pair[0] + " gave " + clockText(pair[0]) + ", expected " + pair[1]);
+    }
+  });
+  const visible = T.motion.countdown_visible_s;
+  const counted = function (left) {
+    return req.footer_timeout.replace("{time}", clockText(left));
+  };
+  const was = debug.skip;
+  debug.skip = [];
+  const modes = {
+    always: [[req.wait_seconds, counted(req.wait_seconds)], [visible, counted(visible)]],
+    // When the countdown is visible for the whole wait (countdown_visible_s >= wait_seconds),
+    // "last" counts from the start like "always": there is no time for the fixed sentence.
+    last: visible < req.wait_seconds
+      ? [[req.wait_seconds, req.footer_fixed], [visible + 1, req.footer_fixed], [visible, counted(visible)]]
+      : [[req.wait_seconds, counted(req.wait_seconds)], [visible, counted(visible)]],
+    off: [[req.wait_seconds, req.footer_fixed], [visible, req.footer_fixed]],
+  };
+  Object.keys(modes).forEach(function (mode) {
+    modes[mode].forEach(function (pair) {
+      const got = footerText({ countdown: mode, footer_timeout: req.footer_timeout, footer_fixed: req.footer_fixed }, pair[0]);
+      if (got !== pair[1]) {
+        fail("footer in mode " + mode + " with " + pair[0] + " s left: " + got);
+      }
+    });
+  });
+  debug.skip = was;
+}
+
+// The reminder's keys and its action: Esc closes, Return closes only without an open button, and
+// Cmd-Return opens only with keys armed. Nothing starts without an armed click or key. The dry
+// run starts no program; openRuns counts what would have run.
+function checkReminderKeys(ui, req) {
+  const command = Number($.NSEventModifierFlagCommand);
+  const esc = keyEvent(KEY_ESCAPE, NO_MODIFIERS);
+  const ret = keyEvent(KEY_RETURN, NO_MODIFIERS);
+  const cmdRet = keyEvent(KEY_RETURN, command);
+  const hasOpen = Boolean(req.open_action);
+  if (!closesReminder(esc, hasOpen) || closesReminder(keyEvent(KEY_ESCAPE, command), hasOpen) || closesReminder(ret, hasOpen) === hasOpen) {
+    fail("reminder keys");
+  }
+  const runs = state.openRuns;
+  const reset = function () {
+    state.closeRequested = false;
+    state.openRequested = false;
+    state.press = null;
+  };
+  reset();
+  if (!hasOpen) {
+    if (opensReminder(cmdRet) && reminderKey(ui, req, cmdRet) !== "ignored") {
+      fail("a reminder without an action reacted to Cmd-Return");
+    }
+    reset();
+    return;
+  }
+  const open = ui.laid.entries.filter(function (entry) {
+    return entry.kind === "open";
+  })[0];
+  const centre = entryFrame(open);
+  const x = centre.x + centre.w / 2;
+  const y = centre.y + centre.h / 2;
+  // Not armed yet: neither a click nor Cmd-Return starts anything.
+  state.gate = newGate(Date.now());
+  pointer(ui, "down", x, y);
+  if (pointer(ui, "up", x, y) !== "unarmed" || reminderKey(ui, req, cmdRet) !== "unarmed" || state.openRuns !== runs || state.closeRequested) {
+    fail("the reminder's action started before the arming delay ended");
+  }
+  reset();
+  // Armed: Esc and Return do not start it, Cmd-Return and a click do, once each.
+  state.gate = openGate(Date.now());
+  if (reminderKey(ui, req, esc) !== "close" || reminderKey(ui, req, ret) !== "ignored" || state.openRuns !== runs) {
+    fail("a reminder key started the action");
+  }
+  reset();
+  if (reminderKey(ui, req, cmdRet) !== "open" || state.openRuns !== runs + 1 || !state.closeRequested || !state.openRequested) {
+    fail("Cmd-Return did not open");
+  }
+  reset();
+  pointer(ui, "down", x, y);
+  if (pointer(ui, "up", x, y) !== "open" || state.openRuns !== runs + 2) {
+    fail("a click did not open");
+  }
+  state.openRuns = runs;
+  reset();
 }
 
 function selfTest(app, ui, req) {
@@ -1859,7 +2279,12 @@ function selfTest(app, ui, req) {
   }
   state.gate = newGate(now);
   stepGate(state.gate, now, true);
+  deny.nudgeAt = undefined;
   pointer(ui, "down", fd.x + fd.w / 2, fd.y + fd.h / 2);
+  // An early press pulses the button, and a pulse is over after arm_pulse_ms.
+  if (pulseShare(deny, Date.now()) < 0 || deny.nudgeAt === undefined || pulseShare(deny, deny.nudgeAt + T.motion.arm_pulse_ms) !== 0) {
+    fail("an early press did not pulse the button");
+  }
   state.gate = openGate(now);
   if (pointer(ui, "up", fd.x + fd.w / 2, fd.y + fd.h / 2) !== "unarmed") {
     fail("a press during the arming delay answered");
@@ -1871,7 +2296,7 @@ function selfTest(app, ui, req) {
   const option = Number($.NSEventModifierFlagOption);
   const cases = [
     [KEY_ESCAPE, NO_MODIFIERS, none ? null : denyIndex],
-    [KEY_RETURN, NO_MODIFIERS, none ? null : req.return_answer === "once" ? once : denyIndex],
+    [KEY_RETURN, NO_MODIFIERS, none ? null : req.return_answer === "once" ? once : req.return_answer === "deny" ? denyIndex : null],
     [KEY_RETURN, command, none ? null : once],
     [KEY_RETURN, Number($.NSEventModifierFlagControl), null],
     [KEY_DIGIT_1, NO_MODIFIERS, null],
@@ -1883,9 +2308,7 @@ function selfTest(app, ui, req) {
       fail("key " + entry[0] + " gave " + got + ", expected " + entry[2]);
     }
   });
-  if (!closesReminder(keyEvent(KEY_ESCAPE, NO_MODIFIERS)) || closesReminder(keyEvent(KEY_ESCAPE, command))) {
-    fail("reminder keys");
-  }
+  checkFooter(req);
   // The reminder: its Close button is hit and closes; then the question comes back.
   const question = ui.laid;
   showReminder(ui, req);
@@ -1895,6 +2318,7 @@ function selfTest(app, ui, req) {
   if (!state.closeRequested || state.answer !== null) {
     fail("the reminder's Close button");
   }
+  checkReminderKeys(ui, req);
   setContent(ui.win, question, ui.colours);
   ui.laid = question;
   ui.total = question.total;
@@ -1903,6 +2327,7 @@ function selfTest(app, ui, req) {
   state.press = null;
   state.closeRequested = false;
   state.alphaFixes = 0;
+  state.gate = openGate(now);
   checkActions(ui, req);
 }
 
@@ -2112,6 +2537,14 @@ function leave(ui, req, app, kind) {
   ui.win.orderOut($());
 }
 
+// A reminder outlives the hook, so it gives its stacking position (a file the hook made) back
+// itself. Every other state ends with the hook, which gives the position back.
+function releaseSlot(req) {
+  if (req.slot_file) {
+    $.NSFileManager.defaultManager.removeItemAtPathError($(req.slot_file), $());
+  }
+}
+
 // Reads the session's last event time written by "zaslon-popup event" (read only).
 function latestEvent(path) {
   if (!path) {
@@ -2144,7 +2577,9 @@ function showReminder(ui, req) {
   ui.hovered = null;
   state.mode = "reminder";
   state.press = null;
-  state.gate = openGate(Date.now());
+  // Closing needs no arming, but opening does: a key typed while the reminder appears must not
+  // start anything.
+  state.gate = newGate(Date.now());
   ui.reminderStart = Date.now();
   ui.nextEventCheck = ui.reminderStart + EVENT_POLL_MS;
   laid.entries.forEach(function (entry) {
@@ -2156,12 +2591,15 @@ function reminderDone(ui, req, now) {
   if (state.closeRequested) {
     return true;
   }
-  if (now - ui.reminderStart >= req.reminder_max_minutes * SECONDS_PER_MINUTE * MS_PER_SECOND) {
+  // reminder_max_minutes 0: no time limit, the reminder stays until closed or the session moves on.
+  if (req.reminder_max_minutes > 0 && now - ui.reminderStart >= req.reminder_max_minutes * SECONDS_PER_MINUTE * MS_PER_SECOND) {
     return true;
   }
   if (now >= ui.nextEventCheck) {
     ui.nextEventCheck = now + EVENT_POLL_MS;
-    return latestEvent(req.event_file) > req.event_since;
+    // Only the end of this request's own tool call, or a session level event (the turn ended),
+    // ends the reminder. A call of a parallel request does not: that one still waits.
+    return Math.max(latestEvent(req.event_file), latestEvent(req.call_event_file)) > req.event_since;
   }
   return false;
 }
@@ -2296,14 +2734,17 @@ function handleEvent(app, ui, req, event, kinds) {
       return "ignored";
     }
     if (state.mode === "reminder") {
-      if (closesReminder(event)) {
-        state.closeRequested = true;
-        return "close";
-      }
-      return "ignored";
+      return reminderKey(ui, req, event);
     }
-    // Keys typed before the key gate is open are dropped, not delivered.
+    // Keys typed before the key gate is open are dropped, not delivered. The button the key
+    // was meant for pulses, so it is clear the key was seen and ignored.
     if (!state.gate.keys) {
+      const early = keyAnswer(event, ui, req.return_answer);
+      ui.laid.entries.forEach(function (entry) {
+        if (early !== null && entry.index === early) {
+          nudge(entry);
+        }
+      });
       return "unarmed";
     }
     const key = keyAnswer(event, ui, req.return_answer);
@@ -2334,6 +2775,7 @@ function handleEvent(app, ui, req, event, kinds) {
 function run(argv) {
   const req = JSON.parse(argv[0]);
   T = req.tokens;
+  dryRun = Boolean(req.dry_run);
   debug.skip = Array.isArray(req.debug_skip) ? req.debug_skip.map(String) : [];
   const autoCloseMs = Number(req.auto_close_ms) > 0 ? Number(req.auto_close_ms) : 0;
   const app = $.NSApplication.sharedApplication;
@@ -2355,6 +2797,7 @@ function run(argv) {
     }
     if (req.debug_state === "reminder" && !review) {
       showReminder(ui, req);
+      state.gate = openGate(Date.now());
       tick(ui, req, Date.now());
     }
     if (req.render_png) {
@@ -2362,7 +2805,7 @@ function run(argv) {
     }
     return DRY;
   }
-  ui.rest = place(ui);
+  ui.rest = place(ui, req);
   // Fully opaque from the first frame; the entrance only moves the window.
   ui.win.alphaValue = 1;
   state.startedAt = Date.now();
@@ -2386,9 +2829,9 @@ function run(argv) {
     const busy = animating(ui, Date.now());
     const event = nextEvent(app, busy ? FRAME_SECONDS : POLL_SECONDS);
     const now = Date.now();
+    const isKey = Boolean(ui.win.keyWindow);
+    stepGate(state.gate, now, isKey);
     if (state.mode === "ask" || state.mode === "review") {
-      const isKey = Boolean(ui.win.keyWindow);
-      stepGate(state.gate, now, isKey);
       if (!isKey && !retried && !req.headless && now - state.startedAt >= POLL_SECONDS * 2 * MS_PER_SECOND) {
         // The window server may only take the key request once the loop has run.
         retried = true;
@@ -2422,7 +2865,11 @@ function run(argv) {
     }
     if (reported && !ui.win.visible && !req.headless) {
       endInputLog(req);
-      return state.mode === "reminder" ? $.exit(0) : CANCEL;
+      if (state.mode === "reminder") {
+        releaseSlot(req);
+        return $.exit(0);
+      }
+      return CANCEL;
     }
     if (state.mode === "review") {
       if (state.closeRequested || now - state.startedAt >= req.review_max_minutes * SECONDS_PER_MINUTE * MS_PER_SECOND || (autoCloseMs > 0 && now - state.startedAt >= autoCloseMs)) {
@@ -2435,6 +2882,7 @@ function run(argv) {
     if (state.mode === "reminder") {
       if (reminderDone(ui, req, now) || (autoCloseMs > 0 && now - state.startedAt >= autoCloseMs)) {
         endInputLog(req);
+        releaseSlot(req);
         leave(ui, req, app, "deny");
         $.exit(0);
       }
@@ -2451,6 +2899,13 @@ function run(argv) {
       return CANCEL;
     }
     if (now - state.startedAt >= req.wait_seconds * MS_PER_SECOND) {
+      if (!req.reminder) {
+        // No reminder: tell the hook the wait is over and close.
+        printLine(req.timeout_marker);
+        endInputLog(req);
+        leave(ui, req, app, "deny");
+        $.exit(0);
+      }
       enterReminder(ui, req);
     }
   }

@@ -24,6 +24,7 @@ type MCPServer struct {
 type HookInput struct {
 	EventName string          `json:"hook_event_name"`
 	SessionID string          `json:"session_id"`
+	ToolUseID string          `json:"tool_use_id"`
 	Cwd       string          `json:"cwd"`
 	ToolName  string          `json:"tool_name"`
 	AgentID   any             `json:"agent_id"`

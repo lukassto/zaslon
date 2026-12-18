@@ -265,6 +265,8 @@ zaslon config list
 zaslon config path
 ```
 
+`hook.command_view` sets how the message of an ask shows the command: `summary` (default) is one short line of what it does, `full` repeats the whole command after `Command:`, and `off` leaves the command out. `hook.summary_max_chars` (default 160, from 40 to 1000) is the length the summary aims for, see [denial messages](../agents/denials.md). Neither changes a verdict.
+
 `zaslon config set mode monitor` switches on [monitor mode](policy.md#monitor-mode). `list` shows every key with its effective value and where the value comes from (default, file, env or flag). Lists are written with commas. `path` prints the location of `config.yml`. Settings are read in this order, later wins: built-in defaults, `config.yml`, `ZASLON_*` environment variables, flags, and last the [managed config file](policy.md#managed-config-file). The hook is the exception: it reads the defaults, the `config.yml` at its default place (below [`ZASLON_HOME`](#locations-and-zaslon_home) when that is set) and the managed file, and no other `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
 
 ## audit
@@ -679,11 +681,33 @@ zaslon popup doctor [--sound]
 zaslon popup windows list|revoke ID|revoke-all
 ```
 
-The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (60 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
+The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (300 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
 
-`event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It records that the session moved on, so a reminder window closes when you answer in the terminal. It prints nothing.
+While it waits, the footer sentence counts down the time left as `m:ss`. The chip stays "Needs you". After the wait the window becomes a reminder, and the hook hands over to Claude Code's own prompt. The reminder never answers the permission.
 
-`doctor` checks the state directory, the window script (a dry run that builds every view and opens no window), the tokens and the sound. With the flag `--sound`, `doctor` also plays the sound once through `/usr/bin/afplay` and reports the result.
+Requests that wait at the same time, such as parallel tool calls or several subagents of one session, each get their own window. Every further window lies down and to the right of the one before by `size.window_offset` points (`tokens.toml`), so none hides another, and the position is given back when the window ends. A reminder keeps its position until it closes. Everything per request is keyed by the `tool_use_id` of the hook input, or by a hash of session, tool and input when it is absent, and not by the session: the answer to one request never ends the window of another.
+
+These keys of `[popup]` control the wait, the reminder and the stacking:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `wait_seconds` | `300` | Seconds the window waits, 1 to 300. The timeout of the registered hook must be higher than this plus `first_line_grace_seconds`. |
+| `countdown` | `"always"` | `"always"` counts from the start. `"last"` shows the fixed sentence ("No answer in 5 min: ...") until the last `motion.countdown_visible_s` seconds of `tokens.toml`, then counts. `"off"` never counts. |
+| `reminder` | `true` | `false` closes the window when the wait ends. |
+| `reminder_max_minutes` | `0` | `0` keeps the reminder until it is closed or the session moves on (the event hook). A value from 1 to 120 closes it after that many minutes and adds "or after N min" to its text. |
+| `open_session` | `true` | Adds a button that opens the waiting session, or the app, to the reminder. `false` leaves only OK. |
+| `stack_max` | `6` | Stacking positions, 1 to 20. When all are taken the positions repeat. |
+| `stack_stale_minutes` | `600` | A position whose window never gave it back (a crash) is free again after this many minutes, 1 to 10080. |
+
+The button is "Open session" when an exact jump exists, "Open <App>" when only the app can be raised, and a single OK (Return or Esc) when the host is unknown or `open_session` is false. The hook decides the action from the hook input and its environment, and the window only runs the prepared argument lists after a click or Cmd-Return on an armed button. There is no shell, every program is an absolute path, and the session id, pane number, iTerm session id and working directory are validated first. A value that fails leaves out the exact action.
+
+The `[hosts]` tables hold the data: `hosts.apps.<key>` rows (`name`, `rank`, `bundle_id`, `scheme`, `strict_bundle`, `match`, `actions`) and `hosts.actions.<name>` recipes (`label`, `programs`, `steps`). `match` is a list of tests on environment variables (`equals`, `prefix` or `set`), the highest `rank` that matches wins, and `strict_bundle` passes a row over when `__CFBundleIdentifier` names another app. Steps may use the placeholders `{bundle_id}`, `{scheme}`, `{cwd}`, `{session_id}`, `{pane_id}`, `{iterm_guid}` and `{program}`, and a recipe is only offered when all of them have valid values. Only the variables in `hosts.env_pass` reach the programs. Rows for VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, iTerm2, WezTerm, Terminal, Ghostty, kitty, Hermes and Claude Desktop ship in the defaults.
+
+`event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It prints nothing. A tool call event (it carries a tool) is kept for that call and closes only the reminder of the same call. An event without a tool, such as `Stop`, is kept for the session and closes every reminder of the session. A reminder of a request that was denied in the terminal therefore closes when the turn ends.
+
+Every run is also appended to `runs.jsonl` in the state directory, which keeps the newest `diagnostics.run_history` runs (20 by default); `last-run.json` holds only the newest. A run has the reason, the behavior (`allow`, `deny` or `fallback`), the tool name, whether a subagent asked, the window position, and hashes of the call and the session, never the request text. A `fallback` run printed nothing, so Claude Code asked itself, and a host that cannot show a prompt, such as a background subagent, reports the call as denied.
+
+`doctor` checks the state directory, the window script (a dry run that builds every view and opens no window), the tokens and the sound. It lists the newest `diagnostics.doctor_runs` runs of the history (5 by default). With the flag `--sound`, `doctor` also plays the sound once through `/usr/bin/afplay` and reports the result.
 
 `windows list` shows the time permissions the popup created, `windows revoke ID` ends one and `windows revoke-all` ends all.
 

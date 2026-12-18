@@ -4,7 +4,7 @@
 // nothing and Claude Code asks as usual.
 //
 // The package wires the layers in the subpackages (look, text, conf, bashread,
-// present, store, sound, window, guard, doctor) behind [App]. Everything that
+// present, hosts, store, sound, window, guard, doctor) behind [App]. Everything that
 // touches the world (clock, environment, streams, the osascript and afplay
 // tools, the guard) is passed in, so tests need no window, no sound and no
 // real home directory. There is no network code here.

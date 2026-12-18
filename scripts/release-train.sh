@@ -25,6 +25,9 @@ BASE=main
 # only runs in the full tier (a skipped one is not green).
 REQUIRED_CHECKS=(gate version-rule)
 MINOR_PROOF=eval/release-proof.json
+# Hours that must pass since the last release before the train merges the next one, so that a
+# promotion merged soon after a release does not publish a second version the same day.
+MIN_GAP_HOURS=${RELEASE_TRAIN_MIN_GAP_HOURS:-20}
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 
@@ -100,7 +103,7 @@ assert_release_pr() { # info-json
 }
 
 assess() {
-	local pr=$1 info sha name c version last bump
+	local pr=$1 info sha name c version last bump age
 	need gh
 	need jq
 	: "${GH_REPO:?GH_REPO is required}"
@@ -122,6 +125,9 @@ assess() {
 	[ -n "$version" ] || refuse "no version in .release-please-manifest.json"
 	last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "origin/$BASE" 2>/dev/null) || hold "no release tag on $BASE"
 	bump=$(bump_of "${last#v}" "$version")
+	age=$(($(date +%s) - $(git log -1 --format=%ct "$last")))
+	[ "$age" -ge $((MIN_GAP_HOURS * 3600)) ] ||
+		hold "the last release $last is $((age / 3600)) hours old, the train waits $MIN_GAP_HOURS hours between releases"
 	if [ "$bump" != patch ]; then
 		bash "$HERE/release-proof-verify.sh" "$MINOR_PROOF" "$version" >&2 ||
 			hold "a $bump release needs a proof of a passed held-out run in $MINOR_PROOF"

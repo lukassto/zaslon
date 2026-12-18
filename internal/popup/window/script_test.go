@@ -16,6 +16,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/popup/assets"
 	"github.com/lukassto/zaslon/internal/popup/conf"
+	"github.com/lukassto/zaslon/internal/popup/hosts"
 	"github.com/lukassto/zaslon/internal/popup/look"
 	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/popup/proc"
@@ -47,6 +48,7 @@ var technical = map[string]bool{
 	"UNBOUNDED": true, "FRAME_SECONDS": true, "SECONDS_PER_MINUTE": true, "EVENT_POLL_MS": true, "BEZIER_STEPS": true,
 	"BEZIER_COEFFICIENT": true, "NO_MODIFIERS": true, "EVENT_MASK_BITS": true, "EVENT_MASK_ALL": true,
 	"SELF_TEST_SUBTYPE": true, "INPUT_LOG_MAX": true, "BITS_PER_SAMPLE": true, "SAMPLES_PER_PIXEL": true,
+	"ARMING_DIGITS": true, "ARMING_EPSILON": true,
 }
 
 func literalProblems(src string) []string {
@@ -158,14 +160,20 @@ func sampleRequest(t *testing.T, many bool) present.Request {
 	}
 	windows, refusal := "windows", "refusal"
 	req := present.Request{
-		Brand: "Zaslon", Chip: "Needs you", ChipCountdown: m.T("chip_countdown"), Tag: "#test", Project: "project", PathParent: "~/", PathName: "project",
+		Brand: "Zaslon", Chip: "Needs you", Tag: "#test", Project: "project", PathParent: "~/", PathName: "project",
 		PathFull: "/tmp/project", Branch: "main", Ellipsis: "...", Sentence: strings.Repeat("sentence ", 30), Checks: []string{"check"},
 		Body: "git push\n" + strings.Repeat("line\n", 20) + "а", BodyStrong: "git push", MoreLines: m.T("more_lines"),
 		ReasonLabel: m.T("reason_label"), Reason: m.T("reason_quote", "text", strings.Repeat("publish the release notes ", 12)), ReasonGiven: true,
-		WindowsLine: &windows, Buttons: buttons, Refusal: &refusal, FooterTimeout: m.T("footer_timeout"), FooterClick: m.T("footer_click_first"),
-		ReminderTitle: "Waiting in VS Code", ReminderText: m.T("reminder_text", "minutes", "10"), CloseLabel: "Close", CloseKeys: []string{"return", "esc"},
+		WindowsLine: &windows, Buttons: buttons, Refusal: &refusal, FooterTimeout: m.T("footer_timeout", "host", "VS Code"), FooterFixed: m.T("footer_timeout", "host", "VS Code", "time", "1 min"), Countdown: "always", Reminder: true, FooterClick: m.T("footer_click_first"),
+		ReminderTitle: "Waiting in VS Code", ReminderText: m.T("reminder_text"), CloseLabel: "Close", CloseKeys: []string{"return", "esc"},
+	}
+	if many {
+		req.CloseLabel, req.CloseKeys = "Close", []string{"esc"}
+		req.OpenLabel, req.OpenKeys, req.OpenHint = "Open session", []string{"cmd-return"}, "Bring the session forward"
+		req.Open = &hosts.Open{Kind: "session", Steps: [][]string{{"/usr/bin/open", "-b", "com.microsoft.VSCode", "/tmp/project"}}, Env: map[string]string{}, TimeoutMS: 5000}
 	}
 	if !many {
+		req.CloseLabel = "OK"
 		req.Checks, req.Reason, req.ReasonGiven, req.WindowsLine, req.Refusal, req.Tag = []string{}, m.T("reason_none"), false, nil, nil, ""
 	}
 	return req
@@ -246,7 +254,13 @@ func TestDryRunBuildsAndSelfTestsWithoutAWindow(t *testing.T) {
 		"debug skips":   samplePayload(t, sampleRequest(t, true), skip("hover", "cue", "countdown", "keys", "spaces", "layers", "fade", "animations")),
 		"no animations": samplePayload(t, sampleRequest(t, true), skip("animations")),
 		"return once":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "once" }),
-		"two buttons":   samplePayload(t, sampleRequest(t, false), nil),
+		"return deny":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "deny" }),
+		"return none":   samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["return_answer"] = "none" }),
+		"long countdown": samplePayload(t, sampleRequest(t, true), func(p map[string]any) {
+			p["countdown"] = "last"
+			p["tokens"].(map[string]any)["motion"].(map[string]any)["countdown_visible_s"] = p["wait_seconds"]
+		}),
+		"two buttons": samplePayload(t, sampleRequest(t, false), nil),
 	}
 	for name, payload := range cases {
 		if code, out, errText := runDry(t, script, payload); code != 0 || out != "dry" {
@@ -280,6 +294,8 @@ var clickBugs = map[string][3]string{
 	"gate": {"if (isKey && !gate.wasKey) {", "if (isKey) {", "self test: gate"},
 	// Pointer moves that use up the input log budget.
 	"moves": {"  if (rec.type === \"moved\" || rec.type === \"scroll\") {", "  if (rec.type === \"never\") {", "self test: input log:"},
+	// A reminder key that starts the action before keys count.
+	"open": {"    if (!state.gate.keys) {\n      return \"unarmed\";\n    }\n    openSession(req);", "    openSession(req);", "self test: the reminder's action started before the arming delay ended"},
 	// A press that is lost before the release.
 	"press": {"  const press = state.press;\n  state.press = null;", "  const press = { entry: null, armed: false };\n  state.press = null;", "self test: click on deny"},
 }
@@ -302,4 +318,87 @@ func TestDryRunFailsOnEachClickBug(t *testing.T) {
 			t.Errorf("%s: exit %d output %q, want a failure with %q, stderr: %s", name, code, out, bug[2], errText)
 		}
 	}
+}
+
+// reminderCases are the reminder variants of the mockup: the exact session, the app only, OK
+// alone (unknown host or open_session off), and the same with a time limit.
+func reminderCases(t *testing.T) map[string]func(map[string]any) {
+	t.Helper()
+	app := map[string]any{"kind": "app", "steps": []any{[]any{"/usr/bin/open", "-b", "com.mitchellh.ghostty"}}, "env": map[string]any{}, "timeout_ms": 5000}
+	return map[string]func(map[string]any){
+		"session": func(p map[string]any) {},
+		"app": func(p map[string]any) {
+			p["reminder_title"], p["open_label"], p["open_action"] = "Waiting in Ghostty", "Open Ghostty", app
+		},
+		"ok only": func(p map[string]any) {
+			p["reminder_title"], p["close_label"], p["close_keys"] = "Waiting in Claude Code", "OK", []string{"return", "esc"}
+			delete(p, "open_action")
+			p["open_label"], p["open_keys"] = "", nil
+		},
+		"time limit": func(p map[string]any) {
+			p["reminder_text"], p["reminder_max_minutes"] = "Claude Code asks there now. This window closes when it moves on, or after 10 min.", 10
+		},
+	}
+}
+
+func TestDryRunBuildsEveryReminderVariantAndCountdownMode(t *testing.T) {
+	needOsascript(t)
+	script := packagedScript(t)
+	cases := map[string]string{}
+	for name, mutate := range reminderCases(t) {
+		cases["reminder "+name] = samplePayload(t, sampleRequest(t, true), mutate)
+		cases["reminder state "+name] = samplePayload(t, sampleRequest(t, true), func(p map[string]any) { mutate(p); p["debug_state"] = "reminder" })
+	}
+	for _, mode := range []string{"always", "last", "off"} {
+		cases["countdown "+mode] = samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["countdown"] = mode })
+	}
+	cases["no reminder"] = samplePayload(t, sampleRequest(t, true), func(p map[string]any) { p["reminder"] = false })
+	for name, payload := range cases {
+		if code, out, errText := runDry(t, script, payload); code != 0 || out != "dry" {
+			t.Errorf("%s: exit %d, output %q, stderr %s", name, code, out, errText)
+		}
+	}
+}
+
+func TestDryRunStartsNoProgramOfTheAction(t *testing.T) {
+	needOsascript(t)
+	marker := filepath.Join(t.TempDir(), "ran")
+	payload := samplePayload(t, sampleRequest(t, true), func(p map[string]any) {
+		p["open_action"] = map[string]any{"kind": "session", "steps": []any{[]any{"/usr/bin/touch", marker}}, "env": map[string]any{}, "timeout_ms": 5000}
+		p["debug_state"] = "reminder"
+	})
+	if code, out, errText := runDry(t, packagedScript(t), payload); code != 0 || out != "dry" {
+		t.Fatalf("exit %d output %q stderr %s", code, out, errText)
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Error("the self test started a program of the action")
+	}
+}
+
+// TestRendersTheReminderVariants renders each variant to a PNG offscreen (a dry run). The
+// folder is kept when POPUP_TEST_RENDER_DIR is set, so a person can look at the images.
+func TestRendersTheReminderVariants(t *testing.T) {
+	needOsascript(t)
+	dir := os.Getenv("POPUP_TEST_RENDER_DIR")
+	if dir == "" {
+		dir = t.TempDir()
+	}
+	script := packagedScript(t)
+	render := func(name string, mutate func(map[string]any)) {
+		png := filepath.Join(dir, name+".png")
+		payload := samplePayload(t, sampleRequest(t, true), func(p map[string]any) {
+			mutate(p)
+			p["render_png"], p["render_scale"] = png, 2
+		})
+		if code, out, errText := runDry(t, script, payload); code != 0 || out != "dry" {
+			t.Fatalf("%s: exit %d output %q stderr %s", name, code, out, errText)
+		}
+		if info, err := os.Stat(png); err != nil || info.Size() < 1000 {
+			t.Errorf("%s: png %v %v", name, info, err)
+		}
+	}
+	for name, mutate := range reminderCases(t) {
+		render("r-"+strings.ReplaceAll(name, " ", "-"), func(p map[string]any) { mutate(p); p["debug_state"] = "reminder" })
+	}
+	render("question", func(p map[string]any) {})
 }

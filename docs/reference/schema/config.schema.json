@@ -86,10 +86,16 @@
     "hook": {
       "additionalProperties": false,
       "properties": {
+        "command_view": {
+          "type": "string"
+        },
         "emit_allow": {
           "type": "boolean"
         },
         "max_input_bytes": {
+          "type": "integer"
+        },
+        "summary_max_chars": {
           "type": "integer"
         },
         "timeout": {
@@ -274,6 +280,18 @@
       "properties": {
         "dir": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "taint": {
+      "additionalProperties": false,
+      "properties": {
+        "trusted_hosts": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "type": "object"

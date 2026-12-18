@@ -18,16 +18,28 @@ const (
 	maxOptions = 2
 )
 
+// Values of popup.countdown.
+const (
+	CountdownAlways = "always"
+	CountdownLast   = "last"
+	CountdownOff    = "off"
+)
+
 // Popup is the [popup] table.
 type Popup struct {
 	WaitSeconds          int    `toml:"wait_seconds"`
+	Countdown            string `toml:"countdown"`
+	Reminder             bool   `toml:"reminder"`
 	ReminderMaxMinutes   int    `toml:"reminder_max_minutes"`
+	OpenSession          bool   `toml:"open_session"`
 	FirstLineGrace       int    `toml:"first_line_grace_seconds"`
 	NotifyOnWindowAllow  bool   `toml:"notify_on_window_allow"`
 	NotifyOnProjectAllow bool   `toml:"notify_on_project_allow"`
 	ReturnAnswer         string `toml:"return_answer"`
 	LogStderrChars       int    `toml:"log_stderr_chars"`
 	SoundWaitSeconds     int    `toml:"sound_wait_seconds"`
+	StackMax             int    `toml:"stack_max"`
+	StackStaleMinutes    int    `toml:"stack_stale_minutes"`
 }
 
 // Diagnostics is the [diagnostics] table.
@@ -35,6 +47,8 @@ type Diagnostics struct {
 	ProbeMS             []int `toml:"probe_ms"`
 	ProbeTimeoutSeconds int   `toml:"probe_timeout_seconds"`
 	InputLogMax         int   `toml:"input_log_max"`
+	RunHistory          int   `toml:"run_history"`
+	DoctorRuns          int   `toml:"doctor_runs"`
 }
 
 // Display is the [display] table.

@@ -155,6 +155,7 @@ func (t *Tokens) validateSizes() error {
 		inRange("learn_max_lines", s.LearnMaxLines, 1, 10),
 		inRange("learn_action_height", s.LearnActionHeight, 20, 1<<12),
 		inRange("window_top_divisor", s.WindowTopDivisor, 2, 10),
+		inRange("window_offset", s.WindowOffset, 1, 200),
 	}
 	if s.WindowMinHeight <= 0 || s.WindowMinHeight > s.WindowMaxHeight {
 		errs = append(errs, errors.New("size.window_min_height must be positive and not exceed window_max_height"))
@@ -175,10 +176,15 @@ func (t *Tokens) validateTimes() error {
 	if m.ArmMS < 0 || m.ArmMS > maxArmMS || outsideUnit(m.ArmOpacity) {
 		errs = append(errs, errors.New("motion.arm_ms or arm_opacity is out of range"))
 	}
+	if m.ArmTraceWidth <= 0 || m.ArmFillMS <= 0 || m.ArmTraceFadeMS <= 0 || m.ArmRestFadeMS <= 0 || m.ArmHighlightMS <= 0 ||
+		m.ArmReducedFadeMS <= 0 || m.ArmPulseMS <= 0 || m.ArmPulseScale <= 0 || m.ArmPulseScale > 1 ||
+		outsideUnit(m.ArmHighlightAlpha) || outsideUnit(m.ArmHighlightPeak) || outsideUnit(m.ArmPulsePeak) || outsideUnit(m.ArmPulseFlash) {
+		errs = append(errs, errors.New("motion.arm_* trace, fade, highlight or pulse values are out of range"))
+	}
 	if a.PulseMS <= 0 || a.PressScale <= 0 || a.PressScale > 1 || outsideUnit(a.PressDarken) {
 		errs = append(errs, errors.New("animation press or pulse values are out of range"))
 	}
-	errs = append(errs, validateCurves(map[string][]float64{"enter_curve": a.EnterCurve, "press_curve": a.PressCurve, "exit_curve": a.ExitCurve, "pulse_curve": a.PulseCurve}))
+	errs = append(errs, validateCurves(map[string][]float64{"animation.enter_curve": a.EnterCurve, "animation.press_curve": a.PressCurve, "animation.exit_curve": a.ExitCurve, "animation.pulse_curve": a.PulseCurve, "motion.arm_trace_curve": m.ArmTraceCurve}))
 	return errors.Join(errs...)
 }
 
@@ -186,7 +192,7 @@ func validateCurves(curves map[string][]float64) error {
 	var errs []error
 	for name, c := range curves {
 		if len(c) != 4 || outsideUnit(c[0]) || outsideUnit(c[2]) {
-			errs = append(errs, fmt.Errorf("animation.%s needs four numbers with x values between 0 and 1", name))
+			errs = append(errs, fmt.Errorf("%s needs four numbers with x values between 0 and 1", name))
 		}
 	}
 	return errors.Join(errs...)

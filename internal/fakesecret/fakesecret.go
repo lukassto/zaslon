@@ -12,6 +12,7 @@
 package fakesecret
 
 import (
+	"encoding/base64"
 	"fmt"
 	"regexp"
 	"strings"
@@ -32,6 +33,10 @@ var kinds = map[string]func() string{
 	"github_pat": func() string { return "gh" + "p_" + body[:36] },
 	// Vault service token: prefix and 24 characters.
 	"vault_token": func() string { return "hv" + "s." + body[:24] },
+	// Bearer token of no provider shape: 36 mixed characters with digits.
+	"bearer_token": func() string { return body[:36] },
+	// Basic scheme credentials: base64 of user:password.
+	"basic_credentials": func() string { return base64.StdEncoding.EncodeToString([]byte("deploy:" + body[:16])) },
 }
 
 var placeholder = regexp.MustCompile(`\{\{fake:([a-z0-9_]+)\}\}`)

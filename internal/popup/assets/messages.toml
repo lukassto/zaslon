@@ -7,7 +7,6 @@ unknown_project = "(no working directory)"
 # Header
 brand = "Zaslon"
 chip = "Needs you"
-chip_countdown = "Needs you, {n} s"
 
 # What the request does, in one plain sentence
 sentence_bash_known = "{phrase}"
@@ -42,14 +41,24 @@ line_windows = "Time permissions here: {rows}"
 line_window = "{tool} {shape} ({minutes} min left)"
 line_window_project = "everything ({minutes} min left)"
 rows_separator = ", "
-footer_timeout = "No answer in {seconds} s: Claude Code asks in the terminal."
+# {time} is the time left as m:ss while counting, or the fixed wait ("5 min"); {host} the app.
+footer_timeout = "No answer in {time}: Claude Code also asks in {host}."
+host_unknown = "the terminal"
+wait_minutes = "{n} min"
+wait_seconds = "{n} s"
 footer_click_first = "Click the window first to use keys"
 
 # The reminder state: the wait is over and the question is also open in the host app
 reminder_title = "Waiting in {host}"
 reminder_title_unknown = "Waiting in Claude Code"
-reminder_text = "Claude Code asks there now. This window closes when it moves on, or after {minutes} min."
+reminder_text = "Claude Code asks there now. This window closes when it moves on."
+reminder_text_limited = "Claude Code asks there now. This window closes when it moves on, or after {minutes} min."
 close_label = "Close"
+ok_label = "OK"
+open_session_label = "Open session"
+open_app_label = "Open {app}"
+hint_open_session = "Bring the waiting Claude Code session forward. This does not answer the request."
+hint_open_app = "Bring {app} forward. This does not answer the request."
 
 # Why no time permission is offered
 refusal_no_project = "No time permission for a kind: the working directory is unknown."
@@ -73,7 +82,7 @@ key_esc = "esc"
 key_cmd_return = "cmd-return"
 key_option_1 = "opt-1"
 shape_name_file = "{tool} in this folder"
-hint_deny = "Refuse this request. Claude is told you said no. Esc denies, and so does Return unless the setting says otherwise."
+hint_deny = "Refuse this request. Claude is told you said no. Esc denies."
 hint_once = "Allow this one request. Nothing is remembered."
 hint_kind = "Allow {tool} {shape} in {project} for {duration}. Everything else still asks."
 hint_all = "Every request from sessions in {project} for {duration}: any command, any tool, any file on this Mac, MCP too. Your Claude Code deny rules still block. End it: zaslon popup windows revoke-all"
@@ -83,10 +92,10 @@ duration_minute_one = "{n} minute"
 duration_minute_other = "{n} minutes"
 
 # Messages to the agent
-deny_message = "The user denied this request in the Zaslon popup. Do not retry the same action without asking."
+deny_message = "The user denied this request in Zaslon. Do not retry the same action without asking."
 
 # Notification and CLI
-notify_title = "Zaslon popup"
+notify_title = "Zaslon"
 notify_window_allowed = "Allowed for {minutes} min: {shape} in {project}. End it: zaslon popup windows revoke-all"
 notify_project_allowed = "Allowed for {minutes} min: all requests in {project}. End it: zaslon popup windows revoke-all"
 cli_everything = "everything"
@@ -143,6 +152,10 @@ doctor_mark_bad = "{path} does not match the mark geometry in tokens.toml: {prob
 doctor_last = "last run"
 doctor_last_none = "no last-run.json yet"
 doctor_last_info = "{reason} at {time} (button {button}, exit {code}, {ms} ms)"
+doctor_runs = "recent runs"
+doctor_runs_none = "no run history yet"
+doctor_runs_some = "{count} newest first: {runs}"
+doctor_runs_item = "{time} {reason}/{behavior} {tool} call {call} slot {slot} ({ms} ms)"
 doctor_last_bad = "unreadable ({reason})"
 doctor_sample_title = "doctor"
 doctor_sound_play = "sound played"

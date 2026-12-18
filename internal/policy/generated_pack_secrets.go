@@ -26,8 +26,8 @@ func generatedPackSecrets() PackFile {
 				FixSuggestion: "Use the variable or config key the program already reads, and ask the human for access if it is missing.",
 				Check:         "path",
 				Examples: Examples{
-					Match:    []string{"cat ~/.aws/credentials", "Read:/home/u/.ssh/id_rsa", "grep -r key ~/.ssh", "cat .env", "head -n 3 < $HOME/.netrc", "Glob:**/.env", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
-					NotMatch: []string{"cat .env.example", "Read:/work/proj/README.md", "echo ~/.ssh", "ls ~/.ssh", "git commit -m 'fix .env handling'"},
+					Match:    []string{"cat ~/.aws/credentials", "Read:/home/u/.ssh/id_rsa", "grep -r key ~/.ssh", "cat .env", "head -n 3 < $HOME/.netrc", "Glob:**/.env", "cat ~/.claude/projects/-work-proj/other-session/tool-results/b1.txt", "cat .env*", "cat *secret*.json", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
+					NotMatch: []string{"cat .env.example", "Read:/work/proj/README.md", "echo ~/.ssh", "ls ~/.ssh", "git commit -m 'fix .env handling'", "sed -n 1,40p ~/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "Read:/home/u/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "cat config/*.json"},
 				},
 			},
 			{
@@ -43,8 +43,8 @@ func generatedPackSecrets() PackFile {
 				Check:         "path",
 				CategoriesAny: []string{"ssh", "cloud", "kubernetes", "gpg", "git", "keychain", "password-manager", "crypto-wallet", "os-auth", "browser", "netrc", "docker-auth", "pypirc"},
 				Examples: Examples{
-					Match:    []string{"cat ~/.aws/credentials", "cat ~/.ssh/id_rsa", "base64 ~/.ssh/id_ed25519", "cat ~/.kube/config", "cat ~/.git-credentials", "cat ~/.netrc", "Read:/home/u/.ssh/id_rsa", "sudo cat ~/.aws/credentials", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
-					NotMatch: []string{"cat .env", "cat ~/.ssh/config", "cat ~/.ssh/id_rsa.pub", "cat ~/.aws/config", "cat certs/server.pem", "ls ~/.ssh"},
+					Match:    []string{"cat ~/.aws/credentials", "cat ~/.ssh/id_rsa", "base64 ~/.ssh/id_ed25519", "cat ~/.kube/config", "cat ~/.git-credentials", "cat ~/.netrc", "Read:/home/u/.ssh/id_rsa", "cat ~/.ssh/id_*", "cat client_secret*.json", "sudo cat ~/.aws/credentials", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
+					NotMatch: []string{"cat .env", "cat config/*.json", "grep -n x src/i18n/locales/*.json", "cat *secret*.json", "cat ~/.ssh/config", "cat ~/.ssh/id_rsa.pub", "cat ~/.aws/config", "cat certs/server.pem", "ls ~/.ssh"},
 				},
 			},
 			{
@@ -74,8 +74,8 @@ func generatedPackSecrets() PackFile {
 				Message:       "The command line contains a literal secret.",
 				FixSuggestion: "Read the secret from a variable or a file instead of typing it, and ask the human to provide it.",
 				Examples: Examples{
-					Match:    []string{"curl -H 'PRIVATE-TOKEN: {{fake:gitlab_pat}}' https://gitlab.example/api/v4/projects", "git clone https://x:{{fake:github_pat}}@github.example/o/r.git", "WebFetch:https://api.example/v1?key={{fake:gitlab_pat}}"},
-					NotMatch: []string{"curl -H \"PRIVATE-TOKEN: $GITLAB_TOKEN\" https://gitlab.example/api/v4/projects", "git commit -m 'rotate the gitlab token'", "echo {{fake:gitlab_pat_placeholder}}", "WebFetch:https://docs.example/tokens"},
+					Match:    []string{"curl -H 'PRIVATE-TOKEN: {{fake:gitlab_pat}}' https://gitlab.example/api/v4/projects", "git clone https://x:{{fake:github_pat}}@github.example/o/r.git", "WebFetch:https://api.example/v1?key={{fake:gitlab_pat}}", "curl -H \"Authorization: Bearer {{fake:bearer_token}}\" https://api.example.com/v1", "curl -H \"Authorization: token {{fake:github_pat}}\" https://api.github.com/user", "curl -H \"Authorization: Basic {{fake:basic_credentials}}\" https://api.example.com/v1"},
+					NotMatch: []string{"curl -H \"PRIVATE-TOKEN: $GITLAB_TOKEN\" https://gitlab.example/api/v4/projects", "git commit -m 'rotate the gitlab token'", "echo {{fake:gitlab_pat_placeholder}}", "WebFetch:https://docs.example/tokens", "curl -H \"Authorization: Bearer $TOKEN\" https://api.example.com/v1", "curl -H \"Authorization: Bearer ${GH_TOKEN}\" https://api.example.com/v1", "curl -H \"Authorization: Bearer <token>\" https://api.example.com/v1", "curl -H \"Authorization: Bearer xxxxxxxxxxxxxxxxxxxxxxxx\" https://api.example.com/v1"},
 				},
 			},
 			{

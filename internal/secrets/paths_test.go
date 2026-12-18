@@ -225,7 +225,14 @@ func pathCases() []pathCase {
 		{"glob star does not reach dotfiles", "~/*", linuxHome, false, ""},
 		{"glob star txt is benign", "/work/app/*.txt", linuxHome, false, ""},
 		{"glob unrelated is benign", "/work/app/src/*.go", linuxHome, false, ""},
+		{"glob double star directory is benign", "/work/app/internal/**", linuxHome, false, ""},
+		{"glob double star under ssh", "~/.ssh/**", linuxHome, false, "ssh-private-key-glob"},
 		{"glob dot star dirs", "~/.*", linuxHome, false, "claude-credentials-glob"},
+		{"glob extension only is no key file", "/work/app/config/*.json", linuxHome, false, ""},
+		{"glob js star is no key file", "../../*.js*", linuxHome, false, ""},
+		{"glob key name part is ambiguous", "/work/app/*secret*.json", linuxHome, false, "gcp-service-account-key-glob"},
+		{"glob key name prefix", "/work/app/client_secret*.json", linuxHome, false, "gcp-service-account-key-glob"},
+		{"glob kubeconfig extension", "/work/app/*.kubeconfig", linuxHome, false, "kube-config-glob"},
 		{"glob bracket", "/work/app/.en[uv]", linuxHome, false, "dotenv-glob"},
 	}
 }
@@ -249,6 +256,34 @@ func TestCredentialPath(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestCredentialPathAmbiguous checks the three grades of a glob below an
+// ordinary directory: the extension alone is no match, part of the name is an
+// ambiguous match that must not deny, the whole distinguishing text is firm.
+func TestCredentialPathAmbiguous(t *testing.T) {
+	tests := []struct {
+		path      string
+		match     bool
+		ambiguous bool
+	}{
+		{"/work/app/*.json", false, false},
+		{"/work/app/*.js*", false, false},
+		{"/work/app/*secret*.json", true, true},
+		{"/work/app/*key*.json", true, true},
+		{"/work/app/client_secret*.json", true, false},
+		{"/work/app/*service-account*.json", true, false},
+		{"/work/app/client_secret_1.json", true, false},
+		{"/work/app/*.pem", true, false},
+		{"/work/app/.env*", true, false},
+		{"~/.ssh/id_*", true, false},
+	}
+	for _, tc := range tests {
+		m, ok := tr().CredentialPath(tc.path, linuxHome)
+		if ok != tc.match || m.Ambiguous != tc.ambiguous {
+			t.Errorf("%s: match=%v ambiguous=%v (rule %q), want match=%v ambiguous=%v", tc.path, ok, m.Ambiguous, m.Rule, tc.match, tc.ambiguous)
+		}
 	}
 }
 
@@ -342,6 +377,7 @@ func TestSegMatch(t *testing.T) {
 		{"*.pem", "*.txt", false},
 		{"*.tfstate.*", "*.txt", false},
 		{"id_*", "id_r*", true},
+		{"client_secret*.json", "*.json", true},
 		{"id_rsa", "id_[a-z]sa", true},
 		{"id_rsa", "id_[a-z", false},
 		{".env", "*", false},

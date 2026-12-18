@@ -43,8 +43,10 @@ func TestASecretLiteralNeverLeavesThroughTheAsk(t *testing.T) {
 	if strings.Contains(out, fakeToken) || strings.Contains(out, "glpat-") {
 		t.Errorf("the prompt holds the secret: %s", out)
 	}
-	if !strings.Contains(out, "curl") || !strings.Contains(out, "PRIVATE-TOKEN") {
-		t.Errorf("the prompt should still show the redacted command: %s", out)
+	// The default command view is the summary, which names the program and the host
+	// instead of repeating the redacted command line.
+	if !strings.Contains(out, "curl") || !strings.Contains(out, "gitlab.example") {
+		t.Errorf("the prompt should still say what the command does: %s", out)
 	}
 	files, err := filepath.Glob(filepath.Join(s.stateDir(), "*"))
 	if err != nil {

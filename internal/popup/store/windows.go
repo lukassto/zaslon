@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 // File names of the time permissions.
@@ -106,14 +107,35 @@ func (s Windows) Find(project, tool, shape string) (Window, bool) {
 	return Window{}, false
 }
 
-// FindProject returns the project window of project.
-func (s Windows) FindProject(project string) (Window, bool) {
+// FindProject returns the project window that covers project: the window of
+// project itself, else the window of a folder above it. A repository nested in
+// an allowed folder (a sub-repository, a worktree) is part of what the person
+// allowed, so it must not ask again. The filesystem root and home never cover
+// anything below them: a window there would allow every project on the Mac.
+func (s Windows) FindProject(project, home string) (Window, bool) {
+	var above Window
+	found := false
 	for _, w := range s.read() {
-		if w.kind() == KindProject && w.Project == project {
+		if w.kind() != KindProject {
+			continue
+		}
+		if w.Project == project {
 			return w, true
 		}
+		if !found && covers(w.Project, project, home) {
+			above, found = w, true
+		}
 	}
-	return Window{}, false
+	return above, found
+}
+
+// covers reports whether dir is a folder above project that may stand for it.
+func covers(dir, project, home string) bool {
+	clean := filepath.Clean(dir)
+	if clean == string(filepath.Separator) || clean == "." || (home != "" && clean == filepath.Clean(home)) {
+		return false
+	}
+	return strings.HasPrefix(project, clean+string(filepath.Separator))
 }
 
 // ForProject returns every active window of a project.
@@ -191,11 +213,14 @@ func (s Windows) RevokeAll() (count int, err error) {
 	return count, err
 }
 
-func (s Windows) locked(fn func() error) error {
+func (s Windows) locked(fn func() error) error { return s.lockedBy(lockFile, fn) }
+
+// lockedBy runs fn while holding the named lock file of the state directory.
+func (s Windows) lockedBy(name string, fn func() error) error {
 	if err := EnsureDir(s.dir); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(filepath.Join(s.dir, lockFile), os.O_CREATE|os.O_RDWR, FileMode)
+	f, err := os.OpenFile(filepath.Join(s.dir, name), os.O_CREATE|os.O_RDWR, FileMode) //nolint:gosec // fixed lock file names in the private state directory
 	if err != nil {
 		return fmt.Errorf("lock file: %w", err)
 	}

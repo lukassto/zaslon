@@ -1,23 +1,43 @@
 # Defaults. A user file at <state dir>/config.toml is merged over these values.
 
 [popup]
-# Seconds the popup waits for an answer before the reminder state and the normal prompt.
-wait_seconds = 60
-# After the wait the window turns into a reminder ("Waiting in VS Code") and the hook hands over
-# to Claude Code's normal prompt. The reminder closes by itself after this many minutes.
-reminder_max_minutes = 10
+# Seconds the popup waits for an answer before it becomes a reminder (and the hook hands over to
+# Claude Code's normal prompt). The hook's own timeout in the Claude settings must be higher than
+# this plus first_line_grace_seconds.
+wait_seconds = 300
+# How the footer sentence shows the time left, as m:ss ("No answer in 4:59: ..."). "always" counts
+# from the start, "last" shows the fixed sentence ("No answer in 5 min: ...") until the last
+# countdown_visible_s seconds (tokens.toml, [motion]) and then counts, "off" never counts.
+countdown = "always"
+# After the wait the window turns into a reminder ("Waiting in VS Code"). false: the window just
+# closes when the hook hands over.
+reminder = true
+# Minutes until the reminder closes by itself. 0: it stays until it is closed or the session moves
+# on (the event hook, see "zaslon popup event").
+reminder_max_minutes = 0
+# The reminder gets a button that opens the waiting session ("Open session"), or only the app
+# ("Open VS Code"), when the host is known. false: the reminder has only OK.
+open_session = true
 # Extra seconds the hook waits for the first line of the window script.
 first_line_grace_seconds = 5
 # Show a quiet notification when a time window answers a request without a popup.
 notify_on_window_allow = false
 # Show a quiet notification when a project window answers a request without a popup.
 notify_on_project_allow = true
-# What the Return key answers: "deny" (the safe default) or "once". Esc always denies.
-return_answer = "deny"
+# What the Return key answers: "none" (the default: Return does nothing, so a Return meant
+# as "fine" or typed into another window never answers), "deny" or "once". Esc always
+# denies and Cmd-Return always allows once.
+return_answer = "none"
 # Characters of the script's stderr kept in last-run.json (request text is removed first).
 log_stderr_chars = 300
 # Seconds "doctor --sound" waits for the sound player to finish.
 sound_wait_seconds = 10
+# Requests that wait at the same time (parallel tool calls, subagents) get their window beside
+# each other: every further window moves down and to the right by size.window_offset
+# (tokens.toml), at most stack_max positions, then the positions repeat.
+stack_max = 6
+# A position whose window never gave it back (a crash) is free again after this many minutes.
+stack_stale_minutes = 600
 
 [diagnostics]
 # Milliseconds after the window is ordered front at which the window script reports its own
@@ -28,6 +48,11 @@ probe_timeout_seconds = 5
 # The most input lines the window script logs when its debug_events field is set (the hook
 # never sets it).
 input_log_max = 2000
+# Runs kept in runs.jsonl, newest last, so a later "why was this denied" can be answered even
+# when requests ran in parallel. last-run.json always holds the newest one.
+run_history = 20
+# Runs "zaslon popup doctor" prints.
+doctor_runs = 5
 
 [display]
 # Commands and tool inputs longer than this are shown as head and tail only.
@@ -87,15 +112,192 @@ MultiEdit = "file_path"
 NotebookEdit = "notebook_path"
 
 [hosts]
-# The reminder says where the question is also waiting. The environment variable below is read
-# by the hook; a value without an entry (or no value) gives the generic text.
-env_var = "TERM_PROGRAM"
-[hosts.names]
-vscode = "VS Code"
-"Apple_Terminal" = "Terminal"
-"iTerm.app" = "iTerm"
-ghostty = "Ghostty"
-WezTerm = "WezTerm"
+# The apps that run Claude Code, found from the hook's environment (the hook runs inside the
+# app's process tree). A row matches when any of its tests holds. Among the rows that match, the
+# highest rank wins, then the key in alphabetical order. A row with strict_bundle is passed over
+# when bundle_env names a different app (an unlisted VS Code fork then gives the generic text
+# instead of the wrong app).
+#
+# The reminder offers the first action of the row whose values are all valid. An action is a list
+# of programs run one after the other without a shell, with {placeholders} filled by the hook:
+# bundle_id and scheme (from the row), cwd, session_id, pane_id, iterm_guid (from the hook input
+# and environment, checked strictly) and program (the first existing file of the action's list).
+# No value, no action. The window only runs what the hook prepared, and only after a click or key.
+bundle_env = "__CFBundleIdentifier"
+pane_env = "WEZTERM_PANE"
+iterm_env = "ITERM_SESSION_ID"
+# Variables of the hook's environment that the programs of an action receive.
+env_pass = ["HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL", "WEZTERM_UNIX_SOCKET"]
+# Milliseconds the window gives each program of an action.
+action_timeout_ms = 5000
+
+# VS Code opens the exact Claude Code session through its URI handler. The first step raises the
+# window of the project, the second selects the session.
+[hosts.actions.vscode_session]
+label = "session"
+steps = [
+  ["/usr/bin/open", "-b", "{bundle_id}", "{cwd}"],
+  ["/usr/bin/open", "{scheme}://anthropic.claude-code/open?session={session_id}"],
+]
+
+# Raise the window of the project in the app.
+[hosts.actions.window_app]
+label = "app"
+steps = [["/usr/bin/open", "-b", "{bundle_id}", "{cwd}"]]
+
+# Bring the app forward.
+[hosts.actions.app]
+label = "app"
+steps = [["/usr/bin/open", "-b", "{bundle_id}"]]
+
+# iTerm2: select the session with that unique id (the part of ITERM_SESSION_ID after the colon).
+# Unverified against a live iTerm2 at the time of writing.
+[hosts.actions.iterm_session]
+label = "session"
+steps = [[
+  "/usr/bin/osascript",
+  "-e", "on run argv",
+  "-e", "set wanted to item 1 of argv",
+  "-e", "tell application id \"com.googlecode.iterm2\"",
+  "-e", "activate",
+  "-e", "repeat with w in windows",
+  "-e", "repeat with t in tabs of w",
+  "-e", "repeat with s in sessions of t",
+  "-e", "if (unique id of s) is wanted then",
+  "-e", "select w",
+  "-e", "tell t to select",
+  "-e", "tell s to select",
+  "-e", "return",
+  "-e", "end if",
+  "-e", "end repeat",
+  "-e", "end repeat",
+  "-e", "end repeat",
+  "-e", "end tell",
+  "-e", "end run",
+  "--", "{iterm_guid}",
+]]
+
+# WezTerm: activate the pane, then bring the app forward. Only offered when the wezterm program is
+# found at one of these absolute paths.
+[hosts.actions.wezterm_session]
+label = "session"
+programs = [
+  "/opt/homebrew/bin/wezterm",
+  "/usr/local/bin/wezterm",
+  "/Applications/WezTerm.app/Contents/MacOS/wezterm",
+]
+steps = [
+  ["{program}", "cli", "activate-pane", "--pane-id", "{pane_id}"],
+  ["/usr/bin/open", "-b", "{bundle_id}"],
+]
+
+[hosts.actions.hermes_launch]
+label = "app"
+steps = [["/usr/bin/open", "hermes://launch"]]
+
+# VS Code. The exact session works through the extension's URI handler.
+[hosts.apps.vscode]
+name = "VS Code"
+rank = 15
+bundle_id = "com.microsoft.VSCode"
+scheme = "vscode"
+strict_bundle = true
+match = [
+  { var = "TERM_PROGRAM", equals = "vscode" },
+  { var = "CLAUDE_CODE_ENTRYPOINT", equals = "claude-vscode" },
+]
+actions = ["vscode_session", "window_app", "app"]
+
+# The VS Code forks are found by the bundle id the system gives the app, and only raise the
+# project window: the URI scheme of their Claude Code extension is not confirmed. To offer the
+# exact session for one of them, add "vscode_session" first in its actions (the scheme is in the
+# row). The bundle ids of Insiders, VSCodium and Windsurf are unverified.
+[hosts.apps.vscode_insiders]
+name = "VS Code Insiders"
+rank = 20
+bundle_id = "com.microsoft.VSCodeInsiders"
+scheme = "vscode-insiders"
+match = [{ var = "__CFBundleIdentifier", equals = "com.microsoft.VSCodeInsiders" }]
+actions = ["window_app", "app"]
+
+[hosts.apps.cursor]
+name = "Cursor"
+rank = 20
+bundle_id = "com.todesktop.230313mzl4w4u92"
+scheme = "cursor"
+match = [{ var = "__CFBundleIdentifier", equals = "com.todesktop.230313mzl4w4u92" }]
+actions = ["window_app", "app"]
+
+[hosts.apps.windsurf]
+name = "Windsurf"
+rank = 20
+bundle_id = "com.exafunction.windsurf"
+scheme = "windsurf"
+match = [{ var = "__CFBundleIdentifier", equals = "com.exafunction.windsurf" }]
+actions = ["window_app", "app"]
+
+[hosts.apps.vscodium]
+name = "VSCodium"
+rank = 20
+bundle_id = "com.vscodium"
+scheme = "vscodium"
+match = [{ var = "__CFBundleIdentifier", equals = "com.vscodium" }]
+actions = ["window_app", "app"]
+
+[hosts.apps.iterm]
+name = "iTerm"
+rank = 10
+bundle_id = "com.googlecode.iterm2"
+match = [
+  { var = "TERM_PROGRAM", equals = "iTerm.app" },
+  { var = "ITERM_SESSION_ID", set = true },
+]
+actions = ["iterm_session", "app"]
+
+[hosts.apps.wezterm]
+name = "WezTerm"
+rank = 10
+bundle_id = "com.github.wez.wezterm"
+match = [
+  { var = "TERM_PROGRAM", equals = "WezTerm" },
+  { var = "WEZTERM_PANE", set = true },
+]
+actions = ["wezterm_session", "app"]
+
+# Terminals without a way to select a session: only the app comes forward.
+[hosts.apps.terminal]
+name = "Terminal"
+rank = 10
+bundle_id = "com.apple.Terminal"
+match = [{ var = "TERM_PROGRAM", equals = "Apple_Terminal" }]
+actions = ["app"]
+
+[hosts.apps.ghostty]
+name = "Ghostty"
+rank = 10
+bundle_id = "com.mitchellh.ghostty"
+match = [{ var = "TERM_PROGRAM", equals = "ghostty" }]
+actions = ["app"]
+
+[hosts.apps.kitty]
+name = "kitty"
+rank = 10
+bundle_id = "net.kovidgoyal.kitty"
+match = [{ var = "KITTY_WINDOW_ID", set = true }]
+actions = ["app"]
+
+[hosts.apps.hermes]
+name = "Hermes"
+rank = 10
+match = [{ var = "TERM_PROGRAM", equals = "Hermes" }]
+actions = ["hermes_launch"]
+
+[hosts.apps.claude_desktop]
+name = "Claude Desktop"
+rank = 10
+bundle_id = "com.anthropic.claudefordesktop"
+match = [{ var = "CLAUDE_CODE_ENTRYPOINT", prefix = "claude-desktop" }]
+actions = ["app"]
 
 [headline]
 # Programs that read their input as a script: "x | sh" is shown as a dangerous step.

@@ -37,26 +37,27 @@ A user-owned private repository cannot create attestations (GitHub answers "Feat
 
 ## What is signed and by whom
 
-- The release workflow (`.github/workflows/release-please.yml`) runs in a GitHub deployment environment. A minor or major release runs in `release`, which the maintainer configures with a required reviewer, so a push to `main` alone does not produce a signed release. A patch release runs in `release-patch`, which has no reviewer, see [the weekly release train](#the-weekly-release-train).
+- The release workflow (`.github/workflows/release-please.yml`) runs in a GitHub deployment environment. A minor or major release runs in `release`, which the maintainer configures with a required reviewer, so a push to `main` alone does not produce a signed release. A patch release runs in `release-patch`, which has no reviewer, see [the release train](#the-release-train).
 - GoReleaser builds the archives and cosign signs `checksums.txt` with a keyless certificate. The certificate names the workflow and the `main` branch, and the issuer is GitHub Actions. There is no long-lived signing key to steal.
 - GitHub attests each archive: which repository, workflow and commit built it.
 - After the build, a separate job downloads the published assets and runs the same checks you run below. A daily job repeats them for the latest release.
 - A second workflow rebuilds the tag on a fresh runner and compares the SHA-256 of every archive with the release. Builds use `CGO_ENABLED=0`, `-trimpath`, and file times taken from the commit.
 
-## The weekly release train
+## The release train
 
-`.github/workflows/release-train.yml` runs every Monday and can be started by hand. It merges the open release-please pull request only when all of this holds:
+The merge of `next` into `main` is the maintainer's go for a release. release-please then updates its release pull request and starts the full tier of `ci` on its head. When that run of `ci` succeeds, `.github/workflows/release-train.yml` runs. It also runs every Monday, for a release pull request that waited, and can be started by hand. It merges the open release-please pull request only when all of this holds:
 
 - The pull request targets `main`, comes from a `release-please--` branch of this repository, carries the `autorelease: pending` label and changes only `CHANGELOG.md` and `.release-please-manifest.json`.
 - The `gate` and `version-rule` checks of the full tier are green on its head. `release-please.yml` starts them there with `gh workflow run ci.yml`.
 - `scripts/release-version-rule.sh release` passes on the head.
 - A minor or major release also needs `eval/release-proof.json`, see [evaluation](../reference/evaluation.md#release-proof). The train never runs a held-out corpus.
+- The last release tag is at least 20 hours old, so a promotion soon after a release waits for the next run instead of publishing a second version the same day.
 
 The train merges with a merge commit of exactly the head it checked. A merge made with the default token starts no workflow, so the train then starts `release-please.yml` on `main` by hand, and that workflow builds, signs, attests, verifies, rebuilds and publishes as for any release. The signing identity is unchanged: the certificate names `release-please.yml` on `main`. Then `scripts/release-train.sh fast-forward` moves `next` to `main` when `next` is an ancestor of `main`. When it is not, or the push is refused, the train opens an issue and stops. It never forces. Every automatic release opens an issue labelled `release-train`.
 
 Which environment a release runs in comes from the tag: `scripts/release-train.sh tag-bump` compares the new tag with the tag before it. Only a patch bump selects `release-patch`. Any other result, an unexpected tag name or a failed step selects `release`, so a mistake keeps the reviewer.
 
-A scheduled run merges only when the repository variable `RELEASE_TRAIN_ENABLED` is `true`. Otherwise it is a dry run that writes its decision to the job summary. A manual run is a dry run unless `dry_run` is switched off.
+A scheduled run or a run after `ci` merges only when the repository variable `RELEASE_TRAIN_ENABLED` is `true`. Otherwise it is a dry run that writes its decision to the job summary. A manual run is a dry run unless `dry_run` is switched off.
 
 What this changes in the threat model: a patch release no longer waits for a person. A malicious change that reaches `main` through a reviewed pull request and passes the full tier is released at the next train without a second look. Reviews of pull requests, the branch rules on `main` and `next` and the reproducible rebuild remain, and a minor release still has the reviewer.
 

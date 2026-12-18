@@ -1,5 +1,7 @@
 package present
 
+import "github.com/lukassto/zaslon/internal/popup/hosts"
+
 // Answer kinds. They are the values the window script and last-run.json see.
 const (
 	KindDeny         = "deny"
@@ -37,36 +39,46 @@ type LearnRow struct {
 
 // Request is everything a runner shows, top to bottom.
 type Request struct {
-	Brand         string    `json:"brand"`
-	Chip          string    `json:"chip"`
-	ChipCountdown string    `json:"chip_countdown"`
-	Tag           string    `json:"tag"`
-	Project       string    `json:"project"`
-	PathParent    string    `json:"path_parent"`
-	PathName      string    `json:"path_name"`
-	PathFull      string    `json:"path_full"`
-	Branch        string    `json:"branch"`
-	Ellipsis      string    `json:"ellipsis"`
-	Sentence      string    `json:"sentence"`
-	Checks        []string  `json:"checks"`
-	Body          string    `json:"body"`
-	BodyStrong    string    `json:"body_strong"`
-	MoreLines     string    `json:"more_lines"`
-	ReasonLabel   string    `json:"reason_label"`
-	Reason        string    `json:"reason"`
-	ReasonGiven   bool      `json:"reason_given"`
-	WindowsLine   *string   `json:"windows_line"`
-	Buttons       []Button  `json:"buttons"`
-	Refusal       *string   `json:"refusal"`
-	FooterTimeout string    `json:"footer_timeout"`
-	FooterClick   string    `json:"footer_click_first"`
-	ReminderTitle string    `json:"reminder_title"`
-	ReminderText  string    `json:"reminder_text"`
-	CloseLabel    string    `json:"close_label"`
-	CloseKeys     []string  `json:"close_keys"`
-	EventFile     string    `json:"event_file"`
-	EventSince    float64   `json:"event_since"`
-	Learn         *LearnRow `json:"learn"`
+	Brand         string      `json:"brand"`
+	Chip          string      `json:"chip"`
+	Tag           string      `json:"tag"`
+	Project       string      `json:"project"`
+	PathParent    string      `json:"path_parent"`
+	PathName      string      `json:"path_name"`
+	PathFull      string      `json:"path_full"`
+	Branch        string      `json:"branch"`
+	Ellipsis      string      `json:"ellipsis"`
+	Sentence      string      `json:"sentence"`
+	Checks        []string    `json:"checks"`
+	Body          string      `json:"body"`
+	BodyStrong    string      `json:"body_strong"`
+	MoreLines     string      `json:"more_lines"`
+	ReasonLabel   string      `json:"reason_label"`
+	Reason        string      `json:"reason"`
+	ReasonGiven   bool        `json:"reason_given"`
+	WindowsLine   *string     `json:"windows_line"`
+	Buttons       []Button    `json:"buttons"`
+	Refusal       *string     `json:"refusal"`
+	FooterTimeout string      `json:"footer_timeout"`
+	FooterFixed   string      `json:"footer_fixed"`
+	Countdown     string      `json:"countdown"`
+	Reminder      bool        `json:"reminder"`
+	FooterClick   string      `json:"footer_click_first"`
+	ReminderTitle string      `json:"reminder_title"`
+	ReminderText  string      `json:"reminder_text"`
+	CloseLabel    string      `json:"close_label"`
+	CloseKeys     []string    `json:"close_keys"`
+	OpenLabel     string      `json:"open_label"`
+	OpenHint      string      `json:"open_hint"`
+	OpenKeys      []string    `json:"open_keys"`
+	Open          *hosts.Open `json:"open_action"`
+	EventFile     string      `json:"event_file"`
+	CallEventFile string      `json:"call_event_file"`
+	EventSince    float64     `json:"event_since"`
+	StackDX       float64     `json:"stack_dx"`
+	StackDY       float64     `json:"stack_dy"`
+	SlotFile      string      `json:"slot_file"`
+	Learn         *LearnRow   `json:"learn"`
 }
 
 // OpenWindow is an open time permission, for the "Time permissions here" line.

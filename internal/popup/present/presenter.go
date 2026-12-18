@@ -12,6 +12,7 @@ import (
 	"github.com/lukassto/zaslon/internal/popup/bashread"
 	"github.com/lukassto/zaslon/internal/popup/conf"
 	"github.com/lukassto/zaslon/internal/popup/guard"
+	"github.com/lukassto/zaslon/internal/popup/hosts"
 	"github.com/lukassto/zaslon/internal/popup/text"
 )
 
@@ -28,21 +29,20 @@ var refusalKey = map[bashread.Refusal]string{ //nolint:gochecknoglobals // read-
 
 // Presenter builds the dialog request.
 type Presenter struct {
-	m          text.Catalog
-	cfg        conf.Config
-	home, host string
-	headliner  *bashread.Headliner
-	ignore     map[string]bool
+	m         text.Catalog
+	cfg       conf.Config
+	home      string
+	headliner *bashread.Headliner
+	ignore    map[string]bool
 }
 
-// NewPresenter wires a presenter. home is the user's home folder, host the
-// name of the app that runs Claude Code (empty when unknown).
-func NewPresenter(m text.Catalog, cfg conf.Config, home, host string) *Presenter {
+// NewPresenter wires a presenter. home is the user's home folder.
+func NewPresenter(m text.Catalog, cfg conf.Config, home string) *Presenter {
 	ign := map[string]bool{}
 	for _, p := range cfg.Display.IgnorePaths {
 		ign[p] = true
 	}
-	return &Presenter{m: m, cfg: cfg, home: home, host: host, ignore: ign, headliner: bashread.NewHeadliner(m, cfg.Shape, cfg.Headline)}
+	return &Presenter{m: m, cfg: cfg, home: home, ignore: ign, headliner: bashread.NewHeadliner(m, cfg.Shape, cfg.Headline)}
 }
 
 // Context is what Build needs besides the hook input.
@@ -51,6 +51,8 @@ type Context struct {
 	Shape   bashread.ShapeResult
 	Windows []OpenWindow
 	Learn   *guard.Suggestion
+	// Host is the app that runs Claude Code; the zero value means it is unknown.
+	Host hosts.Host
 }
 
 func line(s string) string { return text.Neutralise(s) }
@@ -232,16 +234,17 @@ func (p *Presenter) Build(h HookInput, c Context) Request {
 		whole = command
 	}
 	req := Request{
-		Brand: m.T("brand"), Chip: m.T("chip"), ChipCountdown: m.T("chip_countdown"), Tag: p.tag(h),
+		Brand: m.T("brand"), Chip: m.T("chip"), Tag: p.tag(h),
 		Project: m.T("unknown_project"), PathParent: parent, PathName: name, PathFull: full,
 		Ellipsis: m.T("path_cut_marker"), Sentence: p.sentence(h, c.Shape),
 		Checks: p.checks(raw, whole, isBash, c.Root), Body: display, MoreLines: m.T("more_lines"),
 		ReasonLabel: m.T("reason_label"), Reason: p.reasonText(reason, reasonGiven), ReasonGiven: reasonGiven,
 		WindowsLine: p.windowsLine(c.Windows), Buttons: p.buttons(h, c.Root, c.Shape),
-		FooterTimeout: m.T("footer_timeout"), FooterClick: m.T("footer_click_first"),
-		ReminderTitle: p.reminderTitle(), ReminderText: m.T("reminder_text", "minutes", strconv.Itoa(p.cfg.Popup.ReminderMaxMinutes)),
-		CloseLabel: m.T("close_label"), CloseKeys: []string{m.T("key_return"), m.T("key_esc")},
+		FooterClick: m.T("footer_click_first"), Countdown: p.cfg.Popup.Countdown, Reminder: p.cfg.Popup.Reminder,
+		ReminderTitle: p.reminderTitle(c.Host), ReminderText: p.reminderText(),
 	}
+	p.footer(&req, c.Host)
+	p.reminderButtons(&req, c.Host)
 	if c.Root != "" {
 		req.Project, req.Branch = line(ProjectName(c.Root)), line(GitBranch(c.Root))
 	}
@@ -267,11 +270,46 @@ func (p *Presenter) reasonText(reason string, given bool) string {
 	return p.m.T("reason_quote", "text", line(string(r[:min(len(r), p.cfg.Display.ReasonMaxChars)])))
 }
 
-func (p *Presenter) reminderTitle() string {
-	if p.host == "" {
+func (p *Presenter) reminderTitle(h hosts.Host) string {
+	if h.Name == "" {
 		return p.m.T("reminder_title_unknown")
 	}
-	return p.m.T("reminder_title", "host", line(p.host))
+	return p.m.T("reminder_title", "host", line(h.Name))
+}
+
+// footer fills the footer sentence. The template keeps {time} for the window, which
+// counts down live; the fixed sentence names the whole wait.
+func (p *Presenter) footer(req *Request, h hosts.Host) {
+	name := p.m.T("host_unknown")
+	if h.Name != "" {
+		name = line(h.Name)
+	}
+	req.FooterTimeout = p.m.T("footer_timeout", "host", name)
+	req.FooterFixed = p.m.T("footer_timeout", "host", name, "time", p.m.Wait(p.cfg.Popup.WaitSeconds))
+}
+
+func (p *Presenter) reminderText() string {
+	if p.cfg.Popup.ReminderMaxMinutes > 0 {
+		return p.m.T("reminder_text_limited", "minutes", strconv.Itoa(p.cfg.Popup.ReminderMaxMinutes))
+	}
+	return p.m.T("reminder_text")
+}
+
+// reminderButtons decides the reminder's buttons. With an action prepared by the hook:
+// Close (Esc) and the primary button (Cmd-Return). Without: one OK for Return and Esc.
+func (p *Presenter) reminderButtons(req *Request, h hosts.Host) {
+	m := p.m
+	if h.Open == nil {
+		req.CloseLabel, req.CloseKeys = m.T("ok_label"), []string{m.T("key_return"), m.T("key_esc")}
+		return
+	}
+	req.CloseLabel, req.CloseKeys = m.T("close_label"), []string{m.T("key_esc")}
+	req.OpenKeys, req.Open = []string{m.T("key_cmd_return")}, h.Open
+	if h.Open.Kind == conf.LabelSession {
+		req.OpenLabel, req.OpenHint = m.T("open_session_label"), m.T("hint_open_session")
+		return
+	}
+	req.OpenLabel, req.OpenHint = m.T("open_app_label", "app", line(h.Name)), m.T("hint_open_app", "app", line(h.Name))
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

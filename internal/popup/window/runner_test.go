@@ -111,6 +111,22 @@ func TestEveryOtherEndFailsClosed(t *testing.T) {
 	}
 }
 
+func TestTheTimeoutMarkerWithoutAReminderIsATimeout(t *testing.T) {
+	req := sampleRequest(t, true)
+	req.Reminder = false
+	child := &fakeChild{line: "timeout"}
+	r, _ := runnerFor(t, child, &fakePlayer{}, nil)
+	res := r.Ask(req, 300)
+	if res.Answer != nil || res.Reason != ReasonTimeout || child.killed {
+		t.Errorf("answer %+v reason %q killed %v", res.Answer, res.Reason, child.killed)
+	}
+	req.Reminder = true
+	r, _ = runnerFor(t, &fakeChild{line: "timeout"}, &fakePlayer{}, nil)
+	if res := r.Ask(req, 300); res.Reason != ReasonTimeoutReminder {
+		t.Errorf("reason %q", res.Reason)
+	}
+}
+
 func TestTimeoutKillsTheScriptButTheReminderIsLeftRunning(t *testing.T) {
 	hung := &fakeChild{timedOut: true}
 	r, _ := runnerFor(t, hung, &fakePlayer{}, nil)

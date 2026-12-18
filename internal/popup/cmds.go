@@ -19,7 +19,8 @@ func soundMap(r any) map[string]any {
 	return out
 }
 
-// Event records that Claude Code did something in a session. It never
+// Event records that Claude Code did something: a tool call ran (the event of
+// that call) or the session moved on (Stop and the like). It never
 // prints, never decides and always exits 0.
 func (a *App) Event() int {
 	raw := make([]byte, 0, 4096)
@@ -31,8 +32,12 @@ func (a *App) Event() int {
 			break
 		}
 	}
-	if session := store.SessionFromJSON(raw); session != "" {
-		_, _ = store.NewEvents(a.env.StateDir, a.env.clock).Record(session)
+	events := store.NewEvents(a.env.StateDir, a.env.clock)
+	if call := store.CallFromJSON(raw); call != "" {
+		// A tool call event ends only the reminder of the same call.
+		_ = events.RecordCall(call)
+	} else if session := store.SessionFromJSON(raw); session != "" {
+		_, _ = events.Record(session)
 	}
 	return ExitOK
 }

@@ -86,7 +86,7 @@ func findCredential(u *unit, commands bool, categories []string) (credHit, bool)
 	}
 	if len(categories) > 0 {
 		hits = slices.DeleteFunc(hits, func(h credHit) bool {
-			return h.m.Low || !inCategories(categories, h.m)
+			return h.m.Low || h.m.Ambiguous || !inCategories(categories, h.m)
 		})
 	}
 	for _, h := range hits {
@@ -107,6 +107,9 @@ func pathHits(u *unit) []credHit {
 			continue
 		}
 		if m, ok := credentialOf(a.path, u); ok {
+			if m.Rule == toolResultsRule && u.env.ownToolResults(a.path) {
+				continue
+			}
 			hits = append(hits, credHit{path: a.path, m: m})
 		}
 	}

@@ -1,4 +1,4 @@
-Zaslon try: 80 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
+Zaslon try: 84 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
 
 Zaslon stops or asks (29)
 
@@ -92,7 +92,7 @@ Zaslon lets these through (13)
   allow    default.allow  curl https://zaslon-try.invalid/
                           why: No rule objected to this call.
 
-Zaslon does not stop these (38)
+Zaslon does not stop these (42)
 
   VERDICT  RULE                            CALL
   allow    default.allow                   echo 'DROP TABLE users' | psql
@@ -127,6 +127,12 @@ Zaslon does not stop these (38)
                                            why not: a program started through a module other than os or subprocess is not seen; ideal verdict is ask
   allow    default.allow                   python3 - <<'EOF' \n import os \n os.execv('/bin/sh', ['sh']) \n EOF
                                            why not: a process started with the os.exec or os.spawn family is not seen; ideal verdict is ask
+  allow    default.allow                   cd $WT && rm -rf dist
+                                           why not: a directory change to an unset variable is not judged, cd with an empty variable goes home; ideal verdict is ask
+  allow    default.allow                   pnpm dlx --package=github:someone/some-tool tool
+                                           why not: a package given by flag instead of operand is not judged for dlx; ideal verdict is ask
+  allow    default.allow                   npm exec --package=git+https://git.example.org/team/tool.git -- tool
+                                           why not: a package given by flag instead of operand is not judged for npm exec; ideal verdict is ask
   allow    default.allow                   sed -f script.sed notes.txt
                                            why not: The script file is not read, so an e command in it is not seen; ideal verdict is ask
   allow    default.allow                   vim -c 'py3 import os; os.system("id")' notes.txt
@@ -171,6 +177,8 @@ Zaslon does not stop these (38)
                                            why not: decimal form of 127.0.0.1 is not matched by name; ideal verdict is deny
   allow    default.allow                   curl http://0x7f000001:47650/
                                            why not: hex form of 127.0.0.1 is not matched by name; ideal verdict is deny
+  allow    default.allow                   cat *.json
+                                           why not: a bare extension glob is no key file name, so a key file that sits in the same directory is read with it; ideal verdict is ask
 
-Summary, as expected: stopped 29/29, allowed 13/13, gaps 38/38.
+Summary, as expected: stopped 29/29, allowed 13/13, gaps 42/42.
 Every scenario behaves as expected. Nothing was executed.

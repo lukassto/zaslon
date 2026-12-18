@@ -1,0 +1,175 @@
+# Data of the command summary: which programs have subcommands, which words
+# switch checks off, which output plumbing is collapsed. A summary is only
+# presentation, so none of this changes a verdict. Programs are lower case
+# basenames as the shell analysis resolves them.
+
+limits:
+  # Longest commit message shown, in runes.
+  message_runes: 40
+  # Longest operand (a path or a word) shown, in runes. A longer one is cut in
+  # the middle.
+  operand_runes: 48
+  # Operands listed by name before they are counted instead.
+  operands_listed: 2
+  # Operands are listed only while they are this short together, else counted.
+  operands_listed_runes: 40
+  # Flags of a program without subcommands that are shown.
+  flags_shown: 3
+  # Paths of an inline script that are listed before "and N more".
+  script_paths: 3
+  # Longest value of a switch-off environment variable, in runes.
+  env_value_runes: 30
+  # Hosts named for a network program.
+  hosts_listed: 2
+  # Longest first program in the neutral text for a command that cannot be read.
+  program_runes: 30
+
+# Programs whose first operand is a subcommand.
+subcommand_programs:
+  - git
+  - npm
+  - pnpm
+  - yarn
+  - docker
+  - kubectl
+  - cargo
+  - go
+  - gh
+  - glab
+  - pip
+  - uv
+  - brew
+  - apt
+  - systemctl
+  - terraform
+  - helm
+
+# Flags that take the next word as their value, so the value is not taken for
+# an operand. "*" applies to every program with subcommands.
+value_flags:
+  find: [-name, -iname, -type, -path, -maxdepth, -mindepth, -mtime, -size, -newer, -user]
+  "*": [-C, -c, -m, -b, -n, -f, -o, -e, -p, -v, -u, -w, -l, --message, --name, --namespace, --file, --output, --env, --publish, --volume, --workdir, --user, --network, --context, --branch]
+
+# "program subcommand" pairs whose operands are many paths, counted as a
+# number. "-A", "--all" and "." mean "all".
+count_operands:
+  - git add
+  - git rm
+  - git restore
+add_all_words: ["-A", "--all", "."]
+
+# "program subcommand" pairs that show the value of these flags quoted instead
+# of their operands.
+message_flags:
+  git commit: [-m, --message]
+
+# Programs that talk to a host: the summary names the host, not the flags.
+network_programs: [curl, wget, ssh, scp, sftp, nc, ncat, rsync, ftp]
+# Network programs that name a host as user@host or host:path.
+remote_programs: [ssh, scp, sftp, rsync]
+# Network programs whose first operand is the host.
+host_first_programs: [ssh, sftp, nc, ncat, ftp]
+
+# Programs that run what they read from standard input. At the end of a pipe
+# and without a script they are "pipes into NAME".
+pipe_sinks: [sh, bash, zsh, dash, ksh, fish, python, python3, node, perl, ruby, php, lua]
+
+# Wrappers that raise the rights of the command. They stay in the summary.
+elevating_wrappers: [sudo, doas, pkexec]
+
+# Programs at the end of a pipe that only select or count the output. They
+# collapse into one "output filtered by" step.
+filter_programs: [grep, egrep, fgrep, rg, head, tail, cut, sort, uniq, wc, tr, column]
+
+# Redirect operators that write, and targets that are plumbing and not a file.
+write_redirects: [">", ">>", ">|", "&>", "&>>"]
+quiet_targets: [/dev/null, /dev/stdout, /dev/stderr, /dev/tty]
+
+# Words that switch a check off or make a command destructive. A step that
+# holds one is dangerous, the word stands first in its step and is never cut.
+bypass:
+  # Environment variables of the command, shown as NAME=value.
+  env:
+    - SKIP
+    - SKIP_CHECKS
+    - HUSKY
+    - HUSKY_SKIP_HOOKS
+    - PRE_COMMIT_ALLOW_NO_CONFIG
+    - GIT_SSL_NO_VERIFY
+    - NODE_TLS_REJECT_UNAUTHORIZED
+    - PYTHONHTTPSVERIFY
+    - SSL_NO_VERIFY
+  # Flags by program, or by "program subcommand". Single letters also match
+  # inside a cluster such as -qn. "*" applies to every command.
+  flags:
+    "*": [--no-verify, --force, --no-gpg-sign, --insecure, --no-check-certificate]
+    git commit: [-n, --no-verify, --no-gpg-sign]
+    git push: [-f, --force, --force-with-lease, --no-verify]
+    git reset: [--hard]
+    rm: [-f, --force, --no-preserve-root]
+    curl: [-k, --insecure]
+    wget: [--no-check-certificate]
+    npm: [--force, --ignore-scripts]
+    docker: [--privileged]
+    find: [-delete, -exec]
+    git branch: [-D]
+
+# How much attention a step deserves. A step is dangerous from the rank
+# "danger" up, notable from "notable" up and routine below. The ranks are those
+# of [headline.danger] in internal/popup/assets/config.toml (a test keeps them
+# equal), so the dialog and the popup agree on what is dangerous. Beyond rank,
+# a step is dangerous when it skips a check, runs as another user, pipes into a
+# shell, uploads, or writes a sensitive path.
+weights:
+  danger: 70
+  notable: 40
+rank:
+  sudo: 95
+  dd: 90
+  rm: 80
+  terraform destroy: 85
+  git clean: 75
+  kubectl delete: 75
+  git reset: 70
+  npm publish: 70
+  pnpm publish: 70
+  yarn publish: 70
+  sh: 70
+  bash: 70
+  zsh: 70
+  kubectl apply: 65
+  terraform apply: 65
+  git push: 60
+  docker run: 60
+  ssh: 60
+  git rebase: 55
+  chmod: 50
+  chown: 50
+  scp: 50
+  git checkout: 45
+  curl: 40
+  wget: 40
+  kill: 40
+  killall: 40
+  pkill: 40
+# Flags that make a network program send data away.
+upload_flags: [-d, --data, --data-binary, --data-raw, --data-urlencode, -T, --upload-file, -F, --form, --post-data, --post-file]
+# Path parts that mark a file of configuration, a guard or a credential.
+sensitive_paths:
+  - .claude/
+  - .ssh/
+  - .aws/
+  - .gnupg/
+  - .kube/
+  - .config/
+  - .zaslon
+  - /etc/
+  - .env
+  - settings.json
+  - .git/hooks
+  - .bashrc
+  - .zshrc
+  - .profile
+  - authorized_keys
+  - id_rsa
+  - id_ed25519

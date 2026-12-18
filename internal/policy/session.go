@@ -153,3 +153,55 @@ func checkScratchPlaceholder(glob string) error {
 	}
 	return nil
 }
+
+// toolResultsRule is the catalogue id of saved tool output.
+const toolResultsRule = "agent-tool-results"
+
+// ownToolResults reports whether a read path lies in the saved tool output of
+// the call's own session, ~/.claude/projects/<project>/<session id>/tool-results.
+// The host saves large output there and tells the agent to read it, so asking
+// for every such read is noise, while the output of another session stays a
+// credential read. Every form of the path (as written and with links resolved)
+// must lie there, so a link out of the folder or a ".." step cannot borrow the
+// exception. An unknown session id, a glob or an unresolved expansion never
+// match: the answer is the ask the catalogue gives.
+func (e *pathEnv) ownToolResults(p string) bool {
+	if !plainSessionID(e.sessionID) || e.home == "" || strings.ContainsAny(p, "*?[]{}$`") {
+		return false
+	}
+	vs := e.variants(p)
+	if len(vs) == 0 {
+		return false
+	}
+	base := path.Join(e.home, ".claude", "projects")
+	for _, v := range vs {
+		if !e.inToolResults(v, base) {
+			return false
+		}
+	}
+	return true
+}
+
+// plainSessionID reports whether a session id is usable as one path segment.
+func plainSessionID(id string) bool {
+	return id != "" && id != "." && id != ".." && !strings.ContainsAny(id, "/\\*?[]{}$`\x00\n\r")
+}
+
+// inToolResults reports whether the clean absolute path v is the own
+// tool-results folder or below it, under the projects directory base.
+func (e *pathEnv) inToolResults(v, base string) bool {
+	if len(v) <= len(base) || !e.sameName(v[:len(base)+1], base+"/") {
+		return false
+	}
+	seg := strings.SplitN(v[len(base)+1:], "/", 4)
+	return len(seg) >= 3 && seg[0] != "" && e.sameName(seg[1], e.sessionID) && e.sameName(seg[2], "tool-results")
+}
+
+// sameName compares two path segments, case-insensitively on a case-folding
+// file system.
+func (e *pathEnv) sameName(a, b string) bool {
+	if e.fold {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}

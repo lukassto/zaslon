@@ -51,7 +51,7 @@ func (e *Evaluator) bashSource(command string) (taint.Source, bool) {
 			cmds = append(cmds, taint.Invocation{Name: c.Name, Args: c.Args})
 		}
 	}
-	return taint.ClassifyBash(cmds)
+	return taint.ClassifyBashTrusting(cmds, e.d.TrustedHosts)
 }
 
 func unanalysed() taint.Source {
