@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.3.1](https://github.com/lukassto/zaslon/compare/v0.3.0...v0.3.1) (2026-12-18)
+
+
+### Features
+
+* **hook:** show a short summary of the command instead of the whole command ([#90](https://github.com/lukassto/zaslon/issues/90)) ([5b89820](https://github.com/lukassto/zaslon/commit/5b8982028be8a3170dcb0bdf003ab832da0b718c))
+* **popup:** count down in the footer and open the waiting session from the reminder ([#91](https://github.com/lukassto/zaslon/issues/91)) ([e24a78b](https://github.com/lukassto/zaslon/commit/e24a78b3d5dc825c57d34fdddef4b618fe6f5374))
+* **popup:** show the arming delay as a line that draws around Allow ([bac70a3](https://github.com/lukassto/zaslon/commit/bac70a33de5a9649387dade09d820e5848162844))
+* **popup:** show the arming delay as a line that draws around Allow once ([#107](https://github.com/lukassto/zaslon/issues/107)) ([bac70a3](https://github.com/lukassto/zaslon/commit/bac70a33de5a9649387dade09d820e5848162844))
+* **taint:** let the person name trusted hosts whose fetches do not ([f05fcb9](https://github.com/lukassto/zaslon/commit/f05fcb9cf29a7db8a9759c9a9f5ad434fe234e0a))
+* **taint:** let the person name trusted hosts whose fetches do not taint a session ([#104](https://github.com/lukassto/zaslon/issues/104)) ([f05fcb9](https://github.com/lukassto/zaslon/commit/f05fcb9cf29a7db8a9759c9a9f5ad434fe234e0a))
+
+
+### Bug fixes
+
+* **ci:** let the version rule judge the version a Release-As footer pins ([#96](https://github.com/lukassto/zaslon/issues/96)) ([ac8aa47](https://github.com/lukassto/zaslon/commit/ac8aa4707a0455f3d24a78c8d9412e819b091dbc))
+* **policy:** allow a recursive delete under a required variable ([#87](https://github.com/lukassto/zaslon/issues/87)) ([509ac59](https://github.com/lukassto/zaslon/commit/509ac59e5dfc1fc4f489974eac373d6956e93345))
+* **policy:** ask for a literal Bearer or Basic credential on the command line ([#86](https://github.com/lukassto/zaslon/issues/86)) ([3cf3c34](https://github.com/lukassto/zaslon/commit/3cf3c34bc5a0acfff06c5fc9d8cc12a443421b4d))
+* **policy:** do not read the arguments of pnpm exec as install sources ([#92](https://github.com/lukassto/zaslon/issues/92)) ([1b1eae1](https://github.com/lukassto/zaslon/commit/1b1eae1601007daae515c1ebd39873f2f5c919bb))
+* **popup:** accept a countdown that is visible for the whole wait in the ([d699c73](https://github.com/lukassto/zaslon/commit/d699c7356bceb619157062bac93c6a9422a94139))
+* **popup:** accept a countdown that is visible for the whole wait in the self test ([#106](https://github.com/lukassto/zaslon/issues/106)) ([d699c73](https://github.com/lukassto/zaslon/commit/d699c7356bceb619157062bac93c6a9422a94139))
+* **popup:** call it Zaslon in the notification and the deny message ([95f47bb](https://github.com/lukassto/zaslon/commit/95f47bbe78de3504c9cee92de7a5b8547b1419bb))
+* **popup:** call it Zaslon in the notification and the deny message ([#101](https://github.com/lukassto/zaslon/issues/101)) ([95f47bb](https://github.com/lukassto/zaslon/commit/95f47bbe78de3504c9cee92de7a5b8547b1419bb))
+* **popup:** check the working directory as a macOS path on every build ([#98](https://github.com/lukassto/zaslon/issues/98)) ([1adc4ee](https://github.com/lukassto/zaslon/commit/1adc4ee347dc88c2c2ef433010c4ec7292f1a31c))
+* **popup:** keep parallel permission requests apart ([#93](https://github.com/lukassto/zaslon/issues/93)) ([c2ee4be](https://github.com/lukassto/zaslon/commit/c2ee4befdb37235254492a3eed8b52a3d7ea7c37))
+* **popup:** let a project permission cover the repositories inside it ([1cf7f86](https://github.com/lukassto/zaslon/commit/1cf7f86f82e90b15899e3aeb5f69b06d5e3d5ac8))
+* **popup:** let a project permission cover the repositories inside it ([#102](https://github.com/lukassto/zaslon/issues/102)) ([1cf7f86](https://github.com/lukassto/zaslon/commit/1cf7f86f82e90b15899e3aeb5f69b06d5e3d5ac8))
+* **popup:** let the Return key answer nothing by default ([cedced1](https://github.com/lukassto/zaslon/commit/cedced1db9cff27c4af43e160ca6c94481ddca73))
+* **popup:** let the Return key answer nothing by default ([#105](https://github.com/lukassto/zaslon/issues/105)) ([cedced1](https://github.com/lukassto/zaslon/commit/cedced1db9cff27c4af43e160ca6c94481ddca73))
+* **secrets:** do not fingerprint plain words of a credential file ([fb286bf](https://github.com/lukassto/zaslon/commit/fb286bfa206234cafe6600ae5d29d7ba0102f286))
+* **secrets:** do not fingerprint plain words of a credential file ([#100](https://github.com/lukassto/zaslon/issues/100)) ([fb286bf](https://github.com/lukassto/zaslon/commit/fb286bfa206234cafe6600ae5d29d7ba0102f286))
+* **secrets:** do not read a trailing double star directory glob as a key ([33e0c5e](https://github.com/lukassto/zaslon/commit/33e0c5e3f1e4cbd016517387313aa8347f6523b1))
+* **secrets:** do not read a trailing double star directory glob as a key file ([#99](https://github.com/lukassto/zaslon/issues/99)) ([33e0c5e](https://github.com/lukassto/zaslon/commit/33e0c5e3f1e4cbd016517387313aa8347f6523b1))
+* **secrets:** do not treat extension-only globs as key file names ([#89](https://github.com/lukassto/zaslon/issues/89)) ([2451ab7](https://github.com/lukassto/zaslon/commit/2451ab7ef9916ca77067a414c86766fe8b07b389))
+* **secrets:** let the agent read the saved tool output of its own session ([#88](https://github.com/lukassto/zaslon/issues/88)) ([97f6820](https://github.com/lukassto/zaslon/commit/97f68203ae3e155d009754bf98c0e8a505edf65c))
+* **secrets:** tell how a person releases a session after a secret egress ([392c3ff](https://github.com/lukassto/zaslon/commit/392c3ff1f233a9ea7f98b4be8c168e4b28d47151))
+* **secrets:** tell how a person releases a session after a secret egress deny ([#103](https://github.com/lukassto/zaslon/issues/103)) ([392c3ff](https://github.com/lukassto/zaslon/commit/392c3ff1f233a9ea7f98b4be8c168e4b28d47151))
+* **site:** build the website with a pnpm release that installs ([#83](https://github.com/lukassto/zaslon/issues/83)) ([7039144](https://github.com/lukassto/zaslon/commit/7039144460d0868afa904930e3ad49e2f04f9792))
+
 ## [0.3.0](https://github.com/lukassto/zaslon/compare/v0.2.1...v0.3.0) (2026-12-17)
 
 
