@@ -679,6 +679,7 @@ zaslon popup hook
 zaslon popup event
 zaslon popup doctor [--sound]
 zaslon popup windows list|revoke ID|revoke-all
+zaslon popup notifier install|remove
 ```
 
 The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (300 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
@@ -720,6 +721,8 @@ Every run is also appended to `runs.jsonl` in the state directory, which keeps t
 `doctor` checks the state directory, the window script (a dry run that builds every view and opens no window), the tokens and the sound. It lists the newest `diagnostics.doctor_runs` runs of the history (5 by default). With the flag `--sound`, `doctor` also plays the sound once through `/usr/bin/afplay` and reports the result.
 
 `windows list` shows the time permissions the popup created, `windows revoke ID` ends one and `windows revoke-all` ends all.
+
+`notifier install` builds `~/Applications/Zaslon.app`, a small helper that posts the popup's side notifications with the Zaslon icon, and `notifier remove` deletes it. Only you run these commands. The helper is compiled on your Mac with the system tools `osacompile`, `plutil` and `codesign`, signed ad hoc and never distributed. Without it, or when it fails, notifications go through `osascript` as before. See [the permission popup](../tutorials/permission-popup.md#notifications-with-the-zaslon-icon).
 
 The popup keeps its own files in `<config dir>/popup`, readable only by you. An optional `config.toml` and `tokens.toml` there are merged over the packaged defaults, and an unknown key is an error. Learn suggestions in the window are off by default: set `[learn] enabled = true` to let the window ask `zaslon learn --match` for a suggestion. The popup runs only on macOS and has no network code.
 
