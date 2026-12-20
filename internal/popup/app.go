@@ -186,7 +186,7 @@ func (a *App) service(cfg conf.Config, tok *look.Tokens) *service {
 	return &service{
 		cfg: cfg, m: a.m, rules: bashread.NewShapeRules(cfg.Shape), windows: a.windowStore(cfg),
 		events: store.NewEvents(e.StateDir, e.clock), slots: store.NewSlots(e.StateDir, e.clock, cfg.Popup.StackMax, cfg.Popup.StackStaleMinutes*60), step: tok.Size.WindowOffset, runner: runner, matcher: e.Matcher, env: e, warn: a.warn,
-		presenter: present.NewPresenter(a.m, cfg, e.Home), hosts: resolver,
+		presenter: present.NewPresenter(a.m, cfg, e.Home).WithReviewer(e.Reviewer), hosts: resolver,
 		notify: func(body string) { window.Notify(e.process(), e.osascript(), a.m.T("notify_title"), body) },
 	}
 }

@@ -173,3 +173,26 @@ sensitive_paths:
   - authorized_keys
   - id_rsa
   - id_ed25519
+
+# What the review view of a long command (review.go) shows besides the steps
+# that weigh notable or more.
+review:
+  # Words that make a line of an inline script worth showing: it starts another
+  # program or reaches the network, besides the lines that write a file.
+  script_attention_words:
+    - subprocess.
+    - os.system
+    - os.popen
+    - child_process
+    - execSync
+    - execFileSync
+    - spawnSync
+    - eval(
+    - exec(
+    - requests.
+    - urllib
+    - fetch(
+  # Lines of a shell script that hold only structure, never a command.
+  trivial_lines: [do, done, then, fi, else, esac, "{", "}", ";;", "(", ")"]
+  # Most lines that follow a writing line of a script and belong to its block.
+  block_lines: 3

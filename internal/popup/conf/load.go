@@ -79,7 +79,13 @@ func (c Config) validateDisplay() error {
 	if d.HeadChars <= 0 || d.TailChars <= 0 || d.HeadChars+d.TailChars > d.TruncateAboveChars {
 		return errors.New("display: head_chars and tail_chars must be positive and fit in truncate_above_chars")
 	}
+	if d.Command != CommandSummary && d.Command != CommandFull && d.Command != CommandBoth {
+		return errors.New(`display.command must be "summary", "full" or "both"`)
+	}
 	return errors.Join(
+		between("display.code_collapsed_lines", d.CodeCollapsedLines, 1, 20),
+		between("display.review_min_lines", d.ReviewMinLines, 2, 1000),
+		between("display.review_header_chars", d.ReviewHeaderChars, 40, 2000),
 		between("display.max_outside_paths", d.MaxOutsidePaths, 1, 10),
 		between("display.path_max_chars", d.PathMaxChars, 9, 1<<20),
 		between("display.shape_label_chars", d.ShapeLabelChars, 8, 1<<20),

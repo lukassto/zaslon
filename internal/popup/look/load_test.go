@@ -16,7 +16,7 @@ func TestPackagedTokensLoadAndResolve(t *testing.T) {
 	want := map[string]string{
 		"band": "#171C26", "band_mark": "#FFFFFF", "band_text": "#F4F3F8", "border": "#868DA64C",
 		"brand_line": "#868DA6", "button_border": "#868DA673", "button_border_hover": "#868DA6",
-		"chip_fill": "#CCFF00", "chip_text": "#14181F", "command_bg": "#F4F3F814", "highlight": "#C65BFF4C",
+		"chip_fill": "#CCFF00", "chip_text": "#14181F", "command_bg": "#F4F3F814", "review_head_bg": "#0D111740", "highlight": "#C65BFF4C",
 		"primary_fill": "#C65BFF", "primary_text": "#0D1117", "primary_text_dim": "#0D1117A3",
 		"strip": "#171C26", "strip_brand": "#FFFFFF73", "surface": "#0D1117", "text": "#F4F3F8",
 		"text_secondary": "#F4F3F8A3", "text_tertiary": "#868DA6",

@@ -703,6 +703,16 @@ The button is "Open session" when an exact jump exists, "Open <App>" when only t
 
 The `[hosts]` tables hold the data: `hosts.apps.<key>` rows (`name`, `rank`, `bundle_id`, `scheme`, `strict_bundle`, `match`, `actions`) and `hosts.actions.<name>` recipes (`label`, `programs`, `steps`). `match` is a list of tests on environment variables (`equals`, `prefix` or `set`), the highest `rank` that matches wins, and `strict_bundle` passes a row over when `__CFBundleIdentifier` names another app. Steps may use the placeholders `{bundle_id}`, `{scheme}`, `{cwd}`, `{session_id}`, `{pane_id}`, `{iterm_guid}` and `{program}`, and a recipe is only offered when all of them have valid values. Only the variables in `hosts.env_pass` reach the programs. Rows for VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, iTerm2, WezTerm, Terminal, Ghostty, kitty, Hermes and Claude Desktop ship in the defaults.
 
+A command of `display.review_min_lines` lines or more gets a summary above its code box and is folded to the lines that matter, see [long commands](../tutorials/permission-popup.md#long-commands). These keys of `[display]` control it:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `command` | `"summary"` | `"summary"` shows the summary and the folded box. `"full"` shows the whole command and no summary. `"both"` shows the summary and the open box. |
+| `code_collapsed_lines` | `2` | Lines the folded box shows at most, 1 to 20. A dangerous line is never left out, so the box can show more. |
+| `code_highlight` | `true` | Quiet syntax colouring of the box. The words that matter are semibold either way. |
+| `review_min_lines` | `4` | The shortest command, in lines, that gets a summary, 2 to 1000. A shorter command is shown as it is. |
+| `review_header_chars` | `240` | The length the summary aims at, 40 to 2000. A dangerous step is never cut. |
+
 `event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It prints nothing. A tool call event (it carries a tool) is kept for that call and closes only the reminder of the same call. An event without a tool, such as `Stop`, is kept for the session and closes every reminder of the session. A reminder of a request that was denied in the terminal therefore closes when the turn ends.
 
 Every run is also appended to `runs.jsonl` in the state directory, which keeps the newest `diagnostics.run_history` runs (20 by default); `last-run.json` holds only the newest. A run has the reason, the behavior (`allow`, `deny` or `fallback`), the tool name, whether a subagent asked, the window position, and hashes of the call and the session, never the request text. A `fallback` run printed nothing, so Claude Code asked itself, and a host that cannot show a prompt, such as a background subagent, reports the call as denied.

@@ -162,7 +162,7 @@ func sampleRequest(t *testing.T, many bool) present.Request {
 	req := present.Request{
 		Brand: "Zaslon", Chip: "Needs you", Tag: "#test", Project: "project", PathParent: "~/", PathName: "project",
 		PathFull: "/tmp/project", Branch: "main", Ellipsis: "...", Sentence: strings.Repeat("sentence ", 30), Checks: []string{"check"},
-		Body: "git push\n" + strings.Repeat("line\n", 20) + "а", BodyStrong: "git push", MoreLines: m.T("more_lines"),
+		Body: "git push\n" + strings.Repeat("line\n", 20) + "а", BodyStrong: "git push", MoreLines: m.T("more_lines"), MoreLine: m.T("more_line"),
 		ReasonLabel: m.T("reason_label"), Reason: m.T("reason_quote", "text", strings.Repeat("publish the release notes ", 12)), ReasonGiven: true,
 		WindowsLine: &windows, Buttons: buttons, Refusal: &refusal, FooterTimeout: m.T("footer_timeout", "host", "VS Code"), FooterFixed: m.T("footer_timeout", "host", "VS Code", "time", "1 min"), Countdown: "always", Reminder: true, FooterClick: m.T("footer_click_first"),
 		ReminderTitle: "Waiting in VS Code", ReminderText: m.T("reminder_text"), CloseLabel: "Close", CloseKeys: []string{"return", "esc"},
@@ -401,4 +401,196 @@ func TestRendersTheReminderVariants(t *testing.T) {
 		render("r-"+strings.ReplaceAll(name, " ", "-"), func(p map[string]any) { mutate(p); p["debug_state"] = "reminder" })
 	}
 	render("question", func(p map[string]any) {})
+}
+
+// reviewSample builds the question of a long command with its review, the same shape the
+// presenter sends: the script that rewrites the settings ("script") or the chain with a
+// skipped hook and a delete ("chain"). The reason and the buttons are the mockup's.
+func reviewSample(t *testing.T, kind string) present.Request {
+	t.Helper()
+	req := sampleRequest(t, false)
+	req.Checks = []string{}
+	refusal := "No time permission for a kind: this program can run or change anything."
+	if kind == "chain" {
+		refusal = "No time permission for a kind: the command has several steps or special syntax."
+	}
+	sixty := 60
+	req.Refusal = &refusal
+	req.Buttons = []present.Button{
+		{Label: "Deny", Kind: present.KindDeny, Keys: []string{"esc"}},
+		{Label: "Allow once", Kind: present.KindAllowOnce, Keys: []string{"cmd-return"}},
+		{Label: "Allow everything in zaslon for 1 hour", Sublabel: "any command or file, for 1 hour", Kind: present.KindAllowProject, Minutes: &sixty, Keys: []string{}},
+	}
+	req.Tag = "#7f3a"
+	req.Project, req.PathParent, req.PathName, req.Branch = "zaslon", "~/workspace/snippets/", "zaslon", "feat/popup-reminder"
+	req.Reason, req.ReasonGiven = "“Turn the popup on for this machine”", true
+	line := func(shown bool, runs ...present.Run) present.ReviewLine {
+		return present.ReviewLine{Runs: runs, Shown: shown}
+	}
+	plain := func(s string) present.Run { return present.Run{Text: s} }
+	strong := func(s string) present.Run { return present.Run{Text: s, Strong: true} }
+	sep := present.Run{Text: " · ", Sep: true}
+	rv := &present.Review{
+		Highlight: true, FoldOne: "# 1 more line", FoldMany: "# {n} more lines", ShowLess: "Show less",
+	}
+	switch kind {
+	case "chain":
+		req.Sentence = "Several steps, most dangerous: Delete files or folders"
+		req.Reason = "“Commit the build and clean up the output”"
+		rv.Header = []present.Run{plain("cd app"), sep, plain("git add all"), sep, strong("SKIP=prettier git commit \"chore: build\""), sep, strong("rm -rf dist")}
+		rv.Lines = []present.ReviewLine{
+			line(false, plain("cd app &&")), line(false, plain("git add -A &&")),
+			line(true, strong("SKIP=prettier"), plain(" git commit -m \"chore: build\" &&")), line(true, strong("rm -rf dist")),
+		}
+		rv.ShowAll = "Show all (4 lines)"
+		req.Body = "cd app &&\ngit add -A &&\nSKIP=prettier git commit -m \"chore: build\" &&\nrm -rf dist"
+	default:
+		req.Sentence = "Change Claude Code settings"
+		rv.Header = []present.Run{plain("python3 inline script (8 lines)"), sep, strong("may write ~/.claude/settings.json")}
+		src := []string{
+			"python3 - <<'EOF'", "import json, os, shutil", "cfg = \"~/.claude/settings.json\"", "p = os.path.expanduser(cfg)",
+			"shutil.copy(p, p + \".bak-before-popup\")", "data = json.load(open(p))", "data[\"env\"][\"ZASLON_POPUP\"] = \"on\"",
+		}
+		for _, l := range src {
+			rv.Lines = append(rv.Lines, line(false, plain(l)))
+		}
+		rv.Lines = append(rv.Lines,
+			line(true, plain("with "), strong("open(p, \"w\")"), plain(" as f:")),
+			line(true, plain("    "), strong("json.dump"), plain("(data, f, indent=2)")),
+			line(false, plain("EOF")))
+		rv.ShowAll = "Show all (10 lines)"
+		all := make([]string, 0, len(rv.Lines))
+		for _, l := range rv.Lines {
+			var row strings.Builder
+			for _, r := range l.Runs {
+				row.WriteString(r.Text)
+			}
+			all = append(all, row.String())
+		}
+		req.Body = strings.Join(all, "\n")
+	}
+	req.BodyStrong, req.Review = "", rv
+	return req
+}
+
+func TestDryRunBuildsTheReviewBoxAndItsLink(t *testing.T) {
+	needOsascript(t)
+	script := packagedScript(t)
+	for _, kind := range []string{"script", "chain"} {
+		cases := map[string]string{
+			kind + " folded": samplePayload(t, reviewSample(t, kind), nil),
+			kind + " open":   samplePayload(t, reviewSample(t, kind), func(p map[string]any) { p["debug_state"] = "expanded" }),
+			kind + " plain":  samplePayload(t, reviewSample(t, kind), func(p map[string]any) { p["review"].(map[string]any)["highlight"] = false }),
+			kind + " no folds": samplePayload(t, reviewSample(t, kind), func(p map[string]any) {
+				r := p["review"].(map[string]any)
+				r["show_all"] = ""
+				for _, l := range r["lines"].([]any) {
+					l.(map[string]any)["shown"] = true
+				}
+			}),
+			kind + " no link skips": samplePayload(t, reviewSample(t, kind), func(p map[string]any) { p["debug_skip"] = []string{"hover", "cue", "animations"} }),
+		}
+		for name, payload := range cases {
+			if code, out, errText := runDry(t, script, payload); code != 0 || out != "dry" {
+				t.Errorf("%s: exit %d, output %q, stderr %s", name, code, out, errText)
+			}
+		}
+	}
+}
+
+// A folded box keeps every dangerous line in view without scrolling, and the window fits, for
+// the chain whose layout is taller than the window limit until the notes under the box give way.
+func TestDryRunFailsWhenAFoldedBoxNeedsScrolling(t *testing.T) {
+	needOsascript(t)
+	payload := samplePayload(t, reviewSample(t, "chain"), nil)
+	if code, out, errText := runDry(t, packagedScript(t), payload); code != 0 || out != "dry" {
+		t.Fatalf("the chain does not fit: exit %d output %q stderr %s", code, out, errText)
+	}
+	src := string(assets.DialogJS)
+	bug := [2]string{"  const need = Math.ceil(first.box.used / first.box.line);", "  const need = 1;"}
+	if strings.Count(src, bug[0]) != 1 {
+		t.Fatal("the piece to break is not in the script exactly once")
+	}
+	path := filepath.Join(t.TempDir(), "dialog.js")
+	if err := os.WriteFile(path, []byte(strings.Replace(src, bug[0], bug[1], 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errText := runDry(t, path, payload)
+	if code == 0 || out == "dry" || !strings.Contains(errText, "needs scrolling") {
+		t.Errorf("exit %d output %q, want a scrolling failure, stderr: %s", code, out, errText)
+	}
+}
+
+func TestDryRunFailsWhenTheOpenBoxIsNotTheWholeCommand(t *testing.T) {
+	needOsascript(t)
+	// The folded box never has the lines that were left out, so a box that stays folded
+	// after "Show all" must fail the self test.
+	src := string(assets.DialogJS)
+	bug := [2]string{"const open = state.review.open || !foldable;", "const open = !foldable;"}
+	if strings.Count(src, bug[0]) != 1 {
+		t.Fatal("the piece to break is not in the script exactly once")
+	}
+	path := filepath.Join(t.TempDir(), "dialog.js")
+	if err := os.WriteFile(path, []byte(strings.Replace(src, bug[0], bug[1], 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errText := runDry(t, path, samplePayload(t, reviewSample(t, "script"), nil))
+	if code == 0 || out == "dry" || !strings.Contains(errText, "review:") {
+		t.Errorf("exit %d output %q, want a review failure, stderr: %s", code, out, errText)
+	}
+}
+
+// TestRendersTheReviewBox renders the four mockup cases (the script and the chain, folded and
+// open) offscreen. The folder is kept when POPUP_TEST_RENDER_DIR is set.
+func TestRendersTheReviewBox(t *testing.T) {
+	needOsascript(t)
+	dir := os.Getenv("POPUP_TEST_RENDER_DIR")
+	if dir == "" {
+		dir = t.TempDir()
+	}
+	script := packagedScript(t)
+	for name, c := range map[string]struct{ kind, state string }{
+		"A1c": {"script", ""}, "A1e": {"script", "expanded"}, "A5c": {"chain", ""}, "A5e": {"chain", "expanded"},
+	} {
+		png := filepath.Join(dir, name+".png")
+		payload := samplePayload(t, reviewSample(t, c.kind), func(p map[string]any) {
+			p["render_png"], p["render_scale"] = png, 2
+			if c.state != "" {
+				p["debug_state"] = c.state
+			}
+		})
+		if code, out, errText := runDry(t, script, payload); code != 0 || out != "dry" {
+			t.Fatalf("%s: exit %d output %q stderr %s", name, code, out, errText)
+		}
+		if info, err := os.Stat(png); err != nil || info.Size() < 1000 {
+			t.Errorf("%s: png %v %v", name, info, err)
+		}
+	}
+}
+
+func TestPayloadCarriesTheReviewOrNull(t *testing.T) {
+	var got map[string]any
+	if err := json.Unmarshal([]byte(samplePayload(t, reviewSample(t, "script"), nil)), &got); err != nil {
+		t.Fatal(err)
+	}
+	review, ok := got["review"].(map[string]any)
+	if !ok {
+		t.Fatalf("review is %v", got["review"])
+	}
+	for _, key := range []string{"header", "lines", "expanded", "highlight", "fold_one", "fold_many", "show_all", "show_less"} {
+		if _, has := review[key]; !has {
+			t.Errorf("review has no %q", key)
+		}
+	}
+	line := review["lines"].([]any)[7].(map[string]any)
+	if line["shown"] != true || len(line["runs"].([]any)) != 3 {
+		t.Errorf("line 7 = %v", line)
+	}
+	var plain map[string]any
+	if err := json.Unmarshal([]byte(samplePayload(t, sampleRequest(t, false), nil)), &plain); err != nil {
+		t.Fatal(err)
+	}
+	if v, has := plain["review"]; !has || v != nil {
+		t.Errorf("a plain request has review %v (present %v), want null", v, has)
+	}
 }
