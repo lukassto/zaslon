@@ -33,6 +33,10 @@ var (
 	ErrUnsafeDir = &Error{"err_unsafe_dir"}
 	// ErrLockTimeout means the lock on the state directory was not free in time.
 	ErrLockTimeout = &Error{"err_lock_timeout"}
+	// ErrNoSession means a release named a session that has no state.
+	ErrNoSession = &Error{"no_session_state"}
+	// ErrAmbiguousSession means a release prefix fits more than one session.
+	ErrAmbiguousSession = &Error{"ambiguous_session"}
 )
 
 func fail(id string, kv ...string) error { return msgs().Errorf(id, kv...) }

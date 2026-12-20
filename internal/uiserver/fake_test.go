@@ -270,3 +270,35 @@ func (f *fakeBackend) Export(_ context.Context, q uiapi.Query) (uiapi.ExportJob,
 		},
 	}, nil
 }
+
+func (f *fakeBackend) TrustedHosts(context.Context) (uiapi.TrustedHostList, error) {
+	return uiapi.TrustedHostList{Items: []uiapi.TrustedHost{}}, nil
+}
+
+func (f *fakeBackend) CheckTrustedHost(_ context.Context, p string) (uiapi.TrustedHostCheckResult, error) {
+	return uiapi.TrustedHostCheckResult{State: "ok", Canonical: p, Type: "host"}, nil
+}
+
+func (f *fakeBackend) TaintedSessions(context.Context) (uiapi.TaintList, error) {
+	return uiapi.TaintList{Items: []uiapi.TaintedSession{}}, nil
+}
+
+func (f *fakeBackend) AddTrustedHost(_ context.Context, _ *uiapi.Actor, in uiapi.TrustedHostAdd) (uiapi.TrustedHostResult, error) {
+	f.changes++
+	return uiapi.TrustedHostResult{Host: uiapi.TrustedHost{Pattern: in.Pattern, Type: "host"}}, nil
+}
+
+func (f *fakeBackend) RemoveTrustedHost(_ context.Context, _ *uiapi.Actor, p string) (uiapi.TrustedHostRemoved, error) {
+	f.changes++
+	return uiapi.TrustedHostRemoved{Removed: p}, nil
+}
+
+func (f *fakeBackend) SaveTrustedHostNote(_ context.Context, _ *uiapi.Actor, in uiapi.TrustedHostNote) (uiapi.TrustedHostResult, error) {
+	f.changes++
+	return uiapi.TrustedHostResult{Host: uiapi.TrustedHost{Pattern: in.Pattern, Type: "host", Note: in.Note}}, nil
+}
+
+func (f *fakeBackend) ReleaseSession(_ context.Context, _ *uiapi.Actor, id string, _ uiapi.ReleaseSession) (uiapi.ReleaseSessionResult, error) {
+	f.changes++
+	return uiapi.ReleaseSessionResult{Released: id}, nil
+}

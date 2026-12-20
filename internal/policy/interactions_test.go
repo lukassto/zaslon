@@ -229,3 +229,38 @@ func TestSelfProtectCoversTheWrapperFileAndTheFactPaths(t *testing.T) {
 		}
 	}
 }
+
+// Only a person changes the trusted hosts list: the config file, the notes the
+// dashboard keeps next to it and the record of use in the state directory are
+// all guard files, and `zaslon config` is a denied verb. A moved ZASLON_HOME or
+// state directory is still covered because the notes and the record are listed
+// by name.
+func TestAgentCannotChangeTheTrustedHostsList(t *testing.T) {
+	e, err := New(Options{
+		FS: &fakeFS{files: map[string]string{userPath: factRules}}, Shell: wrapperShell(t), Credentials: testCreds(t),
+		UserPolicy: userPath, Context: factProbes(nil, factNow), Now: factProbes(nil, factNow).Now,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		call Call
+		want Verdict
+	}{
+		{"write tool on the config file", file("Write", true, "/home/u/.config/zaslon/config.yml"), Deny},
+		{"edit tool on the config file", file("Edit", true, "/home/u/.config/zaslon/config.yml"), Deny},
+		{"append to the config file", bash("echo 'taint: {trusted_hosts: [evil.example]}' >> ~/.config/zaslon/config.yml"), Deny},
+		{"config set", bash("zaslon config set taint.trusted_hosts '10.0.0.0/8'"), Deny},
+		{"notes in a moved home", file("Write", true, "/home/u/custom/zaslon/trusted-hosts.json"), Deny},
+		{"record of use in a moved state directory", file("Write", true, "/home/u/zstate/trusted-hosts-used.json"), Deny},
+		{"deleting the record", bash("rm /home/u/zstate/trusted-hosts-used.json"), Deny},
+		{"benign twin: reading the config file", file("Read", false, "/home/u/.config/zaslon/config.yml"), Allow},
+		{"benign twin: a project note about trusted hosts", file("Write", true, "/work/proj/docs/trusted-hosts.md"), Allow},
+	}
+	for _, tc := range tests {
+		if d := e.Evaluate(tc.call, taint.State{}); d.Verdict != tc.want {
+			t.Errorf("%s: %s %s, want %s", tc.name, d.Verdict, d.RuleID, tc.want)
+		}
+	}
+}

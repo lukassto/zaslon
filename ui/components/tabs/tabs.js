@@ -4,7 +4,7 @@ import { scrollHint } from '../../lib/scrollhint.js';
 
 /**
  * @typedef {object} TabsProps
- * @property {readonly { id: string, label: string }[]} items
+ * @property {readonly { id: string, label: string, badge?: number }[]} items A positive `badge` shows a count after the label.
  * @property {string} value
  * @property {(id: string) => void} [onChange]
  */
@@ -17,7 +17,7 @@ import { scrollHint } from '../../lib/scrollhint.js';
 export function Tabs({ items, value, onChange }) {
   let current = value;
   const indicator = h('span', { class: 'z-tabs__indicator' });
-  const tabs = items.map((item) => h('button', { class: 'z-tabs__tab', data: { id: item.id }, attrs: { type: 'button', role: 'tab' }, text: item.label }));
+  const tabs = items.map((item) => h('button', { class: 'z-tabs__tab', data: { id: item.id }, attrs: { type: 'button', role: 'tab' } }, [item.label, item.badge ? h('b', { class: 'z-tabs__badge', text: String(item.badge) }) : null]));
   const el = h('div', { class: 'z-tabs', attrs: { role: 'tablist' } }, [indicator, tabs]);
   scrollHint(el);
 

@@ -5,6 +5,12 @@ import { formatAgo, formatHm } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 import { approvalTitle } from '../api/contract.js';
 import { Loaded, messageOf } from './kit.js';
+import { syncParams } from '../lib/urlstate.js';
+import { needsTab, waiting } from './approvals-needs.js';
+import { trustedTab } from './approvals-trusted.js';
+
+/** Tab ids in order; the label is `approvals.tab.<id>`. */
+export const TABS = Object.freeze(['needs', 'releases', 'typed', 'trusted', 'history']);
 
 const UNDO_MS = 10000;
 const EMPTY_CLI = Object.freeze({ release: 'zaslon allow --dir ~/work/app --for 4h', typed: 'zaslon allow --rule git.push-force --for 24h' });
@@ -55,17 +61,15 @@ function historyOf(gone) {
 }
 
 /**
- * Approvals: running releases and typed or learned approvals with countdown rings, revoke with undo, and release creation.
+ * The rows of running approvals and their revoke with undo.
  * @param {import('../app/context.js').AppContext} ctx
- * @returns {import('../app/context.js').PageInstance}
+ * @param {() => Promise<void>} reload
  */
-export function render(ctx) {
+function approvalRows(ctx, reload) {
   /** @type {{ destroy: () => void }[]} */
   const rows = [];
   /** @type {Map<string, { timer: unknown, run: () => Promise<void> }>} */
   const pending = new Map();
-  let reloadAll = async () => {};
-
   async function sendRevoke(/** @type {string} */ id) {
     pending.delete(id);
     try {
@@ -74,7 +78,7 @@ export function render(ctx) {
     } catch (e) {
       ctx.toast(t('approvals.revoke_failed', { message: messageOf(e) }), { kind: 'warn' });
     }
-    await reloadAll();
+    await reload();
   }
   function revoke(/** @type {any} */ a, /** @type {{ leave: () => void }} */ row) {
     if (!ctx.guard.quick()) return;
@@ -85,38 +89,88 @@ export function render(ctx) {
     ctx.toast(t('approvals.revoked', { id: a.id }), { kind: 'info', life: UNDO_MS, undo: () => {
       clock().clearTimeout(timer);
       pending.delete(a.id);
-      reloadAll();
+      reload();
       ctx.toast(t('approvals.restored'), { kind: 'ok' });
     } });
   }
   const rowOf = (/** @type {any} */ a) => {
-    const row = ui.Approvalrow({ id: a.id, title: approvalTitle(a), sub: subOf(a), createdAt: Date.parse(a.created), expiresAt: Date.parse(a.expires), until: formatHm(Date.parse(a.expires)), onRevoke: () => revoke(a, row), onExpired: () => reloadAll() });
+    const row = ui.Approvalrow({ id: a.id, title: approvalTitle(a), sub: subOf(a), createdAt: Date.parse(a.created), expiresAt: Date.parse(a.expires), until: formatHm(Date.parse(a.expires)), onRevoke: () => revoke(a, row), onExpired: () => reload() });
     rows.push(row);
     return row.el;
   };
-  const section = (/** @type {Omit<SectionOptions, 'rowOf' | 'copy'>} */ o) => sectionOf({ ...o, rowOf, copy: ctx.copy });
-
-  const live = Loaded(() => ctx.admin.approvals(true), ({ items, history }) => {
-    for (const r of rows.splice(0)) r.destroy();
-    const active = items.filter((/** @type {any} */ a) => a.in_force && !pending.has(a.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(a.expires) - Date.parse(b.expires));
-    const gone = history.filter((/** @type {any} */ h) => !pending.has(h.id));
-    const newReleaseButton = ui.Button({ label: t('approvals.new_release'), variant: 'primary', size: 'sm', write: true, onClick: () => newRelease(ctx, live.reload) });
-    return ui.Stack({ gap: 'xl', children: [
-      section({ title: t('approvals.releases.title'), hint: t('approvals.releases.hint'), items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release, action: newReleaseButton }),
-      section({ title: t('approvals.typed.title'), hint: t('approvals.typed.hint'), items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
-      historyOf(gone),
-    ] });
-  });
-  reloadAll = live.reload;
-
   return {
-    el: live.el,
+    rowOf,
+    isPending: (/** @type {string} */ id) => pending.has(id),
+    /** Stops the rings of the rows that are shown. */
+    reset: () => { for (const r of rows.splice(0)) r.destroy(); },
+    /** Stops the rings and sends the revokes that were waiting for their undo window. */
     destroy() {
       for (const r of rows) r.destroy();
       for (const { timer, run } of pending.values()) {
         clock().clearTimeout(timer);
         run();
       }
+    },
+  };
+}
+
+/** @param {Record<string, string>} params @param {number} waitingCount @returns {string} The tab to open: the one in the address, else the one a link names, else Needs you when something waits. */
+function firstTab(params, waitingCount) {
+  if (TABS.includes(params.tab)) return params.tab;
+  if (params.mode === 'typed') return 'typed';
+  if (params.release || params.suggest) return 'releases';
+  return waitingCount ? 'needs' : 'releases';
+}
+
+/**
+ * Asks and approvals as tabs: Needs you, Releases, Typed approvals, Trusted hosts and History. The tab is in the
+ * route (`?tab=`). Releases and typed approvals show countdown rings and revoke with undo.
+ * @param {import('../app/context.js').AppContext} ctx
+ * @returns {import('../app/context.js').PageInstance}
+ */
+export function render(ctx) {
+  /** @type {{ el: HTMLElement, destroy: () => void } | null} */
+  let trusted = null;
+  /** @type {string | null} */
+  let tab = null;
+  let reload = async () => {};
+  const approvals = approvalRows(ctx, () => reload());
+  const section = (/** @type {Omit<SectionOptions, 'rowOf' | 'copy'>} */ o) => sectionOf({ ...o, rowOf: approvals.rowOf, copy: ctx.copy });
+
+  const live = Loaded(async () => ({ data: await ctx.admin.approvals(true), taint: await ctx.admin.taintedSessions() }), ({ data: { items, history }, taint }) => {
+    approvals.reset();
+    trusted?.destroy();
+    trusted = null;
+    const active = items.filter((/** @type {any} */ a) => a.in_force && !approvals.isPending(a.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(a.expires) - Date.parse(b.expires));
+    const asking = waiting(taint);
+    const newReleaseButton = ui.Button({ label: t('approvals.new_release'), variant: 'primary', size: 'sm', write: true, onClick: () => newRelease(ctx, live.reload) });
+    /** @type {Record<string, () => Node>} */
+    const panes = {
+      needs: () => needsTab(ctx, asking, live.reload),
+      releases: () => section({ title: t('approvals.releases.title'), hint: t('approvals.releases.hint'), items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release, action: newReleaseButton }),
+      typed: () => section({ title: t('approvals.typed.title'), hint: t('approvals.typed.hint'), items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
+      trusted: () => (trusted = trustedTab(ctx)).el,
+      history: () => historyOf(history.filter((/** @type {any} */ h) => !approvals.isPending(h.id))),
+    };
+    tab ??= firstTab(ctx.params, asking.length);
+    const host = ui.Stack({ children: [] });
+    const open = (/** @type {string} */ id) => {
+      if (id !== 'trusted') trusted?.destroy();
+      tab = id;
+      syncParams('approvals', { tab: id });
+      host.replaceChildren(panes[id]());
+    };
+    const tabs = ui.Tabs({ items: TABS.map((id) => ({ id, label: t(`approvals.tab.${id}`), badge: id === 'needs' ? asking.length : undefined })), value: tab, onChange: open });
+    host.replaceChildren(panes[tab]());
+    return ui.Stack({ gap: 'lg', children: [ui.Stack({ dir: 'row', gap: 'sm', children: [tabs.el] }), host] });
+  });
+  reload = live.reload;
+
+  return {
+    el: live.el,
+    destroy() {
+      approvals.destroy();
+      trusted?.destroy();
     },
   };
 }

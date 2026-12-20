@@ -613,7 +613,7 @@ Shows or ends the taint of agent sessions, see [untrusted content](../explanatio
 | `list` | Every session that has state, newest first. |
 | `status` | One session, or the only one when `--session` is not given. |
 | `clear` | Forget the state of one session or of all. Asks on the terminal. |
-| `--session ID` | The session id the host uses. |
+| `--session ID` | The session id the host uses, or the first 16 or more digits of the session hash that [`zaslon ui`](#ui) shows. The hash is looked up only when no session has the id as given, and a prefix that fits more than one session clears none. |
 | `--all` | Every session. |
 | `--yes` | Skip the long question. The short confirmation on the terminal stays. |
 

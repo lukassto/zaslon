@@ -27,6 +27,20 @@ const footWords = () => ({
   end: (/** @type {number} */ n) => t('sessions.end', { n }),
 });
 
+/**
+ * The taint state of a session that can still be released, or null; a failed read leaves the page as it was.
+ * @param {import('../app/context.js').AppContext} ctx
+ * @param {string} id
+ */
+async function taintOf(ctx, id) {
+  try {
+    const { items } = await ctx.admin.taintedSessions();
+    return items.find((/** @type {any} */ x) => x.id === id) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** @param {{ lanes: Node, list: readonly Node[], detail: Node }} parts @returns {HTMLElement} The lanes above the list and the detail. */
 const layout = ({ lanes, list, detail }) => ui.Stack({ children: [
   ui.Card({ title: t('sessions.lanes'), body: lanes }),
@@ -69,11 +83,10 @@ export async function render(ctx, { autoLoadCap = AUTO_LOAD_CAP, pageSize = PAGE
     const mine = ++serial;
     selected = id;
     list.select(id);
-    const d = await ctx.api.sessionDetail(id);
+    const [d, taint] = await Promise.all([ctx.api.sessionDetail(id), taintOf(ctx, id)]);
     if (mine !== serial) return;
-    own.rings.forEach((r) => r.destroy());
-    own.rings.length = 0;
-    detail.replaceChildren(d ? sessionDetail(d, ctx, own) : gone(pager.state.rows[0]?.id, select));
+    for (const r of own.rings.splice(0)) r.destroy();
+    detail.replaceChildren(d ? sessionDetail(d, ctx, own, { taint, refresh: () => select(id) }) : gone(pager.state.rows[0]?.id, select));
   }
 
   const foot = ui.Stack({ children: [] });

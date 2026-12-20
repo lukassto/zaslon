@@ -79,3 +79,49 @@ func TestTaintIsKeyedBySessionNotBySubagent(t *testing.T) {
 		}
 	}
 }
+
+func TestTrustedFetchPassesUntaintedAndRecordsTheUse(t *testing.T) {
+	set, err := taint.NewHostSet([]string{"git.example.org", "10.66.0.0/16"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name, tool, input string
+		used              []string
+		marked            bool
+	}{
+		{"webfetch trusted", "WebFetch", `{"url":"https://git.example.org/x"}`, []string{"git.example.org"}, false},
+		{"curl trusted address", "Bash", `{"command":"curl -s http://10.66.1.2:8080/a"}`, []string{"10.66.0.0/16"}, false},
+		{"curl mixed hosts", "Bash", `{"command":"curl https://git.example.org/x https://evil.example/y"}`, nil, true},
+		{"webfetch foreign", "WebFetch", `{"url":"https://evil.example/x"}`, nil, true},
+		{"local command", "Bash", `{"command":"ls"}`, nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.ev.d.TrustedHosts = set
+			var used []string
+			r.ev.d.TrustedUse = func(p []string) { used = append(used, p...) }
+			r.ev.Post(context.Background(), input(t, post(tt.tool, tt.input, `{"stdout":"ok","stderr":""}`)))
+			if (len(r.taint.marks) == 1) != tt.marked || strings.Join(used, ",") != strings.Join(tt.used, ",") {
+				t.Errorf("marks = %+v, used = %v", r.taint.marks, used)
+			}
+		})
+	}
+}
+
+// The record of use is a courtesy. A failing or panicking recorder must leave
+// the verdict of the hook exactly as it is without one.
+func TestTrustedUseRecorderCannotChangeTheOutcome(t *testing.T) {
+	set, _ := taint.NewHostSet([]string{"git.example.org"})
+	for name, rec := range map[string]func([]string){"nil": nil, "panics": func([]string) { panic("disk on fire") }} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t)
+			r.ev.d.TrustedHosts, r.ev.d.TrustedUse = set, rec
+			res := r.ev.Post(context.Background(), input(t, post("WebFetch", `{"url":"https://git.example.org/x"}`, `{"result":"hi"}`)))
+			if len(r.taint.marks) != 0 || res.Changed || res.Warning != "" {
+				t.Errorf("marks = %+v, result = %+v", r.taint.marks, res)
+			}
+		})
+	}
+}

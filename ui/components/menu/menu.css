@@ -13,6 +13,14 @@
     translate: 0 calc(var(--sz-2) * -1);
     width: var(--sz-7);
   }
+  .z-menu[data-variant="icon"] [data-menu]::after {
+    display: none;
+  }
+  .z-menu[data-variant="icon"] [data-menu] {
+    font-size: var(--fs-16);
+    line-height: var(--lh-1);
+    padding-inline: var(--sp-8);
+  }
   .z-menu__list {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);

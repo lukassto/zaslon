@@ -111,6 +111,31 @@ func TestTaintClear(t *testing.T) {
 			t.Error("the other session must stay")
 		}
 	})
+	t.Run("the session hash that the dashboard shows", func(t *testing.T) {
+		h, store := taintHarness(t)
+		h.env.Tty = ttyWith("y\n")
+		hash := taint.SessionID("raw-session-one")[:32]
+		if code := h.run("taint", "clear", "--session", hash); code != 0 {
+			t.Fatalf("code %d %s", code, h.errb)
+		}
+		h.mustContain("stdout", h.out.String(), "Cleared the taint of session "+hash[:shortID])
+		if st, _ := store.Get("raw-session-one"); st.Tainted {
+			t.Error("still tainted")
+		}
+		if st, _ := store.Get("raw-session-two"); !st.Tainted {
+			t.Error("the other session must stay")
+		}
+	})
+	t.Run("a hash too short to tell sessions apart clears nothing", func(t *testing.T) {
+		h, store := taintHarness(t)
+		h.env.Tty = ttyWith("y\n")
+		if code := h.run("taint", "clear", "--session", taint.SessionID("raw-session-one")[:8]); code != 0 {
+			t.Fatalf("code %d %s", code, h.errb)
+		}
+		if l, _ := store.List(); len(l) != 2 {
+			t.Errorf("left: %+v", l)
+		}
+	})
 	t.Run("all with --yes", func(t *testing.T) {
 		h, store := taintHarness(t)
 		if code := h.run("taint", "clear", "--all", "--yes"); code != 0 {

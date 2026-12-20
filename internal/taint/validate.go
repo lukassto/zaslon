@@ -22,7 +22,7 @@ func (c Config) checkLimits() error {
 	for _, f := range []struct {
 		name string
 		v    int64
-	}{{"max_sources", int64(l.MaxSources)}, {"max_kind", int64(l.MaxKind)}, {"max_ref", int64(l.MaxRef)}, {"max_file_bytes", l.MaxFileSize}, {"max_sidecar_bytes", l.MaxSidecar}} {
+	}{{"max_sources", int64(l.MaxSources)}, {"max_kind", int64(l.MaxKind)}, {"max_ref", int64(l.MaxRef)}, {"max_file_bytes", l.MaxFileSize}, {"max_sidecar_bytes", l.MaxSidecar}, {"max_trusted_use_bytes", l.MaxTrustedUse}, {"trusted_use_gap", int64(l.TrustedUseGap)}} {
 		if f.v <= 0 {
 			return fail("cfg_limit", "name", f.name)
 		}
@@ -32,7 +32,7 @@ func (c Config) checkLimits() error {
 
 func (c Config) checkFiles() error {
 	f := c.Files
-	for _, n := range []struct{ name, v string }{{"lock_name", f.LockName}, {"tmp_prefix", f.TmpPrefix}, {"session_suffix", f.SessionSuffix}} {
+	for _, n := range []struct{ name, v string }{{"lock_name", f.LockName}, {"tmp_prefix", f.TmpPrefix}, {"session_suffix", f.SessionSuffix}, {"trusted_use_name", f.TrustedUseName}} {
 		if n.v == "" || strings.ContainsAny(n.v, `/\`) {
 			return fail("cfg_file", "name", n.name)
 		}

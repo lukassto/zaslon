@@ -31,6 +31,17 @@ search:
     install: [pnpm, npm, pkg]
     deploy: [deploy, prod]
 settings_file: ui.yml
+# The trusted hosts list lives in the guard config file under taint.trusted_hosts. The
+# dashboard keeps the notes and the time of adding in its own file next to it, so the
+# list in the config file stays a plain list of patterns.
+trusted:
+  config_file: config.yml
+  meta_file: trusted-hosts.json
+  note_max: 80
+  max_items: 500
+# The word that a person types before a session is released.
+release:
+  confirm_word: release
 theme_file: theme.yml
 policy_backup_suffix: .bak
 policy_history_max: 50

@@ -36,6 +36,7 @@ import { Greeting } from './components/greeting/index.js';
 import { Heading } from './components/heading/index.js';
 import { Historyrow } from './components/historyrow/index.js';
 import { Hourbars } from './components/hourbars/index.js';
+import { Hostrow } from './components/hostrow/index.js';
 import { Icon } from './components/icon/index.js';
 import { IconButton } from './components/iconbutton/index.js';
 import { Input } from './components/input/index.js';
@@ -85,7 +86,7 @@ import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
   Allclear, Approvalrow, Armbar, Badge, Breakdown, Bullets, Button, Card, Chart, Check, Checkrow, Chip, Cli, Codeblock, Colortoken, Console, ConsoleToggle, Datagrid, Dialog,
-  Drawer, Dropzone, Editor, Empty, Explain, Facets, Facts, Feed, Feedrow, Field, FilterChips, Form, FormRow, FormSection, FormStatic, Greeting, Heading, Historyrow, Hourbars,
+  Drawer, Dropzone, Editor, Empty, Explain, Facets, Facts, Feed, Feedrow, Field, FilterChips, Form, FormRow, FormSection, FormStatic, Greeting, Heading, Historyrow, Hostrow, Hourbars,
   Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, NeedStack, Notice, Palette, Picklist, Pill, Presettile, Quickchip, Rail,
   Resolved, Ring, Savebar, Schematree, Searchgroup, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Signal, Skeleton, Spacer, Stack, Stats, Swatchrow, Switch, Table,
   Tabs, Tag, Text, Themepreview, Tile, Toasts,

@@ -72,7 +72,7 @@ test('pages swap on the hash, an unknown route says so and offers the way back',
   await visit('approvals');
   assert.equal(title(), 'Approvals');
   assert.equal(/** @type {HTMLElement} */ (document.querySelector('.z-shell__view')).scrollTop, 0, 'a page opens at its top');
-  assert.ok(document.querySelector('.z-approvalrow'));
+  assert.ok(document.querySelector('.z-tabs'), 'Asks opens with its tabs');
   await visit('sessions');
   assert.ok(document.querySelector('.z-lanes'));
   window.location.hash = '#/nonsense';
@@ -253,7 +253,7 @@ test('Enable changes: the switch asks, the grace chip shows what the server reme
 
 test('every admin page opens through the shell registry with its title and content', async () => {
   await boot();
-  for (const [id, heading, probe] of [['approvals', 'Approvals', '.z-approvalrow'], ['learn', 'Learn', '.z-needstack'], ['query', 'Query', '.z-editor'], ['rules', 'Rules and policy', '.z-editor'], ['health', 'Health', '.z-checkrow'], ['settings', 'Settings', '.z-tabs']]) {
+  for (const [id, heading, probe] of [['approvals', 'Approvals', '.z-tabs'], ['learn', 'Learn', '.z-needstack'], ['query', 'Query', '.z-editor'], ['rules', 'Rules and policy', '.z-editor'], ['health', 'Health', '.z-checkrow'], ['settings', 'Settings', '.z-tabs']]) {
     await visit(id);
     assert.equal(title(), heading);
     assert.ok(document.querySelector(`.z-shell__view ${probe}`), `${id} shows ${probe}`);

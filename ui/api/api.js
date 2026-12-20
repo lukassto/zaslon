@@ -70,6 +70,12 @@ export const ROUTES = Object.freeze({
   settingsLogo: `${V1}/settings/logo`,
   notify: `${V1}/notify`,
   notifyTest: `${V1}/notify/test`,
+  trustedHosts: `${V1}/trusted-hosts`,
+  trustedHostsCheck: `${V1}/trusted-hosts/check`,
+  trustedHostsRemove: `${V1}/trusted-hosts/remove`,
+  trustedHostsNote: `${V1}/trusted-hosts/note`,
+  taint: `${V1}/taint`,
+  sessionRelease: `${V1}/sessions/{id}/release`,
   events: `${V1}/events`,
 });
 

@@ -621,6 +621,8 @@ func TestResponsesMatchSchema(t *testing.T) {
 		"PolicySave": `{"text":"","base_hash":"h"}`, "SettingsSave": `{"idle_timeout_minutes":10}`, "CreateApproval": `{"shape":"Bash ls","rule":"x","project":"/p","expires_seconds":3600}`,
 		"PolicyRestore": `{"id":"v1"}`, "NotifySave": `{"channels":[],"routes":[],"quiet":{"enabled":false,"from":"","to":"","allow":[]},"rate_limit":{"max":10,"per_seconds":3600},"dedupe_seconds":600,"timeout_ms":5000,"base_hash":"h"}`,
 		"NotifyTestRequest": `{"channel":"phone","digest":false}`,
+		"TrustedHostCheck":  `{"pattern":"git.example.org"}`, "TrustedHostAdd": `{"pattern":"git.example.org","note":"","confirm":"git.example.org"}`,
+		"TrustedHostRef": `{"pattern":"git.example.org"}`, "TrustedHostNote": `{"pattern":"git.example.org","note":"x"}`, "ReleaseSession": `{"confirm":"release"}`,
 	}
 	for _, rt := range c.Routes {
 		if rt.Path == "/api/v1/events" {

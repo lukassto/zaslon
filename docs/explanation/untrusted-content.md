@@ -30,7 +30,9 @@ A session keeps the highest tier it ever reached. Only a person clears it, with 
 
 A fetch from your own servers is not foreign content. `taint.trusted_hosts` lists them: host names (`git.example.org`), wildcards for every subdomain (`*.example.org`, which does not include `example.org` itself), IP addresses or CIDR networks (`10.0.0.0/24`). A Bash network command whose URL arguments all point at trusted hosts, and a `WebFetch` of a trusted host, do not taint the session, so their output is not recorded for value provenance either. A command that also names another host, or names no host at all (`gh api`), taints as before.
 
-Only a person sets the list, with `zaslon config set taint.trusted_hosts "10.0.0.0/24,*.example.org"`; `zaslon config` refuses inside an agent session and the agent cannot write the config file. A pattern that would trust too much is refused: `*`, a wildcard over a single label such as `*.dev`, an IPv4 network wider than /8 or an IPv6 network wider than /16. If one pattern does not parse, the hook warns and trusts no host at all.
+Only a person sets the list, with `zaslon config set taint.trusted_hosts "10.0.0.0/24,*.example.org"` or in the Trusted hosts tab of Asks and approvals in the dashboard, which writes the same config key after a typed confirmation and the proof of presence. `zaslon config` refuses inside an agent session and the agent cannot write the config file or the files beside it: the notes (`trusted-hosts.json`) and the record of when each host was last used (`trusted-hosts-used.json`) are guard state. A pattern that would trust too much is refused: `*`, a wildcard over a single label such as `*.dev`, an IPv4 network wider than /8 or an IPv6 network wider than /16. If one pattern does not parse, the hook warns and trusts no host at all.
+
+A fetch from a trusted host does not taint the session, but the secret egress guard still applies to it: trusting a host does not mean a secret may be sent there. The dashboard shows when each entry was last used, so you can remove a host that nothing uses any more.
 
 ## What taint changes
 
