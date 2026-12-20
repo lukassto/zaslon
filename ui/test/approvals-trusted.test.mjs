@@ -6,7 +6,8 @@ import { fakeClock, installDom } from './helpers/dom.mjs';
 import { $, $$, button, type } from './helpers/notify.mjs';
 import { LOCK_MS } from '../components/dialog/index.js';
 import { render as approvals } from '../pages/approvals.js';
-import { sessionDetail } from '../pages/session-detail.js';
+import { renderSessionDetail } from '../pages/session-detail.js';
+import { makeContext } from './helpers/app.mjs';
 import { describe, createTrustWorld, trustMethods } from '../api/fake-trust.js';
 
 /** @type {ReturnType<typeof installDom>} */
@@ -117,41 +118,61 @@ test('release: the server refuses a wrong word and an unknown session', async ()
   await assert.rejects(() => admin.releaseSession('s-none', 'release'), /no taint/i);
 });
 
-test('session detail: a tainted session shows the reason and a release button, and the scoped release is off', async () => {
-  const ctx = adminContext({ realDialogs: true });
-  const detail = {
-    session: { id: 's-c2e8f1', first: 0, last: clock.now(), live: true, tainted: true, projects: ['~/work/infra-k8s'], hosts: ['claude-code'], taintAt: null, stats: { calls: 14, asks: 1, denies: 0 } },
-    release: null, recent: [], tools: [],
-  };
-  let refreshed = 0;
-  const own = { rings: [] };
-  const el = sessionDetail(/** @type {any} */ (detail), ctx, own, { taint: { sources: [{ kind: 'web', ref: 'docs.example.org' }] }, refresh: () => { refreshed += 1; } });
-  document.body.appendChild(el);
-  assert.match(el.textContent ?? '', /This session is untrusted/);
-  assert.match(el.textContent ?? '', /Fetched web content \(docs\.example\.org\)/);
-  assert.equal(button(el, 'Release this session for 1 h').disabled, true);
-  assert.match(el.textContent ?? '', /Not available while the session is untrusted/);
-  assert.match($(el, '.z-cli').textContent ?? '', /zaslon taint clear --session s-c2e8f1/);
-  button(el, 'Release session').click();
+/** A page context over the fake API with the admin fake and the dialogs of the admin tests, and the header the page set. */
+function sessionContext(/** @type {Record<string, string>} */ params = {}) {
+  const admin = adminContext({ realDialogs: true });
+  const ctx = { ...makeContext({ params }), admin: admin.admin, guard: admin.guard };
+  /** @param {HTMLElement | undefined} node */
+  const bar = (node) => { const el = document.createElement('div'); if (node) el.append(node); document.body.appendChild(el); return el; };
+  return { ctx, admin, header: () => /** @type {any} */ (ctx).headers.at(-1), bar };
+}
+
+test('session detail: a tainted session has the release as the one primary in the header, the reason and the command, and the scoped release is off', async () => {
+  const { ctx, admin, header, bar } = sessionContext();
+  const page = await renderSessionDetail(ctx, 's-c2e8f1');
+  document.body.appendChild(page.el);
+  assert.equal(header().title, 's-c2e8f1');
+  assert.equal(header().primary.className.includes('z-button'), true);
+  assert.equal(header().secondary.length, 0, 'no timed release while the session is untrusted');
+  assert.match(page.el.textContent ?? '', /This session is untrusted/);
+  assert.match(page.el.textContent ?? '', /Fetched web content \(docs\.example\.org\)/);
+  assert.match(page.el.textContent ?? '', /Not available while the session is untrusted/);
+  assert.match($(page.el, '.z-cli').textContent ?? '', /zaslon taint clear --session s-c2e8f1/);
+  assert.match(page.el.textContent ?? '', /Since the taint/);
+  button(bar(header().primary), 'Release session').click();
   await settle();
   clock.tick(LOCK_MS);
   type(field('Type release to release the session'), 'release');
   confirmButton().click();
   await settle();
-  assert.equal(refreshed, 1, 'the page asks for the detail again');
-  assert.equal((await ctx.admin.taintedSessions()).items.length, 0);
+  assert.equal((await admin.admin.taintedSessions()).items.length, 0);
+  await settle();
+  assert.equal(header().primary, undefined, 'the page loads again and the primary is gone');
+  page.destroy?.();
 });
 
-test('session detail: a clean session has no status card and keeps its release button', () => {
-  const ctx = adminContext();
-  const detail = {
-    session: { id: 's-7f3a2c', first: 0, last: clock.now(), live: true, tainted: false, projects: [], hosts: [], taintAt: null, stats: { calls: 1, asks: 0, denies: 0 } },
-    release: null, recent: [], tools: [],
-  };
-  const el = sessionDetail(/** @type {any} */ (detail), ctx, { rings: [] });
-  document.body.appendChild(el);
-  assert.doesNotMatch(el.textContent ?? '', /untrusted/);
-  assert.equal(button(el, 'Release this session for 1 h').disabled, false);
+test('session detail: a clean session has no primary and keeps its timed release as a quiet action', async () => {
+  const { ctx, header, bar } = sessionContext();
+  const page = await renderSessionDetail(ctx, 's-7f3a2c');
+  document.body.appendChild(page.el);
+  assert.equal(header().primary, undefined);
+  assert.doesNotMatch(page.el.textContent ?? '', /This session is untrusted/);
+  assert.match(page.el.textContent ?? '', /Recent calls/);
+  const release = button(bar(header().secondary[0]), 'Release this session for 1 h');
+  assert.equal(release.disabled, false);
+  release.click();
+  assert.deepEqual((/** @type {any} */ (ctx)).went.at(-1), ['approvals', { release: 'session', session: 's-7f3a2c' }]);
+  await settle();
+  page.destroy?.();
+});
+
+test('session detail: an id that is not in the audit says so and links back to the list', async () => {
+  const { ctx, header } = sessionContext();
+  const page = await renderSessionDetail(ctx, 's-nope');
+  assert.match(page.el.textContent ?? '', /not in the audit any more/);
+  assert.equal(header().crumb.getAttribute('href'), '#/sessions');
+  assert.equal(header().primary, undefined);
+  await settle();
 });
 
 test('trusted hosts: the rows show pattern, type, scope, note, added and last used', async () => {

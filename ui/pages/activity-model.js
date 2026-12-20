@@ -1,5 +1,5 @@
 /** Filter state of the Activity page: which facet values are on, the chips for them and the query for the server. */
-import { hostLabel } from '../lib/audit.js';
+import { decidedBy, hostLabel } from '../lib/audit.js';
 import { homePath, shortSession } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 import { decidedByLabel } from './activity-labels.js';
@@ -12,8 +12,8 @@ export const FACETS = Object.freeze(['verdict', 'decided_by', 'project', 'agent'
 /** @param {string} id A facet id. @returns {string} The heading of the facet. */
 export const facetLabel = (id) => t(`activity.facet.${id}`);
 
-/** The groups that start open; the others start folded. */
-export const OPEN_FACETS = Object.freeze(['verdict', 'decided_by']);
+/** The filters that always show as chips in the filter row; the other facets fold behind "More filters". */
+export const PRIMARY_FACETS = Object.freeze(['verdict', 'decided_by', 'project', 'rule']);
 
 const CONFIRMED = Object.freeze(['ui', 'cli', 'none']);
 
@@ -171,3 +171,34 @@ export const AUTO_LOAD_CAP = 500;
  * @returns {boolean} Whether the next page may load by itself.
  */
 export const mayAutoLoad = (loaded, cap = AUTO_LOAD_CAP) => loaded < cap;
+
+/**
+ * The groups of the filter row: every facet the server counted, its values with counts, most frequent first.
+ * @param {import('../api/types.js').AuditResult['facets']} counts
+ * @returns {{ id: string, label: string, options: { value: string, label: string, count: number, verdict?: 'allow' | 'ask' | 'deny' }[] }[]}
+ */
+export function groupsOf(counts) {
+  return FACETS.map((f) => ({
+    id: f.id,
+    label: facetLabel(f.id),
+    options: Object.entries(counts[f.id] ?? {}).filter(([v]) => v).sort((a, b) => b[1] - a[1]).map(([value, n]) => ({ value, label: valueLabel(f.id, value), count: n, ...(f.id === 'verdict' ? { verdict: /** @type {'allow'} */ (value) } : {}) })),
+  }));
+}
+
+/**
+ * Whether a decision that arrives live belongs in the list as the filters and the search have it, so a new row never
+ * shows up under a filter it would not pass. A facet the entry cannot answer (the subagent type, the confirming
+ * surface) keeps the row out: it is better to miss one live row than to show a wrong one, and a reload has it.
+ * @param {import('../api/types.js').Entry} e
+ * @param {{ selected: Selection, q: string }} state
+ * @returns {boolean}
+ */
+export function matchesLive(e, { selected, q }) {
+  /** @type {Record<string, string>} */
+  const own = { verdict: e.verdict, decided_by: decidedBy(e), project: e.project, agent: e.host, session: e.session, tool: e.tool, rule: e.rule };
+  for (const [facet, values] of Object.entries(selected)) {
+    if (!values.length) continue;
+    if (!(facet in own) || !values.includes(own[facet])) return false;
+  }
+  return !q || `${e.cmd} ${e.rule}`.toLowerCase().includes(q.toLowerCase());
+}

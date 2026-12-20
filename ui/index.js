@@ -25,12 +25,11 @@ import { Dropzone } from './components/dropzone/index.js';
 import { Editor } from './components/editor/index.js';
 import { Empty } from './components/empty/index.js';
 import { Explain } from './components/explain/index.js';
-import { Facets } from './components/facets/index.js';
 import { Facts } from './components/facts/index.js';
 import { Feed } from './components/feed/index.js';
 import { Feedrow } from './components/feedrow/index.js';
 import { Field } from './components/field/index.js';
-import { FilterChips } from './components/filterchips/index.js';
+import { Filterbar } from './components/filterbar/index.js';
 import { Form, FormRow, FormSection, FormStatic } from './components/formrow/index.js';
 import { Greeting } from './components/greeting/index.js';
 import { Heading } from './components/heading/index.js';
@@ -86,7 +85,7 @@ import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
   Allclear, Approvalrow, Badge, Banner, Breakdown, Bullets, Button, Card, Chart, Check, Checkrow, Chip, Cli, Codeblock, Colortoken, Console, Datagrid, Dialog,
-  Drawer, Dropzone, Editor, Empty, Explain, Facets, Facts, Feed, Feedrow, Field, FilterChips, Form, FormRow, FormSection, FormStatic, Greeting, Heading, Historyrow, Hostrow, Hourbars,
+  Drawer, Dropzone, Editor, Empty, Explain, Facts, Feed, Feedrow, Field, Filterbar, Form, FormRow, FormSection, FormStatic, Greeting, Heading, Historyrow, Hostrow, Hourbars,
   Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, NeedStack, Notice, PageHeader, Palette, Picklist, Pill, Presettile, Quickchip, Rail,
   Resolved, Ring, Savebar, Schematree, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Skeleton, Spacer, Stack, Stats, StatusBar, Swatchrow, Switch, Table,
   Tabs, Tag, Text, Themepreview, Tile, Toasts,

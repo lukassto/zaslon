@@ -19,10 +19,10 @@
   }
   .z-lanes__lane {
     align-items: center;
-    border-radius: var(--r-8);
+    border-radius: var(--r-6);
     display: grid;
     gap: var(--sp-8);
-    grid-template-columns: var(--sz-150) minmax(0, 1fr);
+    grid-template-columns: var(--sz-220) minmax(0, 1fr);
     min-height: var(--sz-34);
   }
   .z-lanes__lane:not(.z-lanes__axis):hover {
@@ -76,8 +76,9 @@
     height: var(--sz-8);
     top: var(--sp-8);
   }
+  /* Allow ticks are the quiet mass; the asks and denies in colour are what a lane says. */
   .z-lanes__tick[data-verdict="allow"] {
-    background: var(--c-allow);
+    background: var(--c-border-strong);
   }
   .z-lanes__tick[data-verdict="ask"] {
     background: var(--c-ask);
@@ -101,20 +102,21 @@
     width: var(--_w);
   }
   .z-lanes__taint {
-    background: var(--c-ask);
-    border-radius: var(--r-6);
-    color: var(--c-ask-ink);
-    font-size: var(--fs-12);
-    font-weight: var(--fw-600);
+    border-inline-start: var(--bw-1) dashed var(--c-ask);
     inset-inline-start: var(--_at);
-    padding: 0 var(--sp-4);
+    bottom: 0;
     position: absolute;
-    top: var(--sp-n4);
+    top: 0;
+    width: 0;
     z-index: var(--z-1);
+  }
+  .z-lanes__label > .z-tag {
+    flex: none;
+    margin: 0;
   }
   @container view (max-width: 760px) {
     .z-lanes__lane {
-      grid-template-columns: var(--sz-90) minmax(0, 1fr);
+      grid-template-columns: var(--sz-150) minmax(0, 1fr);
     }
   }
 }

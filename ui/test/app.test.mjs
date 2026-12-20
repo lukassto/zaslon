@@ -71,7 +71,7 @@ test('pages swap on the hash, an unknown route says so and offers the way back',
   await visit('activity');
   assert.equal(title(), 'Activity');
   assert.equal(current(), 'activity');
-  assert.ok(document.querySelector('.z-facets'));
+  assert.ok(document.querySelector('.z-filterbar'), 'the filter row, not a facet column');
   /** @type {HTMLElement} */ (document.querySelector('.z-shell__view')).scrollTop = 120;
   await visit('approvals');
   assert.equal(title(), 'Approvals');

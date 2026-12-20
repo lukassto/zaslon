@@ -20,6 +20,7 @@
  * @property {import('./needs.js').NeedsStore} needs
  * @property {import('./guard.js').Guard} guard The write guard: `ask` for a write with a confirmation, `quick` for one that can be undone.
  * @property {(entry: import('../api/types.js').Entry) => void} showInConsole Open the console on this entry.
+ * @property {(header: import('../components/pageheader/pageheader.js').PageHeaderProps | null) => void} setHeader Replaces the page header with one that carries the page's action; `null` puts the plain title back. A page that changes its action while it is open (a tab) calls it again.
  * @property {(setting: string) => Promise<void>} setLanguage Applies a saved language setting without a reload.
  */
 

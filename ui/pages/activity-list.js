@@ -40,6 +40,19 @@ export function createRowList({ feed, dayOf, makeRow, makeEmpty }) {
       if (!rows.length) { feed.list.appendChild(makeEmpty()); return; }
       paint(collapseRuns(rows, dayOf), 0);
     },
+    /**
+     * A decision that just happened goes to the top of the list, under the heading of its day. The loaded pages do not
+     * know it: it is not part of `shown`, so `extend` keeps working from the pages alone.
+     * @param {import('../api/types.js').Entry} entry
+     * @param {{ fresh?: boolean }} [options] `fresh` plays the slide and the flash of a row that arrives while it is watched.
+     */
+    prepend(entry, { fresh = true } = {}) {
+      for (const n of feed.list.querySelectorAll(':scope > .z-empty')) n.remove();
+      const label = dayOf(entry.ts);
+      const top = feed.list.firstElementChild;
+      const head = top?.classList.contains('z-feed__dayhead') && top.textContent === label ? top : feed.dayhead(label, { top: true });
+      feed.prepend(makeRow(entry, undefined), { fresh, after: head });
+    },
     /** @param {readonly import('../api/types.js').Entry[]} rows All loaded rows; the ones already shown come first and are unchanged. */
     extend(rows) {
       const groups = collapseRuns(rows, dayOf);

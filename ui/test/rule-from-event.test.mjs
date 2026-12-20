@@ -192,7 +192,7 @@ test('Explain: Make a rule hands the entry on, and Feedrow shows the action only
   const entry = { id: 'e-1', ts: clock.now(), session: 's-1', host: 'claude-code', tool: 'Bash', event: 'pre', cmd: 'git push --force x', rule: 'git.push-force', verdict: 'ask', deferred: false, monitored: false, tainted: false, project: '~/p', approval: '', confirmedBy: '', reason: 'rule', toolUse: '', inputHash: '' };
   /** @type {string[]} */ const made = [];
   const el = ui.Explain({ explanation: /** @type {any} */ ({ entry, session: null, ruleSummary: '', reasonText: '', ranAfterAsk: null, approval: null, related: [], evaluation: null }), onRule: () => {}, onSession: () => {}, onSuggest: () => {}, onMakeRule: (x) => made.push(x.id) });
-  button(el, 'Make a rule').click();
+  button(el, 'Create rule').click();
   assert.deepEqual(made, ['e-1']);
   const row = { id: 'e-1', time: '10:00', chip: { verdict: 'ask' }, rule: 'x.y', cmd: 'ls', by: 'rule', session: 's-1' };
   assert.equal(ui.Feedrow(/** @type {any} */ (row)).tagName, 'BUTTON');
@@ -234,7 +234,7 @@ test('Activity: the row action and the drawer button open Rules with the call, t
   row.click();
   await flush();
   const drawerId = row.getAttribute('data-id');
-  button(/** @type {HTMLElement} */ (document.querySelector('.z-drawer')), 'Make a rule').click();
+  button(/** @type {HTMLElement} */ (document.querySelector('.z-drawer')), 'Create rule').click();
   await flush();
   assert.deepEqual(parseHash(window.location.hash), { id: 'rules', params: { from: drawerId } });
   assert.equal(document.querySelector('.z-drawer')?.getAttribute('aria-hidden'), 'true');

@@ -2,11 +2,12 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, fakeClock } from './helpers/dom.mjs';
 import { flush, makeContext, spyApi } from './helpers/app.mjs';
+import { chooseFilter, countOf, pageAudits } from './helpers/activity.mjs';
 import { createPager } from '../pages/activity-pager.js';
 import { createRowList } from '../pages/activity-list.js';
 import { render as activity } from '../pages/activity.js';
 import { createBackToTop, farEnough } from '../pages/activity-top.js';
-import { AUTO_LOAD_CAP, mayAutoLoad } from '../pages/activity-model.js';
+import { AUTO_LOAD_CAP, groupsOf, matchesLive, mayAutoLoad } from '../pages/activity-model.js';
 import { ui } from '../index.js';
 
 const DAY = 86400000;
@@ -188,27 +189,27 @@ test('Activity page: scrolling to the end loads the next page, the foot shows th
   document.body.appendChild(page.el);
   await flush();
   const rowsIn = () => page.el.querySelectorAll('.z-feed__audit .z-feedrow').length;
-  const total = Number((page.el.querySelector('.z-text[data-num]')?.textContent ?? '').replace(/[^0-9]/g, ''));
+  const total = Number((countOf(page.el)?.textContent ?? '').replace(/[^0-9]/g, ''));
   const first = rowsIn();
   assert.ok(first > 0 && first < total, 'the first page is only a page');
   assert.equal(page.el.querySelector('.z-feed__more'), null, 'no button when the browser can observe');
-  assert.equal(spy.calls.filter(([n]) => n === 'audit')[0][1][0].limit, undefined, 'the server default page length is used');
+  assert.equal(pageAudits(spy)[0][1][0].limit, undefined, 'the server default page length is used');
   io.hit();
   await flush();
   assert.ok(rowsIn() > first, 'the next page is added');
-  assert.equal(page.el.querySelector('.z-text[data-num]')?.textContent, `${total.toLocaleString('en-US')} entries`, 'the count stays the server total');
+  assert.equal(countOf(page.el)?.textContent, `${total.toLocaleString('en-US')} entries`, 'the count stays the server total');
   assert.equal(page.el.querySelectorAll('.z-feed__dayhead').length, new Set([...page.el.querySelectorAll('.z-feed__dayhead')].map((d) => d.textContent)).size, 'no day heading twice');
-  const calls = spy.calls.filter(([n]) => n === 'audit');
+  const calls = pageAudits(spy);
   assert.ok(calls[1][1][0].cursor, 'the second request carries the cursor');
-  for (let i = 0; i < 40 && !/End of the log/.test(page.el.querySelector('.z-feed__foot')?.textContent ?? ''); i++) { io.hit(); await flush(); }
-  assert.match(page.el.querySelector('.z-feed__foot')?.textContent ?? '', /End of the log, [\d,]+ entries/);
+  for (let i = 0; i < 40 && !/That is everything in the last 7 days/.test(page.el.querySelector('.z-feed__foot')?.textContent ?? ''); i++) { io.hit(); await flush(); }
+  assert.match(page.el.querySelector('.z-feed__foot')?.textContent ?? '', /That is everything in the last 7 days/);
   const all = rowsIn();
   io.hit();
   await flush();
   assert.equal(rowsIn(), all, 'nothing more at the end');
-  /** @type {HTMLElement} */ (page.el.querySelector('[data-id="verdict"][data-value="ask"]')).click();
+  chooseFilter(page.el, 'verdict', 'ask');
   await flush();
-  const last = spy.calls.filter(([n]) => n === 'audit').at(-1);
+  const last = pageAudits(spy).at(-1);
   assert.equal(last?.[1][0].cursor, undefined, 'a filter starts at the first page');
   assert.ok(rowsIn() <= first && rowsIn() > 0);
   page.destroy?.();
@@ -251,7 +252,7 @@ test('Activity page: the first paint keeps the scroll, a new selection brings th
     document.body.appendChild(page.el);
     await flush();
     assert.equal(calls.length, 0, 'opening the page does not scroll it');
-    /** @type {HTMLElement} */ (page.el.querySelector('[data-id="verdict"][data-value="ask"]')).click();
+    chooseFilter(page.el, 'verdict', 'ask');
     await flush();
     assert.deepEqual(calls.at(-1), { block: 'start' });
     page.destroy?.();
@@ -272,7 +273,7 @@ test('Activity page: past the cap scrolling loads nothing, a note and Load more 
   const page = activity(makeContext({ api: spy.api }), { autoLoadCap: 1 });
   document.body.appendChild(page.el);
   await flush();
-  const audits = () => spy.calls.filter(([n]) => n === 'audit').length;
+  const audits = () => pageAudits(spy).length;
   const rowsIn = () => page.el.querySelectorAll('.z-feed__audit .z-feedrow').length;
   const first = rowsIn();
   const foot = () => /** @type {HTMLElement} */ (page.el.querySelector('.z-feed__foot'));
@@ -285,13 +286,13 @@ test('Activity page: past the cap scrolling loads nothing, a note and Load more 
   await flush();
   assert.equal(audits(), 2, 'one click, one page');
   assert.ok(rowsIn() > first);
-  assert.match(page.el.querySelector('.z-text[data-num]')?.textContent ?? '', /entries/, 'the count stays the server total');
+  assert.match(countOf(page.el)?.textContent ?? '', /entries/, 'the count stays the server total');
   assert.match(foot().textContent ?? '', /Load more/, 'the button stays while pages remain');
-  for (let i = 0; i < 40 && !/End of the log/.test(foot().textContent ?? ''); i++) {
+  for (let i = 0; i < 40 && !/That is everything in the last 7 days/.test(foot().textContent ?? ''); i++) {
     /** @type {HTMLElement | undefined} */ ([...foot().querySelectorAll('.z-button')].find((b) => b.textContent === 'Load more'))?.click();
     await flush();
   }
-  assert.match(foot().textContent ?? '', /End of the log/, 'the end state is the same as without a cap');
+  assert.match(foot().textContent ?? '', /That is everything in the last 7 days/, 'the end state is the same as without a cap');
   page.destroy?.();
   io.restore();
 });
@@ -355,4 +356,26 @@ test('back to top: the list keeps a gutter for the icon button at every width, s
   const css = readFileSync(new URL('../components/feed/feed.css', import.meta.url), 'utf8');
   assert.match(css, /:is\(\.z-feed__list, \.z-feed__audit\):has\(\+ \.z-feed__top\)\s*\{[^}]*padding-inline-end:\s*calc\(var\(--sz-30\)/, 'a list with the control reserves its width');
   assert.match(css.split('@media')[0], /\.z-feed__toplabel\s*\{\s*display:\s*none/, 'icon only on every width, a wide label would need a wide gutter');
+});
+
+test('live rows: a decision joins the list only when it passes the filters and the search, and an unknown facet keeps it out', () => {
+  const e = entry(1, { verdict: 'ask', rule: 'git.push-force', cmd: 'git push --force', tool: 'Bash', project: '/work/app', host: 'codex' });
+  const pass = (/** @type {Record<string, string[]>} */ selected, q = '') => matchesLive(/** @type {any} */ (e), { selected, q });
+  assert.equal(pass({}), true);
+  assert.equal(pass({ verdict: ['ask'], tool: ['Bash'], agent: ['codex'], project: ['/work/app'] }), true);
+  assert.equal(pass({ verdict: ['deny'] }), false);
+  assert.equal(pass({ decided_by: ['rule'] }), false, 'an ask that nobody answered is "asked", not "rule"');
+  assert.equal(pass({ decided_by: ['asked'] }), true);
+  assert.equal(pass({ subagent: ['Explore'] }), false, 'a facet the entry cannot answer');
+  assert.equal(pass({}, 'PUSH'), true, 'the search is case blind and covers the command');
+  assert.equal(pass({}, 'push-force'), true, 'and the rule');
+  assert.equal(pass({}, 'rm -rf'), false);
+});
+
+test('filter groups: every counted facet with its values, the most frequent first, verdicts as pips', () => {
+  const groups = groupsOf({ verdict: { allow: 9, ask: 3 }, rule: { b: 1, a: 5, '': 2 } });
+  assert.deepEqual(groups.map((g) => g.id), ['verdict', 'decided_by', 'project', 'agent', 'subagent', 'session', 'tool', 'rule', 'confirmed_by']);
+  assert.deepEqual(groups[0].options.map((o) => [o.value, o.count, o.verdict]), [['allow', 9, 'allow'], ['ask', 3, 'ask']]);
+  assert.deepEqual(groups.find((g) => g.id === 'rule')?.options.map((o) => o.value), ['a', 'b'], 'an empty value is not a choice');
+  assert.deepEqual(groups.find((g) => g.id === 'tool')?.options, []);
 });

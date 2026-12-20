@@ -2,17 +2,49 @@
   .z-hourbars {
     margin: var(--sp-12) 0 var(--sp-8);
   }
+  .z-hourbars__head {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8) var(--sp-12);
+    margin-bottom: var(--sp-12);
+  }
+  .z-hourbars__title {
+    font-size: var(--fs-16);
+    font-weight: var(--fw-600);
+  }
+  .z-hourbars__hint {
+    color: var(--c-text-3);
+    font-size: var(--fs-13);
+  }
+  .z-hourbars__legend {
+    color: var(--c-text-3);
+    display: flex;
+    font-size: var(--fs-12);
+    gap: var(--sp-16);
+    margin-inline-start: auto;
+  }
+  .z-hourbars__key {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--sp-8);
+  }
+  .z-hourbars__key i {
+    height: var(--sz-8);
+    width: var(--sz-8);
+  }
   .z-hourbars__bars {
     align-items: flex-end;
+    border-bottom: var(--bw-1) solid var(--c-border);
     display: flex;
     gap: var(--sp-4);
-    height: var(--sz-38);
+    height: var(--sz-120);
   }
   .z-hourbars__bin {
     display: flex;
     flex: 1;
     flex-direction: column-reverse;
-    gap: var(--sp-4);
+    gap: var(--bw-1);
     height: 100%;
   }
   .z-hourbars__bin i {
@@ -21,8 +53,9 @@
     height: var(--_h);
     min-height: 0;
   }
+  /* Allow is the grey mass: it stays quiet so the asks and denies on top of it are what the chart says. */
   .z-hourbars [data-verdict="allow"] {
-    background: var(--c-allow);
+    background: var(--c-border-strong);
   }
   .z-hourbars [data-verdict="ask"] {
     background: var(--c-ask);
