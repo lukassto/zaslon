@@ -130,3 +130,12 @@ test('projectName is the last folder of a directory', async () => {
   const { projectName } = await import('../lib/audit.js');
   assert.deepEqual(['~/work/payments-api', '/a/b/', 'solo', '', undefined].map(projectName), ['payments-api', 'b', 'solo', '', '']);
 });
+
+test('lineDiff: marks added and removed lines with one line of context, and an unchanged file has none', async () => {
+  const { lineDiff } = await import('../lib/linediff.js');
+  assert.deepEqual(lineDiff('a\nb\nc', 'a\nb\nc'), []);
+  assert.deepEqual(lineDiff('a\nb\nc\nd\ne', 'a\nb\nX\nd\ne'), [[' ', 'b'], ['-', 'c'], ['+', 'X'], [' ', 'd']]);
+  assert.deepEqual(lineDiff('a', 'a\nb'), [[' ', 'a'], ['+', 'b']]);
+  const big = Array.from({ length: 1600 }, (_, i) => `l${i}`).join('\n');
+  assert.equal(lineDiff(big, `${big}\nx`).some(([m]) => m === '-'), true, 'a file too large to compare is shown as replaced');
+});

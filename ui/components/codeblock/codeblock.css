@@ -60,4 +60,38 @@
     color: var(--c-text-3);
     font-style: italic;
   }
+  .z-codeblock__pre[data-variant="diff"] {
+    background: var(--c-code);
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-8);
+    overflow: hidden;
+    white-space: pre;
+  }
+  .z-codeblock__line {
+    display: grid;
+    grid-template-columns: var(--sp-24) minmax(0, 1fr);
+    padding: 0 var(--sp-12) 0 0;
+  }
+  .z-codeblock__line > span:last-child {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .z-codeblock__mark {
+    color: var(--c-text-3);
+    text-align: center;
+  }
+  .z-codeblock__line[data-state~="add"] {
+    background: var(--c-allow-bg);
+    color: var(--c-text);
+  }
+  .z-codeblock__line[data-state~="add"] .z-codeblock__mark {
+    color: var(--c-allow);
+  }
+  .z-codeblock__line[data-state~="del"] {
+    background: var(--c-deny-bg);
+    color: var(--c-text);
+  }
+  .z-codeblock__line[data-state~="del"] .z-codeblock__mark {
+    color: var(--c-deny);
+  }
 }

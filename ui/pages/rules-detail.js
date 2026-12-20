@@ -5,6 +5,12 @@ import { richText } from './rich-text.js';
 
 export const HIT_DAYS = 30;
 
+/**
+ * @typedef {object} DetailActions
+ * @property {(rule: any) => void} onStart Starts a user rule from this one, in the policy file.
+ * @property {(rule: any) => void} [onOpen] Opens the rule's own page; left out on that page.
+ */
+
 /** @param {any} r A row of the rule list. @returns {boolean} Whether the rule ships with Zaslon. */
 export const isBuiltIn = (r) => r.layer === 'embedded';
 
@@ -24,12 +30,12 @@ function whenOf(d) {
   ] })) });
 }
 
-/** @param {import('../app/context.js').AppContext} ctx @param {any} r @param {any} d @param {(rule: any) => void} onStart @returns {HTMLElement} What a person can do with the rule. */
-function actionsOf(ctx, r, d, onStart) {
+/** @param {import('../app/context.js').AppContext} ctx @param {any} r @param {any} d @param {DetailActions} o @returns {HTMLElement} What a person can do with the rule. */
+function actionsOf(ctx, r, d, { onStart, onOpen }) {
   if (r.locked) return note(t('rules.browser.locked'));
   const example = d?.examples.match[0];
   return ui.Stack({ gap: 'xs', children: [
-    ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Button({ label: isBuiltIn(r) ? t('rules.browser.copy_override') : t('common.edit'), size: 'sm', onClick: () => onStart(r) }), example ? ui.Cli({ text: `zaslon try ${JSON.stringify(example)}`, onCopy: ctx.copy }) : null] }),
+    ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Button({ label: isBuiltIn(r) ? t('rules.browser.copy_override') : t('common.edit'), size: 'sm', onClick: () => onStart(r) }), onOpen ? ui.Button({ label: t('rules.detail.open_page'), variant: 'ghost', size: 'sm', onClick: () => onOpen(r) }) : null, example ? ui.Cli({ text: `zaslon try ${JSON.stringify(example)}`, onCopy: ctx.copy }) : null] }),
     note(t(isBuiltIn(r) ? 'rules.detail.copy_hint' : 'rules.detail.edit_hint')),
   ] });
 }
@@ -40,10 +46,10 @@ function actionsOf(ctx, r, d, onStart) {
  * @param {import('../app/context.js').AppContext} ctx
  * @param {any} r The row of the rule list.
  * @param {any} d The detail of the rule, or null while it loads.
- * @param {(rule: any) => void} onStart
+ * @param {DetailActions} actions
  * @returns {HTMLElement}
  */
-export function ruleDetail(ctx, r, d, onStart) {
+export function ruleDetail(ctx, r, d, actions) {
   const technical = d?.yaml ? ui.Section({ title: t('rules.detail.technical'), summary: t('rules.detail.technical_summary'), body: ui.Stack({ gap: 'sm', children: [
     d.tags.length ? ui.Stack({ dir: 'row', gap: 'xs', children: d.tags.map((/** @type {string} */ tag) => ui.Tag(tag)) }) : null,
     ui.Codeblock({ text: d.yaml, variant: 'card' }),
@@ -58,7 +64,7 @@ export function ruleDetail(ctx, r, d, onStart) {
       richText('rules.browser.hits', { days: HIT_DAYS, count: r.hits }, { hits: ui.Text({ text: String(r.hits), num: true }) }),
       ui.Link({ label: t('rules.browser.open_hits'), onClick: () => ctx.go('activity', { rule: r.id }) }),
     ] })),
-    actionsOf(ctx, r, d, onStart),
+    actionsOf(ctx, r, d, actions),
     technical,
   ] });
 }

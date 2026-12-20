@@ -10,9 +10,9 @@ const LAYERS = ['embedded', 'user'];
 /**
  * The rule browser: filter, pick a rule, read what it does, start a user rule from it.
  * @param {import('../app/context.js').AppContext} ctx
- * @param {{ select?: string, onStart: (rule: any) => void }} options
+ * @param {{ select?: string, onStart: (rule: any) => void, onOpen: (rule: any) => void }} options
  */
-export function rulesBrowser(ctx, { select, onStart }) {
+export function rulesBrowser(ctx, { select, onStart, onOpen }) {
   const f = { q: '', pack: '', verdict: '', layer: '' };
   /** @type {any[]} */
   let rules = [];
@@ -26,10 +26,10 @@ export function rulesBrowser(ctx, { select, onStart }) {
     const r = rules.find((x) => x.id === sel);
     if (!r) return detail.replaceChildren(note(t('rules.browser.pick')));
     const mine = ++serial;
-    detail.replaceChildren(ruleDetail(ctx, r, null, onStart));
+    detail.replaceChildren(ruleDetail(ctx, r, null, { onStart, onOpen }));
     try {
       const d = await ctx.admin.ruleDetail(r.id);
-      if (mine === serial) detail.replaceChildren(ruleDetail(ctx, r, d, onStart));
+      if (mine === serial) detail.replaceChildren(ruleDetail(ctx, r, d, { onStart, onOpen }));
     } catch {
       // The summary stays; the rule text is a convenience.
     }

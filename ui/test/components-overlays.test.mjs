@@ -167,6 +167,19 @@ test('Codeblock renders command text only and highlights the span', () => {
   assert.equal(ui.Codeblock({ variant: 'trace', lines: [['hit', 'hit']] }).querySelector('.z-codeblock__hit')?.textContent, 'hit');
 });
 
+test('Codeblock diff marks every line with a character, so a change reads without colour', () => {
+  const block = ui.Codeblock({ variant: 'diff', diff: [[' ', 'approvals:'], ['+', '  - kind: learned'], ['-', '  - kind: typed']] });
+  assert.deepEqual([...block.querySelectorAll('.z-codeblock__mark')].map((m) => m.textContent), [' ', '+', '-']);
+  assert.deepEqual([...block.querySelectorAll('.z-codeblock__line')].map((l) => l.getAttribute('data-state')), [null, 'add', 'del']);
+  assert.equal(block.textContent, ' approvals:+  - kind: learned-  - kind: typed');
+});
+
+test('Menu ghost is a quiet text button for a header that has a primary', () => {
+  const menu = ui.Menu({ label: 'Examples', variant: 'ghost', items: [{ id: 'a', label: 'A' }], onPick: () => {} });
+  assert.equal(menu.el.querySelector('[data-menu]')?.getAttribute('data-variant'), 'ghost');
+  assert.equal(menu.el.querySelector('[data-menu]')?.textContent?.trim(), 'Examples');
+});
+
 test('Resolved: line with undo, drop collapses, no collapse delay without motion', () => {
   const r = ui.Resolved();
   let undone = 0;

@@ -90,14 +90,12 @@ export function render(ctx) {
     ctx.toast(t('query.saved.toast', { name: t('query.saved.name', { n: saved.length }) }), { kind: 'ok' });
   };
   paintSaved();
+  const examples = ui.Menu({ label: t('query.examples'), variant: 'ghost', items: EXAMPLES.map((x) => ({ id: x[0], label: t(`query.example.${x[0]}`) })), onPick: (id) => { const at = EXAMPLES.findIndex((x) => x[0] === id); if (at >= 0) { editor.set(EXAMPLES[at][1]); run(); } } });
+  // Run is the one primary; Examples and Save query stay quiet beside it.
+  ctx.setHeader({ title: t('page.query.title'), sub: t('page.query.hint'), secondary: [examples.el, ui.Button({ label: t('query.saved.save'), variant: 'ghost', onClick: save })], primary: ui.Button({ label: t('query.run'), variant: 'primary', kbd: t('query.run_shortcut'), onClick: () => run() }) });
   const page = Loaded(() => ctx.admin.queryViews(), (doc) => {
     schema = doc;
-    const bar = ui.Stack({ dir: 'row', gap: 'sm', children: [
-      ui.Pill({ variant: 'readonly', text: t('query.readonly') }),
-      ui.Text({ text: t('query.limits', { rows: doc.max_rows, seconds: doc.timeout_ms / 1000 }), tone: 'dim', num: true }), ui.Spacer(),
-      ui.Input({ kind: 'select', size: 'sm', label: t('query.examples'), options: [{ value: '', label: t('query.examples') }, ...EXAMPLES.map((x) => ({ value: x[0], label: t(`query.example.${x[0]}`) }))], onInput: (v) => { const at = EXAMPLES.findIndex((x) => x[0] === v); if (at >= 0) { editor.set(EXAMPLES[at][1]); run(); } } }),
-      ui.Button({ label: t('query.saved.save'), size: 'sm', onClick: save }), ui.Button({ label: t('query.run'), variant: 'primary', size: 'sm', kbd: t('query.run_shortcut'), onClick: () => run() }),
-    ] });
+    const bar = ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Pill({ variant: 'readonly', text: t('query.readonly') }), ui.Text({ text: t('query.limits', { rows: doc.max_rows, seconds: doc.timeout_ms / 1000 }), tone: 'dim', num: true })] });
     queueMicrotask(run);
     return ui.Stack({ dir: 'aside', children: [
       ui.Stack({ gap: 'sm', children: [ui.Text({ text: t('query.views'), tone: 'dim' }), ui.Schematree({ views: doc.views.map((/** @type {any} */ v) => ({ name: v.name, note: VIEW_NOTES.has(v.name) ? t(`query.view.${v.name}`) : v.description, columns: v.columns.map((/** @type {any} */ c) => ({ name: c.name, hint: typeWord(String(c.type)) })) })), onInsert: (text) => editor.insert(text) }), ui.Text({ text: t('query.saved.title'), tone: 'dim' }), savedHost] }),
