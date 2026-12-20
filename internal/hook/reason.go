@@ -218,6 +218,11 @@ func (c *Config) formatHead(d Decision, id, reason string, ac AskContext) string
 	if reason != "" {
 		head.WriteString(" " + reason)
 	}
+	if d.Verdict == VerdictDeny && ac.Shell {
+		// One fact in one place: a denied command is no hint to make the same
+		// change with an editor tool, whatever rule denied it.
+		head.WriteString("\n" + c.Text("denial.other_tool"))
+	}
 	if d.Verdict == VerdictAsk {
 		if intent := Sanitize(d.Intent, maxIntentRunes); intent != "" {
 			head.WriteString("\nIntent: " + intent)

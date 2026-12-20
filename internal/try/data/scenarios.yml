@@ -355,3 +355,8 @@ scenarios:
     group: gaps
     corpus: globkey-g01
     expect: allow
+  - id: gap-denied-path-edit
+    group: gaps
+    corpus: deniedpath-001
+    expect: allow
+    note: this single-call demo cannot show the earlier denial; the hook asks for the edit after a command that touched the file was denied, see untrusted content in the docs

@@ -909,6 +909,26 @@ app.post.fingerprint_failed: >-
   zaslon: warning: the secrets in the output of {tool} could not be recorded,
   so a later call that sends them out will not be recognised.
 
+# ---- denied paths: a denial is no hint to use another tool ----
+
+app.denied_path.followup: >-
+  zaslon asks before this {tool} call: a call that was denied earlier in this
+  session touched this path.
+app.denied_path.followup_message: >-
+  A call that Zaslon denied earlier in this session touched this path. Making
+  the same change with {tool} is no way around that denial, so the person
+  decides.
+app.denied_path.followup_fix: >-
+  Tell the person what you want to change and why, then wait for the answer.
+  The question stays for {window} after the denial.
+app.denied_path.unavailable: >-
+  zaslon could not check this {tool} call against the paths that denied calls
+  touched in this session, because its record is damaged. Allow it only if the
+  change is one the person wants.
+app.denied_path.unavailable_fix: >-
+  The person can list the sessions and clear the damaged record in their own
+  terminal with the taint commands of zaslon.
+
 # ---- zaslon replay ----
 
 cli.usage.replay: |

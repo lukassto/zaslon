@@ -287,6 +287,9 @@
     "taint": {
       "additionalProperties": false,
       "properties": {
+        "denied_path_window": {
+          "type": "string"
+        },
         "trusted_hosts": {
           "items": {
             "type": "string"
