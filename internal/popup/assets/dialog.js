@@ -33,6 +33,8 @@
 //   debug_skip: "hover", "cue", "countdown", "keys", "spaces", "layers", "fade",
 //               "activate", "level", "nonactivating", "animations".
 //   debug_focus: how the window asks for focus, see requestFocus.
+//   debug_screen_height: points; the visible screen height the layout and the self test
+//   assume, so tests do not depend on the screen of the machine they run on.
 //   debug_state: "reminder" builds the reminder state instead of the question; "expanded" opens the
 //   review box of a long command from the start.
 //   headless: never order the window front (protocol tests without a visible window).
@@ -103,7 +105,7 @@ const BITS_PER_SAMPLE = 8;
 const SAMPLES_PER_PIXEL = 4;
 
 // Filled from the request in run(); read by the helpers below.
-const debug = { skip: [] };
+const debug = { skip: [], screenHeight: 0 };
 let T = null;
 let reduced = false;
 // Dry runs never start the programs of an action; they only count the runs.
@@ -1600,6 +1602,9 @@ function relayoutReview(ui) {
 }
 
 function screenRoom() {
+  if (debug.screenHeight > 0) {
+    return debug.screenHeight - 2 * T.space.s5;
+  }
   const screen = $.NSScreen.mainScreen;
   return screen.isNil() ? T.size.window_max_height : Number(screen.visibleFrame.size.height) - 2 * T.space.s5;
 }
@@ -2686,8 +2691,14 @@ function checkReviewBox(ui, req) {
   state.review.open = false;
   relayout(ui);
   const folded = ObjC.unwrap(ui.laid.box.scroll.documentView.string);
-  // Every line the folded box keeps is seen without scrolling, and the window fits the screen.
-  if (ui.laid.box.review.foldable && (ui.laid.box.used - ui.laid.box.inner > SCROLL_SLACK || ui.laid.total > screenRoom())) {
+  // Every line the folded box keeps is seen without scrolling, and the window fits the screen,
+  // whenever the screen has room for that. On a screen too low even for the grown window the
+  // layout falls back to a scrolling box within the usual window limit, which is not a fault.
+  const shortfall = ui.laid.box.used - ui.laid.box.inner;
+  const room = screenRoom();
+  const scrolls = shortfall > SCROLL_SLACK && ui.laid.total + shortfall <= room;
+  const tooTall = ui.laid.total > Math.max(room, T.size.window_max_height);
+  if (ui.laid.box.review.foldable && (scrolls || tooTall)) {
     fail("review: the folded box needs scrolling or the window does not fit the screen");
   }
   if (ui.laid.toggle) {
@@ -3165,6 +3176,7 @@ function run(argv) {
   T = req.tokens;
   dryRun = Boolean(req.dry_run);
   debug.skip = Array.isArray(req.debug_skip) ? req.debug_skip.map(String) : [];
+  debug.screenHeight = Number(req.debug_screen_height) > 0 ? Number(req.debug_screen_height) : 0;
   if (req.debug_state === "expanded" && req.review) {
     state.review.open = true;
   }
