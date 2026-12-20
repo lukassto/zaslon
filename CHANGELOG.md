@@ -7,27 +7,18 @@
 
 * **popup:** show a long command as a review summary with the lines that matter ([#117](https://github.com/lukassto/zaslon/issues/117)) ([ea5a3e0](https://github.com/lukassto/zaslon/commit/ea5a3e01917daaa68bd4c2e40ceb45341da84ecb))
 * **popup:** Zaslon.app helper so side notifications carry the Zaslon icon ([#118](https://github.com/lukassto/zaslon/issues/118)) ([3c032f6](https://github.com/lukassto/zaslon/commit/3c032f6c4d96578f5ed6226260c315c6d474a4fe))
-* **ui:** premium Activity and Sessions pages ([90855de](https://github.com/lukassto/zaslon/commit/90855ded4e706c24ef449dd200e9fff0d8607657))
 * **ui:** premium Activity and Sessions pages ([#112](https://github.com/lukassto/zaslon/issues/112)) ([90855de](https://github.com/lukassto/zaslon/commit/90855ded4e706c24ef449dd200e9fff0d8607657))
-* **ui:** premium Health and Settings pages, console dock and cleanup ([234c9d7](https://github.com/lukassto/zaslon/commit/234c9d7d4e4169bde78e718099b9c747430be7e8))
 * **ui:** premium Health and Settings pages, console dock and cleanup ([#115](https://github.com/lukassto/zaslon/issues/115)) ([234c9d7](https://github.com/lukassto/zaslon/commit/234c9d7d4e4169bde78e718099b9c747430be7e8))
-* **ui:** premium Learn, Rules and Query pages ([1c53172](https://github.com/lukassto/zaslon/commit/1c53172a0f864b735fd140d3c938dc3824f28337))
 * **ui:** premium Learn, Rules and Query pages ([#114](https://github.com/lukassto/zaslon/issues/114)) ([1c53172](https://github.com/lukassto/zaslon/commit/1c53172a0f864b735fd140d3c938dc3824f28337))
-* **ui:** premium Overview and Approvals pages ([1929b5e](https://github.com/lukassto/zaslon/commit/1929b5e2f1fab4e540b1fdcc7e4a65ea5c4d9a69))
 * **ui:** premium Overview and Approvals pages ([#113](https://github.com/lukassto/zaslon/issues/113)) ([1929b5e](https://github.com/lukassto/zaslon/commit/1929b5e2f1fab4e540b1fdcc7e4a65ea5c4d9a69))
-* **ui:** premium tokens, shell and button ([3e10e9d](https://github.com/lukassto/zaslon/commit/3e10e9de03ac22a99b1d179098429df16019c9fa))
 * **ui:** premium tokens, shell and button ([#111](https://github.com/lukassto/zaslon/issues/111)) ([3e10e9d](https://github.com/lukassto/zaslon/commit/3e10e9de03ac22a99b1d179098429df16019c9fa))
-* **ui:** trust hosts and release sessions from a tabbed approvals page ([2f29822](https://github.com/lukassto/zaslon/commit/2f298225b2014a8709642b30bb0ff0b26c6387f9))
 * **ui:** trust hosts and release sessions from a tabbed approvals page ([#109](https://github.com/lukassto/zaslon/issues/109)) ([2f29822](https://github.com/lukassto/zaslon/commit/2f298225b2014a8709642b30bb0ff0b26c6387f9))
-* **ui:** white logo, a favicon and the title Zaslon Dashboard ([ba99d49](https://github.com/lukassto/zaslon/commit/ba99d496dbf0090c7541189f3af6eca28688f5f0))
 * **ui:** white logo, a favicon and the title Zaslon Dashboard ([#108](https://github.com/lukassto/zaslon/issues/108)) ([ba99d49](https://github.com/lukassto/zaslon/commit/ba99d496dbf0090c7541189f3af6eca28688f5f0))
 
 
 ### Bug fixes
 
-* **policy:** ask before an edit tool changes a path a denied command ([e029ae6](https://github.com/lukassto/zaslon/commit/e029ae678f946895f2e5f2602e9ec81cbf2fb57d))
 * **policy:** ask before an edit tool changes a path a denied command touched ([#110](https://github.com/lukassto/zaslon/issues/110)) ([e029ae6](https://github.com/lukassto/zaslon/commit/e029ae678f946895f2e5f2602e9ec81cbf2fb57d))
-* **policy:** do not read zaslon allow as a call when an inline script ([64ec7ed](https://github.com/lukassto/zaslon/commit/64ec7ede36f9371b68ca91bedc80c22358f2f8e3))
 * **policy:** do not read zaslon allow as a call when an inline script only writes it as text ([#116](https://github.com/lukassto/zaslon/issues/116)) ([64ec7ed](https://github.com/lukassto/zaslon/commit/64ec7ede36f9371b68ca91bedc80c22358f2f8e3))
 * **popup:** accept a scrolling review box on a screen too low for the grown window ([#122](https://github.com/lukassto/zaslon/issues/122)) ([27b6309](https://github.com/lukassto/zaslon/commit/27b6309e39679fe5d19c3b1cd505a57391c93983))
 * **popup:** build the notifier command test only on POSIX hosts ([#120](https://github.com/lukassto/zaslon/issues/120)) ([dd8cd3e](https://github.com/lukassto/zaslon/commit/dd8cd3eb79a241f028b3038c09ea0426426ee33f))
