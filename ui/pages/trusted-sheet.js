@@ -53,7 +53,7 @@ async function pickPattern(ctx, start) {
     clock().clearTimeout(timer);
     timer = clock().setTimeout(() => void check(), CHECK_DELAY_MS);
   });
-  const extra = ui.Stack({ gap: 'sm', children: [pattern, note, preview] });
+  const extra = ui.Stack({ gap: 'sm', children: [ui.Field({ label: t('trusted.sheet.pattern'), control: pattern }), ui.Field({ label: t('trusted.sheet.note'), control: note }), preview] });
   const dialog = ui.Dialog({
     title: t('trusted.sheet.title'), lines: [t('trusted.sheet.lead')], extra, cta: t('trusted.sheet.review'),
     ready,

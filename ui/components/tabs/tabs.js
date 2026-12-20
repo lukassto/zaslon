@@ -1,10 +1,11 @@
 import { h, setLocal, toggleState } from '../../lib/dom.js';
+import { Badge } from '../badge/index.js';
 import { digitIndex, roveIndex } from '../../lib/keys.js';
 import { scrollHint } from '../../lib/scrollhint.js';
 
 /**
  * @typedef {object} TabsProps
- * @property {readonly { id: string, label: string, badge?: number }[]} items A positive `badge` shows a count after the label.
+ * @property {readonly { id: string, label: string, badge?: number }[]} items A positive `badge` shows the count of decisions that wait after the label, in the one colour that is for them.
  * @property {string} value
  * @property {(id: string) => void} [onChange]
  */
@@ -17,7 +18,7 @@ import { scrollHint } from '../../lib/scrollhint.js';
 export function Tabs({ items, value, onChange }) {
   let current = value;
   const indicator = h('span', { class: 'z-tabs__indicator' });
-  const tabs = items.map((item) => h('button', { class: 'z-tabs__tab', data: { id: item.id }, attrs: { type: 'button', role: 'tab' } }, [item.label, item.badge ? h('b', { class: 'z-tabs__badge', text: String(item.badge) }) : null]));
+  const tabs = items.map((item) => h('button', { class: 'z-tabs__tab', data: { id: item.id }, attrs: { type: 'button', role: 'tab' } }, [item.label, item.badge ? Badge(item.badge) : null]));
   const el = h('div', { class: 'z-tabs', attrs: { role: 'tablist' } }, [indicator, tabs]);
   scrollHint(el);
 

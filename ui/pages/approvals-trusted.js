@@ -2,7 +2,7 @@
 import { ui } from '../index.js';
 import { clock } from '../lib/clock.js';
 import { t } from '../lib/i18n.js';
-import { Loaded, messageOf, note } from './kit.js';
+import { Loaded, messageOf } from './kit.js';
 import { listOf } from './trusted-list.js';
 import { addTrustedHost } from './trusted-sheet.js';
 
@@ -53,7 +53,7 @@ function removals(ctx, send, reload) {
 
 /**
  * @param {import('../app/context.js').AppContext} ctx
- * @returns {{ el: HTMLElement, destroy: () => void }}
+ * @returns {{ el: HTMLElement, add: () => Promise<void>, destroy: () => void }} `add` opens the add sheet, for the page header's primary action.
  */
 export function trustedTab(ctx) {
   let fresh = '';
@@ -88,18 +88,14 @@ export function trustedTab(ctx) {
     await reload();
     ctx.toast(t('trusted.toast.added', { pattern: done.pattern }), { kind: 'ok', life: UNDO_MS, undo: () => void removal.now(done.pattern) });
   }
-  const addButton = () => ui.Button({ label: t('trusted.add'), variant: 'primary', size: 'sm', write: true, onClick: () => void add() });
-  const empty = () => ui.Empty({ text: t('trusted.empty'), action: ui.Stack({ gap: 'sm', children: [
-    ui.Stack({ dir: 'row', gap: 'xs', children: EXAMPLES.map((p) => ui.Quickchip({ label: p, onClick: () => void add(p) })) }),
-    addButton(),
-  ] }) });
+  // The add button is the page's primary and lives in its header, so the empty state offers examples, not a second button.
+  const empty = () => ui.Empty({ text: t('trusted.empty'), action: ui.Stack({ dir: 'row', gap: 'xs', children: EXAMPLES.map((p) => ui.Quickchip({ label: p, onClick: () => void add(p) })) }) });
 
   const live = Loaded(() => ctx.admin.trustedHosts(), ({ items: all, problem }) => {
     const items = all.filter((/** @type {any} */ h) => !removal.pending.has(h.pattern));
     const { list, tools } = listOf(items, { fresh, copy: ctx.copy, remove: removal.later, note: (p, n) => void saveNote(p, n) });
     return ui.Stack({ gap: 'sm', children: [
-      ui.Heading({ text: t('trusted.title'), variant: 'section', info: t('trusted.guard'), hint: items.length ? t('trusted.count', { n: items.length }) : undefined, action: items.length ? addButton() : undefined }),
-      note(t('trusted.hint')),
+      ui.Heading({ text: t('trusted.title'), variant: 'section', info: t('trusted.guard'), hint: items.length ? t('trusted.count', { n: items.length }) : undefined }),
       problem ? ui.Notice({ tone: 'warn', title: t('trusted.problem_title'), body: t(`trusted.problem.${problem}`) }) : null,
       tools,
       items.length ? list : empty(),
@@ -109,6 +105,7 @@ export function trustedTab(ctx) {
 
   return {
     el: live.el,
+    add: () => add(),
     destroy() {
       clock().clearTimeout(freshTimer);
       removal.flush();

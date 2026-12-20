@@ -44,11 +44,11 @@ export function rowOf(h, act) {
 export function listOf(items, act) {
   let query = '';
   let type = 'all';
-  const list = ui.Stack({ gap: 'xs', children: [] });
+  const list = ui.Stack({ gap: 'none', children: [] });
   const match = (/** @type {any} */ h) => (type === 'all' || h.type === type) && (!query || `${h.pattern} ${h.note}`.toLowerCase().includes(query.toLowerCase()));
   const paint = () => {
     const rows = items.filter(match);
-    list.replaceChildren(...(rows.length ? rows.map((h) => rowOf(h, act)) : [ui.Empty({ text: t('trusted.nomatch') })]));
+    list.replaceChildren(...(rows.length ? [ui.HostrowHead(), ...rows.map((h) => rowOf(h, act))] : [ui.Empty({ text: t('trusted.nomatch') })]));
   };
   paint();
   if (items.length < FILTER_FROM) return { list, tools: null };

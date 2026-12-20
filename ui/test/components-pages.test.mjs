@@ -262,3 +262,60 @@ test('Quickchip is also the removable filter chip; Input has a compact size', ()
   assert.equal(chip.getAttribute('aria-pressed'), null);
   assert.deepEqual(['sm', 'md', 'lg'].map((size) => ui.Input({ label: 'x', size: /** @type {any} */ (size) }).dataset.size), ['sm', 'md', 'lg']);
 });
+
+test('Hourbars stack: allow sits at the bottom, one readout line names the hovered hour and the legend is separate', () => {
+  const b = ui.Hourbars({ labels: ['a', 'b', 'c'], variant: 'stack' });
+  b.update([{ allow: 4, ask: 1, deny: 1 }, { allow: 2, ask: 0, deny: 0 }]);
+  const bin = /** @type {HTMLElement} */ (b.el.querySelector('.z-hourbars__bin'));
+  assert.deepEqual([...bin.children].map((i) => i.getAttribute('data-verdict')), ['allow', 'ask', 'deny'], 'column-reverse draws the first part at the bottom');
+  assert.equal(bin.getAttribute('title'), null, 'the readout replaces the tooltip');
+  assert.match(bin.getAttribute('aria-label') ?? '', /4 allow, 1 ask, 1 deny/);
+  bin.dispatchEvent(new window.Event('mouseenter'));
+  assert.match(b.el.querySelector('.z-hourbars__readout')?.textContent ?? '', /4 allow, 1 ask, 1 deny/);
+  bin.dispatchEvent(new window.Event('mouseleave'));
+  assert.equal(b.el.querySelector('.z-hourbars__readout')?.textContent, ' ');
+  assert.deepEqual([...b.legend.querySelectorAll('span')].map((n) => n.textContent), ['allow', 'ask', 'deny']);
+  assert.equal(b.el.contains(b.legend), false, 'the page puts the legend in its section header');
+  const small = ui.Hourbars({ labels: ['a', 'b', 'c'] });
+  small.update([{ allow: 1, ask: 1, deny: 1 }]);
+  assert.deepEqual([...small.el.querySelector('.z-hourbars__bin')?.children ?? []].map((i) => i.getAttribute('data-verdict')), ['deny', 'ask', 'allow'], 'the small histogram keeps its order');
+  assert.equal(small.el.querySelector('.z-hourbars__readout'), null);
+});
+
+test('StatRow: at most four numbers with a unit, a label and a quiet caption, no cards', () => {
+  const row = ui.StatRow({ items: [
+    { value: '198', label: 'Decisions', cap: '155 allowed' },
+    { value: '3.4', unit: 'ms', label: 'Hook p50' },
+    { value: '1', label: 'C', title: 'What C means' },
+    { value: '2', label: 'D' },
+    { value: '3', label: 'E' },
+  ] });
+  const stats = [...row.querySelectorAll('.z-statrow__stat')];
+  assert.equal(stats.length, 4, 'a fifth number is dropped, not squeezed in');
+  assert.equal(stats[0].querySelector('.z-statrow__value')?.textContent, '198');
+  assert.equal(stats[0].querySelector('.z-statrow__cap')?.textContent, '155 allowed');
+  assert.equal(stats[1].querySelector('.z-statrow__unit')?.textContent, 'ms');
+  assert.equal(stats[1].querySelector('.z-statrow__cap'), null, 'no caption element when there is none');
+  assert.equal(stats[2].getAttribute('title'), 'What C means');
+});
+
+test('Needrow: kind, facts and actions sit in one hairline row', () => {
+  const opened = [];
+  const row = ui.Needrow({ kicker: 'Untrusted session', meta: '4 min ago', title: 'Fetched web content', sub: 's-1 · ~/work · 14 calls', actions: [ui.Button({ label: 'Open session', variant: 'ghost', size: 'sm', onClick: () => opened.push('open') }), ui.Button({ label: 'Release session', size: 'sm' })] });
+  assert.equal(row.querySelector('.z-needrow__kick')?.textContent, 'Untrusted session');
+  assert.equal(row.querySelector('.z-needrow__meta')?.textContent, '4 min ago');
+  assert.equal(row.querySelector('.z-needrow__title')?.getAttribute('title'), 'Fetched web content', 'a long title is cut and the tooltip has it');
+  const buttons = [...row.querySelectorAll('.z-needrow__actions .z-button')];
+  assert.deepEqual(buttons.map((b) => b.getAttribute('data-variant')), ['ghost', 'secondary'], 'looking is quiet, acting is secondary, the primary is the page header');
+  /** @type {HTMLElement} */ (buttons[0]).click();
+  assert.deepEqual(opened, ['open']);
+  assert.equal(ui.Needrow({ kicker: 'k', title: 't', sub: 's', actions: [] }).querySelector('.z-needrow__meta'), null);
+});
+
+test('HostrowHead: the column names use the grid and the cells of a row', () => {
+  const head = ui.HostrowHead();
+  const row = ui.Hostrow({ pattern: 'a.example.org', type: 'Host', scope: 'this host only', note: '', added: 'Added 1 d ago', used: 'Never used', onPick: () => {}, onNote: () => {} }).el;
+  assert.equal(head.getAttribute('data-state'), 'head');
+  assert.equal(head.children.length, row.children.length, 'one cell per column of a row, so the columns line up');
+  assert.deepEqual([...head.children].map((c) => c.textContent), ['Pattern', 'Type', 'Scope', 'Note', 'Added', 'Last used', '']);
+});

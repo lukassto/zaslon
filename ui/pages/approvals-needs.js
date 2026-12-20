@@ -17,26 +17,23 @@ export const isLive = (s) => clock().now() - Date.parse(s.last) < LIVE_WINDOW_MS
 export const waiting = (list) => list.items.filter(isLive).sort((a, b) => Date.parse(b.last) - Date.parse(a.last));
 
 /**
+ * The sessions that wait, as hairline rows. Looking is the quiet action and releasing is the one that writes; the
+ * page's own primary ("Review next") sits in the header.
  * @param {import('../app/context.js').AppContext} ctx
  * @param {any[]} items
  * @param {() => Promise<void>} refresh
  * @returns {HTMLElement}
  */
 export function needsTab(ctx, items, refresh) {
-  const card = (/** @type {any} */ s) => ui.Card({
-    title: t('approvals.needs.session', { id: s.id }),
-    body: ui.Stack({ gap: 'sm', children: [
-      ui.Text({ text: t('approvals.needs.kicker'), tone: 'note' }),
-      ui.Text({ text: reasonOf(s.sources), as: 'p' }),
-      ui.Text({ text: t('approvals.needs.meta', { project: s.project || t('sessions.unknown'), calls: s.calls, ago: formatAgo(Date.parse(s.last), clock().now()) }), tone: 'note', as: 'p' }),
-      ui.Stack({ dir: 'row', gap: 'sm', children: [
-        ui.Button({ label: t('approvals.needs.release'), variant: 'primary', write: true, onClick: () => void releaseSession(ctx, s.id, refresh) }),
-        ui.Button({ label: t('approvals.needs.open'), onClick: () => ctx.go('sessions', { session: s.id }) }),
-      ] }),
-    ] }),
+  const row = (/** @type {any} */ s) => ui.Needrow({
+    kicker: t('approvals.needs.kicker'),
+    meta: formatAgo(Date.parse(s.last), clock().now()),
+    title: reasonOf(s.sources),
+    sub: t('approvals.needs.meta', { id: s.id, project: s.project || t('sessions.unknown'), calls: s.calls }),
+    actions: [
+      ui.Button({ label: t('approvals.needs.open'), variant: 'ghost', size: 'sm', onClick: () => ctx.go('sessions', { session: s.id }) }),
+      ui.Button({ label: t('approvals.needs.release'), size: 'sm', write: true, onClick: () => void releaseSession(ctx, s.id, refresh) }),
+    ],
   });
-  return ui.Stack({ gap: 'sm', children: [
-    ui.Heading({ text: t('approvals.needs.title'), variant: 'section', hint: t('approvals.needs.hint') }),
-    items.length ? ui.Stack({ gap: 'sm', children: items.map(card) }) : ui.Empty({ text: t('approvals.needs.empty') }),
-  ] });
+  return items.length ? ui.Stack({ gap: 'none', children: items.map(row) }) : ui.Empty({ text: t('approvals.needs.empty') });
 }

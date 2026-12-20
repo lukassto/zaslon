@@ -1,0 +1,52 @@
+@layer components {
+  .z-statrow {
+    border-block: var(--bw-1) solid var(--c-border-subtle);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .z-statrow__stat {
+    min-width: 0;
+    padding: var(--sp-16);
+  }
+  .z-statrow__stat:first-child {
+    padding-inline-start: 0;
+  }
+  .z-statrow__stat + .z-statrow__stat {
+    border-inline-start: var(--bw-1) solid var(--c-border-subtle);
+  }
+  .z-statrow__value {
+    font-family: var(--ff-mono);
+    font-size: var(--fs-28);
+    font-weight: var(--fw-500);
+    line-height: var(--lh-1-2);
+  }
+  .z-statrow__unit {
+    color: var(--c-text-3);
+    font-size: var(--fs-16);
+    letter-spacing: 0;
+    margin-inline-start: var(--sp-4);
+  }
+  .z-statrow__label {
+    color: var(--c-text-2);
+    font-size: var(--fs-13);
+    margin-top: var(--sp-4);
+  }
+  .z-statrow__cap {
+    color: var(--c-text-3);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-12);
+  }
+  /* Two by two when the page column is narrow, so the numbers keep their size. */
+  @container view (max-width: 760px) {
+    .z-statrow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .z-statrow__stat:nth-child(odd) {
+      border-inline-start: 0;
+      padding-inline-start: 0;
+    }
+    .z-statrow__stat:nth-child(n + 3) {
+      border-block-start: var(--bw-1) solid var(--c-border-subtle);
+    }
+  }
+}

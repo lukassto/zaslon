@@ -31,11 +31,10 @@ import { Feedrow } from './components/feedrow/index.js';
 import { Field } from './components/field/index.js';
 import { Filterbar } from './components/filterbar/index.js';
 import { Form, FormRow, FormSection, FormStatic } from './components/formrow/index.js';
-import { Greeting } from './components/greeting/index.js';
 import { Heading } from './components/heading/index.js';
 import { Historyrow } from './components/historyrow/index.js';
 import { Hourbars } from './components/hourbars/index.js';
-import { Hostrow } from './components/hostrow/index.js';
+import { Hostrow, HostrowHead } from './components/hostrow/index.js';
 import { Icon } from './components/icon/index.js';
 import { IconButton } from './components/iconbutton/index.js';
 import { Input } from './components/input/index.js';
@@ -49,6 +48,7 @@ import { Logview } from './components/logview/index.js';
 import { Menu } from './components/menu/index.js';
 import { Nav } from './components/nav/index.js';
 import { NeedCard } from './components/needcard/index.js';
+import { Needrow } from './components/needrow/index.js';
 import { NeedStack } from './components/needstack/index.js';
 import { Notice } from './components/notice/index.js';
 import { Palette } from './components/palette/index.js';
@@ -56,7 +56,6 @@ import { Picklist } from './components/picklist/index.js';
 import { Pill } from './components/pill/index.js';
 import { Presettile } from './components/presettile/index.js';
 import { Quickchip } from './components/quickchip/index.js';
-import { Rail } from './components/rail/index.js';
 import { Resolved } from './components/resolved/index.js';
 import { Ring } from './components/ring/index.js';
 import { Savebar } from './components/savebar/index.js';
@@ -72,6 +71,7 @@ import { PageHeader } from './components/pageheader/index.js';
 import { Skeleton } from './components/skeleton/index.js';
 import { Spacer } from './components/spacer/index.js';
 import { Stack } from './components/stack/index.js';
+import { StatRow } from './components/statrow/index.js';
 import { Stats } from './components/stats/index.js';
 import { Swatchrow } from './components/swatchrow/index.js';
 import { Switch } from './components/switch/index.js';
@@ -85,8 +85,8 @@ import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
   Allclear, Approvalrow, Badge, Banner, Breakdown, Bullets, Button, Card, Chart, Check, Checkrow, Chip, Cli, Codeblock, Colortoken, Console, Datagrid, Dialog,
-  Drawer, Dropzone, Editor, Empty, Explain, Facts, Feed, Feedrow, Field, Filterbar, Form, FormRow, FormSection, FormStatic, Greeting, Heading, Historyrow, Hostrow, Hourbars,
-  Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, NeedStack, Notice, PageHeader, Palette, Picklist, Pill, Presettile, Quickchip, Rail,
-  Resolved, Ring, Savebar, Schematree, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Skeleton, Spacer, Stack, Stats, StatusBar, Swatchrow, Switch, Table,
+  Drawer, Dropzone, Editor, Empty, Explain, Facts, Feed, Feedrow, Field, Filterbar, Form, FormRow, FormSection, FormStatic, Heading, Historyrow, Hostrow, HostrowHead, Hourbars,
+  Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, Needrow, NeedStack, Notice, PageHeader, Palette, Picklist, Pill, Presettile, Quickchip,
+  Resolved, Ring, Savebar, Schematree, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Skeleton, Spacer, Stack, StatRow, Stats, StatusBar, Swatchrow, Switch, Table,
   Tabs, Tag, Text, Themepreview, Tile, Toasts,
 });

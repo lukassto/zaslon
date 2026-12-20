@@ -167,17 +167,6 @@ test('Codeblock renders command text only and highlights the span', () => {
   assert.equal(ui.Codeblock({ variant: 'trace', lines: [['hit', 'hit']] }).querySelector('.z-codeblock__hit')?.textContent, 'hit');
 });
 
-test('Rail marks the current item and resolved states', () => {
-  const rail = ui.Rail();
-  rail.update([{ id: 'a', title: 'A', state: 'approve' }, { id: 'b', title: 'B' }], 'b');
-  const items = /** @type {HTMLElement[]} */ ([...rail.el.querySelectorAll('.z-rail__item')]);
-  assert.ok(hasState(items[0], 'approve'));
-  assert.ok(hasState(items[1], 'current'));
-  assert.equal(items[0].getAttribute('title'), 'A (approve)');
-  rail.update([{ id: 'a', title: 'A' }], null);
-  assert.equal(rail.el.querySelectorAll('.z-rail__item').length, 1);
-});
-
 test('Resolved: line with undo, drop collapses, no collapse delay without motion', () => {
   const r = ui.Resolved();
   let undone = 0;

@@ -21,8 +21,11 @@ export function adminContext({ armed = true, confirm = true, failSave = false, f
   const visits = [];
   /** @type {{ name: string, text: string }[]} */
   const downloads = [];
+  /** @type {any[]} */
+  const headers = [];
   return {
-    admin: createFakeAdminApi({ failSave, failTest }), theme: testTheme(), params, toasts, confirms, visits, downloads,
+    admin: createFakeAdminApi({ failSave, failTest }), theme: testTheme(), params, toasts, confirms, visits, downloads, headers,
+    setHeader: (/** @type {any} */ header) => void headers.push(header),
     guard: {
       ask: async (/** @type {any} */ r) => {
         confirms.push(r);

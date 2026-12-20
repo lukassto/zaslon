@@ -3,17 +3,16 @@ import { h, hasState, retrigger, toggleState } from '../../lib/dom.js';
 import { motionFull } from '../../lib/motion.js';
 import { Allclear } from '../allclear/index.js';
 import { t } from '../../lib/i18n.js';
-import { Kbd } from '../kbd/index.js';
+import { Badge } from '../badge/index.js';
+import { IconButton } from '../iconbutton/index.js';
 import { NeedCard } from '../needcard/index.js';
-import { Rail } from '../rail/index.js';
 import { Resolved, UNDO_MS } from '../resolved/index.js';
+import { Spacer } from '../spacer/index.js';
 import { Queue } from './queue.js';
 
 /** Approve stays inactive this long after a card appears, so a reflex key press cannot approve. */
 export const ARM_MS = 600;
 export { UNDO_MS };
-/** Letter shortcuts shown under the stack. */
-export const KEYS = /** @type {readonly (readonly [string, string])[]} */ (Object.freeze([['a', 'approve'], ['d', 'dismiss'], ['l', 'later'], ['e', 'details'], ['c', 'console']]));
 const HINT_LIFE_MS = 2000;
 const TITLE_IN_TOAST = 48;
 
@@ -38,24 +37,6 @@ const TITLE_IN_TOAST = 48;
 /** @param {NeedItem} item @param {string} kind @returns {boolean} Whether the card offers this decision; a card that names no actions offers all. */
 const offers = (item, kind) => !item.actions || item.actions.includes(/** @type {any} */ (kind));
 
-/**
- * The key legend of one card: only the keys that do something on it, and `a` is named after what it does.
- * @param {NeedItem | null} item
- * @returns {readonly (readonly [string, string])[]}
- */
-export function keysFor(item) {
-  if (!item) return KEYS;
-  /** @type {[string, string][]} */
-  const out = [];
-  for (const [k, label] of KEYS) {
-    if (k === 'a') out.push([k, offers(item, 'approve') ? label : 'open']);
-    else if (k === 'd' || k === 'l') {
-      if (offers(item, k === 'd' ? 'dismiss' : 'later')) out.push([k, label]);
-    } else out.push([k, label]);
-  }
-  return out;
-}
-
 /** @param {number} n */
 const waitingText = (n) => (n ? t('needstack.waiting', { n }) : '');
 
@@ -67,12 +48,14 @@ class NeedStackView {
   #dead = false;
   #props;
   #queue;
-  #counter = h('span', { class: 'z-needstack__counter', data: { num: true } });
+  #count = Badge(0);
+  #position = h('span', { class: 'z-needstack__position', data: { num: true } });
+  #prev = IconButton({ label: t('needstack.prev'), icon: 'chevl', onClick: () => this.page(-1) });
+  #next = IconButton({ label: t('needstack.next'), icon: 'chevr', onClick: () => this.page(1) });
+  #pager = h('div', { class: 'z-needstack__pager' }, [this.#position, this.#prev, this.#next]);
   #stage = h('div', { class: 'z-needstack__stage', attrs: { 'aria-live': 'polite' } });
   #resolved = Resolved();
-  #rail = Rail();
   #allclear;
-  #keys = h('div', { class: 'z-needstack__keys' }, KEYS.map(([k, label]) => h('span', {}, [Kbd(k), t(`needstack.key.${label}`)])));
   el;
 
   /** @param {NeedStackProps} props */
@@ -82,9 +65,8 @@ class NeedStackView {
     this.#allclear = Allclear({ title: t('needstack.all_clear'), text: props.empty ?? t('needstack.no_decisions'), action: props.cli });
     this.#allclear.el.hidden = true;
     this.el = h('section', { class: 'z-needstack', attrs: { 'aria-label': props.title ?? t('needstack.title') } }, [
-      h('div', { class: 'z-needstack__head' }, [h('h2', { text: props.title ?? t('needstack.title') }), this.#counter]),
-      h('div', { class: 'z-needstack__body' }, [this.#rail.el, h('div', { class: 'z-needstack__main' }, [this.#resolved.el, this.#stage, this.#allclear.el])]),
-      this.#keys,
+      h('div', { class: 'z-needstack__head' }, [h('h2', { text: props.title ?? t('needstack.title') }), this.#count, Spacer(), this.#pager]),
+      h('div', { class: 'z-needstack__main' }, [this.#resolved.el, this.#stage, this.#allclear.el]),
     ]);
     for (const item of this.#queue.items.values()) this.#build(item);
     this.#layout();
@@ -127,25 +109,25 @@ class NeedStackView {
   }
 
   #layoutCounter() {
-    const count = this.#queue.visible().length;
-    const text = count ? t('needstack.counter', { count }) : '';
-    if (text !== this.#counter.textContent) {
-      this.#counter.textContent = text;
-      if (this.#lastCount !== null && motionFull()) retrigger(this.#counter, 'tick');
+    const { index, total } = this.#queue.position();
+    const text = total ? t('needstack.position', { index, total }) : '';
+    if (text !== this.#position.textContent) {
+      this.#position.textContent = text;
+      if (this.#lastCount !== null && motionFull()) retrigger(this.#position, 'tick');
     }
-    this.#lastCount = count;
-    this.#allclear.el.hidden = count > 0;
-    this.#stage.hidden = count === 0;
-    this.#keys.hidden = count === 0;
+    this.#lastCount = total;
+    this.#count.textContent = total ? String(total) : '';
+    this.#count.hidden = !total;
+    this.#pager.hidden = total < 2;
+    this.#allclear.el.hidden = total > 0;
+    this.#stage.hidden = total === 0;
     this.#allclear.setSub(waitingText(this.#queue.inflightCount()));
-    this.#keys.replaceChildren(...keysFor(this.#queue.front()).map(([k, label]) => h('span', {}, [Kbd(k), t(`needstack.key.${label}`)])));
   }
 
   #layout() {
     this.#layoutWraps();
     this.#layoutFront();
     this.#layoutCounter();
-    this.#rail.update(this.#queue.rail(), this.#queue.frontId());
   }
 
   /** Reconcile with the provider. */
@@ -238,29 +220,49 @@ class NeedStackView {
     return true;
   }
 
+  /**
+   * Shows the next or the previous card without deciding anything.
+   * @param {1 | -1} step
+   * @returns {boolean} False when there is only one card.
+   */
+  page(step) {
+    if (!this.#queue.page(step)) return false;
+    this.#layout();
+    return true;
+  }
+
   details() {
     const item = this.#queue.front();
     if (item) this.#props.onDetails?.(item);
   }
 
   /**
-   * Letter shortcuts of the stack. Returns true when the key was used.
+   * Letter shortcuts of the stack and the arrow keys that page it. Returns true when the key was used.
    * @param {string} key
    * @returns {boolean}
    */
   handleKey(key) {
     const item = this.#queue.front();
-    const k = key.toLowerCase();
-    if (!item || !['a', 'd', 'l', 'e', 'c'].includes(k)) return false;
-    if (k === 'a') {
-      if (!offers(item, 'approve')) this.#props.notify(t('needstack.opened_page'), { kind: 'info', life: HINT_LIFE_MS });
-      this.act('approve');
-    }
-    else if (k === 'd') this.act('dismiss');
-    else if (k === 'l') this.act('later');
-    else if (k === 'e') this.details();
-    else this.#props.onConsole?.(item);
+    const run = item ? this.#keyActions(item).get(key.toLowerCase()) : undefined;
+    if (!run) return false;
+    run();
     return true;
+  }
+
+  /** @param {NeedItem} item @returns {Map<string, () => void>} What each key does on the front card. */
+  #keyActions(item) {
+    return new Map([
+      ['arrowleft', () => void this.page(-1)],
+      ['arrowright', () => void this.page(1)],
+      ['a', () => {
+        if (!offers(item, 'approve')) this.#props.notify(t('needstack.opened_page'), { kind: 'info', life: HINT_LIFE_MS });
+        this.act('approve');
+      }],
+      ['d', () => void this.act('dismiss')],
+      ['l', () => void this.act('later')],
+      ['e', () => this.details()],
+      ['c', () => this.#props.onConsole?.(item)],
+    ]);
   }
 
   front() {

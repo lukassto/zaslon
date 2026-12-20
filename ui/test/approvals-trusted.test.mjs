@@ -25,10 +25,12 @@ async function open(/** @type {any} */ ctx) {
   return page;
 }
 const tabLabels = (/** @type {HTMLElement} */ root) => $$(root, '.z-tabs__tab').map((b) => b.textContent);
+/** The primary action the page put in its header last. */
+const primary = (/** @type {any} */ ctx) => /** @type {HTMLElement} */ (ctx.headers.at(-1).primary);
 const dialog = () => /** @type {HTMLDialogElement} */ (document.querySelector('dialog.z-dialog'));
 const confirmButton = () => /** @type {HTMLButtonElement} */ (dialog().querySelector('.z-dialog__confirm'));
 const field = (/** @type {string} */ label) => /** @type {HTMLInputElement} */ (dialog().querySelector(`input[aria-label="${label}"]`));
-const patterns = (/** @type {HTMLElement} */ root) => $$(root, '.z-hostrow:not([data-state~=leaving]) .z-hostrow__pattern').map((e) => e.textContent);
+const patterns = (/** @type {HTMLElement} */ root) => $$(root, '.z-hostrow:not([data-state~=leaving]):not([data-state~=head]) .z-hostrow__pattern').map((e) => e.textContent);
 
 /** Types a pattern into step 1, waits for the check and presses Review. */
 async function stepOne(/** @type {string} */ pattern, /** @type {string} */ note = '') {
@@ -45,7 +47,7 @@ test('asks: the tabs are in the order of the page and Needs you carries the coun
   const page = await open(adminContext());
   assert.deepEqual(tabLabels(page.el), ['Needs you1', 'Releases', 'Typed approvals', 'Trusted hosts', 'History']);
   assert.equal($(page.el, '.z-tabs__tab[aria-selected="true"]').textContent, 'Needs you1', 'a waiting session opens Needs you');
-  assert.match(page.el.textContent ?? '', /Session s-c2e8f1/);
+  assert.match(page.el.textContent ?? '', /s-c2e8f1 · ~\/work\/infra-k8s · 14 calls/);
   assert.match(page.el.textContent ?? '', /Fetched web content \(docs\.example\.org\)/);
   page.destroy?.();
 });
@@ -57,7 +59,7 @@ test('asks: the tab is in the address, a link wins, and without anything waiting
   button(page.el, 'Trusted hosts').click();
   await settle();
   assert.match(window.location.hash, /tab=trusted/);
-  assert.match(page.el.textContent ?? '', /Permanent until you remove them/);
+  assert.match(ctx.headers.at(-1).sub, /Servers you run\. Fetches from them do not mark a session untrusted\./, 'the subtitle follows the tab');
   assert.equal($$(page.el, '.z-approvalrow').length, 0, 'a tab shows only its own section');
   page.destroy?.();
   document.body.replaceChildren();
@@ -73,7 +75,7 @@ test('asks: Needs you says so when nothing waits', async () => {
   const ctx = adminContext({ params: { tab: 'needs' } });
   await ctx.admin.releaseSession('s-c2e8f1', 'release');
   const page = await open(ctx);
-  assert.match(page.el.textContent ?? '', /Nothing is waiting for you/);
+  assert.match(page.el.textContent ?? '', /Nothing needs you\./);
   page.destroy?.();
 });
 
@@ -94,7 +96,7 @@ test('release: the card opens a dialog that needs the typed word, then releases 
   await settle();
   assert.equal(ctx.toasts.at(-1)?.message, 'Released');
   assert.equal((await ctx.admin.taintedSessions()).items.length, 0, 'the taint state is gone');
-  assert.match(page.el.textContent ?? '', /Nothing is waiting for you/, 'the card leaves');
+  assert.match(page.el.textContent ?? '', /Nothing needs you\./, 'the card leaves');
   page.destroy?.();
 });
 
@@ -178,7 +180,8 @@ test('session detail: an id that is not in the audit says so and links back to t
 test('trusted hosts: the rows show pattern, type, scope, note, added and last used', async () => {
   const page = await open(adminContext({ params: { tab: 'trusted' } }));
   assert.deepEqual(patterns(page.el), ['192.168.1.20', 'git.example.org', '10.66.0.0/16'], 'newest first');
-  const row = $(page.el, '.z-hostrow');
+  const row = $(page.el, '.z-hostrow:not([data-state~=head])');
+  assert.deepEqual($$(page.el, '.z-hostrow[data-state~=head] span').map((c) => c.textContent), ['Pattern', 'Type', 'Scope', 'Note', 'Added', 'Last used', ''], 'the column names sit on the same grid as the rows');
   assert.match(row.textContent ?? '', /IP.*this address only.*Home NAS.*Added 9 d ago.*Never used/s);
   assert.match(page.el.textContent ?? '', /3 trusted hosts/);
   assert.match($(page.el, '.z-heading__info').getAttribute('title') ?? '', /Only you can change this list/, 'the guard note is a tooltip');
@@ -190,7 +193,7 @@ test('trusted hosts: the rows show pattern, type, scope, note, added and last us
 test('trusted hosts: the sheet checks live, then asks to type the host again, then adds it with an undo', async () => {
   const ctx = adminContext({ params: { tab: 'trusted' }, realDialogs: true });
   const page = await open(ctx);
-  button(page.el, 'Add trusted host').click();
+  primary(ctx).click();
   await settle();
   assert.match(dialog().textContent ?? '', /Fetches do not mark the session untrusted\. The secret egress guard still applies to it\./);
 
@@ -245,7 +248,7 @@ test('trusted hosts: the sheet checks live, then asks to type the host again, th
 test('trusted hosts: Back in step two returns to step one with what was typed', async () => {
   const ctx = adminContext({ params: { tab: 'trusted' }, realDialogs: true });
   const page = await open(ctx);
-  button(page.el, 'Add trusted host').click();
+  primary(ctx).click();
   await settle();
   await stepOne('registry.example.org', 'Registry');
   assert.match(dialog().textContent ?? '', /Trust registry\.example\.org\?/);
@@ -296,11 +299,11 @@ test('trusted hosts: while changes are off nothing is removed or added', async (
   const ctx = adminContext({ params: { tab: 'trusted' }, armed: false });
   const page = await open(ctx);
   $(page.el, '.z-hostrow button[aria-label="More actions"]').click();
-  button($(page.el, '.z-hostrow'), 'Remove').click();
+  button($(page.el, '.z-hostrow:not([data-state~=head])'), 'Remove').click();
   clock.tick(20000);
   await settle();
   assert.equal((await ctx.admin.trustedHosts()).items.length, 3);
-  button(page.el, 'Add trusted host').click();
+  primary(ctx).click();
   await settle();
   assert.equal(document.querySelector('dialog'), null);
   page.destroy?.();
@@ -357,4 +360,47 @@ test('fake trusted hosts: the rules of the server hold', async () => {
   await assert.rejects(() => api.addTrustedHost({ pattern: 'db.example.org', note: '', confirm: 'db.example.com' }), /confirmation/);
   await assert.rejects(() => api.addTrustedHost({ pattern: 'git.example.org', note: '', confirm: 'git.example.org' }), /already/);
   await assert.rejects(() => api.addTrustedHost({ pattern: 'db.example.org', note: 'x'.repeat(81), confirm: 'db.example.org' }), /too long/);
+});
+
+test('asks: each tab puts its one primary action in the page header', async () => {
+  const ctx = adminContext();
+  const page = await open(ctx);
+  const header = () => ctx.headers.at(-1);
+  assert.equal(header().title, 'Approvals');
+  assert.match(header().sub, /Untrusted sessions that are still running/);
+  assert.equal(header().primary.textContent, 'Review next', 'Needs you: the next thing that waits');
+  assert.equal($$(page.el, '.z-button[data-variant="primary"]').length, 0, 'no second primary in the body');
+  const tabs = [['Releases', 'New release'], ['Typed approvals', undefined], ['Trusted hosts', 'Add trusted host'], ['History', undefined]];
+  for (const [tab, label] of tabs) {
+    button(page.el, tab).click();
+    await settle();
+    assert.equal(header().primary?.textContent, label, `${tab} tab`);
+    assert.equal($$(page.el, '.z-button[data-variant="primary"]').length, 0, `${tab}: the primary is only in the header`);
+  }
+  page.destroy?.();
+});
+
+test('asks: Review next opens the session that waits, and without one the tab has no primary', async () => {
+  const ctx = adminContext();
+  const page = await open(ctx);
+  primary(ctx).click();
+  assert.deepEqual(ctx.visits.at(-1), { page: 'sessions', params: { session: 's-c2e8f1' } });
+  page.destroy?.();
+  document.body.replaceChildren();
+  const quiet = adminContext({ params: { tab: 'needs' } });
+  await quiet.admin.releaseSession('s-c2e8f1', 'release');
+  const second = await open(quiet);
+  assert.equal(quiet.headers.at(-1).primary, undefined);
+  second.destroy?.();
+});
+
+test('asks: the header action of Releases opens the new release dialog, and Revoke is a quiet button on the row', async () => {
+  const ctx = adminContext({ params: { tab: 'releases' }, realDialogs: true });
+  const page = await open(ctx);
+  const row = $(page.el, '.z-approvalrow');
+  assert.equal($(row, '.z-approvalrow__revoke .z-button').getAttribute('data-variant'), 'ghost', 'Revoke is quiet until the row is hovered');
+  primary(ctx).click();
+  await settle();
+  assert.match(dialog().textContent ?? '', /New scoped release/);
+  page.destroy?.();
 });

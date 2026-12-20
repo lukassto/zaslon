@@ -31,79 +31,84 @@ function assertCatalogueOnly(/** @type {Element} */ root) {
   }
 }
 
-test('Overview: greeting, Needs you, and four quiet sections that remember how they were left', async () => {
+test('Overview: the queue, four numbers, one 24 h chart and five recent decisions, and nothing else', async () => {
   const ctx = makeContext();
-  await ctx.needs.refresh();
-  const page = await overview(ctx);
-  const el = mount(page.el);
-  assert.match(text(el, '.z-greeting'), /Good (morning|afternoon|evening)\. \d+ decisions can use your attention/);
-  assert.match(text(el, '.z-needstack'), /Needs you/);
-  const titles = [...el.querySelectorAll('.z-section__title')].map((t) => t.textContent);
-  assert.deepEqual(titles, ['Today', 'Live decisions', 'Running releases', 'Health']);
-  const sections = [...el.querySelectorAll('.z-section')];
-  assert.deepEqual(sections.map((s) => s.getAttribute('data-state')?.includes('open') ?? false), [true, false, false, false], 'only Today starts open');
-  assert.match(text(el, '.z-section__summary'), /[\d,]+ decisions in 24 h/);
-  click(sections[2].querySelector('.z-section__head'));
-  assert.equal(JSON.parse(ctx.storage.get('zaslon-ui-sections') ?? '{}').releases, true);
-  const stats = text(el, '.z-stats');
-  assert.match(stats, /allow \d+.*ask \d+.*deny \d+.*releases 3.*tainted \d.*hook p50 3\.4 ms/s);
-  assert.ok(el.querySelectorAll('.z-stats .z-ring').length === 1, 'the next release shows its countdown');
-  const hints = [...el.querySelectorAll('.z-stats [title]')].map((n) => n.getAttribute('title'));
-  assert.ok(hints.some((h) => /release lifts the asks/.test(h ?? '')) && hints.some((h) => /tainted session has read/.test(h ?? '')), 'the terms release and taint are explained on hover');
-  const stops = [...el.querySelectorAll('.z-stack[data-justify="between"]')].find((n) => /Top stops/.test(n.textContent ?? ''));
-  assert.ok(stops, 'the top stops row spreads its two parts');
-  assert.match(stops.firstElementChild?.textContent ?? '', /Top stops/);
-  assert.match(stops.lastElementChild?.textContent ?? '', /^All [\d,]+ denies$/, 'the link to all denies is its own part on the right, not a loose item that wraps');
-  assertCatalogueOnly(el);
-  page.destroy?.();
-  const second = await overview(ctx);
-  const again = mount(second.el);
-  assert.equal(again.querySelectorAll('.z-section')[2].getAttribute('data-state')?.includes('open'), true, 'the choice is remembered');
-  second.destroy?.();
-});
-
-test('Overview: the share breakdown shows the top three deciders, folds the rest into Other and opens Activity on a click', async () => {
-  const ctx = makeContext();
-  await ctx.needs.refresh();
-  const page = await overview(ctx);
-  const el = mount(page.el);
-  const rows = [...el.querySelectorAll('.z-breakdown__row')].filter((r) => !r.classList.contains('z-breakdown__other') && r.getAttribute('data-state') !== 'sub');
-  assert.equal(rows.length, 3);
-  assert.match(text(el, '.z-breakdown__other'), /Other \(2\)/, 'the fourth decider and the sum the server calls other');
-  assert.equal(text(el, '.z-breakdown__title'), 'Decided by, last 24 h');
-  click(rows[0]);
-  assert.equal(ctx.went[0][0], 'activity');
-  assert.ok(ctx.went[0][1]?.decided_by, 'a row opens Activity on that decider');
-  click(el.querySelector('.z-breakdown__other'));
-  click([...el.querySelectorAll('.z-breakdown__row[data-state~="sub"]')].find((r) => /Other/.test(r.textContent ?? '')) ?? null);
-  assert.deepEqual(ctx.went.at(-1), ['activity', {}], 'the summed Other row opens Activity unfiltered');
-  page.destroy?.();
-});
-
-test('Overview: live decisions list the newest first, wait behind a pill while paused, and flush in order', async () => {
-  const spy = spyApi({ live: false });
-  const ctx = makeContext({ api: spy.api });
   await ctx.needs.refresh();
   const page = await overview(ctx);
   const el = mount(page.el);
   await flush();
-  const list = /** @type {HTMLElement} */ (el.querySelector('.z-feed__list'));
-  assert.equal(list.children.length, 10);
-  const pause = /** @type {HTMLElement} */ ([...el.querySelectorAll('.z-feed .z-button')].find((b) => b.textContent === 'Pause'));
-  pause.click();
-  assert.equal(text(el, '.z-feed__status'), 'Paused');
+  assert.match(text(el, '.z-needstack'), /Needs you/);
+  assert.equal(text(el, '.z-needstack__position'), `1 of ${ctx.needs.count()}`);
+  assert.deepEqual([...el.querySelectorAll('.z-statrow__label')].map((n) => n.textContent), ['Decisions', 'Asks', 'Denies', 'Hook p50']);
+  assert.match(text(el, '.z-statrow'), /\d+ allowed.*answered by you.*rules? hit.*p95/s);
+  assert.equal(el.querySelectorAll('.z-statrow__stat').length, 4, 'at most four numbers, no cards');
+  assert.equal(el.querySelectorAll('.z-hourbars[data-variant="stack"] .z-hourbars__bin').length, 24, 'one bar per hour of the last day');
+  assert.deepEqual([...el.querySelectorAll('.z-hourbars__legend span')].map((n) => n.textContent), ['allow', 'ask', 'deny']);
+  assert.deepEqual([...el.querySelectorAll('.z-heading__title')].map((n) => n.textContent), ['Decisions, last 24 hours', 'Recent decisions']);
+  assert.equal(el.querySelectorAll('.z-feed__mini .z-feedrow').length, 5, 'five rows, newest first');
+  for (const gone of ['.z-section', '.z-breakdown', '.z-greeting', '.z-ring', '.z-checkrow']) assert.equal(el.querySelector(gone), null, `${gone} lives on the page that owns it`);
+  assert.equal(el.querySelectorAll('.z-needstack__wrap[data-state~="open"] .z-button[data-variant="primary"]').length, 1, 'the open card has the one primary');
+  assert.equal([...el.querySelectorAll('.z-button[data-variant="primary"]')].filter((b) => !b.closest('.z-needstack__wrap')).length, 0, 'and nothing else on the page is primary');
+  assertCatalogueOnly(el);
+  page.destroy?.();
+});
+
+test('Overview: a calm page says so, the hover readout names the hour, and the pager moves the card without deciding', async () => {
+  const spy = spyApi({ live: false });
+  for (const n of await spy.api.needs()) spy.fake.server.state.snoozed.add(n.id);
+  const calm = makeContext({ api: spy.api });
+  await calm.needs.refresh();
+  const calmPage = await overview(calm);
+  const quiet = mount(calmPage.el);
+  assert.match(text(quiet, '.z-allclear'), /Nothing needs you\./);
+  assert.equal(/** @type {HTMLElement} */ (quiet.querySelector('.z-needstack__pager')).hidden, true);
+  calmPage.destroy?.();
+  document.body.replaceChildren();
+
+  const ctx = makeContext();
+  await ctx.needs.refresh();
+  const full = await overview(ctx);
+  const el = mount(full.el);
+  const first = text(el, '.z-needstack__wrap[data-state~="open"] .z-needcard__intent');
+  click(el.querySelector('.z-needstack__pager [aria-label="Next"]'));
+  assert.notEqual(text(el, '.z-needstack__wrap[data-state~="open"] .z-needcard__intent'), first);
+  assert.equal(ctx.needs.count(), calm.needs.count() + ctx.needs.count(), 'paging decides nothing');
+  const bin = /** @type {HTMLElement} */ (el.querySelectorAll('.z-hourbars__bin')[23]);
+  bin.dispatchEvent(new window.Event('mouseenter'));
+  assert.match(text(el, '.z-hourbars__readout'), /allow.*ask.*deny/);
+  bin.dispatchEvent(new window.Event('mouseleave'));
+  assert.equal(text(el, '.z-hourbars__readout').trim(), '');
+  full.destroy?.();
+});
+
+test('Overview: recent decisions list five rows, wait behind "N new" while the page is scrolled and open the explain drawer', async () => {
+  const spy = spyApi({ live: false });
+  const ctx = makeContext({ api: spy.api });
+  await ctx.needs.refresh();
+  const page = await overview(ctx);
+  const view = mount(document.createElement('main'));
+  view.className = 'z-shell__view';
+  view.appendChild(page.el);
+  await flush();
+  const list = /** @type {HTMLElement} */ (view.querySelector('.z-feed__mini'));
+  assert.equal(list.children.length, 5);
+  spy.fake.emitEntry();
+  assert.equal(list.children.length, 5, 'a new decision pushes the oldest row out, the list stays at five');
+  view.scrollTop = 400;
   const a = spy.fake.emitEntry();
   const b = spy.fake.emitEntry();
-  assert.equal(list.children.length, 10, 'nothing moves while paused');
-  assert.equal(text(el, '.z-feed__new'), '2 new');
-  pause.click();
-  assert.equal(list.children.length, 12);
+  assert.equal(list.children[0].querySelector('.z-feedrow__cmd')?.textContent !== a.preview, true, 'nothing moves while the page is scrolled down');
+  const pill = /** @type {HTMLElement} */ ([...view.querySelectorAll('.z-heading .z-button')].find((x) => /new/.test(x.textContent ?? '')));
+  assert.equal(pill.textContent, '2 new');
+  click(pill);
+  assert.equal(list.children.length, 5);
   assert.equal(list.children[0].querySelector('.z-feedrow__cmd')?.textContent, b.preview);
   assert.equal(list.children[1].querySelector('.z-feedrow__cmd')?.textContent, a.preview);
-  spy.fake.emitEntry();
-  assert.equal(list.children.length, 13, 'live again: new rows come in at once');
+  assert.equal([...view.querySelectorAll('.z-heading .z-button')].some((x) => /new/.test(x.textContent ?? '')), false, 'the button goes away once flushed');
   click(list.querySelector('.z-feedrow'));
   assert.equal(ctx.opened.length, 1);
+  click([...view.querySelectorAll('.z-link')].find((l) => l.textContent === 'All activity') ?? null);
+  assert.deepEqual(ctx.went.at(-1), ['activity', undefined]);
   page.destroy?.();
 });
 

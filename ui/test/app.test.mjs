@@ -308,7 +308,7 @@ test('the old Search address opens the palette on the start page with the words,
 
 test('the status bar carries the write switch and the keys of the page; the page header has no write pill or console button', async () => {
   await boot();
-  assert.deepEqual([...document.querySelectorAll('.z-statusbar__hint')].map((n) => n.textContent), ['aapprove', 'ddismiss']);
+  assert.deepEqual([...document.querySelectorAll('.z-statusbar__hint')].map((n) => n.textContent), ['\u2190 \u2192queue', 'aapprove', 'ddismiss']);
   await visit('activity');
   assert.deepEqual([...document.querySelectorAll('.z-statusbar__hint kbd')].map((n) => n.textContent), ['j k', '/']);
   assert.equal(document.querySelectorAll('.z-pageheader .z-switch, .z-pageheader .z-statusbar__write').length, 0);

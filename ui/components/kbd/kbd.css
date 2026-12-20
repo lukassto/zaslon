@@ -9,9 +9,6 @@
     padding: var(--sp-4) var(--sp-4);
     white-space: nowrap;
   }
-  .z-needstack__keys .z-kbd {
-    margin-inline-end: var(--sp-4);
-  }
   .z-button .z-kbd {
     background: var(--c-current-10);
     border-color: var(--c-current-40);

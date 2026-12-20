@@ -21,7 +21,6 @@ afterEach(() => { clock.restore(); dom.restore(); });
 
 const $ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => /** @type {HTMLElement} */ (root.querySelector(sel));
 const $$ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => [...root.querySelectorAll(sel)].map((e) => /** @type {HTMLElement} */ (e));
-const all = $$;
 const button = (/** @type {ParentNode} */ root, /** @type {string} */ label) => /** @type {HTMLButtonElement} */ ($$(root, 'button').find((b) => b.textContent?.trim().startsWith(label)));
 /** Mounts a page into the document and lets its first loads settle. */
 async function open(/** @type {(ctx: any) => { el: HTMLElement, destroy?: () => void }} */ mount, /** @type {any} */ ctx) {
@@ -41,9 +40,10 @@ test('every admin page is in the shell registry with a title, a hint and a page 
 
 test('approvals: releases, typed approvals and history are listed on their tabs; the rings run', async () => {
   for (const [tab, probe] of [['releases', '.z-approvalrow'], ['typed', '.z-approvalrow'], ['history', '.z-historyrow']]) {
-    const page = await open(approvals, adminContext({ params: { tab } }));
-    assert.ok(all(page.el, probe).length >= 1, `${tab} lists rows`);
-    assert.ok(tab === 'history' ? /Expired and revoked/.test(page.el.textContent ?? '') : all(page.el, '.z-ring').length >= 1, `${tab} runs rings`);
+    const ctx = adminContext({ params: { tab } });
+    const page = await open(approvals, ctx);
+    assert.ok($$(page.el, probe).length >= 1, `${tab} lists rows`);
+    assert.ok(tab === 'history' ? /Expired and revoked/.test(ctx.headers.at(-1).sub) : $$(page.el, '.z-ring').length >= 1, `${tab} runs rings`);
     page.destroy?.();
   }
 });
@@ -84,7 +84,7 @@ test('approvals: a new release needs the form, then the confirmation with presen
   const ctx = adminContext({ params: { tab: 'releases' } });
   const page = await open(approvals, ctx);
   const before = (await ctx.admin.approvals()).items.length;
-  button(page.el, 'New release').click();
+  /** @type {HTMLElement} */ (ctx.headers.at(-1).primary).click();
   clock.tick(1500);
   const dialog = $(document, 'dialog');
   assert.ok(dialog);
@@ -101,7 +101,7 @@ test('approvals: a cancelled confirmation creates nothing', async () => {
   const ctx = adminContext({ confirm: false, params: { tab: 'releases' } });
   const page = await open(approvals, ctx);
   const before = (await ctx.admin.approvals()).items.length;
-  button(page.el, 'New release').click();
+  /** @type {HTMLElement} */ (ctx.headers.at(-1).primary).click();
   clock.tick(1500);
   button($(document, 'dialog'), 'Review and create').click();
   await settle();
@@ -419,7 +419,7 @@ test('every interactive element and class on every admin page belongs to the cat
 test('settings: the language row saves through the confirmation and applies the language at once', async () => {
   const ctx = adminContext({ params: { tab: 'general' } });
   const page = await open(settings, ctx);
-  const select = /** @type {HTMLSelectElement} */ (all(page.el, 'select').find((i) => i.getAttribute('aria-label') === 'Language'));
+  const select = /** @type {HTMLSelectElement} */ ($$(page.el, 'select').find((i) => i.getAttribute('aria-label') === 'Language'));
   assert.deepEqual([...select.options].map((o) => o.textContent), ['System default', 'English', 'Deutsch', 'Русский']);
   assert.equal(select.value, 'system');
   select.value = 'de';

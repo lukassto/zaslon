@@ -218,3 +218,11 @@ test('Button: a write button runs at once without a gate, and waits for the gate
     setWriteGate(null);
   }
 });
+
+test('Tabs: a count is the badge, the one place the colour for what waits is used', () => {
+  const tabs = ui.Tabs({ items: [{ id: 'a', label: 'A', badge: 3 }, { id: 'b', label: 'B', badge: 0 }], value: 'a' });
+  const [a, b] = /** @type {HTMLElement[]} */ ([...tabs.el.querySelectorAll('[role="tab"]')]);
+  assert.equal(a.querySelector('.z-badge')?.getAttribute('data-tone'), 'human');
+  assert.equal(a.querySelector('.z-badge')?.textContent, '3');
+  assert.equal(b.querySelector('.z-badge'), null, 'a zero count shows nothing');
+});

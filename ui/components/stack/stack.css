@@ -13,6 +13,10 @@
     gap: var(--sp-4) var(--sp-24);
     grid-template-columns: repeat(auto-fit, minmax(var(--sz-240), 1fr));
   }
+  /* Hairline lists draw their own separators, so the rows touch. */
+  .z-stack[data-gap="none"] {
+    gap: 0;
+  }
   .z-stack[data-gap="xs"] {
     gap: var(--sp-4);
   }
