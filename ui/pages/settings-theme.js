@@ -1,4 +1,5 @@
 import { ui } from '../index.js';
+import { createAutosave } from '../lib/autosave.js';
 import { clock } from '../lib/clock.js';
 import { contrast, inkFor } from '../lib/color.js';
 import { COLOR_TOKENS } from '../lib/themefile.js';
@@ -61,7 +62,7 @@ function importExport(ctx) {
 }
 
 /**
- * The Theme tab: preset tiles, mode, live preview, collapsed Customize and Branding, quiet import and export, save bar on change.
+ * The theme part of Appearance: preset tiles, mode, live preview, collapsed Customize and Branding, quiet import and export. It saves itself.
  * @param {import('../app/context.js').AppContext} ctx
  * @param {{ presets: readonly import('../lib/theme.js').Preset[], accents: readonly string[], inks: readonly [string, string], version: string }} data The version is the one the server reports.
  */
@@ -78,20 +79,26 @@ export function themeTab(ctx, { presets, accents, inks, version }) {
   const brand = branding(ctx);
   const quiet = importExport(ctx);
 
-  const bar = ui.Savebar({
-    onDiscard: () => { theme.discard(); ctx.toast(t('settings.theme.discarded'), { kind: 'info' }); },
-    onSave: async () => {
-      const s = theme.get();
-      const ok = await ctx.guard.ask({ title: t('settings.theme.ask.title'), lines: [t('settings.theme.ask.line_writes'), t('settings.theme.ask.line_fixed')], cta: t('settings.theme.ask.cta') });
-      if (!ok) return;
-      try {
-        await ctx.admin.saveSettings({ theme: { preset: s.preset, mode: /** @type {any} */ (s.mode), density: /** @type {any} */ (s.density), motion: /** @type {any} */ (s.motion), tokens: s.tokens, app_name: s.appName } });
-        theme.markSaved();
-        ctx.toast(t('settings.theme.saved'), { kind: 'ok' });
-      } catch (e) {
-        ctx.toast(t('settings.toast.not_saved', { message: messageOf(e) }), { kind: 'warn' });
-      }
-    },
+  // A look is saved a moment after the last change. Declining the confirmation puts the stored look back, so the page
+  // never keeps a look that is only in this tab; a failed write keeps it and the next change tries again.
+  // A look that differs from the stored one on arrival (the sidebar button keeps its mode in this browser) is not a
+  // request to save: only a change made on this page is.
+  let seen = theme.changes();
+  let edited = false;
+  const auto = createAutosave(async () => {
+    if (!edited || !theme.changes()) return;
+    edited = false;
+    const s = theme.get();
+    const ok = await ctx.guard.ask({ title: t('settings.theme.ask.title'), lines: [t('settings.theme.ask.line_writes'), t('settings.theme.ask.line_fixed')], cta: t('settings.theme.ask.cta') });
+    if (!ok) return theme.discard();
+    try {
+      await ctx.admin.saveSettings({ theme: { preset: s.preset, mode: /** @type {any} */ (s.mode), density: /** @type {any} */ (s.density), motion: /** @type {any} */ (s.motion), tokens: s.tokens, app_name: s.appName } });
+      theme.markSaved();
+      ctx.toast(t('common.saved'), { kind: 'ok' });
+    } catch (e) {
+      ctx.toast(t('settings.toast.not_saved', { message: messageOf(e) }), { kind: 'warn' });
+    }
+    return undefined;
   });
 
   function paint() {
@@ -106,7 +113,12 @@ export function themeTab(ctx, { presets, accents, inks, version }) {
     for (const [k, t] of tokens) t.set(theme.color(/** @type {'bg'} */ (k)));
     const cr = contrast(theme.color('text'), theme.color('bg'));
     contrastNote.textContent = t('settings.theme.contrast', { ratio: cr.toFixed(1), low: cr < LOW_CONTRAST ? 'yes' : 'no' });
-    bar.setCount(theme.changes());
+    const now = theme.changes();
+    if (now && now !== seen) {
+      edited = true;
+      auto.schedule();
+    }
+    seen = now;
   }
   const stop = theme.onChange(paint);
   paint();
@@ -114,7 +126,7 @@ export function themeTab(ctx, { presets, accents, inks, version }) {
     ui.Stack({ dir: 'row', gap: 'sm', justify: 'between', children: [ui.Stack({ gap: 'sm', children: [ui.Text({ text: t('settings.theme.choose'), as: 'p' }), which] }), modeSeg.el] }),
     tiles, ui.Text({ text: t('settings.theme.preview.title'), tone: 'dim' }), previewHost,
     ui.Stack({ gap: 'sm', children: [ui.Section({ title: t('settings.theme.customize.title'), summary: t('settings.theme.customize.summary'), body: ui.Stack({ children: [ui.Text({ text: t('settings.theme.customize.accent'), tone: 'dim' }), swatches.el, advanced.el] }) }).el, ui.Section({ title: t('settings.theme.branding.title'), summary: t('settings.theme.branding.summary'), body: brand.el }).el] }),
-    quiet, bar.el,
+    quiet,
   ] });
-  return { el, destroy: stop };
+  return { el, destroy: () => { stop(); void auto.flush(); } };
 }

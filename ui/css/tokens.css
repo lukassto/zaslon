@@ -166,7 +166,6 @@
     --p-size-300: 300px;
     --p-size-380: 380px;
     --p-size-440: 440px;
-    --p-size-470: 470px;
     --p-size-520: 520px;
     --p-size-560: 560px;
     --p-size-620: 620px;
@@ -208,7 +207,6 @@
     --p-duration-s-1-4: 1.4s;
     --p-z-1: 1;
     --p-z-5: 5;
-    --p-z-6: 6;
     --p-z-8: 8;
     --p-z-99: 99;
     --p-font-family-ui: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
@@ -275,7 +273,6 @@
     --sz-300: var(--p-size-300);
     --sz-380: var(--p-size-380);
     --sz-440: var(--p-size-440);
-    --sz-470: var(--p-size-470);
     --sz-520: var(--p-size-520);
     --sz-560: var(--p-size-560);
     --sz-620: var(--p-size-620);
@@ -322,7 +319,6 @@
     --op-75: var(--p-opacity-75);
     --z-1: var(--p-z-1);
     --z-5: var(--p-z-5);
-    --z-6: var(--p-z-6);
     --z-8: var(--p-z-8);
     --z-99: var(--p-z-99);
     --dur-0: var(--p-duration-0);
@@ -363,7 +359,6 @@
     --sh-toast: 0 8px 24px rgba(0, 0, 0, .4);
     --sh-palette: 0 16px 48px rgba(0, 0, 0, .55);
     --sh-side: -16px 0 40px rgba(0, 0, 0, .3);
-    --sh-savebar: 0 -8px 24px rgba(0, 0, 0, .25);
     --c-bg: var(--p-color-void-900);
     --c-surface: var(--p-color-void-850);
     --c-surface-2: var(--p-color-void-800);
@@ -426,7 +421,6 @@
     --sh-toast: 0 8px 24px rgba(0, 0, 0, .4);
     --sh-palette: 0 16px 48px rgba(0, 0, 0, .55);
     --sh-side: -16px 0 40px rgba(0, 0, 0, .3);
-    --sh-savebar: 0 -8px 24px rgba(0, 0, 0, .25);
     --c-bg: var(--p-color-paper-100);
     --c-surface: var(--p-color-paper-0);
     --c-surface-2: var(--p-color-paper-0);
@@ -489,7 +483,6 @@
     --sh-toast: 0 8px 24px rgba(0, 0, 0, .4);
     --sh-palette: 0 16px 48px rgba(0, 0, 0, .55);
     --sh-side: -16px 0 40px rgba(0, 0, 0, .3);
-    --sh-savebar: 0 -8px 24px rgba(0, 0, 0, .25);
     --c-bg: var(--p-color-sand-200);
     --c-surface: var(--p-color-sand-100);
     --c-surface-2: var(--p-color-sand-300);
@@ -558,7 +551,6 @@
     --sh-toast: 0 8px 24px rgba(0, 0, 0, .4);
     --sh-palette: 0 16px 48px rgba(0, 0, 0, .55);
     --sh-side: -16px 0 40px rgba(0, 0, 0, .3);
-    --sh-savebar: 0 -8px 24px rgba(0, 0, 0, .25);
     --c-bg: var(--p-color-deep-950);
     --c-surface: var(--p-color-deep-900);
     --c-surface-2: var(--p-color-deep-800);

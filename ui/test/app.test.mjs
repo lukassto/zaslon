@@ -187,8 +187,6 @@ test('console: c opens it on the front card, commands answer, Escape and ~ close
   assert.equal(pane.getAttribute('aria-hidden'), 'false');
   press('~');
   assert.equal(pane.getAttribute('aria-hidden'), 'true');
-  /** @type {HTMLElement} */ (document.querySelector('.z-console__top .z-link')).click();
-  assert.equal(JSON.parse(storage.get('zaslon-ui-console') ?? '{}').dock, 'drawer');
 });
 
 test('explain drawer: a row opens it, Escape closes it, with the console open the row goes to the console', async () => {

@@ -58,12 +58,10 @@ import { Presettile } from './components/presettile/index.js';
 import { Quickchip } from './components/quickchip/index.js';
 import { Resolved } from './components/resolved/index.js';
 import { Ring } from './components/ring/index.js';
-import { Savebar } from './components/savebar/index.js';
 import { Schematree } from './components/schematree/index.js';
 import { Section } from './components/section/index.js';
 import { Segmented } from './components/segmented/index.js';
 import { SessionList } from './components/sessionlist/index.js';
-import { Sharebar } from './components/sharebar/index.js';
 import { Shell } from './components/shell/index.js';
 import { Sidebar } from './components/sidebar/index.js';
 import { StatusBar } from './components/statusbar/index.js';
@@ -72,7 +70,6 @@ import { Skeleton } from './components/skeleton/index.js';
 import { Spacer } from './components/spacer/index.js';
 import { Stack } from './components/stack/index.js';
 import { StatRow } from './components/statrow/index.js';
-import { Stats } from './components/stats/index.js';
 import { Swatchrow } from './components/swatchrow/index.js';
 import { Switch } from './components/switch/index.js';
 import { Table } from './components/table/index.js';
@@ -80,13 +77,12 @@ import { Tabs } from './components/tabs/index.js';
 import { Tag } from './components/tag/index.js';
 import { Text } from './components/text/index.js';
 import { Themepreview } from './components/themepreview/index.js';
-import { Tile } from './components/tile/index.js';
 import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
   Allclear, Approvalrow, Badge, Banner, Breakdown, Bullets, Button, Card, Chart, Check, Checkrow, Chip, Cli, Codeblock, Colortoken, Console, Datagrid, Dialog,
   Drawer, Dropzone, Editor, Empty, Explain, Facts, Feed, Feedrow, Field, Filterbar, Form, FormRow, FormSection, FormStatic, Heading, Historyrow, Hostrow, HostrowHead, Hourbars,
   Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, Needrow, NeedStack, Notice, PageHeader, Palette, Picklist, Pill, Presettile, Quickchip,
-  Resolved, Ring, Savebar, Schematree, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Skeleton, Spacer, Stack, StatRow, Stats, StatusBar, Swatchrow, Switch, Table,
-  Tabs, Tag, Text, Themepreview, Tile, Toasts,
+  Resolved, Ring, Schematree, Section, Segmented, SessionList, Shell, Sidebar, Skeleton, Spacer, Stack, StatRow, StatusBar, Swatchrow, Switch, Table,
+  Tabs, Tag, Text, Themepreview, Toasts,
 });

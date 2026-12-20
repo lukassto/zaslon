@@ -1,5 +1,6 @@
 import { settle } from './admin.mjs';
 import { render as settings } from '../../pages/settings.js';
+import { AUTOSAVE_MS } from '../../lib/autosave.js';
 
 export const $ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => /** @type {HTMLElement} */ (root.querySelector(sel));
 export const $$ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => [...root.querySelectorAll(sel)].map((e) => /** @type {HTMLElement} */ (e));
@@ -21,9 +22,15 @@ export function unfolded(/** @type {ParentNode} */ root, /** @type {string} */ n
 
 /** @param {any} ctx */
 export async function open(ctx) {
-  const page = settings({ ...ctx, params: { tab: 'notify' } });
+  const page = settings({ ...ctx, params: { tab: 'notifications' } });
   document.body.appendChild(page.el);
   await settle();
   return page;
 }
 
+
+/** Lets the pause after the last edit pass, so the page saves, and waits for the save to end. */
+export async function autosave(/** @type {{ tick: (ms: number) => void }} */ clock) {
+  clock.tick(AUTOSAVE_MS);
+  await settle(12);
+}

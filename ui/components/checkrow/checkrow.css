@@ -1,39 +1,37 @@
 @layer components {
   .z-checkrow {
-    display: grid;
-    min-width: 0;
-  }
-  .z-checkrow[data-variant="card"] {
-    background: var(--c-surface);
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-8);
-    gap: var(--sp-8);
-    grid-template-columns: var(--sz-44) 1fr;
-    padding: var(--sp-8) var(--sp-8);
-  }
-  .z-checkrow[data-variant="line"] {
     align-items: start;
     border-bottom: var(--bw-1) solid var(--c-border-subtle);
-    gap: var(--sp-12);
-    grid-template-columns: auto minmax(0, 1fr);
-    padding: var(--sp-8) var(--sp-4);
+    display: grid;
+    gap: var(--sp-16);
+    grid-template-columns: var(--sz-64) minmax(0, 1fr);
+    min-width: 0;
+    padding: var(--sp-12) var(--sp-4);
   }
+  /* The pip carries the colour, the word beside it says the same for a reader who does not see colour. */
   .z-checkrow__status {
-    font-size: var(--fs-12);
-    font-weight: var(--fw-600);
-  }
-  .z-checkrow[data-variant="line"] .z-checkrow__status {
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-pill);
+    align-items: center;
     color: var(--c-text-3);
+    display: inline-flex;
     font-size: var(--fs-12);
-    font-weight: normal;
-    min-width: var(--sz-44);
-    padding: var(--sp-4) var(--sp-8);
-    text-align: center;
+    gap: var(--sp-8);
   }
-  .z-checkrow[data-status="pass"] .z-checkrow__status {
-    color: var(--c-allow);
+  .z-checkrow__status::before {
+    background: var(--c-text-3);
+    border-radius: var(--r-pill);
+    content: "";
+    flex: none;
+    height: var(--sz-8);
+    width: var(--sz-8);
+  }
+  .z-checkrow[data-status="pass"] .z-checkrow__status::before {
+    background: var(--c-allow);
+  }
+  .z-checkrow[data-status="warn"] .z-checkrow__status::before {
+    background: var(--c-ask);
+  }
+  .z-checkrow[data-status="fail"] .z-checkrow__status::before {
+    background: var(--c-deny);
   }
   .z-checkrow[data-status="warn"] .z-checkrow__status {
     color: var(--c-ask);
@@ -41,17 +39,8 @@
   .z-checkrow[data-status="fail"] .z-checkrow__status {
     color: var(--c-deny);
   }
-  .z-checkrow[data-variant="card"][data-status="fail"] {
-    border-color: var(--c-deny);
-  }
-  .z-checkrow[data-variant="line"][data-status="pass"] .z-checkrow__status {
-    border-color: var(--c-allow);
-  }
-  .z-checkrow[data-variant="line"][data-status="warn"] .z-checkrow__status {
-    border-color: var(--c-ask);
-  }
-  .z-checkrow[data-variant="line"][data-status="fail"] .z-checkrow__status {
-    border-color: var(--c-deny);
+  .z-checkrow__body b {
+    font-weight: var(--fw-400);
   }
   .z-checkrow__body {
     display: grid;
@@ -60,10 +49,12 @@
   }
   .z-checkrow__detail {
     color: var(--c-text-3);
+    font-family: var(--ff-mono);
     font-size: var(--fs-12);
   }
   .z-checkrow__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--sp-8);
     margin-block-start: var(--sp-4);
   }

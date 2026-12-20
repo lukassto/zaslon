@@ -34,7 +34,7 @@ export function createKeyBindings({ pages, services, router, consoleCtl, drawer,
     moveRow: (dir) => moveRow(view, dir),
     toggleConsole: () => consoleCtl.toggle(),
     consoleKey: () => void consoleKey(),
-    escape: () => (!consoleCtl.isOpen() || consoleCtl.pane.dock() !== 'drawer' ? drawer.close() : consoleCtl.pane.close()),
+    escape: () => drawer.close(),
     stackKey: (k) => router.instance()?.handleKey?.(k) ?? false,
   });
   const touch = () => services.guard.touch();

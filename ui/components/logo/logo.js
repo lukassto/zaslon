@@ -1,6 +1,7 @@
 import { h, s } from '../../lib/dom.js';
+import { t } from '../../lib/i18n.js';
 
-export const SIZES = Object.freeze({ default: 1, lg: 1 });
+export const SIZES = Object.freeze({ default: 1, lockup: 1 });
 
 /** The Stack mark, drawn on a 16 unit grid. Colour comes from CSS (`currentColor`). */
 const MARK_BOX = 16;
@@ -21,7 +22,7 @@ export function markSvg() {
 }
 
 /**
- * @typedef {{ src?: string, size?: keyof typeof SIZES }} LogoProps `src` is a sanitised image URL of a custom theme; without it the mark is drawn. `lg` is the mark of a hero card.
+ * @typedef {{ src?: string, size?: keyof typeof SIZES }} LogoProps `src` is a sanitised image URL of a custom theme; without it the mark is drawn. `lockup` is the vertical mark with the name under it, as the About page shows it.
  */
 
 /**
@@ -29,8 +30,9 @@ export function markSvg() {
  * @returns {HTMLSpanElement}
  */
 export function Logo({ src, size = 'default' } = {}) {
-  const el = h('span', { class: 'z-logo', data: { size } });
-  el.appendChild(src ? h('img', { class: 'z-logo__img', attrs: { src, alt: '' } }) : markSvg());
+  const el = h('span', { class: 'z-logo', data: { size }, attrs: size === 'lockup' ? { role: 'img', 'aria-label': t('logo.lockup') } : undefined });
+  // The lockup is a mask of the brand file, painted with the text colour, so one file is white in dark and black in light.
+  if (size !== 'lockup') el.appendChild(src ? h('img', { class: 'z-logo__img', attrs: { src, alt: '' } }) : markSvg());
   return el;
 }
 

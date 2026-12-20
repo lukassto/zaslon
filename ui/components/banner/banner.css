@@ -3,16 +3,13 @@
     align-items: center;
     background: var(--c-ask-bg);
     border-top: var(--bw-1) solid var(--c-ask);
-    bottom: 0;
     color: var(--c-ask);
     display: flex;
+    flex: none;
     font-size: var(--fs-13);
     gap: var(--sp-12);
-    inset-inline: 0;
     min-height: var(--sz-banner);
     padding: var(--sp-4) var(--sp-24);
-    position: absolute;
-    z-index: var(--z-6);
   }
   .z-banner[hidden] {
     display: none;

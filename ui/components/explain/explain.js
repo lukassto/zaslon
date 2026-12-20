@@ -89,8 +89,9 @@ export function Explain(props) {
     Heading({ text: t('explain.layers_heading') }),
     layerList(x),
     Facts({ rows: factRows(props) }),
-    h('div', { class: 'z-explain__actions' }, [Button({ label: t('explain.make_rule'), variant: 'primary', size: 'sm', onClick: () => props.onMakeRule(e) }), e.rule ? Button({ label: t('explain.open_rules'), variant: 'secondary', size: 'sm', onClick: () => onRule(e.rule) }) : null]),
     change(props),
     h('div', { class: 'z-explain__actions' }, Cli({ text: `zaslon explain ${e.id}` })),
+    // The one primary of the drawer sits in a bar that stays at the bottom edge while the facts scroll.
+    h('div', { class: 'z-explain__foot' }, [e.rule ? Button({ label: t('explain.open_rules'), variant: 'ghost', size: 'sm', onClick: () => onRule(e.rule) }) : null, Button({ label: t('explain.make_rule'), variant: 'primary', size: 'sm', onClick: () => props.onMakeRule(e) })]),
   ]);
 }

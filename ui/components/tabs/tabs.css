@@ -41,4 +41,22 @@
   .z-tabs__tab[data-state~="on"] {
     color: var(--c-text);
   }
+  /* A column of sub-pages: the current one is a row with the hover fill, no underline, so the list reads as navigation. */
+  .z-tabs[data-dir="column"] {
+    border-bottom: 0;
+    flex-direction: column;
+    gap: var(--sp-4);
+    margin-bottom: 0;
+    overflow: visible;
+  }
+  .z-tabs[data-dir="column"] .z-tabs__tab {
+    border-radius: var(--r-8);
+    height: var(--sz-control);
+    justify-content: flex-start;
+    padding: 0 var(--sp-12);
+  }
+  .z-tabs[data-dir="column"] .z-tabs__tab:hover,
+  .z-tabs[data-dir="column"] .z-tabs__tab[data-state~="on"] {
+    background: var(--c-row-hover);
+  }
 }

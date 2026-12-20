@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { adminContext, settle } from './helpers/admin.mjs';
 import { fakeClock, installDom } from './helpers/dom.mjs';
-import { $, $$, button, open, rowOf, section, type, unfolded } from './helpers/notify.mjs';
+import { $, $$, autosave, button, open, rowOf, section, type, unfolded } from './helpers/notify.mjs';
 import { i18n } from '../lib/i18n.js';
 import { TEST_FAILURES } from '../api/fake-notify.js';
 
@@ -33,16 +33,14 @@ test('notifications: the tab shows the saved channels as references, the routes,
   page.destroy?.();
 });
 
-test('notifications: a change counts, the confirmation lists it by key path, the save writes the file and clears the bar', async () => {
+test('notifications: edits save by themselves after a pause, the confirmation lists them by key path', async () => {
   const ctx = adminContext();
   const page = await open(ctx);
-  assert.equal($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'true');
   const team = unfolded(page.el, 'team');
   $(rowOf(team, 'On'), '[role="switch"]').click();
   type($(rowOf(section(page.el, 'Limits'), 'Rate limit per channel'), 'input'), '20');
-  assert.equal($(page.el, '.z-savebar b').textContent, '2');
-  button(page.el, 'Save').click();
-  await settle();
+  assert.equal(ctx.confirms.length, 0, 'nothing is asked while the person is still editing');
+  await autosave(clock);
   const lines = ctx.confirms[0].lines.join('\n');
   assert.match(lines, /channels\.team\.enabled: false to true/);
   assert.match(lines, /rate_limit\.max: 10 to 20/);
@@ -51,27 +49,25 @@ test('notifications: a change counts, the confirmation lists it by key path, the
   assert.equal(saved.channels[1].enabled, true);
   assert.equal(saved.rate_limit.max, 20);
   assert.equal(ctx.toasts.at(-1).message, 'Saved');
-  assert.equal($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'true');
+  assert.equal(ctx.confirms.length, 1, 'two edits, one confirmation');
   page.destroy?.();
 });
 
-test('notifications: a declined confirmation and a refused save keep the draft and the bar', async () => {
+test('notifications: a declined confirmation puts the stored values back, a refused save keeps the draft and says why', async () => {
   const declined = adminContext({ confirm: false });
   let page = await open(declined);
   $(rowOf(unfolded(page.el, 'team'), 'On'), '[role="switch"]').click();
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   assert.equal((await declined.admin.notify()).channels[1].enabled, false);
-  assert.equal($(page.el, '.z-savebar b').textContent, '1');
+  assert.equal($(rowOf(section(page.el, 'team'), 'On'), '[role="switch"]').getAttribute('aria-checked'), 'false', 'the typed value is gone, the stored one is shown');
   page.destroy?.();
   const failing = adminContext({ failSave: true });
   page = await open(failing);
   $(rowOf(unfolded(page.el, 'team'), 'On'), '[role="switch"]').click();
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   assert.match(failing.toasts.at(-1).message, /^Not saved: notify\.yml changed on disk/);
   assert.equal(failing.toasts.at(-1).options.kind, 'warn');
-  assert.equal($(page.el, '.z-savebar b').textContent, '1');
+  assert.equal($(rowOf(section(page.el, 'team'), 'On'), '[role="switch"]').getAttribute('aria-checked'), 'true', 'the edit stays on the page');
   page.destroy?.();
 });
 
@@ -83,16 +79,15 @@ test('notifications: a channel that lacks a required field is caught before the 
   button(page.el, 'Add').click();
   assert.ok(section(page.el, 'work'));
   assert.match(rowOf(section(page.el, 'work'), 'State').textContent ?? '', /Not saved yet/);
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   assert.equal(ctx.confirms.length, 0);
-  assert.match(ctx.toasts.at(-1).message, /work: Address is needed/);
+  assert.equal(ctx.toasts.length, 0, 'a half-made channel is no error');
+  assert.match(page.el.textContent ?? '', /Not saved yet: work: Address is needed/);
   // A reference that the page cannot judge, such as a relative path, is refused by the server with its key path.
   const work = section(page.el, 'work');
   type($(rowOf(work, 'Address'), 'select'), 'file');
   type($(rowOf(work, 'Address'), 'input'), 'relative.url');
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   assert.match(ctx.toasts.at(-1).message, /^Not saved: notify\.yml: channels\.work\.url: the file must be an absolute path/);
   assert.equal(ctx.toasts.at(-1).message.includes('relative.url'), false, 'the value is not quoted');
   page.destroy?.();
@@ -109,8 +104,7 @@ test('notifications: routes, quiet hours and the minimum wait are edited and sav
   type($(ask, 'select'), '300');
   const quiet = section(page.el, 'Quiet hours');
   type($$(quiet, 'input')[0], '23:30');
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   const saved = await ctx.admin.notify();
   assert.deepEqual(saved.routes[0].to, ['phone', 'team']);
   assert.equal(saved.routes[0].min_wait_seconds, 300);
@@ -122,10 +116,9 @@ test('notifications: bad quiet hours are caught before the server is asked', asy
   const ctx = adminContext();
   const page = await open(ctx);
   type($$(section(page.el, 'Quiet hours'), 'input')[0], '25:99');
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   assert.equal(ctx.confirms.length, 0);
-  assert.match(ctx.toasts.at(-1).message, /HH:MM/);
+  assert.match(page.el.textContent ?? '', /Not saved yet: .*HH:MM/);
   page.destroy?.();
 });
 
@@ -134,8 +127,7 @@ test('notifications: removing a channel takes it out of the routes and the confi
   const page = await open(ctx);
   button(unfolded(page.el, 'team'), 'Remove').click();
   assert.equal(section(page.el, 'team'), null);
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   assert.match(ctx.confirms[0].lines.join('\n'), /channels\.team: slack to /);
   assert.deepEqual((await ctx.admin.notify()).channels.map((c) => c.name), ['phone']);
   page.destroy?.();
@@ -150,8 +142,8 @@ test('notifications: Send test works only for a saved, enabled, unchanged channe
   assert.equal(phone().disabled, false);
   type($(rowOf(section(page.el, 'phone'), 'Topic'), 'input'), 'other-topic');
   assert.equal(phone().disabled, true, 'an edit disables it until saved');
-  button(page.el, 'Discard').click();
-  assert.equal(phone().disabled, false);
+  await autosave(clock);
+  assert.equal(phone().disabled, false, 'saved, it can be tested again');
   phone().click();
   await settle();
   assert.match(ctx.confirms.at(-1).lines.join(' '), /holds no command, path or secret/);
@@ -275,9 +267,7 @@ test('notifications: the digest schedule is saved, listed by key path in the con
   const [day, hour] = $$(rowOf(team, 'Sent on'), 'select');
   type(day, 'fri');
   type(hour, '17');
-  assert.equal($(page.el, '.z-savebar b').textContent, '3');
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   const lines = ctx.confirms[0].lines.join('\n');
   assert.match(lines, /channels\.team\.digest\.enabled: false to true/);
   assert.match(lines, /channels\.team\.digest\.weekday: mon to fri/);
