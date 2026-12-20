@@ -18,8 +18,11 @@ import (
 // access rules, see [codeAccesses].
 type interpRule struct {
 	ruleMeta
-	pats    []*regexp.Regexp
-	calls   []*regexp.Regexp
+	pats  []*regexp.Regexp
+	calls []*regexp.Regexp
+	// gate and gateRaw, when set, must match as well: see [RuleSpec.CallsAny].
+	gate    []*regexp.Regexp
+	gateRaw []*regexp.Regexp
 	maxCode int
 	large   bool
 }
@@ -39,6 +42,14 @@ func buildInterpRule(spec *RuleSpec, d *deps) (Rule, error) {
 	if err != nil {
 		return nil, err
 	}
+	g, err := d.expand(spec.CallsAny)
+	if err != nil {
+		return nil, err
+	}
+	gr, err := d.expand(spec.CallsAnyRaw)
+	if err != nil {
+		return nil, err
+	}
 	large := spec.Check == "large"
 	if spec.Check != "" && !large {
 		return nil, fmt.Errorf("unknown interpreter check %q", spec.Check)
@@ -51,6 +62,12 @@ func buildInterpRule(spec *RuleSpec, d *deps) (Rule, error) {
 		return nil, err
 	}
 	if r.calls, err = compilePatterns(cl); err != nil {
+		return nil, err
+	}
+	if r.gate, err = compilePatterns(g); err != nil {
+		return nil, err
+	}
+	if r.gateRaw, err = compilePatterns(gr); err != nil {
 		return nil, err
 	}
 	return r, nil
@@ -88,14 +105,26 @@ func (r *interpRule) fires(c *shell.Command) bool {
 	if r.large && !c.CodeBlock && len(c.Code) > r.maxCode {
 		return true
 	}
-	if matchAny(r.pats, c.Code) {
-		return true
-	}
 	calls := c.CodeMasked
 	if calls == "" {
+		// Code that could not be masked is read as written, the stricter reading.
 		calls = c.Code
 	}
-	return matchAny(r.calls, calls)
+	if !r.startsProgram(c, calls) {
+		return false
+	}
+	return matchAny(r.pats, c.Code) || matchAny(r.calls, calls)
+}
+
+// startsProgram reports whether the code passes the call gate of the rule. A
+// rule without a gate always passes. The gate runs on the masked code, so a
+// call word inside a string or comment does not open it, and an unmaskable
+// code is matched as written, which opens it more often and never less.
+func (r *interpRule) startsProgram(c *shell.Command, calls string) bool {
+	if len(r.gate)+len(r.gateRaw) == 0 {
+		return true
+	}
+	return matchAny(r.gate, calls) || matchAny(r.gateRaw, c.Code)
 }
 
 func matchAny(res []*regexp.Regexp, text string) bool {

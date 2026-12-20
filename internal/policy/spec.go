@@ -188,7 +188,15 @@ type RuleSpec struct {
 	// calls and not words in text. Code that cannot be masked is matched as
 	// written.
 	CodePatterns []string `yaml:"code_patterns"`
-	Check        string   `yaml:"check"`
+	// CallsAny gate an interpreter rule: when set, the rule fires only if the
+	// code also makes a call that can start a program. CallsAny is matched
+	// against the masked code like CodePatterns, CallsAnyRaw against the code
+	// as written (the module name of a require is text that is code). It is for
+	// rules whose Patterns read the arguments of a program in a string: a
+	// string that is only written, printed or edited is not a command.
+	CallsAny    []string `yaml:"calls_any"`
+	CallsAnyRaw []string `yaml:"calls_any_raw"`
+	Check       string   `yaml:"check"`
 	// CategoriesAny limits a credential path rule to hits of these catalogue
 	// categories or catalogue rule ids, so a deny can cover private keys and cloud credentials
 	// while a project .env stays an ask.
