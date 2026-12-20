@@ -12,7 +12,7 @@
     height: var(--sz-22);
     inset-inline-end: var(--sp-12);
     position: absolute;
-    top: var(--sp-14);
+    top: var(--sp-12);
     width: var(--sz-70);
   }
   [data-tone="allow"] .z-tile__spark {
@@ -25,19 +25,19 @@
     color: var(--c-deny);
   }
   .z-tile__ring {
-    margin-top: var(--sp-2);
+    margin-top: var(--sp-4);
   }
   .z-tile {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     display: grid;
-    gap: var(--sp-2);
-    padding: var(--sp-10) var(--sp-12);
+    gap: var(--sp-4);
+    padding: var(--sp-8) var(--sp-12);
     position: relative;
   }
   .z-tile__value {
-    font-size: var(--fs-22);
+    font-size: var(--fs-28);
     font-weight: var(--fw-600);
     line-height: var(--lh-1-2);
   }

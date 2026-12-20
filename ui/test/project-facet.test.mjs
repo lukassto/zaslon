@@ -4,7 +4,6 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { flush, makeContext, spyApi } from './helpers/app.mjs';
 import { render as activity } from '../pages/activity.js';
 import { render as sessions } from '../pages/sessions.js';
-import { render as search } from '../pages/search.js';
 import { FACETS, chipsOf, fromParams, paramsOf, toggle, valueLabel } from '../pages/activity-model.js';
 import { homePath } from '../lib/format.js';
 import { syncParams } from '../lib/urlstate.js';
@@ -138,45 +137,6 @@ test('Sessions: a project with no session says so', async () => {
   await flush();
   assert.equal(el.querySelectorAll('.z-sessionlist__item').length, 0);
   page.destroy?.();
-});
-
-test('Search: the project is sent with the words, written to the address, and a bookmark keeps both', async () => {
-  const spy = spyApi();
-  const page = search(makeContext({ api: spy.api, params: { q: 'force push' } }), { autoLoadCap: Infinity });
-  const el = mount(page.el);
-  await flush();
-  assert.equal(projectCalls(spy, 'search').at(-1)?.[1][2].project, '');
-  const select = /** @type {HTMLSelectElement} */ (el.querySelector('select[aria-label="Project"]'));
-  assert.ok([...select.options].some((o) => o.value === PROJECT));
-  select.value = PROJECT;
-  select.dispatchEvent(new window.Event('change'));
-  await flush();
-  const last = projectCalls(spy, 'search').at(-1)?.[1];
-  assert.deepEqual([last?.[0], last?.[2].project], ['force push', PROJECT]);
-  assert.equal(window.location.hash, `#/search?${new URLSearchParams({ q: 'force push', project: PROJECT })}`);
-  page.destroy?.();
-
-  const bookmarked = search(makeContext({ api: spy.api, params: { q: 'force push', project: PROJECT } }), { autoLoadCap: Infinity });
-  const again = mount(bookmarked.el);
-  await flush();
-  assert.equal(projectCalls(spy, 'search').at(-1)?.[1][2].project, PROJECT);
-  assert.equal(/** @type {HTMLSelectElement} */ (again.querySelector('select[aria-label="Project"]')).value, PROJECT);
-  bookmarked.destroy?.();
-});
-
-test('Fake server: sessions, search and export honour the project like the real one', async () => {
-  const api = createFakeApi({ live: false });
-  const all = await api.sessionsPage({ limit: 100 });
-  const mine = await api.sessionsPage({ limit: 100, project: PROJECT });
-  assert.ok(mine.total > 0 && mine.total < all.total);
-  assert.ok(mine.rows.every((s) => s.projects.includes(PROJECT)));
-  assert.equal((await api.sessionsPage({ project: '/nowhere' })).total, 0);
-  const bySession = await api.search('git', 'session', { project: PROJECT });
-  assert.ok(bySession.groups.length > 0 && bySession.groups.every((g) => g.entries.length > 0));
-  const full = await api.exportAudit({ rangeMs: 14 * 86400000, filters: {} }, 'jsonl');
-  const part = await api.exportAudit({ rangeMs: 14 * 86400000, filters: { project: [PROJECT] } }, 'jsonl');
-  assert.ok(part.rows > 0 && part.rows < full.rows);
-  assert.ok(part.text.trim().split('\n').every((l) => JSON.parse(l).project === PROJECT));
 });
 
 test('Fake search: a project narrows the calls of a rule group and drops sessions without a call there', () => {

@@ -57,10 +57,10 @@ function enterConfirms(el, confirm) {
  */
 export function Dialog({ title, lines, intro, warn, loosens, never, grace, cap, extra, validate, cta = t('common.confirm'), cancelLabel = t('common.cancel'), lockMs = LOCK_MS, ready = () => true }) {
   const error = h('p', { class: 'z-dialog__error', attrs: { role: 'alert' } });
-  const lockbar = h('span', { class: 'z-dialog__lockbar' });
-  setLocal(lockbar, 'lock', `${lockMs}ms`);
-  const confirm = h('button', { class: 'z-button z-dialog__confirm', data: { variant: 'primary', size: 'md' }, attrs: { type: 'button', disabled: true } }, [lockbar, h('span', { text: cta })]);
-  const cancel = Button({ label: cancelLabel });
+  const confirm = Button({ label: cta, variant: 'primary', fill: true, disabled: true });
+  confirm.classList.add('z-dialog__confirm');
+  setLocal(confirm, 'lock', `${lockMs}ms`);
+  const cancel = Button({ label: cancelLabel, variant: 'ghost' });
   const el = h('dialog', { class: 'z-dialog', data: { state: loosens || warn ? 'loosen' : undefined } }, [
     dialogBody({ title, lines, intro, warn, loosens, never, grace, extra, cap, error }),
     h('div', { class: 'z-dialog__foot' }, [cancel, confirm]),

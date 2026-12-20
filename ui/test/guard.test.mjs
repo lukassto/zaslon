@@ -83,7 +83,7 @@ test('the switch turns itself off after idle time and activity keeps it on', asy
   await enable(t);
   t.guard.touch();
   clock.tick(1000);
-  assert.equal(t.view.idle, 'idle stop 29:59');
+  assert.equal(t.view.idle, 'stops in 29:59');
   clock.tick(20 * 60000);
   t.guard.touch();
   clock.tick(20 * 60000);
@@ -121,4 +121,30 @@ test('quick is the Enable-changes check alone: true when armed, a nudge and a no
   await enable(t);
   assert.equal(t.guard.quick(), true);
   assert.equal(t.view.nudges, 1, 'no nudge when armed');
+});
+
+test('need: the Changes are off dialog enables changes and resumes the action; Not now leaves it', async () => {
+  const t = make();
+  await t.guard.start();
+  let resumed = 0;
+  const pending = t.guard.need(() => { resumed += 1; });
+  await flush();
+  const first = document.querySelector('dialog.z-dialog');
+  assert.match(first?.querySelector('.z-dialog__title, h2')?.textContent ?? '', /Changes are off/);
+  assert.match(first?.textContent ?? '', /Not now/);
+  /** @type {HTMLElement} */ (first?.querySelector('.z-dialog__cancel, .z-button[data-variant="ghost"]')).click();
+  await pending;
+  assert.equal(resumed, 0);
+  assert.equal(t.guard.isArmed(), false);
+
+  const again = t.guard.need(() => { resumed += 1; });
+  await flush();
+  clock.tick(1);
+  /** @type {HTMLElement} */ (document.querySelector('dialog.z-dialog .z-dialog__confirm')).click();
+  await flush();
+  await answerDialog(clock);
+  await again;
+  assert.equal(t.guard.isArmed(), true, 'changes are on after the second confirmation');
+  assert.equal(resumed, 1, 'the interrupted action resumed');
+  t.guard.stop();
 });

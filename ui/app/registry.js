@@ -7,14 +7,16 @@ import { t } from '../lib/i18n.js';
 
 /**
  * @param {string} id
- * @param {{ key: string, icon: import('../components/icon/icon.js').IconProps['name'], load: import('./context.js').PageDef['load'], navLabel?: boolean }} o `key` is the second key of the `g` chord; `navLabel`: the nav entry has a longer label than the title.
+ * @param {{ key: string, icon: import('../components/icon/icon.js').IconProps['name'], group: import('./context.js').PageDef['group'], load: import('./context.js').PageDef['load'], hints?: import('./context.js').PageDef['hints'] }} o `key` is the second key of the `g` chord; `group` is the sidebar group (`foot` pins the page to the bottom); `hints` are the keys the status bar shows on the page, each with the name of its text under `hint.<name>`.
  * @returns {import('./context.js').PageDef}
  */
-function page(id, { key, icon, load, navLabel = false }) {
+function page(id, { key, icon, group, load, hints = [] }) {
   return {
     id,
     key,
     icon,
+    group,
+    hints,
     load,
     // Getters, so the text is looked up at use and follows the active language.
     get title() {
@@ -23,22 +25,18 @@ function page(id, { key, icon, load, navLabel = false }) {
     get hint() {
       return t(`page.${id}.hint`);
     },
-    get navLabel() {
-      return navLabel ? t(`page.${id}.nav_label`) : undefined;
-    },
   };
 }
 
 /** @type {readonly import('./context.js').PageDef[]} */
 export const PAGES = Object.freeze([
-  page('overview', { key: 'o', icon: 'overview', load: () => import('../pages/overview.js') }),
-  page('activity', { key: 'a', icon: 'activity', load: () => import('../pages/activity.js') }),
-  page('approvals', { key: 'p', icon: 'asks', load: () => import('../pages/approvals.js'), navLabel: true }),
-  page('learn', { key: 'l', icon: 'learn', load: () => import('../pages/learn.js') }),
-  page('query', { key: 'q', icon: 'query', load: () => import('../pages/query.js') }),
-  page('rules', { key: 'r', icon: 'rules', load: () => import('../pages/rules.js'), navLabel: true }),
-  page('sessions', { key: 's', icon: 'sessions', load: () => import('../pages/sessions.js') }),
-  page('search', { key: 'f', icon: 'search', load: () => import('../pages/search.js') }),
-  page('health', { key: 'h', icon: 'health', load: () => import('../pages/health.js') }),
-  page('settings', { key: ',', icon: 'settings', load: () => import('../pages/settings.js') }),
+  page('overview', { key: 'o', icon: 'overview', group: 'work', load: () => import('../pages/overview.js'), hints: [['a', 'approve'], ['d', 'dismiss']] }),
+  page('approvals', { key: 'p', icon: 'asks', group: 'work', load: () => import('../pages/approvals.js'), hints: [['j k', 'move']] }),
+  page('activity', { key: 'a', icon: 'activity', group: 'work', load: () => import('../pages/activity.js'), hints: [['j k', 'move'], ['/', 'search']] }),
+  page('sessions', { key: 's', icon: 'sessions', group: 'work', load: () => import('../pages/sessions.js'), hints: [['j k', 'move']] }),
+  page('rules', { key: 'r', icon: 'rules', group: 'policy', load: () => import('../pages/rules.js'), hints: [['t', 'try']] }),
+  page('learn', { key: 'l', icon: 'learn', group: 'policy', load: () => import('../pages/learn.js'), hints: [['a', 'approve'], ['d', 'dismiss']] }),
+  page('query', { key: 'q', icon: 'query', group: 'explore', load: () => import('../pages/query.js'), hints: [['cmd+enter', 'run']] }),
+  page('health', { key: 'h', icon: 'health', group: 'foot', load: () => import('../pages/health.js') }),
+  page('settings', { key: ',', icon: 'settings', group: 'foot', load: () => import('../pages/settings.js') }),
 ]);

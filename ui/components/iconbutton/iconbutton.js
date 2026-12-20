@@ -15,7 +15,7 @@ import { Icon } from '../icon/index.js';
 export function IconButton({ label, icon = 'close', onClick }) {
   return h('button', {
     class: 'z-iconbutton',
-    attrs: { type: 'button', 'aria-label': label },
+    attrs: { type: 'button', 'aria-label': label, title: label },
     on: onClick ? { click: /** @type {EventListener} */ (onClick) } : {},
   }, Icon({ name: icon }));
 }

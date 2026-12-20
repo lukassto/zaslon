@@ -19,7 +19,6 @@ import { i18n } from '../lib/i18n.js';
 import '../pages/overview.js';
 import '../pages/activity.js';
 import '../pages/sessions.js';
-import '../pages/search.js';
 
 /** @type {ReturnType<typeof installDom>} */ let dom;
 /** @type {ReturnType<typeof fakeClock>} */ let clock;

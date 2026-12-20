@@ -1,8 +1,9 @@
-import { h, hasState, setLocal, toggleState } from '../../lib/dom.js';
+import { h, hasState, toggleState } from '../../lib/dom.js';
 import { scrollHint } from '../../lib/scrollhint.js';
 import { Badge } from '../badge/index.js';
 import { Icon } from '../icon/index.js';
 import { Kbd } from '../kbd/index.js';
+import { LiveDot } from '../livedot/index.js';
 
 /**
  * @typedef {object} NavItem
@@ -14,8 +15,16 @@ import { Kbd } from '../kbd/index.js';
  */
 
 /**
- * @typedef {object} NavProps
+ * @typedef {object} NavGroup
+ * @property {string} id
+ * @property {string} label
  * @property {readonly NavItem[]} items
+ */
+
+/**
+ * @typedef {object} NavProps
+ * @property {readonly NavGroup[]} groups The groups of the work areas, each under a quiet label.
+ * @property {readonly NavItem[]} [bottom] Entries pinned to the foot of the sidebar, under the groups.
  * @property {string} current
  */
 
@@ -34,23 +43,33 @@ export function stripStart(links, on, width) {
 }
 
 /**
- * Main navigation with a sliding indicator.
+ * Main navigation: groups with a label, a pinned bottom pair, a count in the tail of the entries that have one and a
+ * status dot on Health. The current entry is marked by a quiet fill and `aria-current`, never by colour.
  * @param {NavProps} props
  */
-export function Nav({ items, current }) {
-  const indicator = h('span', { class: 'z-nav__indicator' });
+export function Nav({ groups, bottom = [], current }) {
   const badge = Badge(0);
-  const links = items.map((item) => h('a', { class: 'z-nav__link', data: { id: item.id }, attrs: { href: item.href } }, [Icon({ name: item.icon }), item.label, item.key ? Kbd(item.key) : null, item.id === 'overview' ? badge : null]));
-  const el = h('nav', { class: 'z-nav' }, [indicator, links]);
+  const learnCount = Badge(0, { tone: 'quiet' });
+  const health = LiveDot({ variant: 'ok' });
+  health.hidden = true;
+  /** @param {NavItem} item */
+  const link = (item) => {
+    const tail = item.id === 'overview' ? badge : item.id === 'learn' ? learnCount : item.id === 'health' ? health : null;
+    return h('a', { class: 'z-nav__link', data: { id: item.id }, attrs: { href: item.href, title: item.label } }, [Icon({ name: item.icon }), h('span', { class: 'z-nav__label', text: item.label }), item.key ? Kbd(item.key) : null, tail]);
+  };
+  const sections = groups.map((g) => ({ g, links: g.items.map(link) }));
+  const pinned = bottom.map(link);
+  const links = [...sections.flatMap((s) => s.links), ...pinned];
+  const el = h('nav', { class: 'z-nav' }, [
+    ...sections.map((s) => h('div', { class: 'z-nav__group' }, [h('div', { class: 'z-nav__heading', text: s.g.label }), ...s.links])),
+    h('div', { class: 'z-nav__bottom' }, pinned),
+  ]);
   scrollHint(el);
   function layout() {
     const on = links.find((l) => hasState(l, 'on'));
     if (!on) return;
     // On a narrow screen the nav is a strip: bring the current page into view without scrolling anything else.
     if (on.offsetLeft < el.scrollLeft || on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = stripStart(links, on, el.clientWidth);
-    setLocal(indicator, 'y', `${on.offsetTop}px`);
-    setLocal(indicator, 'h', `${on.offsetHeight}px`);
-    toggleState(indicator, 'ready', true);
   }
   /** @param {string} id */
   function setCurrent(id) {
@@ -67,10 +86,20 @@ export function Nav({ items, current }) {
     el,
     setCurrent,
     layout,
-    /** @param {number} count */
+    /** @param {number} count The decisions that wait for a person; the one place the human colour shows. */
     setBadge(count) {
       badge.textContent = count ? String(count) : '';
       badge.hidden = !count;
+    },
+    /** @param {number} count Open suggestions on Learn. */
+    setLearn(count) {
+      learnCount.textContent = count ? String(count) : '';
+      learnCount.hidden = !count;
+    },
+    /** @param {'ok' | 'warn' | 'fail'} tone The doctor result as a dot on Health. */
+    setHealth(tone) {
+      health.dataset.variant = tone;
+      health.hidden = false;
     },
   };
 }

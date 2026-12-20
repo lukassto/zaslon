@@ -36,9 +36,10 @@
  * @typedef {object} PageDef
  * @property {string} id Route id, the `#/<id>` part.
  * @property {string} title
- * @property {string} [navLabel] Longer label of the nav entry, when it differs from the title.
  * @property {string} hint
  * @property {string} [key] Second key of the `g` chord.
+ * @property {'work' | 'policy' | 'explore' | 'foot'} group The sidebar group; `foot` pins the page under the groups.
+ * @property {readonly (readonly [string, string])[]} hints Keys of the page for the status bar: the key and the name of its text under `hint.<name>`.
  * @property {import('../components/icon/icon.js').IconProps['name']} icon
  * @property {(() => Promise<{ render: (ctx: AppContext) => PageInstance | Promise<PageInstance> }>) | null} load Null while the page is not built.
  */

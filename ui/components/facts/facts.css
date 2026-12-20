@@ -1,8 +1,8 @@
 @layer components {
   .z-facts {
     display: grid;
-    font-size: var(--fs-12-5);
-    gap: var(--sp-5) var(--sp-14);
+    font-size: var(--fs-12);
+    gap: var(--sp-4) var(--sp-12);
     grid-template-columns: max-content minmax(0, 1fr);
     min-width: 0;
   }
@@ -16,8 +16,8 @@
   .z-facts[data-variant="boxed"] {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
-    padding: var(--sp-10) var(--sp-12);
+    border-radius: var(--r-12);
+    padding: var(--sp-8) var(--sp-12);
   }
   @media (max-width: 560px) {
     .z-facts {

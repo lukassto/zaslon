@@ -23,7 +23,7 @@ export const VARIANTS = Object.freeze({ default: 1, icon: 1 });
  */
 export function Menu({ label, items, onPick, variant = 'default' }) {
   const icon = variant === 'icon';
-  const trigger = Button({ label: icon ? '⋯' : label, size: 'sm', onClick: () => (open ? close() : show()) });
+  const trigger = Button({ label: icon ? '⋯' : label, variant: icon ? 'ghost' : 'secondary', size: 'sm', onClick: () => (open ? close() : show()) });
   if (icon) trigger.setAttribute('aria-label', label);
   trigger.setAttribute('aria-haspopup', 'menu');
   trigger.setAttribute('aria-expanded', 'false');

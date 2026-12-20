@@ -63,7 +63,8 @@ export function Feed({ variant = 'live', status = t('feed.live'), onFlush, onPau
      * @param {() => void} onClick
      */
     more(label, onClick) {
-      const b = h('button', { class: 'z-button z-feed__more', data: { variant: 'default', size: 'md' }, attrs: { type: 'button' }, text: label, on: { click: () => onClick() } });
+      const b = Button({ label, onClick: () => onClick() });
+      b.classList.add('z-feed__more');
       el.appendChild(b);
       return b;
     },

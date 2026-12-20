@@ -49,3 +49,32 @@ test('no raw colour or length leaves tokens.css', () => {
 test('the breakpoints are the three page-level widths', () => {
   assert.deepEqual(Object.values(manifest.breakpoints).sort((a, b) => a - b), [560, 760, 980]);
 });
+
+/** The accent reaches the interface only through these roles, and only these components may read them. */
+const ACCENT_OWNERS = {
+  '--cmp-button-primary-bg': ['button'],
+  '--cmp-button-primary-bg-hover': ['button'],
+  '--cmp-button-primary-fg': ['button', 'switch'],
+  '--cmp-focus-ring': ['editor', 'input', 'base'],
+  '--cmp-selection-bg': ['base'],
+  '--cmp-switch-on': ['switch'],
+  '--cmp-tab-indicator': ['tabs'],
+  '--cmp-check-accent': ['check', 'facets'],
+  '--cmp-queue-count-bg': ['badge'],
+  '--cmp-queue-count-fg': ['badge'],
+};
+
+test('the accent roles are read by their owner components only', () => {
+  for (const { file, text } of sheets) {
+    const owner = file.replace(/^.*\/([^/]+)\.css$/, '$1');
+    for (const [role, owners] of Object.entries(ACCENT_OWNERS)) {
+      if (text.includes(`var(${role})`)) assert.ok(owners.includes(owner), `${file} reads ${role}, which belongs to ${owners.join(', ')}`);
+    }
+  }
+});
+
+test('no component reads the accent, the signal colour or a primitive directly', () => {
+  for (const { file, text } of sheets) {
+    assert.doesNotMatch(text, /var\(--(?:c-accent|c-signal|p-)/, `${file} reaches past the --cmp-* roles`);
+  }
+});

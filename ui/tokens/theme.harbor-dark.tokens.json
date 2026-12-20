@@ -31,9 +31,6 @@
     "signal": {
       "$value": "{p.color.orange-400}"
     },
-    "signal-text": {
-      "$value": "{p.color.orange-400}"
-    },
     "signal-ink": {
       "$value": "{p.color.deep-950}"
     },
@@ -51,6 +48,42 @@
     },
     "deny-ink": {
       "$value": "{p.color.deep-950}"
+    },
+    "sunken": {
+      "$value": "{p.color.harbor-dark-sunken}"
+    },
+    "overlay": {
+      "$value": "{p.color.harbor-dark-overlay}"
+    },
+    "code": {
+      "$value": "{p.color.harbor-dark-code}"
+    },
+    "border-subtle": {
+      "$value": "{p.color.harbor-dark-line-subtle}"
+    },
+    "border-strong": {
+      "$value": "{p.color.harbor-dark-line-strong}"
+    },
+    "text-disabled": {
+      "$value": "{p.color.harbor-dark-text-disabled}"
+    },
+    "allow-bg": {
+      "$value": "{p.color.harbor-dark-allow-bg}"
+    },
+    "ask-bg": {
+      "$value": "{p.color.harbor-dark-ask-bg}"
+    },
+    "deny-bg": {
+      "$value": "{p.color.harbor-dark-deny-bg}"
+    },
+    "accent-solid": {
+      "$value": "{p.color.teal-300}"
+    },
+    "accent-hover": {
+      "$value": "{p.color.harbor-dark-accent-hover}"
+    },
+    "accent-subtle": {
+      "$value": "{p.color.harbor-dark-accent-subtle}"
     }
   }
 }

@@ -10,7 +10,7 @@
   .z-chip[data-outcome]::after {
     content: " (" attr(data-outcome) ")";
     font-weight: var(--fw-500);
-    margin-inline-start: var(--sp-3);
+    margin-inline-start: var(--sp-4);
   }
   .z-card .z-feedrow .z-chip,
   .z-feedrow .z-chip {
@@ -19,10 +19,10 @@
   .z-chip {
     align-items: center;
     border: var(--bw-1) solid transparent;
-    border-radius: var(--r-4);
+    border-radius: var(--r-6);
     display: inline-flex;
-    font: var(--fw-600) var(--fs-11)/var(--lh-1) var(--ff-ui);
-    gap: var(--sp-5);
+    font: var(--fw-600) var(--fs-12)/var(--lh-1) var(--ff-ui);
+    gap: var(--sp-4);
     height: var(--sz-22);
     letter-spacing: var(--ls-01);
     padding: 0 var(--sp-8);
@@ -39,10 +39,10 @@
     width: var(--sz-10);
   }
   .z-chip[data-verdict="allow"] {
-    background: var(--c-allow-16);
-    border-color: var(--c-allow-75);
+    background: var(--c-allow-bg);
+    border-color: var(--c-allow);
     color: var(--c-allow);
-    font-weight: var(--fw-700);
+    font-weight: var(--fw-600);
   }
   .z-chip[data-verdict="allow"]::before {
     clip-path: var(--cp-check);
@@ -61,7 +61,7 @@
     clip-path: none;
     content: "";
     height: var(--sz-7);
-    margin-inline-end: var(--sp-5);
+    margin-inline-end: var(--sp-4);
     width: var(--sz-7);
   }
 }

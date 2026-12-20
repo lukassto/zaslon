@@ -3,6 +3,7 @@ import { ui } from '../index.js';
 import { formatHash } from './router.js';
 import { Guard } from './guard.js';
 import { NeedsStore } from './needs.js';
+import { setWriteGate } from '../lib/writegate.js';
 
 /** @typedef {import('./context.js').AppContext} AppContext */
 
@@ -22,7 +23,7 @@ import { NeedsStore } from './needs.js';
  * @property {import('./context.js').AppContext['go']} go
  * @property {Guard} guard
  * @property {NeedsStore} needs
- * @property {(armbar: ReturnType<typeof ui.Armbar>) => void} bindArmbar The guard drives the switch once the frame has built it.
+ * @property {(view: import('./guard.js').GuardView) => void} bindWriteView The guard drives the write switch and the banner once the frame has built them.
  * @property {(setting: string) => Promise<void>} setLanguage Applies a saved `language` setting at once: loads its catalogue and renders the page again.
  * @property {() => void} destroy
  */
@@ -36,8 +37,10 @@ export function createServices({ api, admin, theme, env, storage, language = { a
   document.body.appendChild(toasts.el);
   /** @type {import('./context.js').AppContext['toast']} */
   const toast = (message, options) => void toasts.show(message, options);
-  /** @type {ReturnType<typeof ui.Armbar> | null} */ let armbar = null;
-  const guard = new Guard({ api, toast, view: { setArmed: (a) => armbar?.setArmed(a), setIdle: (t) => armbar?.setIdle(t), nudge: () => armbar?.nudge() } });
+  /** @type {import('./guard.js').GuardView | null} */ let writeView = null;
+  const guard = new Guard({ api, toast, view: { setArmed: (a) => writeView?.setArmed(a), setIdle: (t) => writeView?.setIdle(t), nudge: () => writeView?.nudge() } });
+  // A write button asks the guard what to do while changes are off, so the dialog and the resume live in one place.
+  setWriteGate({ armed: () => guard.isArmed(), need: (resume) => void guard.need(resume) });
   const needs = new NeedsStore(api, { onFail: (m) => toast(m, { kind: 'warn' }), onGrace: (until) => guard.noteGrace(until) });
   return {
     api,
@@ -48,13 +51,16 @@ export function createServices({ api, admin, theme, env, storage, language = { a
     toast,
     guard,
     needs,
-    bindArmbar: (bar) => { armbar = bar; },
+    bindWriteView: (view) => { writeView = view; },
     go(page, params = {}) {
       const next = formatHash(page, params);
       if (window.location.hash === next) window.dispatchEvent(new window.HashChangeEvent('hashchange'));
       else window.location.hash = next;
     },
     setLanguage: (setting) => language.apply(setting),
-    destroy: () => toasts.el.remove(),
+    destroy() {
+      setWriteGate(null);
+      toasts.el.remove();
+    },
   };
 }

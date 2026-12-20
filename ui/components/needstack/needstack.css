@@ -1,12 +1,12 @@
 @layer components {
   .z-needstack {
     display: grid;
-    gap: var(--sp-10);
+    gap: var(--sp-8);
   }
   .z-needstack__head {
     align-items: baseline;
     display: flex;
-    gap: var(--sp-10);
+    gap: var(--sp-8);
   }
   .z-needstack__head h2 {
     font-size: var(--fs-16);
@@ -14,7 +14,7 @@
   .z-needstack__counter {
     color: var(--c-text-3);
     display: inline-block;
-    font-size: var(--fs-12-5);
+    font-size: var(--fs-12);
   }
   .z-needstack__counter[data-state~="tick"] {
     animation: z-counter-tick var(--dur-mid) var(--ease-out);
@@ -22,7 +22,7 @@
   .z-needstack__body {
     align-items: start;
     display: grid;
-    gap: var(--sp-14);
+    gap: var(--sp-12);
     grid-template-columns: var(--sz-14) minmax(0, 1fr);
   }
   .z-needstack__main {
@@ -43,10 +43,10 @@
     visibility: visible;
   }
   .z-needstack__wrapin {
-    margin: var(--sp-n1);
+    margin: var(--sp-n4);
     min-height: 0;
     overflow: hidden;
-    padding: var(--sp-1);
+    padding: var(--sp-4);
   }
   :root[data-motion="reduced"] .z-needstack__wrap {
     transition-duration: var(--dur-120);
@@ -56,7 +56,7 @@
     display: flex;
     flex-wrap: wrap;
     font-size: var(--fs-12);
-    gap: var(--sp-14);
+    gap: var(--sp-12);
   }
   @media (max-width: 560px) {
     .z-needstack__keys {

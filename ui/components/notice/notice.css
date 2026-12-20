@@ -2,24 +2,24 @@
   .z-notice {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     color: var(--c-text-2);
-    font-size: var(--fs-12-5);
-    padding: var(--sp-7) var(--sp-10);
+    font-size: var(--fs-12);
+    padding: var(--sp-8) var(--sp-8);
   }
   .z-notice b {
     color: var(--c-text);
   }
   .z-notice[data-tone="ok"] {
-    border-color: var(--c-allow-55-border);
+    border-color: var(--c-allow);
     color: var(--c-allow);
   }
   .z-notice[data-tone="warn"] {
-    background: var(--c-ask-9);
-    border-color: var(--c-ask-60-border);
+    background: var(--c-ask-bg);
+    border-color: var(--c-ask);
   }
   .z-notice[data-tone="bad"] {
-    border-color: var(--c-deny-50-border);
+    border-color: var(--c-deny);
     color: var(--c-deny);
   }
 }

@@ -1,13 +1,16 @@
 @layer components {
   .z-iconbutton {
-    border-radius: var(--r-md);
-    color: var(--c-text-2);
+    border-radius: var(--r-6);
+    color: var(--c-text-3);
     display: grid;
-    height: var(--sz-26);
+    height: var(--sz-control-sm);
     place-items: center;
-    width: var(--sz-26);
+    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    width: var(--sz-control-sm);
   }
-  .z-iconbutton:hover {
-    background: var(--c-hover);
+  .z-iconbutton:hover,
+  .z-iconbutton[aria-expanded="true"] {
+    background: var(--c-row-hover);
+    color: var(--c-text);
   }
 }

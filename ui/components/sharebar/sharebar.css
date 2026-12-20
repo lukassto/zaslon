@@ -1,10 +1,10 @@
 @layer components {
   .z-sharebar {
-    border-radius: var(--r-4);
+    border-radius: var(--r-6);
     display: flex;
-    gap: var(--sp-1);
+    gap: var(--sp-4);
     height: var(--sz-8);
-    margin: var(--sp-6) 0;
+    margin: var(--sp-8) 0;
     overflow: hidden;
   }
   .z-sharebar__segment {
@@ -16,15 +16,15 @@
     display: flex;
     flex-wrap: wrap;
     font-size: var(--fs-12);
-    gap: var(--sp-4) var(--sp-14);
+    gap: var(--sp-4) var(--sp-12);
   }
   .z-sharebar__legenditem {
     align-items: center;
     display: inline-flex;
-    gap: var(--sp-5);
+    gap: var(--sp-4);
   }
   .z-sharebar__dot {
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     display: inline-block;
     height: var(--sz-8);
     width: var(--sz-8);
@@ -33,13 +33,13 @@
     background: var(--c-text-3);
   }
   [data-by="human_yes"] {
-    background: var(--c-accent);
+    background: var(--c-text);
   }
   [data-by="human_no"] {
-    background: var(--c-accent-45-bg);
+    background: var(--c-text-2);
   }
   [data-by="typed"] {
-    background: var(--c-signal);
+    background: var(--c-border-strong);
   }
   [data-by="learned"] {
     background: var(--c-allow);
