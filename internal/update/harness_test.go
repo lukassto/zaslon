@@ -20,12 +20,22 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/lukassto/zaslon/internal/steps"
 )
 
 // fakeClock is a settable Clock.
-type fakeClock struct{ now time.Time }
+type fakeClock struct {
+	now time.Time
+	// step moves the clock on every reading, for tests that need time to pass.
+	step time.Duration
+}
 
-func (c *fakeClock) Now() time.Time { return c.now }
+func (c *fakeClock) Now() time.Time {
+	t := c.now
+	c.now = c.now.Add(c.step)
+	return t
+}
 
 // fakeRunner answers every command through fn and records the calls.
 type fakeRunner struct {
@@ -64,12 +74,14 @@ type fakePrompter struct {
 	interactive bool
 	answer      bool
 	asked       []string
+	defaults    []bool
 }
 
 func (p *fakePrompter) Interactive() bool { return p.interactive }
 
-func (p *fakePrompter) Confirm(q string) (bool, error) {
+func (p *fakePrompter) Confirm(q string, defaultYes bool) (bool, error) {
 	p.asked = append(p.asked, q)
+	p.defaults = append(p.defaults, defaultYes)
 	return p.answer, nil
 }
 
@@ -166,6 +178,15 @@ type fixture struct {
 	finder PathFinder
 	// cosignVersion is what cosign version prints.
 	cosignVersion string
+	// screen is what the output is, plain by default.
+	screen Screen
+	look   steps.Config
+	// published is the publication time the API answers with.
+	published string
+	// apiSize, when set, is the size the API reports for every asset.
+	apiSize int
+	// current is the running version, 1.0.0 when empty.
+	current string
 }
 
 const (
@@ -184,8 +205,9 @@ func newFixture(t *testing.T, platform Platform) *fixture {
 		status: map[string]int{}, notes: "Fixes things.\nSecond line.", platform: platform,
 		clock:    &fakeClock{now: time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)},
 		prompter: &fakePrompter{interactive: true, answer: true},
-		env:      map[string]string{}, cosignVersion: "v3.1.6",
+		env:      map[string]string{}, cosignVersion: "v3.1.6", published: "2026-12-20T10:00:00Z",
 	}
+	f.look, _ = steps.DefaultConfig()
 	f.srv = httptest.NewTLSServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.srv.Close)
 	f.cfg.APIBaseURL = f.srv.URL
@@ -288,11 +310,12 @@ func (f *fixture) serveAPI(w http.ResponseWriter, r *http.Request) {
 		TagName string  `json:"tag_name"`
 		Body    string  `json:"body"`
 		HTMLURL string  `json:"html_url"`
+		Pub     string  `json:"published_at"`
 		Draft   bool    `json:"draft"`
 		Assets  []asset `json:"assets"`
-	}{TagName: tag, Body: f.notes, HTMLURL: f.srv.URL + "/release"}
+	}{TagName: tag, Body: f.notes, HTMLURL: f.srv.URL + "/release", Pub: f.published}
 	for n, d := range f.files {
-		rel.Assets = append(rel.Assets, asset{Name: n, URL: f.srv.URL + "/dl/" + n, Size: len(d)})
+		rel.Assets = append(rel.Assets, asset{Name: n, URL: f.srv.URL + "/dl/" + n, Size: f.sizeOf(d)})
 	}
 	_ = json.NewEncoder(w).Encode(rel)
 }
@@ -312,7 +335,7 @@ func (f *fixture) deps() Deps {
 		HTTP: NewHTTPClient(f.cfg, f.srv.Client().Transport), FS: OSFS{}, Runner: f.runner,
 		Finder: f.pathFinder(), Validator: SettingsValidator{}, Clock: f.clock,
 		Prompter: f.prompter, Env: func(k string) string { return f.env[k] },
-		Platform: f.platform, Target: f.target, ProjectDir: "", CurrentVersion: "1.0.0",
+		Platform: f.platform, Screen: f.screen, Look: f.look, Target: f.target, ProjectDir: "", CurrentVersion: f.currentVersion(),
 	}
 }
 
@@ -381,4 +404,19 @@ func hostExe(name string) string {
 		return name + ".exe"
 	}
 	return name
+}
+
+// sizeOf is the size the API reports for a file.
+func (f *fixture) sizeOf(d []byte) int {
+	if f.apiSize > 0 {
+		return f.apiSize
+	}
+	return len(d)
+}
+
+func (f *fixture) currentVersion() string {
+	if f.current != "" {
+		return f.current
+	}
+	return "1.0.0"
 }

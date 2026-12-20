@@ -193,7 +193,7 @@ func (c uiCmd) buildUI(res config.Resolved, target, current string) (*update.Com
 	runner := update.ExecRunner{MaxOutput: cfg.Limits.CommandOutputBytes}
 	return update.New(cfg, update.Deps{
 		HTTP: update.NewHTTPClient(cfg, nil), FS: update.OSFS{}, Runner: runner, Finder: runner, Validator: update.SettingsValidator{},
-		Clock: clock{now: c.Now}, Prompter: update.NewReaderPrompter(cfg, c.In, c.Out, c.Platform.StdinTTY), Env: c.Getenv,
+		Clock: clock{now: c.Now}, Prompter: update.NewReaderPrompter(cfg, c.In, c.Out, c.Platform.StdinTTY), Screen: updateCmd(c).updateScreen(), Env: c.Getenv,
 		Platform: update.Platform{GOOS: c.Platform.GOOS, GOARCH: runtime.GOARCH}, Target: target, ProjectDir: c.projectDir(), CurrentVersion: current,
 	})
 }

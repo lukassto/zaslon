@@ -1,5 +1,7 @@
 package update
 
+import "time"
+
 // Asset is one downloadable file of a release.
 type Asset struct {
 	Name string
@@ -9,10 +11,12 @@ type Asset struct {
 
 // Release is what the API reports about one published release.
 type Release struct {
-	Tag        string
-	Version    Version
-	Notes      string
-	PageURL    string
+	Tag     string
+	Version Version
+	Notes   string
+	PageURL string
+	// Published is when the release was published, the zero time when unknown.
+	Published  time.Time
 	Prerelease bool
 	Assets     []Asset
 }

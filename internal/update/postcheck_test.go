@@ -63,7 +63,7 @@ func TestPostCheckPassesWhenDoctorIsClean(t *testing.T) {
 	clean := doctorReply{out: report("a=ok", "b=ok")}
 	withDoctor(f, clean, clean)
 	out, err := f.run("--yes")
-	if err != nil || f.targetContent() != newBinary || !strings.Contains(out, "Post-install check passed") {
+	if err != nil || f.targetContent() != newBinary || strings.Contains(out, "doctor:") {
 		t.Fatalf("err=%v target=%q\n%s", err, f.targetContent(), out)
 	}
 }
@@ -116,7 +116,7 @@ func TestPostCheckWarningOnlyPrints(t *testing.T) {
 	if err != nil || f.targetContent() != newBinary {
 		t.Fatalf("err=%v target=%q", err, f.targetContent())
 	}
-	if !strings.Contains(out, "reports warnings (update)") {
+	if !strings.Contains(out, "doctor: 1 warning (update), run zaslon doctor") {
 		t.Errorf("no warning printed:\n%s", out)
 	}
 }
@@ -129,7 +129,7 @@ func TestPostCheckKeepsAnInheritedFailure(t *testing.T) {
 	if err != nil || f.targetContent() != newBinary {
 		t.Fatalf("err=%v target=%q", err, f.targetContent())
 	}
-	if !strings.Contains(out, "previous version had too (claude)") {
+	if !strings.Contains(out, "doctor: 1 failure as before (claude)") {
 		t.Errorf("inherited failure not reported:\n%s", out)
 	}
 }
@@ -152,7 +152,7 @@ func TestPostCheckWithoutABaselineOnlyReports(t *testing.T) {
 	withDoctor(f, doctorReply{out: []byte("unknown command"), code: 2},
 		doctorReply{out: report("hook=fail"), code: 2})
 	out, err := f.run("--yes")
-	if err != nil || f.targetContent() != newBinary || !strings.Contains(out, "had too (hook)") {
+	if err != nil || f.targetContent() != newBinary || !strings.Contains(out, "doctor: 1 failure as before (hook)") {
 		t.Fatalf("err=%v\n%s", err, out)
 	}
 }
@@ -162,7 +162,7 @@ func TestPostCheckDisabled(t *testing.T) {
 	f.cfg.PostInstall.Enabled = false
 	withDoctor(f, doctorReply{out: report("a=ok")}, doctorReply{out: report("a=fail"), code: 2})
 	out, err := f.run("--yes")
-	if err != nil || f.targetContent() != newBinary || strings.Contains(out, "Post-install") {
+	if err != nil || f.targetContent() != newBinary || strings.Contains(out, "doctor:") {
 		t.Fatalf("err=%v\n%s", err, out)
 	}
 	for _, c := range f.runner.calls {

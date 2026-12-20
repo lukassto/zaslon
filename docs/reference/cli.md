@@ -500,10 +500,10 @@ A broken `notify.yml` makes every subcommand exit 1 and name the keys at fault. 
 ## update
 
 ```sh
-zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation]
+zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation] [--notes]
 ```
 
-Replaces the binary with a release after checking the cosign signature of `checksums.txt`, the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. These are the same checks, in the same order, as `scripts/install.sh`, see [supply chain](../explanation/supply-chain.md#what-the-installer-and-zaslon-update-check). It needs cosign 3 or newer on the path. The last line names which checks passed. Nothing is installed without confirmation. The previous binary is kept as `zaslon.bak`.
+Replaces the binary with a release after checking the cosign signature of `checksums.txt`, the SHA-256 of the archive and, when `gh` is installed and logged in, the GitHub attestation of the archive. These are the same checks, in the same order, as `scripts/install.sh`, see [supply chain](../explanation/supply-chain.md#what-the-installer-and-zaslon-update-check). It needs cosign 3 or newer on the path. It prints the two versions, the release date and the download size when the release data has them, and one line with the counts of new and fixed entries. The release notes are shown only with `--notes`. Each check gets its own line as it passes, and a check that fails prints a cross line and stops the update. On a colour terminal the steps are listed up front, the running one shows a spinner and a progress bar, and the question defaults to yes (`[Y/n]`, Enter confirms). Without a terminal, with `NO_COLOR` or with `TERM=dumb` the output is plain lines without escape sequences, and the question needs `--yes`. Nothing is installed without confirmation. The previous binary is kept as `zaslon.bak`.
 
 | Flag | Meaning |
 |---|---|
@@ -512,6 +512,7 @@ Replaces the binary with a release after checking the cosign signature of `check
 | `--yes`, `-y` | Do not ask. Required without a terminal. |
 | `--force` | Allow installing the same or an older version. |
 | `--version X.Y.Z` | Install this release instead of the latest. |
+| `--notes` | List what is new and fixed in the latest release (or the one named by `--version`), one line per entry without links or hashes, cut to the terminal width, and the release URL. Installs nothing and works whether or not a newer release exists. |
 | `--skip-attestation` | Skip only the GitHub attestation. The cosign signature and the checksum stay mandatory. |
 
 When [`zaslon-ui`](#ui) is installed next to the binary, the same flags then run for it: the archive `zaslon-ui_<version>_<os>_<arch>` of the same release, the same checks, and no second question. Without it nothing else is touched.

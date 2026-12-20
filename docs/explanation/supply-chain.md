@@ -83,7 +83,7 @@ A guard that replaces itself from the network is a supply-chain target: whoever 
 2. The SHA-256 of the archive against the signed `checksums.txt`.
 3. The GitHub attestation of the archive with `gh attestation verify`, when `gh` is installed and logged in. Otherwise the result line says that this check was not run and why. A `gh` that runs and rejects the archive stops the install.
 
-`--skip-attestation` skips step 3 only, and the warning names what is still verified. Both tools finish with one line that lists the checks that passed, for example `sha256 of the archive, cosign signature of checksums.txt, GitHub attestation of the archive`.
+`--skip-attestation` skips step 3 only, and the warning names what is still verified. The installer finishes with one line that lists the checks that passed, for example `sha256 of the archive, cosign signature of checksums.txt, GitHub attestation of the archive`. `zaslon update` prints one line per check when it passes: a check mark for a passed check, `!` for the attestation when it was not run (with the reason), and a cross for a check that failed, after which the update stops.
 
 To raise the pinned cosign, take the version and the four SHA-256 values from `cosign_checksums.txt` of the cosign release, change `COSIGN_VERSION` and `cosign_pinned_sha` in `scripts/install.sh` together, and run `bash tests/installer/test.sh`.
 
