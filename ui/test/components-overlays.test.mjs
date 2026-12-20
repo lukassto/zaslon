@@ -1,5 +1,6 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { installDom, fakeClock, fire, press } from './helpers/dom.mjs';
 import { ui } from '../index.js';
 import { MANIFEST, entry } from '../manifest.js';
@@ -200,4 +201,9 @@ test('Nav strip: it marks content hidden before its start as well as after its e
   el.scrollLeft = 300;
   repaint();
   assert.deepEqual([hasState(el, 'more'), hasState(el, 'before')], [false, true]);
+});
+
+test('Sidebar brand mark takes the theme text colour, not the accent', () => {
+  const css = readFileSync(new URL('../components/logo/logo.css', import.meta.url), 'utf8');
+  assert.match(css, /\.z-sidebar__brand \.z-logo \{[^}]*color: var\(--c-text\)/);
 });

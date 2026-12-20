@@ -9,5 +9,5 @@ import "embed"
 // that its handlers and tests read. It is the only list of what is served: a
 // folder or entry file that a later page adds joins this line, and the server serves it without another change.
 //
-//go:embed contract css components lib api app pages i18n index.html index.js main.js manifest.js tokens.manifest.json
+//go:embed contract css components lib api app pages i18n favicon.svg index.html index.js main.js manifest.js tokens.manifest.json
 var Files embed.FS

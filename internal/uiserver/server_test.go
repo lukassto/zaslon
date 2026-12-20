@@ -473,11 +473,14 @@ func TestStaticFiles(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	ck, csrf := r.login()
-	ok := []string{"/css/tokens.css", "/main.js", "/index.js", "/components/button/button.js", "/tokens.manifest.json"}
+	ok := []string{"/css/tokens.css", "/main.js", "/index.js", "/components/button/button.js", "/tokens.manifest.json", "/favicon.svg"}
 	for _, p := range ok {
 		if rec := r.do(req{method: http.MethodGet, path: p, cookie: ck}); rec.Code != 200 {
 			t.Errorf("%s: %d", p, rec.Code)
 		}
+	}
+	if ct := r.do(req{method: http.MethodGet, path: "/favicon.svg", cookie: ck}).Header().Get("Content-Type"); ct != "image/svg+xml" {
+		t.Errorf("favicon content type %q", ct)
 	}
 	notOK := []string{"/contract/api.v1.schema.json", "/embed.go", "/../go.mod", "/css/../contract/routes.json", "/css/", "/css", "/components/%2e%2e/contract/routes.json", "/contract/routes.json", "/api"}
 	for _, p := range notOK {
@@ -700,6 +703,7 @@ func testStatic() fs.FS {
 		"index.html":                  file("<!doctype html><html><head><title>t</title></head><body></body></html>"),
 		"main.js":                     file("export {};"),
 		"index.js":                    file("export {};"),
+		"favicon.svg":                 file("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"),
 		"tokens.manifest.json":        file("{}"),
 		"css/tokens.css":              file(":root{}"),
 		"components/button/button.js": file("export {};"),
