@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lukassto/zaslon/internal/popup/guard"
+	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/popup/proc"
 	"github.com/lukassto/zaslon/internal/popup/sound"
 	"github.com/lukassto/zaslon/internal/popup/window"
@@ -31,6 +32,9 @@ type Env struct {
 	// Matcher asks the guard for a suggestion in process; nil switches
 	// learning suggestions off whatever the configuration says.
 	Matcher guard.Matcher
+	// Reviewer summarises a long Bash command for the review box; nil shows
+	// every command as a plain box.
+	Reviewer present.Reviewer
 	// Optional replacements, for tests: the window runner, the child
 	// spawner, the sound player and the process runner.
 	Runner  window.Runner

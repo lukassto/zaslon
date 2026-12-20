@@ -25,7 +25,15 @@ path_cut_marker = "..."
 home_marker = "~"
 tag_session = "#{id}"
 more_lines = "{n} more lines, scroll"
+more_line = "1 more line, scroll"
 cut_marker = "[... {omitted} characters cut from the middle ...]"
+
+# The summary view of a long command: the lines that are left out, and the two ways to see more.
+review_fold_one = "# 1 more line"
+review_fold_many = "# {n} more lines"
+review_show_all = "Show all ({n} lines)"
+review_show_less = "Show less"
+review_separator = " · "
 
 # Lines that ask the person to look closer, above the command
 check_outside = "Check: names paths outside this project: {paths}"

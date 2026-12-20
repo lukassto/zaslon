@@ -62,7 +62,25 @@ type Display struct {
 	ShapeLabelChars    int      `toml:"shape_label_chars"`
 	ReasonMaxChars     int      `toml:"reason_max_chars"`
 	PathMaxChars       int      `toml:"path_max_chars"`
+	// Command is how a long command is shown: "summary", "full" or "both".
+	Command string `toml:"command"`
+	// CodeCollapsedLines is how many lines the collapsed review box shows at
+	// most, besides the dangerous ones, which are never left out.
+	CodeCollapsedLines int `toml:"code_collapsed_lines"`
+	// CodeHighlight turns on the quiet syntax colouring of the review box.
+	CodeHighlight bool `toml:"code_highlight"`
+	// ReviewMinLines is the shortest command (in lines) that gets a summary.
+	ReviewMinLines int `toml:"review_min_lines"`
+	// ReviewHeaderChars is the length the summary header aims at.
+	ReviewHeaderChars int `toml:"review_header_chars"`
 }
+
+// Command views of [display] command.
+const (
+	CommandSummary = "summary"
+	CommandFull    = "full"
+	CommandBoth    = "both"
+)
 
 // Windows is the [windows] table.
 type Windows struct {
