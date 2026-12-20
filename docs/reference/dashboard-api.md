@@ -68,6 +68,13 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `GET /api/v1/search` |  | SearchResults | no |
 | `GET /api/v1/search/synonyms` |  | SearchSynonyms | no |
 | `POST /api/v1/session/grace/end` |  | SessionInfo | no |
+| `GET /api/v1/trusted-hosts` |  | TrustedHostList | no |
+| `POST /api/v1/trusted-hosts/check` | TrustedHostCheck | TrustedHostCheckResult | no |
+| `POST /api/v1/trusted-hosts` | TrustedHostAdd | TrustedHostResult | presence |
+| `POST /api/v1/trusted-hosts/remove` | TrustedHostRef | TrustedHostRemoved | presence |
+| `PUT /api/v1/trusted-hosts/note` | TrustedHostNote | TrustedHostResult | armed |
+| `GET /api/v1/taint` |  | TaintList | no |
+| `POST /api/v1/sessions/{id}/release` | ReleaseSession | ReleaseSessionResult | presence |
 | `GET /api/v1/notify` |  | Notify | no |
 | `PUT /api/v1/notify` | NotifySave | Notify | presence |
 | `POST /api/v1/notify/test` | NotifyTestRequest | NotifyTestResult | presence |
@@ -163,3 +170,13 @@ A filter with several values writes them separated by commas, for example `verdi
 ## Session key
 
 The server makes a session key when it trades the launch ticket for the session cookie. It sends the key only in the `Location` of that redirect, as the fragment `/#zk=<key>`, so it never reaches a server, a log or the cookie jar. The page keeps it in `sessionStorage` and removes the fragment from the address. The index page and the static files hold no secret and need only the cookie. The key is both the proof that the caller is the page and the anti-forgery token of a change.
+
+## Trusted hosts and releasing a session
+
+- `GET /api/v1/trusted-hosts` lists the entries of `taint.trusted_hosts` in the user config file, newest first, each with its `type` (`ip`, `cidr`, `host` or `wildcard`), the size and bounds of an IPv4 range, the `note`, `added_at` and `last_used`. `added_at` is empty for an entry that was written outside the dashboard, and `last_used` is empty until a fetch has passed because of the pattern. The `problem` field is `invalid` when the list in the file does not parse, because the hook then trusts no host at all.
+- `POST /api/v1/trusted-hosts/check` judges a pattern with the parser of the hook (`taint.NewHostSet`) and writes nothing. `issue` is empty, `duplicate`, `covered` (an entry already trusts everything the pattern would, named in `detail`) or `refused`, with a code and a number in `detail` (`network_wide:8`). The page turns the codes into sentences.
+- `POST /api/v1/trusted-hosts` judges the pattern again, needs `confirm` to equal the canonical pattern (host bits of a CIDR range cleared, lower case), proves presence and edits the config file with the same comment-keeping edit as `zaslon config set`. A refused pattern, a duplicate or a note longer than `trusted.note_max` is a 400 or a 409 and changes nothing. `POST /api/v1/trusted-hosts/remove` proves presence and removes one entry. Both write an audit entry with `confirmed_by: ui`.
+- `PUT /api/v1/trusted-hosts/note` saves the note of one entry. It changes only the notes file `trusted-hosts.json` in the config directory, which holds each note and the time the entry was added, so it needs an armed session and no proof of presence.
+- `last_used` comes from `trusted-hosts-used.json` in the state directory. The hook records the pattern that let a WebFetch or a shell network command pass without taint, at most once per `trusted_use_gap` for the whole file, without a lock, and ignores every error. A failed record never changes a verdict.
+- `GET /api/v1/taint` lists the sessions whose taint state still exists, with the kinds and references of the sources (a host or a command name, never an argument). A session without a state file has nothing to release and is not listed. The Needs you tab shows the ones that made a call in the last ten minutes.
+- `POST /api/v1/sessions/{id}/release` does what `zaslon taint clear --session` does, through the same function (`taint.Store.Release`). `id` is the session id of the audit, at least 16 hex characters. The body needs `confirm` set to the word `release`, and the call proves presence. An unknown session is a 404 and a prefix that matches more than one is a 409. A release has no undo.

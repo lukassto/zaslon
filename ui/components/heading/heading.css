@@ -21,4 +21,14 @@
     color: var(--c-text-3);
     font-size: var(--fs-12);
   }
+  .z-heading__info {
+    align-self: center;
+    color: var(--c-text-3);
+    cursor: help;
+    display: inline-flex;
+  }
+  .z-heading__info:hover,
+  .z-heading__info:focus-visible {
+    color: var(--c-text);
+  }
 }

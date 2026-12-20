@@ -1,4 +1,5 @@
 // A page context over the fake admin API, for the admin page tests: the AppContext with recorders for what a page reports.
+import { Dialog } from '../../components/dialog/index.js';
 import { createFakeAdminApi } from '../../api/fake-admin.js';
 import { presetsDoc, testTheme } from './app.mjs';
 
@@ -8,9 +9,9 @@ export const settle = async (rounds = 6) => {
 };
 
 /**
- * @param {{ armed?: boolean, confirm?: boolean, failSave?: boolean, failTest?: string, params?: Record<string, string> }} [options]
+ * @param {{ armed?: boolean, confirm?: boolean, failSave?: boolean, failTest?: string, params?: Record<string, string>, realDialogs?: boolean }} [options] `realDialogs` shows the real confirmation dialog instead of answering at once, for tests that type into it.
  */
-export function adminContext({ armed = true, confirm = true, failSave = false, failTest = '', params = {} } = {}) {
+export function adminContext({ armed = true, confirm = true, failSave = false, failTest = '', params = {}, realDialogs = false } = {}) {
   const store = new Map();
   /** @type {{ message: string, options: any }[]} */
   const toasts = [];
@@ -22,7 +23,14 @@ export function adminContext({ armed = true, confirm = true, failSave = false, f
   const downloads = [];
   return {
     admin: createFakeAdminApi({ failSave, failTest }), theme: testTheme(), params, toasts, confirms, visits, downloads,
-    guard: { ask: async (/** @type {any} */ r) => { confirms.push(r); return armed && confirm; }, quick: () => armed },
+    guard: {
+      ask: async (/** @type {any} */ r) => {
+        confirms.push(r);
+        return realDialogs ? armed && Dialog(r).show() : armed && confirm;
+      },
+      prepare: (/** @type {any} */ r) => { confirms.push(r); return Dialog(r); },
+      quick: () => armed,
+    },
     toast: (/** @type {string} */ message, /** @type {any} */ options) => void toasts.push({ message, options }),
     storage: { get: (/** @type {string} */ k) => store.get(k) ?? null, set: (/** @type {string} */ k, /** @type {string} */ v) => store.set(k, v) },
     loadJson: async () => presetsDoc,

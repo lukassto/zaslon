@@ -46,4 +46,14 @@
     color: var(--c-text);
     font-weight: var(--fw-600);
   }
+  .z-tabs__badge {
+    background: var(--c-ask-60-border);
+    border-radius: var(--r-pill);
+    color: var(--c-bg);
+    font-size: var(--fs-11);
+    font-weight: var(--fw-600);
+    min-width: var(--sz-18);
+    padding: 0 var(--sp-5);
+    text-align: center;
+  }
 }

@@ -51,7 +51,24 @@ func (e *Evaluator) bashSource(command string) (taint.Source, bool) {
 			cmds = append(cmds, taint.Invocation{Name: c.Name, Args: c.Args})
 		}
 	}
-	return taint.ClassifyBashTrusting(cmds, e.d.TrustedHosts)
+	src, tainted := taint.ClassifyBashTrusting(cmds, e.d.TrustedHosts)
+	if !tainted {
+		e.noteTrustedUse(taint.TrustedUse(cmds, e.d.TrustedHosts))
+	}
+	return src, tainted
+}
+
+// noteTrustedUse tells the person's record which trusted patterns let a
+// fetch pass untainted. The record is a courtesy for the dashboard: it runs
+// after the verdict is settled and never changes it, and a failure is
+// dropped, so it cannot weaken the guard or slow the hook by more than one
+// small file write.
+func (e *Evaluator) noteTrustedUse(patterns []string) {
+	if e.d.TrustedUse == nil || len(patterns) == 0 {
+		return
+	}
+	defer func() { _ = recover() }()
+	e.d.TrustedUse(patterns)
 }
 
 func unanalysed() taint.Source {

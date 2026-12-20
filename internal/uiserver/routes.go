@@ -52,6 +52,7 @@ func (s *Server) routes() *mux {
 	s.ruleRoutes(m)
 	s.changeRoutes(m, s.opt.Writes)
 	s.notifyRoutes(m, s.opt.Writes)
+	s.trustRoutes(m, s.opt.Writes)
 	s.needsRoutes(m, s.opt.Writes)
 	m.HandleFunc("/", s.static)
 	return m
@@ -180,6 +181,47 @@ func (s *Server) notifyRoutes(m *mux, ch uiapi.Writes) {
 			return nil, err
 		}
 		return ch.TestNotify(c, who, in.Channel, in.Digest)
+	}))
+}
+
+// trustRoutes registers the trusted hosts list and the release of a tainted
+// session: two changes that only a person may make, so both need the armed
+// session and the proof of presence, and the host check answers without writing.
+func (s *Server) trustRoutes(m *mux, ch uiapi.Writes) {
+	maxBody := s.opt.Config.Limits.MaxBodyBytes
+	rd := s.opt.Reads
+	m.HandleFunc("GET /api/v1/trusted-hosts", s.read(func(c context.Context, _ *http.Request) (any, error) { return rd.TrustedHosts(c) }))
+	m.HandleFunc("GET /api/v1/taint", s.read(func(c context.Context, _ *http.Request) (any, error) { return rd.TaintedSessions(c) }))
+	postRead(s, m, "/api/v1/trusted-hosts/check", func(c context.Context, in uiapi.TrustedHostCheck) (any, error) {
+		return rd.CheckTrustedHost(c, in.Pattern)
+	})
+	m.HandleFunc("POST /api/v1/trusted-hosts", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.TrustedHostAdd](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.AddTrustedHost(c, who, in)
+	}))
+	m.HandleFunc("POST /api/v1/trusted-hosts/remove", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.TrustedHostRef](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.RemoveTrustedHost(c, who, in.Pattern)
+	}))
+	m.HandleFunc("PUT /api/v1/trusted-hosts/note", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.TrustedHostNote](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.SaveTrustedHostNote(c, who, in)
+	}))
+	m.HandleFunc("POST /api/v1/sessions/{id}/release", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.ReleaseSession](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.ReleaseSession(c, who, r.PathValue("id"), in)
 	}))
 }
 

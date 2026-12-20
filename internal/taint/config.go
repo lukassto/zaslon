@@ -15,11 +15,18 @@ type Config struct {
 		MaxFileSize int64 `yaml:"max_file_bytes"`
 		// MaxSidecar is the most a sidecar file may hold.
 		MaxSidecar int64 `yaml:"max_sidecar_bytes"`
+		// MaxTrustedUse is the most the record of trusted host use may hold.
+		MaxTrustedUse int64 `yaml:"max_trusted_use_bytes"`
+		// TrustedUseGap is how long a recorded use stays unchanged.
+		TrustedUseGap time.Duration `yaml:"trusted_use_gap"`
 	} `yaml:"limits"`
 	Files struct {
 		LockName      string `yaml:"lock_name"`
 		TmpPrefix     string `yaml:"tmp_prefix"`
 		SessionSuffix string `yaml:"session_suffix"`
+		// TrustedUseName is the file in the state directory that holds when
+		// each trusted host pattern last let a fetch pass untainted.
+		TrustedUseName string `yaml:"trusted_use_name"`
 		// SidecarSuffixes name the extra per-session files other packages keep
 		// next to the state file. Prune and Clear treat them as part of the session.
 		SidecarSuffixes []string    `yaml:"sidecar_suffixes"`

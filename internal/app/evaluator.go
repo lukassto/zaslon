@@ -59,6 +59,10 @@ type Deps struct {
 	// TrustedHosts are the person's own servers: a fetch from them does not
 	// taint the session. The zero value trusts nothing.
 	TrustedHosts taint.HostSet
+	// TrustedUse records that fetches passed untainted because of these
+	// trusted patterns. Nil means no record. It must not block or return an
+	// error: the verdict does not depend on it.
+	TrustedUse func(patterns []string)
 }
 
 // Evaluator implements [hook.Evaluator] on top of a [Judge].

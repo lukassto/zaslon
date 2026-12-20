@@ -182,7 +182,7 @@ test('Sessions: lanes, a list and the detail of the picked session', async () =>
   assert.match(facts, /Taint.*Tainted\. Asks stay asks/s);
   assert.match(facts, /Agent.*Claude Code.*Directory.*~\/work\/infra-k8s/s);
   assert.match(facts, /Tools.*Bash \d+/s);
-  assert.match(text(el, '.z-cli'), /zaslon taint clear s-c2e8f1/);
+  assert.match(text(el, '.z-cli'), /zaslon taint clear --session s-c2e8f1/);
   click(el.querySelectorAll('.z-sessionlist__item')[0]);
   await flush();
   assert.match(text(el, '.z-facts'), /Taint.*Clean/s);

@@ -254,7 +254,8 @@ cli.usage.taint: |
     clear         forget the state of one session or of all. Only a person may
                   run it: it refuses inside an agent session and asks on the
                   terminal.
-    --session ID  the session id the host uses
+    --session ID  the session id the host uses, or the first 16 or more digits of
+                  the session hash that `zaslon ui` shows
     --all         every session
     --yes         do not ask, for use in scripts outside an agent
 

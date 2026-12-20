@@ -35,6 +35,13 @@ import { ApiError, ROUTES, fill, transport } from './api.js';
  * @property {() => Promise<Json>} notify The channels, routes and limits of notify.yml; a credential is a reference, never a secret.
  * @property {(body: Json) => Promise<Json>} saveNotify
  * @property {(channel: string, digest?: boolean) => Promise<{ ok: boolean, message: string }>} testNotify Sends the fixed test message, or the digest of this moment; `message` is the failure kind.
+ * @property {() => Promise<Json>} trustedHosts The entries of `taint.trusted_hosts` with note, added time and last use.
+ * @property {(pattern: string) => Promise<Json>} checkTrustedHost What the server says about a pattern, with the rules of the hook. Writes nothing.
+ * @property {(body: { pattern: string, note: string, confirm: string }) => Promise<Json>} addTrustedHost
+ * @property {(pattern: string) => Promise<Json>} removeTrustedHost
+ * @property {(pattern: string, note: string) => Promise<Json>} saveTrustedHostNote
+ * @property {() => Promise<Json>} taintedSessions Sessions whose taint state still exists, with the sources that caused it.
+ * @property {(id: string, confirm: string) => Promise<{ released: string }>} releaseSession Deletes the taint state, like `zaslon taint clear --session`. No undo.
  */
 
 /** The server holds no model: it answers a draft request with `available: false`, and the page says so instead of failing silently. */
@@ -77,5 +84,12 @@ export function createAdminHttpApi(options) {
     notify: () => get(ROUTES.notify),
     saveNotify: (body) => put(ROUTES.notify, body),
     testNotify: (channel, digest = false) => post(ROUTES.notifyTest, { channel, digest }),
+    trustedHosts: () => get(ROUTES.trustedHosts),
+    checkTrustedHost: (pattern) => post(ROUTES.trustedHostsCheck, { pattern }),
+    addTrustedHost: (body) => post(ROUTES.trustedHosts, body),
+    removeTrustedHost: (pattern) => post(ROUTES.trustedHostsRemove, { pattern }),
+    saveTrustedHostNote: (pattern, note) => put(ROUTES.trustedHostsNote, { pattern, note }),
+    taintedSessions: () => get(ROUTES.taint),
+    releaseSession: (id, confirm) => post(fill(ROUTES.sessionRelease, { id }), { confirm }),
   };
 }

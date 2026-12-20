@@ -176,7 +176,12 @@ func (b *Backend) taintCards(ctx context.Context, now time.Time) []uiapi.NeedIte
 		return nil
 	}
 	var out []uiapi.NeedItem
+	active := b.activeTaint()
 	for _, s := range list {
+		// A released session is no longer waiting, although the log still says it was tainted.
+		if _, ok := entryFor(active, s.ID); b.deps.Taint != nil && !ok {
+			continue
+		}
 		last := time.UnixMilli(s.LastMs)
 		out = append(out, uiapi.NeedItem{
 			ID: "taint:" + s.ID, Kind: "taint", Severity: sevWarn, Project: s.Project, Created: last.UTC().Format(time.RFC3339),

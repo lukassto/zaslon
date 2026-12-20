@@ -22,7 +22,7 @@ Your browser opens on the dashboard. If it does not, the terminal prints a link 
 
 ## Read the log
 
-The pages are Overview, Activity, Asks and approvals, Learn, Query, Rules and policy, Sessions and taint, Search, Health and Settings. Press `Cmd K` or `Ctrl K` to jump to a page or to search. Activity loads the log while you scroll, so a long log stays fast. Search takes a word such as `force` or `kubernetes` and also finds rules and sessions that use a related word.
+The pages are Overview, Activity, Asks and approvals, Learn, Query, Rules and policy, Sessions and taint, Search, Health and Settings. Asks and approvals has five tabs, and the tab is in the address (`#/approvals?tab=trusted`). Needs you lists the untrusted sessions that are still running, each with the reason and the buttons Release session and Open session. Releases and Typed approvals list the approvals in force, History the ones that ended. Trusted hosts manages `taint.trusted_hosts`: Add trusted host asks for a pattern with a live check, then for the host typed again, and a row has a menu to copy the pattern, edit its note and remove it with an undo. [Your own servers](../explanation/untrusted-content.md#your-own-servers) says what a trusted host changes. Release session is the dashboard form of `zaslon taint clear --session`: a session that is tainted also shows a status card with the same button, and the scoped release for one hour is off for it. The dialog asks you to type `release` and has no undo. Press `Cmd K` or `Ctrl K` to jump to a page or to search. Activity loads the log while you scroll, so a long log stays fast. Search takes a word such as `force` or `kubernetes` and also finds rules and sessions that use a related word.
 
 ## Look at one project
 

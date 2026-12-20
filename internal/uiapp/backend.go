@@ -9,6 +9,7 @@ import (
 
 	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/messages"
+	"github.com/lukassto/zaslon/internal/taint"
 	"github.com/lukassto/zaslon/internal/toolclass"
 	"github.com/lukassto/zaslon/internal/uiapi"
 	"github.com/lukassto/zaslon/internal/uidata"
@@ -22,6 +23,9 @@ type Paths struct {
 	ConfigDir  string
 	PolicyFile string
 	LogFile    string
+	// ConfigFile is the guard config file that holds taint.trusted_hosts. Empty
+	// means config.yml in ConfigDir.
+	ConfigFile string
 	// AnchorFile is the anchor store of the managed directory, empty on a platform without one.
 	AnchorFile string
 }
@@ -31,6 +35,17 @@ type Paths struct {
 // presence_denied. A strong proof opens the grace window held by the actor.
 type Prover interface {
 	Prove(ctx context.Context, who *uiapi.Actor, action string) error
+}
+
+// TaintStore is the part of the taint store of the guard that the dashboard
+// uses: the sessions that are untrusted, the release of one, and the record
+// of when a trusted host pattern last let a fetch pass. The same store type
+// serves the hook and `zaslon taint clear`, so a release here removes exactly
+// what the command removes.
+type TaintStore interface {
+	List() ([]taint.Entry, error)
+	Release(ref string) (string, error)
+	TrustedUse() (map[string]int64, error)
 }
 
 // Files is the file access of the backend.
@@ -51,6 +66,9 @@ type Deps struct {
 	Approvals   *approval.Store
 	ApprovalCfg approval.Config
 	Files       Files
+	// Taint is the taint store of the guard. Nil means the dashboard cannot see
+	// taint state, and releases are refused.
+	Taint TaintStore
 	// Audit appends an entry for a change that the guard commands do not record.
 	Audit   func(event string) error
 	Log     *uilog.Logger
@@ -68,6 +86,8 @@ type Backend struct {
 	cfg  Config
 	deps Deps
 	hub  *hub
+	// trustMu serialises the read, change and write of the trusted hosts list.
+	trustMu sync.Mutex
 	// classes are the classes of unlisted tools, to name the tool that a class stands in for.
 	classes map[string]toolclass.Class
 	// probe keeps the last measured hook latency, see hookprobe.go.

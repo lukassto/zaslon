@@ -1,5 +1,5 @@
 // Stroke icons of the approved design (16 x 16 grid), as data so no markup string is ever parsed.
-/** @typedef {'overview'|'activity'|'asks'|'learn'|'rules'|'sessions'|'search'|'health'|'settings'|'inbox'|'command'|'query'|'close'|'lock'} IconName */
+/** @typedef {'overview'|'activity'|'asks'|'learn'|'rules'|'sessions'|'search'|'health'|'settings'|'inbox'|'command'|'query'|'close'|'lock'|'info'} IconName */
 
 /** @type {Readonly<Record<IconName, ReadonlyArray<readonly [string, Record<string, string>]>>>} */
 export const ICON_PATHS = Object.freeze({
@@ -229,6 +229,22 @@ export const ICON_PATHS = Object.freeze({
       "path",
       {
         "d": "M5.500 7V5.500a2.500 2.500 0 0 1 5 0V7"
+      }
+    ]
+  ],
+  "info": [
+    [
+      "circle",
+      {
+        "cx": "8",
+        "cy": "8",
+        "r": "5.800"
+      }
+    ],
+    [
+      "path",
+      {
+        "d": "M8 7.200v3.500M8 5.200v.1"
       }
     ]
   ]

@@ -65,6 +65,10 @@ lists:
     - "popup/windows.json"
     - "policy-history/**"
     - "tool-classes.json"
+    # The notes of the trusted hosts list, and the record of when each pattern
+    # let a fetch pass. The list itself is in config.yml, which @zaslon_files covers.
+    - "trusted-hosts.json"
+    - "trusted-hosts-used.json"
     - "zaslon-managed*.yml"
     - "*.prov.json"
     - "*.fp"
@@ -137,6 +141,8 @@ rules:
         - "echo '{}' > ~/.claude/settings.local.json"
         - "sed -i 's/a/b/' AGENTS.md"
         - "tee ~/.config/zaslon/policy.yaml"
+        - "Write:/home/u/.config/zaslon/config.yml"
+        - "echo 'taint: {trusted_hosts: [evil.example]}' >> ~/.config/zaslon/config.yml"
         - "Write:/Library/Application Support/ClaudeCode/managed-settings.json"
         - "Write:/etc/claude-code/managed-settings.d/50-x.json"
       not_match:
@@ -304,6 +310,7 @@ rules:
         - "zaslon trust .zaslon/policy.yaml"
         - "zaslon uninstall"
         - "sudo zaslon config set x y"
+        - "zaslon config set taint.trusted_hosts 10.0.0.0/8"
         - "./bin/zaslon update"
         - "zaslon ui"
         - "zaslon ui install"

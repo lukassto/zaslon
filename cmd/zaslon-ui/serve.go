@@ -17,6 +17,7 @@ import (
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/osfs"
 	"github.com/lukassto/zaslon/internal/presence"
+	"github.com/lukassto/zaslon/internal/taint"
 	"github.com/lukassto/zaslon/internal/uiapp"
 	"github.com/lukassto/zaslon/internal/uidata"
 	"github.com/lukassto/zaslon/internal/uilog"
@@ -198,6 +199,13 @@ func buildBackend(ctx context.Context, o options) (*uiapp.Backend, func(), error
 		Prover:  newProver(c.pres, o),
 		TempDir: tempDir,
 		Audit:   func(event string) error { return appendAudit(o.auditFile, event) },
+	}
+	// Without a usable taint store the dashboard still runs: it cannot show or release taint, and says so.
+	if ts, err := taint.Open(o.stateDir); err == nil {
+		deps.Taint = ts
+	}
+	if cf := os.Getenv("ZASLON_CONFIG"); cf != "" {
+		deps.Paths.ConfigFile = cf
 	}
 	b := uiapp.New(c.app, deps)
 	b.Refresh(ctx)

@@ -39,21 +39,21 @@ test('every admin page is in the shell registry with a title, a hint and a page 
   }
 });
 
-test('approvals: releases, typed approvals and history are listed; the rings run', async () => {
-  const ctx = adminContext();
-  const page = await open(approvals, ctx);
-  assert.ok($$(page.el, '.z-approvalrow').length >= 3);
-  assert.ok($$(page.el, '.z-ring').length >= 3);
-  assert.match(page.el.textContent ?? '', /Expired and revoked/);
-  assert.ok($$(page.el, '.z-historyrow').length >= 1);
-  page.destroy?.();
+test('approvals: releases, typed approvals and history are listed on their tabs; the rings run', async () => {
+  for (const [tab, probe] of [['releases', '.z-approvalrow'], ['typed', '.z-approvalrow'], ['history', '.z-historyrow']]) {
+    const page = await open(approvals, adminContext({ params: { tab } }));
+    assert.ok(all(page.el, probe).length >= 1, `${tab} lists rows`);
+    assert.ok(tab === 'history' ? /Expired and revoked/.test(page.el.textContent ?? '') : all(page.el, '.z-ring').length >= 1, `${tab} runs rings`);
+    page.destroy?.();
+  }
 });
 
 test('approvals: revoke leaves at once, undo cancels it, and the request goes out after the undo window', async () => {
-  const ctx = adminContext();
+  const ctx = adminContext({ params: { tab: 'releases' } });
   const page = await open(approvals, ctx);
   const rows = () => $$(page.el, '.z-approvalrow:not([data-state~="leaving"])').length;
   const before = rows();
+  const total = (await ctx.admin.approvals()).items.length;
   button($(page.el, '.z-approvalrow'), 'Revoke').click();
   assert.equal(rows(), before - 1);
   const undo = ctx.toasts.at(-1).options.undo;
@@ -65,12 +65,12 @@ test('approvals: revoke leaves at once, undo cancels it, and the request goes ou
   clock.tick(10000);
   await settle();
   assert.equal(rows(), before - 1);
-  assert.equal((await ctx.admin.approvals()).items.length, before - 1, 'the server revoked it');
+  assert.equal((await ctx.admin.approvals()).items.length, total - 1, 'the server revoked it');
   page.destroy?.();
 });
 
 test('approvals: while changes are off nothing is revoked', async () => {
-  const ctx = adminContext({ armed: false });
+  const ctx = adminContext({ armed: false, params: { tab: 'releases' } });
   const page = await open(approvals, ctx);
   const before = (await ctx.admin.approvals()).items.length;
   button($(page.el, '.z-approvalrow'), 'Revoke').click();
@@ -81,7 +81,7 @@ test('approvals: while changes are off nothing is revoked', async () => {
 });
 
 test('approvals: a new release needs the form, then the confirmation with presence', async () => {
-  const ctx = adminContext();
+  const ctx = adminContext({ params: { tab: 'releases' } });
   const page = await open(approvals, ctx);
   const before = (await ctx.admin.approvals()).items.length;
   button(page.el, 'New release').click();
@@ -98,7 +98,7 @@ test('approvals: a new release needs the form, then the confirmation with presen
 });
 
 test('approvals: a cancelled confirmation creates nothing', async () => {
-  const ctx = adminContext({ confirm: false });
+  const ctx = adminContext({ confirm: false, params: { tab: 'releases' } });
   const page = await open(approvals, ctx);
   const before = (await ctx.admin.approvals()).items.length;
   button(page.el, 'New release').click();
@@ -403,7 +403,7 @@ test('settings: a form tab counts changes, saves through the confirmation, and t
 
 test('every interactive element and class on every admin page belongs to the catalogue', async () => {
   const INTERACTIVE = 'button, a[href], input, select, textarea, dialog, summary, [role="switch"], [role="tab"]';
-  for (const [tab, id] of [['general', 'settings'], ['theme', 'settings'], ['data', 'settings'], ['', 'approvals'], ['', 'learn'], ['', 'query'], ['', 'rules'], ['', 'health']]) {
+  for (const [tab, id] of [['general', 'settings'], ['theme', 'settings'], ['data', 'settings'], ['needs', 'approvals'], ['releases', 'approvals'], ['typed', 'approvals'], ['trusted', 'approvals'], ['history', 'approvals'], ['', 'learn'], ['', 'query'], ['', 'rules'], ['', 'health']]) {
     const mod = await /** @type {any} */ (PAGES.find((p) => p.id === id)).load();
     const mounted = await open(mod.render, adminContext({ params: { tab } }));
     for (const el of [mounted.el, ...mounted.el.querySelectorAll('*')]) {

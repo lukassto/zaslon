@@ -158,6 +158,7 @@ func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 	deps.Notify = s.notifier(c)
 	deps.Fingerprints = s.openFingerprints(store)
 	deps.TrustedHosts = s.trustedHosts(c)
+	deps.TrustedUse = s.trustedUse(store)
 	if deps.MCP, err = s.openMCP(c); err != nil {
 		return nil, err
 	}
@@ -190,6 +191,18 @@ func (s shared) trustedHosts(c config.Config) taint.HostSet {
 		return taint.HostSet{}
 	}
 	return set
+}
+
+// trustedUse records, for the dashboard, when a trusted pattern let a fetch
+// pass. Without a usable taint store there is no record and nothing else
+// changes. Errors are dropped on purpose: the record is a courtesy and must
+// not turn into a warning on every fetch.
+func (s shared) trustedUse(store app.TaintStore) func([]string) {
+	st, ok := store.(*taint.Store)
+	if !ok {
+		return nil
+	}
+	return func(patterns []string) { _ = st.RecordTrustedUse(s.Now(), patterns) }
 }
 
 func (s shared) openTaint(c config.Config) app.TaintStore {
