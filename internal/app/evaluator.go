@@ -37,6 +37,9 @@ type Deps struct {
 	// Fingerprints records the secrets a session reads and denies outbound
 	// calls that carry one. Nil means no fingerprints.
 	Fingerprints *Fingerprints
+	// DeniedPaths remembers the paths a denied call touched and asks before a
+	// file tool changes one of them. Nil means off.
+	DeniedPaths *DeniedPaths
 	// Monitor selects verdicts that are observed only. The zero value enforces.
 	Monitor Monitor
 	// Approvals lowers an ask to an allow for a call a person approved. Nil
@@ -107,6 +110,8 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	d = e.mcpGuard(in, call, st, d)
 	d, appr := e.applyApproval(call, d, st)
 	d, hits := e.ApplyProvenance(in, call, st, d)
+	// A path that a denied call touched asks, whatever an approval or release said.
+	d = e.deniedPathGuard(in.ToolName, in.SessionID, call, d)
 	// The session-secret check runs last: it denies whatever the policy, approvals and provenance said.
 	d = e.egressGuard(in, call, d)
 	out := hook.Decision{
@@ -123,6 +128,9 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		reason = approval.ReleaseReason(appr.Release)
 	}
 	observed := e.d.Monitor.Observes(d)
+	if !observed {
+		e.recordDenied(in.SessionID, call, d)
+	}
 	entry := audit.Entry{
 		Event: "pre", Session: in.SessionID, Tool: orig.ToolName,
 		Verdict: out.Verdict, Rule: out.RuleID, InputSHA256: inputHash(orig), Monitored: observed,

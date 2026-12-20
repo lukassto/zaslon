@@ -71,6 +71,52 @@ func TestFootprint(t *testing.T) {
 	}
 }
 
+func flatTouched(fp Footprint) []string {
+	var out []string
+	for _, forms := range fp.Touched {
+		out = append(out, forms...)
+	}
+	return out
+}
+
+// TestFootprintTouched covers the paths a caller remembers about a call: the
+// ones it names, not the directory it works in, and the literal ones even
+// when another part of the call is computed.
+func TestFootprintTouched(t *testing.T) {
+	e := newEngine(t, Options{FS: &fakeFS{links: map[string]string{"/work/proj/in": "/work/proj/deep"}}})
+	tests := []struct {
+		name string
+		call Call
+		has  []string
+		not  []string
+	}{
+		{"relative argument", bash("cat docs/a.md"), []string{"/work/proj/docs/a.md"}, []string{"/work/proj"}},
+		{"absolute argument", bash("cat /etc/hosts"), []string{"/etc/hosts"}, nil},
+		{"heredoc redirect", bash("cat > conf/app.yml <<'EOF'\nx: 1\nEOF"), []string{"/work/proj/conf/app.yml"}, nil},
+		{"sed in place on several files", bash("sed -i s/a/b/ one.txt sub/two.txt"), []string{"/work/proj/one.txt", "/work/proj/sub/two.txt"}, nil},
+		{"link lists both forms", bash("cat in/a"), []string{"/work/proj/in/a", "/work/proj/deep/a"}, nil},
+		{"file tool", file("Write", true, "/work/proj/a.txt"), []string{"/work/proj/a.txt"}, []string{"/work/proj"}},
+		{"literal path next to a dynamic one", bash("cat a.txt $OTHER"), []string{"/work/proj/a.txt"}, nil},
+		{"dynamic only", bash("rm -rf $TARGET"), nil, []string{"/work/proj"}},
+		{"unparseable", bash("echo 'unterminated"), nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := flatTouched(e.Footprint(tt.call))
+			for _, want := range tt.has {
+				if !slices.Contains(got, want) {
+					t.Errorf("touched %v lack %q", got, want)
+				}
+			}
+			for _, no := range tt.not {
+				if slices.Contains(got, no) {
+					t.Errorf("touched %v hold %q", got, no)
+				}
+			}
+		})
+	}
+}
+
 func repeat(s string, n int) string {
 	out := make([]byte, 0, len(s)*n)
 	for range n {
@@ -100,7 +146,7 @@ func FuzzFootprint(f *testing.F) {
 		if !fp.Known && len(fp.Places) != 0 {
 			t.Fatalf("unknown footprint with places %v", fp.Places)
 		}
-		for _, forms := range fp.Places {
+		for _, forms := range append(slices.Clone(fp.Places), fp.Touched...) {
 			for _, p := range forms {
 				if p == "" || (p[0] != '/' && !slashpath.Rooted(p)) {
 					t.Fatalf("form %q of %q is not rooted", p, cmd)

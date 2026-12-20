@@ -158,6 +158,7 @@ func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 	deps.Notify = s.notifier(c)
 	deps.Fingerprints = s.openFingerprints(store)
 	deps.TrustedHosts = s.trustedHosts(c)
+	deps.DeniedPaths = &app.DeniedPaths{Window: c.DeniedPathWindow(), Now: s.Now}
 	deps.TrustedUse = s.trustedUse(store)
 	if deps.MCP, err = s.openMCP(c); err != nil {
 		return nil, err

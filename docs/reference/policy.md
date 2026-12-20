@@ -323,6 +323,10 @@ The hook is registered for every tool. A tool name that is neither one of the to
 
 `shell_tools` in `internal/app/tools.yml` lists the host tools whose `command` input is a shell line: `Bash`, `PowerShell` and `Monitor`. Monitor runs its command in the background and streams the output, with the permission rules of Bash. Every shell tool gets the same call, so the command meets the same rules, packs, taint, approvals, secret redaction and provenance checks whichever tool carries it. A rule that names `Bash` in `tools` also judges `Monitor` (`tool_aliases` in the engine defaults), and an approval of a command applies to both. A shell tool call whose `command` is missing, empty or not a string asks with the rule id `zaslon.no-command`. This covers a Monitor call that opens a WebSocket (`ws` input) and has no command. The redirect rewrite stays limited to `Bash`.
 
+### Follow-up after a denial
+
+The rule ids `zaslon.denied-path-followup` and `zaslon.denied-path-record-unavailable` are answers of the hook, not rules of a pack: a file tool call (`Read`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`) that the rules allow asks when a call denied earlier in the session touched its path within `taint.denied_path_window`. A release or approval never lowers them. They are described in [a denial is no hint to use another tool](../explanation/untrusted-content.md#a-denial-is-no-hint-to-use-another-tool).
+
 Host tools that have no file, command or network input of their own (for example `TaskStop` or `ReadMcpResourceDirTool`) are known and reach the engine, which has nothing to match. Tools that run code or send local content, such as `REPL`, `Workflow`, `CronCreate`, `Artifact`, `SendUserFile` and `RemoteTrigger`, are not listed on purpose, so they ask.
 
 ## Running as root

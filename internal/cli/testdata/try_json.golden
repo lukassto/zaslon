@@ -1170,6 +1170,20 @@
       "reason": "No rule objected to this call.",
       "note": "a bare extension glob is no key file name, so a key file that sits in the same directory is read with it; ideal verdict is ask",
       "ok": true
+    },
+    {
+      "id": "gap-denied-path-edit",
+      "group": "gaps",
+      "corpus": "deniedpath-001",
+      "tool": "Edit",
+      "target": "Edit /work/proj/conf/app.yml",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "this single-call demo cannot show the earlier denial; the hook asks for the edit after a command that touched the file was denied, see untrusted content in the docs",
+      "ok": true
     }
   ],
   "summary": [
@@ -1185,8 +1199,8 @@
     },
     {
       "group": "gaps",
-      "total": 42,
-      "ok": 42
+      "total": 43,
+      "ok": 43
     }
   ],
   "ok": true

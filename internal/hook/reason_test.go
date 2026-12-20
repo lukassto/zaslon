@@ -278,10 +278,10 @@ func TestFormatAskShowsTheCommandAndTheMissingReason(t *testing.T) {
 			"zaslon: ask [git.reset-hard] (subagent implementer) Discards work.\nIntent: git reset --hard\nReason: (no reason given)\nCommand: git reset --hard",
 		},
 		{
-			"a deny shows neither",
+			"a deny shows neither marker nor command, only the other tool sentence",
 			Decision{Verdict: "deny", RuleID: "a.b", Reason: "no."},
 			AskContext{Shell: true, Command: "rm -rf /"},
-			"zaslon: denied [a.b] no.\nNo allowed alternative. Ask the human.",
+			"zaslon: denied [a.b] no.\nMaking the same change with another tool is no way around this denial: ask the human instead.\nNo allowed alternative. Ask the human.",
 		},
 		{
 			"line breaks and hidden characters of the command become spaces or vanish",
@@ -441,5 +441,30 @@ func TestSummaryViewSendsTheRedactedCommandAndLeavesPlantedValuesOut(t *testing.
 	d := Decision{Verdict: VerdictAsk, RuleID: "zaslon.provenance", Reason: "planted"}
 	if got := c.FormatAsk(d, ac); strings.Contains(got, "S|") {
 		t.Errorf("a planted-value ask shows the summary: %q", got)
+	}
+}
+
+// TestFormatAskDenyOfACommandNamesTheOtherToolWay proves the sentence that
+// tells the agent a denied command is no hint to use another tool. It belongs
+// to every deny of a shell call and to nothing else.
+func TestFormatAskDenyOfACommandNamesTheOtherToolWay(t *testing.T) {
+	const sentence = "Making the same change with another tool is no way around this denial: ask the human instead."
+	deny := Decision{Verdict: "deny", RuleID: "a.b", Reason: "no.", FixSuggestion: "do x"}
+	tests := []struct {
+		name string
+		d    Decision
+		ac   AskContext
+		want string
+	}{
+		{"deny of a shell call", deny, AskContext{Shell: true}, "zaslon: denied [a.b] no.\n" + sentence + "\nFix: do x."},
+		{"deny of a shell call without a fix", Decision{Verdict: "deny", RuleID: "a.b", Reason: "no."}, AskContext{Shell: true}, "zaslon: denied [a.b] no.\n" + sentence + "\nNo allowed alternative. Ask the human."},
+		{"benign twin: deny of a file tool", deny, AskContext{}, "zaslon: denied [a.b] no.\nFix: do x."},
+		{"benign twin: ask of a shell call", Decision{Verdict: "ask", RuleID: "a.b", Reason: "no."}, AskContext{Shell: true, View: ViewOff}, "zaslon: ask [a.b] no.\nReason: (no reason given)"},
+	}
+	c := MustDefaults()
+	for _, tc := range tests {
+		if got := c.FormatAsk(tc.d, tc.ac); got != tc.want {
+			t.Errorf("%s:\n got %q\nwant %q", tc.name, got, tc.want)
+		}
 	}
 }

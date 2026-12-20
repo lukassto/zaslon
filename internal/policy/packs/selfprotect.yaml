@@ -73,6 +73,7 @@ lists:
     - "*.prov.json"
     - "*.fp"
     - "*.notified.json"
+    - "*.denied.json"
   instruction_files:
     - "CLAUDE.md"
     - "CLAUDE.local.md"

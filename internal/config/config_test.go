@@ -165,6 +165,9 @@ func TestResolveErrorsNameTheKey(t *testing.T) {
 		{"blast budget too long", "blast:\n  budget: 5s\n", nil, nil, "blast.budget", CodeOutOfRange},
 		{"blast entries zero", "blast:\n  max_entries: 0\n", nil, nil, "blast.max_entries", CodeOutOfRange},
 		{"blast git cap too large", "blast:\n  git_cap: 99999999\n", nil, nil, "blast.git_cap", CodeOutOfRange},
+		{"denied path window too short", "taint:\n  denied_path_window: 10s\n", nil, nil, "taint.denied_path_window", CodeOutOfRange},
+		{"denied path window too long", "taint:\n  denied_path_window: 48h\n", nil, nil, "taint.denied_path_window", CodeOutOfRange},
+		{"denied path window not a duration", "taint:\n  denied_path_window: soon\n", nil, nil, "taint.denied_path_window", CodeOutOfRange},
 		{"flag unknown key", "", nil, map[string]string{"nope": "1"}, "nope", CodeUnknownKey},
 		{"flag bad value", "", nil, map[string]string{"preset": "x"}, "preset", CodeBadValue},
 	}

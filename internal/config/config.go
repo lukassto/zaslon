@@ -116,6 +116,11 @@ type taintConfig struct {
 	// them brings no foreign content into the session, so it taints nothing.
 	// The internal/taint package checks the patterns.
 	TrustedHosts []string `yaml:"trusted_hosts"`
+	// DeniedPathWindow is how long after a denied call an edit, write or read
+	// of a path that call touched asks instead of passing, as a duration such
+	// as 30m. It closes the way around a denial through another tool, see
+	// docs/explanation/untrusted-content.md.
+	DeniedPathWindow string `yaml:"denied_path_window"`
 }
 
 // mcpConfig holds the switches of the MCP servers that Zaslon itself offers,
@@ -250,6 +255,10 @@ type blastConfig struct {
 	MaxGitBytes int    `yaml:"max_git_bytes"`
 	GitCap      int    `yaml:"git_cap"`
 }
+
+// DeniedPathWindow returns taint.denied_path_window. It is valid after a
+// successful load.
+func (c Config) DeniedPathWindow() time.Duration { return mustDuration(c.Taint.DeniedPathWindow) }
 
 // BlastBudget returns blast.budget. It is valid after a successful load.
 func (c Config) BlastBudget() time.Duration { return mustDuration(c.Blast.Budget) }

@@ -38,6 +38,14 @@ A fetch from a trusted host does not taint the session, but the secret egress gu
 
 While a session is tainted, a rule that observes a gated capability gets one step stricter: allow becomes ask, ask becomes deny. The gated capabilities are `credential_read`, `net_upload` and `config_write`. So `cat .env` is ask in a clean session and deny in a tainted one, and so is uploading a file to a new host. The preset sets from which tier on this applies, see [presets](../reference/policy.md#presets). If the state file cannot be read, the session counts as untrusted. Check a call with `zaslon explain --taint untrusted`.
 
+## A denial is no hint to use another tool
+
+A denied command that would have changed files is no reason for the agent to make the same changes with the editor tools. When a call is denied, Zaslon remembers the paths it would have read or written: the literal paths of a shell command (relative ones resolved against the working directory of the call, redirects and heredocs included, links in both forms) and the path of a denied `Read`, `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call. For `taint.denied_path_window` after the denial (default `30m`), a `Read`, `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call on one of those paths in the same session gets ask with the rule id `zaslon.denied-path-followup`. The message says that a denied call touched the path and that the person decides. Paths are compared without regard to case. A command on the same path goes through the normal rules, because it was denied the first time.
+
+The ask comes after approvals and releases, so neither lowers it. The record is a per-session file next to the taint state, holds the newest 200 paths with the time of each denial, and is removed with the session by `zaslon taint clear` and `zaslon taint prune`. A missing file means nothing was denied. A file that cannot be read or parsed gives ask with the rule id `zaslon.denied-path-record-unavailable` for every one of those file tool calls in that session, and a new denial does not overwrite it. A path that only exists at run time (`rm $TARGET`, a command substitution) cannot be remembered, see [what Zaslon does not stop](what-we-do-not-stop.md). The record is guard state that the `selfprotect` pack protects.
+
+Every denial of a shell command also tells the agent that the same change with another tool is no way around it, see [denials](../agents/denials.md).
+
 ## Value provenance
 
 The taint tier is coarse: it says the session read something untrusted, not which values came from there. Value provenance follows single values.
