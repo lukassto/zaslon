@@ -256,7 +256,7 @@ test('Enable changes: the switch asks, the grace chip shows what the server reme
 
 test('every admin page opens through the shell registry with its title and content', async () => {
   await boot();
-  for (const [id, heading, probe] of [['approvals', 'Approvals', '.z-tabs'], ['learn', 'Learn', '.z-needstack'], ['query', 'Query', '.z-editor'], ['rules', 'Rules', '.z-editor'], ['health', 'Health', '.z-checkrow'], ['settings', 'Settings', '.z-tabs']]) {
+  for (const [id, heading, probe] of [['approvals', 'Approvals', '.z-tabs'], ['learn', 'Learn', '.z-tabs'], ['query', 'Query', '.z-editor'], ['rules', 'Rules', '.z-editor'], ['health', 'Health', '.z-checkrow'], ['settings', 'Settings', '.z-tabs']]) {
     await visit(id);
     assert.equal(title(), heading);
     assert.ok(document.querySelector(`.z-shell__view ${probe}`), `${id} shows ${probe}`);

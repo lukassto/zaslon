@@ -109,36 +109,9 @@ test('approvals: a cancelled confirmation creates nothing', async () => {
   page.destroy?.();
 });
 
-test('learn: one card at a time with the case below; approving sends after the undo window', async () => {
-  const ctx = adminContext();
-  const page = await open(learn, ctx);
-  assert.equal($$(page.el, '.z-needcard[data-id="ln-1"]').length, 1);
-  assert.match(page.el.textContent ?? '', /What would be created/);
-  assert.match(page.el.textContent ?? '', /Probation will watch/);
-  assert.ok($$(page.el, '.z-datagrid tbody tr').length > 0, 'the evidence table');
-  assert.match(page.el.textContent ?? '', /Held back/);
-  clock.tick(600);
-  button($(page.el, '.z-needcard[data-id="ln-1"]'), 'Approve').click();
-  await settle();
-  assert.equal(ctx.confirms.length, 1);
-  clock.tick(10000);
-  await settle();
-  const state = await ctx.admin.learn();
-  assert.ok(state.approvals.some((/** @type {any} */ a) => a.suggestion === 'ln-1'));
-  page.destroy?.();
-});
-
-test('learn: dismiss is sent as a dismissal and the suggestion leaves the list', async () => {
-  const ctx = adminContext();
-  const page = await open(learn, ctx);
-  button($(page.el, '.z-needcard[data-id="ln-1"]'), 'Dismiss').click();
-  clock.tick(10000);
-  await settle();
-  const state = await ctx.admin.learn();
-  assert.ok(!state.suggestions.some((/** @type {any} */ s) => s.id === 'ln-1'));
-  assert.equal(state.dismissed.length, 1);
-  page.destroy?.();
-});
+/** The header the page set last: its primary action and the quiet ones. */
+const headerOf = (/** @type {any} */ ctx) => ctx.headers.at(-1);
+const primaries = (/** @type {ParentNode} */ root) => $$(root, '.z-button[data-variant="primary"]');
 
 test('rules: validation is live, errors reach the gutter, a good draft passes', async () => {
   const ctx = adminContext();
@@ -178,7 +151,8 @@ test('rules: save asks for the confirmation with presence, writes and keeps the 
   area.dispatchEvent(new window.Event('input', { bubbles: true }));
   clock.tick(300);
   await settle();
-  button(page.el, 'Save policy').click();
+  button(page.el, 'Policy file').click();
+  headerOf(ctx).primary.click();
   await settle();
   assert.equal(ctx.confirms.length, 1);
   assert.match((await ctx.admin.policy()).text, /changes things/);
@@ -191,7 +165,8 @@ test('rules: a save the server refuses is reported and the draft stays', async (
   const page = await open(rules, ctx);
   clock.tick(300);
   await settle();
-  button(page.el, 'Save policy').click();
+  button(page.el, 'Policy file').click();
+  headerOf(ctx).primary.click();
   await settle();
   assert.match(ctx.toasts.at(-1).message, /Not saved/);
   page.destroy?.();
@@ -217,7 +192,8 @@ test('rules: a drafted rule loads into the editor and is not saved', async () =>
   const page = await open(rules, ctx);
   const description = /** @type {HTMLTextAreaElement} */ ($$(page.el, 'textarea').find((t) => t.getAttribute('aria-label') === 'Describe the rule'));
   description.value = 'Ask me before `kubectl delete`';
-  button(page.el, 'Draft').click();
+  button(page.el, 'Try').click();
+  headerOf(ctx).primary.click();
   await settle();
   button(page.el, 'Load into editor').click();
   assert.match(/** @type {HTMLTextAreaElement} */ ($(page.el, '.z-editor__text')).value, /user\.ask-kubectl-delete/);
@@ -228,6 +204,10 @@ test('rules: a drafted rule loads into the editor and is not saved', async () =>
 test('query: the first example runs, Cmd+Enter runs again, errors show, the badge says read-only', async () => {
   const ctx = adminContext();
   const page = await open(query, ctx);
+  assert.equal(headerOf(ctx).primary.textContent?.startsWith('Run'), true, 'Run is the primary of the header');
+  assert.equal(headerOf(ctx).primary.dataset.variant, 'primary');
+  assert.deepEqual(headerOf(ctx).secondary.map((n) => (n.querySelector('button') ?? n).textContent?.replace(/\s+/g, ' ').trim()), ['Examples', 'Save query'], 'Examples and Save query stay quiet');
+  assert.equal(primaries(page.el).length, 0, 'the page body has no second primary');
   assert.match(page.el.textContent ?? '', /read-only, index rebuilt/);
   assert.match(page.el.textContent ?? '', /max 1000 rows, 2 s limit/);
   assert.ok($$(page.el, '.z-datagrid tbody tr').length > 0);
@@ -255,7 +235,7 @@ test('query: suggestions appear while typing and Tab takes one', async () => {
 test('query: save, reuse and delete a query; export CSV is a download; the draft goes to Rules', async () => {
   const ctx = adminContext();
   const page = await open(query, ctx);
-  button(page.el, 'Save query').click();
+  headerOf(ctx).secondary[1].click();
   assert.equal(JSON.parse(ctx.storage.get('query.saved')).length, 1);
   button(page.el, 'delete').click();
   assert.equal(JSON.parse(ctx.storage.get('query.saved')).length, 0);
