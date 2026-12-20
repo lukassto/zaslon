@@ -2,6 +2,7 @@ package uiapp
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -9,7 +10,11 @@ import (
 	"github.com/lukassto/zaslon/internal/uiapi"
 )
 
-const cfgPath = "/cfg/config.yml"
+// cfgPath is joined like the backend joins it, so it also matches on Windows.
+var (
+	cfgPath  = filepath.Join("/cfg", "config.yml")
+	metaPath = filepath.Join("/cfg", "trusted-hosts.json")
+)
 
 func TestJudgeTrusted(t *testing.T) {
 	t.Parallel()
@@ -138,7 +143,7 @@ func TestAddTrustedHostRefusals(t *testing.T) {
 			if string(r.files.m[cfgPath]) != before || len(r.audit) != 0 {
 				t.Errorf("a refused add changed the file or wrote an audit entry: %q %v", r.files.m[cfgPath], r.audit)
 			}
-			if _, ok := r.files.m["/cfg/trusted-hosts.json"]; ok {
+			if _, ok := r.files.m[metaPath]; ok {
 				t.Error("a refused add wrote notes")
 			}
 		})
@@ -176,7 +181,7 @@ func TestRemoveAndNote(t *testing.T) {
 	if _, err := r.b.RemoveTrustedHost(ctx, actor(), "a.example.org"); code(err) != uiapi.CodeNotFound {
 		t.Errorf("a second removal: %v", err)
 	}
-	if strings.Contains(string(r.files.m["/cfg/trusted-hosts.json"]), "a.example.org") {
+	if strings.Contains(string(r.files.m[metaPath]), "a.example.org") {
 		t.Error("the note of a removed host stayed")
 	}
 	if len(r.prover.asked) != asked+1 || !strings.Contains(r.prover.asked[asked], "a.example.org") {

@@ -26,9 +26,14 @@ func reviewRequest(t *testing.T, command string) present.Request {
 		t.Fatal(err)
 	}
 	p := present.NewPresenter(m, cfg, h.env.Platform.Home).WithReviewer(popupCmd{shared{Env: h.env}}.popupReviewer())
-	input, _ := json.Marshal(map[string]string{"command": command})
-	raw := `{"hook_event_name":"PermissionRequest","session_id":"s","cwd":"` + h.root + `","tool_name":"Bash","tool_input":` + string(input) + `}`
-	in, err := present.ParseHookInput([]byte(raw))
+	raw, err := json.Marshal(map[string]any{
+		"hook_event_name": "PermissionRequest", "session_id": "s", "cwd": h.root,
+		"tool_name": "Bash", "tool_input": map[string]string{"command": command},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := present.ParseHookInput(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
