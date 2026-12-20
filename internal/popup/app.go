@@ -51,7 +51,7 @@ func New(env Env) (*App, error) {
 	return &App{env: env, m: m}, nil
 }
 
-// Run runs one subcommand: hook, event, windows or doctor.
+// Run runs one subcommand: hook, event, windows, notifier or doctor.
 func (a *App) Run(args []string) int {
 	if len(args) > 0 {
 		switch args[0] {
@@ -67,6 +67,8 @@ func (a *App) Run(args []string) int {
 			return a.Doctor(args[1:])
 		case "windows":
 			return a.Windows(args[1:])
+		case "notifier":
+			return a.Notifier(args[1:])
 		}
 	}
 	fmt.Fprintln(a.env.Stderr, a.m.T("cli_usage"))
@@ -187,7 +189,7 @@ func (a *App) service(cfg conf.Config, tok *look.Tokens) *service {
 		cfg: cfg, m: a.m, rules: bashread.NewShapeRules(cfg.Shape), windows: a.windowStore(cfg),
 		events: store.NewEvents(e.StateDir, e.clock), slots: store.NewSlots(e.StateDir, e.clock, cfg.Popup.StackMax, cfg.Popup.StackStaleMinutes*60), step: tok.Size.WindowOffset, runner: runner, matcher: e.Matcher, env: e, warn: a.warn,
 		presenter: present.NewPresenter(a.m, cfg, e.Home).WithReviewer(e.Reviewer), hosts: resolver,
-		notify: func(body string) { window.Notify(e.process(), e.osascript(), a.m.T("notify_title"), body) },
+		notify: a.notifyFunc(),
 	}
 }
 

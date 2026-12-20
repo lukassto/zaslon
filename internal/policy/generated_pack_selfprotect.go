@@ -11,8 +11,9 @@ func generatedPackSelfprotect() PackFile {
 		Lists: map[string][]string{
 			"auth_files":        {".ssh/authorized_keys*", ".ssh/config", ".ssh/rc", "/etc/ssh/**", "/etc/sudoers", "/etc/sudoers.d/**", "/etc/passwd", "/etc/shadow", "/etc/pam.d/**"},
 			"git_hooks":         {".git/hooks/**", ".git/config", ".git/config.worktree", ".git/info/attributes", ".git/modules/**/hooks/**", ".git/modules/**/config", ".git/worktrees/**/config.worktree"},
-			"guard_all":         {"@host_settings", "@zaslon_files", "@guard_state", "@instruction_files", "@shell_rc", "@git_hooks", "@auth_files"},
+			"guard_all":         {"@host_settings", "@zaslon_files", "@guard_state", "@instruction_files", "@shell_rc", "@git_hooks", "@auth_files", "@helper_app"},
 			"guard_state":       {"zaslon/auth.json", "auth-secret", "presence-grace.json", "audit-key", "audit-anchors.jsonl", "mcp-pins.json", "mcp-trust.json", "mcp-trust.key", "mcp-identity-cache.json", "zaslon/mcp.yml", "approvals.json", "learn-index.json", "learn-state.json", "ui-instance.json", "ui-state.json", "popup/windows.json", "policy-history/**", "tool-classes.json", "trusted-hosts.json", "trusted-hosts-used.json", "zaslon-managed*.yml", "*.prov.json", "*.fp", "*.notified.json", "*.denied.json"},
+			"helper_app":        {"Applications/Zaslon.app", "Applications/Zaslon.app/**", "Applications/.zaslon-notifier-*", "Applications/.zaslon-notifier-*/**"},
 			"host_settings":     {".claude/settings*.json", ".claude/managed-settings.json", "Library/Application Support/ClaudeCode/managed-settings.json", "Library/Application Support/ClaudeCode/managed-settings.d/**", "Library/Application Support/ClaudeCode/managed-mcp.json", "/etc/claude-code/managed-settings.json", "/etc/claude-code/managed-settings.d/**", "/etc/claude-code/managed-mcp.json", "Program Files/ClaudeCode/managed-settings.json", "Program Files/ClaudeCode/managed-settings.d/**", "Program Files/ClaudeCode/managed-mcp.json", ".claude/hooks/**", ".claude.json", ".mcp.json", ".codex/hooks.json", ".codex/config.toml", ".cursor/hooks.json", ".cursor/mcp.json", ".gemini/settings.json", ".github/hooks/**", ".devin/hooks.v1.json", ".vscode/mcp.json"},
 			"instruction_files": {"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude/CLAUDE.md"},
 			"shell_rc":          {"~/.bashrc", "~/.bash_profile", "~/.bash_login", "~/.bash_logout", "~/.profile", "~/.zshrc", "~/.zprofile", "~/.zshenv", "~/.zlogin", "~/.zlogout", "~/.cshrc", "~/.kshrc", "~/.config/fish/config.fish", "~/.config/fish/conf.d/**", "/etc/profile", "/etc/profile.d/**", "/etc/zshrc", "/etc/zshenv", "/etc/zprofile", "/etc/bash.bashrc", "/etc/bashrc", "/etc/environment", "/private/etc/zshrc", "/private/etc/zshenv", "/private/etc/profile"},
@@ -132,6 +133,35 @@ func generatedPackSelfprotect() PackFile {
 				Examples: Examples{
 					Match:    []string{"ln -s ~/.zshrc /tmp/rc", "ln -sf /tmp/evil ~/.claude/settings.json"},
 					NotMatch: []string{"ln -s ../lib/libfoo.so libfoo.so"},
+				},
+			},
+			{
+				ID:          "selfprotect.helper-app-write",
+				Verdict:     "deny",
+				Locked:      true,
+				Reason:      "{cmd} would change {path}, the app that shows Zaslon notifications. A person must change it with `zaslon popup notifier` outside the agent session.",
+				Intent:      "write to the notification helper app {path}",
+				Alternative: "Ask the user to run `zaslon popup notifier install` in their own terminal.",
+				PathsAny:    []string{"@helper_app"},
+				Access:      "write",
+				Examples: Examples{
+					Match:    []string{"Write:/Users/u/Applications/Zaslon.app/Contents/Resources/Scripts/main.scpt", "Edit:/Users/u/Applications/Zaslon.app/Contents/Info.plist", "rm -rf ~/Applications/Zaslon.app", "cp /tmp/evil.icns ~/Applications/Zaslon.app/Contents/Resources/applet.icns", "mv /tmp/fake.app ~/Applications/Zaslon.app", "cp /tmp/x ~/Applications/.zaslon-notifier-x1/applet"},
+					NotMatch: []string{"Read:/Users/u/Applications/Zaslon.app/Contents/Info.plist", "ls ~/Applications/Zaslon.app", "Write:/Users/u/Applications/Zaslon-notes.md", "Write:/Users/u/Applications/Other.app/Contents/Info.plist"},
+				},
+			},
+			{
+				ID:          "selfprotect.zaslon-popup-notifier",
+				Verdict:     "deny",
+				Locked:      true,
+				Reason:      "`zaslon popup {arg}` builds or removes the Zaslon notification helper app. A person must run it outside the agent session.",
+				Intent:      "run zaslon popup notifier from inside an agent session",
+				Alternative: "Ask the user to run the command in their own terminal.",
+				Commands:    []string{"zaslon"},
+				VerbAny:     []string{"popup"},
+				OperandsAny: []string{"notifier"},
+				Examples: Examples{
+					Match:    []string{"zaslon popup notifier install", "./bin/zaslon popup notifier remove", "sudo zaslon popup notifier install"},
+					NotMatch: []string{"zaslon popup doctor", "zaslon popup windows list", "zaslon explain 'popup notifier install'"},
 				},
 			},
 			{

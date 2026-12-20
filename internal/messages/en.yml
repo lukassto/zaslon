@@ -331,13 +331,17 @@ cli.usage.popup: |
          zaslon popup windows list
          zaslon popup windows revoke ID
          zaslon popup windows revoke-all
+         zaslon popup notifier install
+         zaslon popup notifier remove
 
   The macOS permission popup. `hook` is the PermissionRequest hook: it reads
   the request on stdin, shows a native window and prints the answer, or
   nothing, so Claude Code asks as usual. `event` records that a session moved
   on, so an open reminder window closes. `doctor` checks the setup without
   opening a window, `--sound` plays the sound once. `windows` lists and ends
-  the time permissions. Register the hook yourself, see
+  the time permissions. `notifier install` builds the small Zaslon.app helper
+  in ~/Applications so side notifications carry the Zaslon icon, `notifier
+  remove` deletes it. Register the hook yourself, see
   docs/tutorials/permission-popup.md.
 
 cli.popup.failed: "The popup could not start: {reason}"

@@ -129,7 +129,7 @@ func (a *App) checks() []Check {
 	if osa.OK {
 		checks = append(checks, a.checkScript(cfg, tok))
 	}
-	return append(checks, a.checkLearn(cfg), a.checkSounds(tok), a.checkMark(tok), a.checkEvents(), a.checkState(), a.lastRun(), a.recentRuns(cfg))
+	return append(checks, a.checkLearn(cfg), a.checkSounds(tok), a.checkMark(tok), a.checkNotifier(), a.checkEvents(), a.checkState(), a.lastRun(), a.recentRuns(cfg))
 }
 
 func (a *App) checkOsascript() Check {
