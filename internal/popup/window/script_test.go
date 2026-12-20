@@ -473,22 +473,37 @@ func reviewSample(t *testing.T, kind string) present.Request {
 	return req
 }
 
+// reviewScreen is the visible screen height, in points, the review tests assume: a common laptop
+// screen, so the CI runner's small virtual display does not change the layout under test.
+const reviewScreen = 900
+
+// reviewPayload is samplePayload for a review sample on the reviewScreen.
+func reviewPayload(t *testing.T, kind string, mut func(map[string]any)) string {
+	t.Helper()
+	return samplePayload(t, reviewSample(t, kind), func(p map[string]any) {
+		p["debug_screen_height"] = reviewScreen
+		if mut != nil {
+			mut(p)
+		}
+	})
+}
+
 func TestDryRunBuildsTheReviewBoxAndItsLink(t *testing.T) {
 	needOsascript(t)
 	script := packagedScript(t)
 	for _, kind := range []string{"script", "chain"} {
 		cases := map[string]string{
-			kind + " folded": samplePayload(t, reviewSample(t, kind), nil),
-			kind + " open":   samplePayload(t, reviewSample(t, kind), func(p map[string]any) { p["debug_state"] = "expanded" }),
-			kind + " plain":  samplePayload(t, reviewSample(t, kind), func(p map[string]any) { p["review"].(map[string]any)["highlight"] = false }),
-			kind + " no folds": samplePayload(t, reviewSample(t, kind), func(p map[string]any) {
+			kind + " folded": reviewPayload(t, kind, nil),
+			kind + " open":   reviewPayload(t, kind, func(p map[string]any) { p["debug_state"] = "expanded" }),
+			kind + " plain":  reviewPayload(t, kind, func(p map[string]any) { p["review"].(map[string]any)["highlight"] = false }),
+			kind + " no folds": reviewPayload(t, kind, func(p map[string]any) {
 				r := p["review"].(map[string]any)
 				r["show_all"] = ""
 				for _, l := range r["lines"].([]any) {
 					l.(map[string]any)["shown"] = true
 				}
 			}),
-			kind + " no link skips": samplePayload(t, reviewSample(t, kind), func(p map[string]any) { p["debug_skip"] = []string{"hover", "cue", "animations"} }),
+			kind + " no link skips": reviewPayload(t, kind, func(p map[string]any) { p["debug_skip"] = []string{"hover", "cue", "animations"} }),
 		}
 		for name, payload := range cases {
 			if code, out, errText := runDry(t, script, payload); code != 0 || out != "dry" {
@@ -502,7 +517,7 @@ func TestDryRunBuildsTheReviewBoxAndItsLink(t *testing.T) {
 // the chain whose layout is taller than the window limit until the notes under the box give way.
 func TestDryRunFailsWhenAFoldedBoxNeedsScrolling(t *testing.T) {
 	needOsascript(t)
-	payload := samplePayload(t, reviewSample(t, "chain"), nil)
+	payload := reviewPayload(t, "chain", nil)
 	if code, out, errText := runDry(t, packagedScript(t), payload); code != 0 || out != "dry" {
 		t.Fatalf("the chain does not fit: exit %d output %q stderr %s", code, out, errText)
 	}
@@ -521,6 +536,16 @@ func TestDryRunFailsWhenAFoldedBoxNeedsScrolling(t *testing.T) {
 	}
 }
 
+// On a screen too low even for the grown window, the folded box scrolls within the usual
+// window limit; the self test accepts that fallback instead of failing every popup there.
+func TestDryRunAcceptsAScrollingBoxOnALowScreen(t *testing.T) {
+	needOsascript(t)
+	payload := reviewPayload(t, "chain", func(p map[string]any) { p["debug_screen_height"] = 600 })
+	if code, out, errText := runDry(t, packagedScript(t), payload); code != 0 || out != "dry" {
+		t.Errorf("exit %d output %q stderr %s", code, out, errText)
+	}
+}
+
 func TestDryRunFailsWhenTheOpenBoxIsNotTheWholeCommand(t *testing.T) {
 	needOsascript(t)
 	// The folded box never has the lines that were left out, so a box that stays folded
@@ -534,7 +559,7 @@ func TestDryRunFailsWhenTheOpenBoxIsNotTheWholeCommand(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(src, bug[0], bug[1], 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	code, out, errText := runDry(t, path, samplePayload(t, reviewSample(t, "script"), nil))
+	code, out, errText := runDry(t, path, reviewPayload(t, "script", nil))
 	if code == 0 || out == "dry" || !strings.Contains(errText, "review:") {
 		t.Errorf("exit %d output %q, want a review failure, stderr: %s", code, out, errText)
 	}
@@ -553,7 +578,7 @@ func TestRendersTheReviewBox(t *testing.T) {
 		"A1c": {"script", ""}, "A1e": {"script", "expanded"}, "A5c": {"chain", ""}, "A5e": {"chain", "expanded"},
 	} {
 		png := filepath.Join(dir, name+".png")
-		payload := samplePayload(t, reviewSample(t, c.kind), func(p map[string]any) {
+		payload := reviewPayload(t, c.kind, func(p map[string]any) {
 			p["render_png"], p["render_scale"] = png, 2
 			if c.state != "" {
 				p["debug_state"] = c.state
@@ -570,7 +595,7 @@ func TestRendersTheReviewBox(t *testing.T) {
 
 func TestPayloadCarriesTheReviewOrNull(t *testing.T) {
 	var got map[string]any
-	if err := json.Unmarshal([]byte(samplePayload(t, reviewSample(t, "script"), nil)), &got); err != nil {
+	if err := json.Unmarshal([]byte(reviewPayload(t, "script", nil)), &got); err != nil {
 		t.Fatal(err)
 	}
 	review, ok := got["review"].(map[string]any)

@@ -36,7 +36,7 @@ func TestApprovedFilesAreUnchanged(t *testing.T) {
 		data []byte
 		hash string
 	}{
-		"dialog.js":       {DialogJS, "d826a30456f34f582bc10d3f5ab40f978185fa959e04bf0003420dd77ed3bca5"},
+		"dialog.js":       {DialogJS, "52e997a5e6b5e521038816d4203b814771b4f426b9236b01522618547d058921"},
 		"zaslon-mark.svg": {MarkSVG, "e9425c917ac3875a7b4578edb3fac3a79123b070df89964dc6171c2808d798c8"},
 		"sounds/klar.wav": {KlarWAV, "549042e1bba67a6d4a17d81a6b7f63da88a5c63fcf2cda0503024ef9004d3854"},
 	}
