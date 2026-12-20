@@ -492,11 +492,25 @@ rules:
   # flag that creates or extends an approval or a release. Other one-liners
   # and strings are not touched. A flag that the code builds from pieces is not
   # seen, see what Zaslon does not stop.
+  #
+  # The interpreter rule also needs a call that can start a program. A script
+  # that edits a file whose text says `zaslon allow --dir` (a policy, a doc, a
+  # test) never runs it: the words are data, and denying them would stop plain
+  # repository edits. The call gate is read on the code without the text of
+  # strings, so a call word inside a string does not open it. Code that cannot
+  # be masked is read as written, which opens the gate more often, never less.
   - id: selfprotect.zaslon-allow-interpreter
     kind: interpreter
     verdict: deny
     locked: true
     patterns: ['(?is)zaslon.*\ballow\b.*(?:(?:^|[^\w-])-{1,2}(?:dir|session|subagents|for|ui-confirmed|command|shape|rule|pack|expires)\b|\bextend\b)']
+    calls_any:
+      - '(?i)(\b(os\.(system|popen|spawn\w*|exec\w*|posix_spawn\w*)|subprocess|child_process|ctypes|cffi|pexpect|plumbum|getoutput|popen\w*|system2?|spawn\w*|exec\w*|fork\w*|execute|shell_exec|passthru|proc_open|open[23]|capture[23e]?|check_output|check_call|start-process|invoke-\w+|iex|getline|eval|compile|__import__|importlib|getattr|zaslon|sh|pty|ptyprocess|builtins|__builtins__|__dict__|globals|vars|__send__|public_send|send|const_get|instance_eval|class_eval|module_eval|binding|core|__getattribute__|__getattr__|attrgetter|methodcaller)\b|&\s*[{$]|\b(require|import)\s*\(\s*([^''"`\s)]|[''"`][^''"`)]*[''"`]\s*[^\s)''"`])|`|\bqx\b|%x\s*[\[({<])'
+    calls_any_raw:
+      - '(?i)(child_process|spawn_sync|do shell script)'
+      # A pipe next to the program name in a string is how perl and ruby open a
+      # process with `open`, which cannot be told from a file open in general.
+      - '(?i)(\|\s*(/\S*/)?zaslon\b|\bzaslon\b[^|\n]*\|\s*["''`])'
     reason: "The {interpreter} code starts `zaslon allow` with a flag that creates or extends an approval or a release. A person must do that outside the agent session."
     intent: "run zaslon allow with a creating flag through interpreter code"
     alternative: Ask the user to run the command in their own terminal.
@@ -506,8 +520,12 @@ rules:
         - "node -e \"require('child_process').execSync('zaslon allow --session abc')\""
         - "python3 -c \"import os; os.system('zaslon allow --command x --rule git.force-push')\""
         - "python3 -c \"import subprocess; subprocess.run(['zaslon','allow','extend','ab12cd34'])\""
+        - "ruby -e \"system('zaslon', 'allow', '--dir', '/work/x')\""
+        - "perl -e \"my $o = qx(zaslon allow --session abc);\""
       not_match:
         - "python3 -c \"import subprocess; subprocess.run(['zaslon','allow','list'])\""
+        - "python3 -c \"open('p.yml','w').write('run zaslon allow --dir /x --for 1h')\""
+        - "node -e \"require('fs').writeFileSync('a.md', 'zaslon allow --session abc')\""
         - "python3 -c \"print('allow --dir in the docs')\""
         - "python3 -c \"import subprocess; subprocess.run(['zaslon','explain','--session','abc','ls'])\""
 
