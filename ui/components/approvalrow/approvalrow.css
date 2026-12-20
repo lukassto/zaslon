@@ -3,9 +3,9 @@
     align-items: center;
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: flex;
-    gap: var(--sp-14);
+    gap: var(--sp-12);
     padding: var(--sp-8) var(--sp-12);
     transition: opacity var(--dur-mid), translate var(--dur-mid) var(--ease-out), background var(--dur-fast);
   }

@@ -2,7 +2,7 @@
   .z-filterchips {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-6);
+    gap: var(--sp-8);
     margin-top: var(--sp-8);
   }
   .z-filterchips:empty {

@@ -147,11 +147,7 @@ test('Explain: layers, facts and the next step depend on the verdict, taint and 
   assert.match(ui.Explain(props({ ...base, entry: { ...base.entry, verdict: 'ask', approval: '' }, ranAfterAsk: false })).textContent ?? '', /asked, the call did not run/);
 });
 
-test('Searchgroup and Stack and Facts and Checkrow compose their parts', () => {
-  const g = ui.Searchgroup({ title: 'r.id', verdict: 'deny', meta: ['embedded'], count: '2 entries', why: 'because', rows: [ui.Tag('row')], actions: [ui.Tag('act')] });
-  assert.equal(g.querySelectorAll('.z-searchgroup__meta').length, 1);
-  assert.ok(g.querySelector('.z-searchgroup__why') && g.querySelector('.z-searchgroup__actions'));
-  assert.equal(ui.Searchgroup({ title: 't', count: '0', rows: [] }).querySelector('.z-searchgroup__actions'), null);
+test('Stack and Facts and Checkrow compose their parts', () => {
   const s = ui.Stack({ children: [ui.Tag('a')], gap: 'lg', dir: 'aside' });
   assert.deepEqual([s.dataset.gap, s.dataset.dir], ['lg', 'aside']);
   assert.equal(ui.Facts({ rows: [['k', 'v'], ['n', ui.Tag('x')]] }).querySelectorAll('dt').length, 2);

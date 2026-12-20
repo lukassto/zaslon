@@ -24,7 +24,7 @@
   .z-menu__list {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     box-shadow: var(--sh-toast);
     display: grid;
     inset-block-start: calc(100% + var(--sp-4));
@@ -42,15 +42,15 @@
     display: none;
   }
   .z-menu__item {
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: grid;
-    gap: var(--sp-2);
-    padding: var(--sp-6) var(--sp-10);
+    gap: var(--sp-4);
+    padding: var(--sp-8) var(--sp-8);
     text-align: start;
   }
   .z-menu__item:hover,
   .z-menu__item:focus-visible {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-menu__label {
     font-weight: var(--fw-500);

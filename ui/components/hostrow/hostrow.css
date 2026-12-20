@@ -80,7 +80,7 @@
   }
   @keyframes z-hostrow-new {
     from {
-      background: var(--c-accent-soft);
+      background: var(--c-row-hover);
     }
   }
   @media (max-width: 760px) {

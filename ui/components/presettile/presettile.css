@@ -2,10 +2,10 @@
   .z-presettile {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     display: grid;
-    gap: var(--sp-6);
-    padding: var(--sp-10);
+    gap: var(--sp-8);
+    padding: var(--sp-8);
     text-align: start;
     transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
   }
@@ -16,13 +16,13 @@
     transform: scale(.985);
   }
   .z-presettile[data-state~="current"] {
-    border-color: var(--c-accent);
-    box-shadow: var(--sh-ring-accent);
+    border-color: var(--c-text);
+    box-shadow: var(--sh-ring-select);
   }
   .z-presettile__mini {
     background: var(--_pb);
     border: var(--bw-1) solid var(--_pbd);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     display: grid;
     grid-template-columns: var(--sz-34) 1fr;
     height: var(--sz-90);
@@ -33,48 +33,48 @@
     background: var(--_ps);
     border-inline-end: var(--bw-1) solid var(--_pbd);
     display: grid;
-    gap: var(--sp-5);
-    padding: var(--sp-7) var(--sp-6);
+    gap: var(--sp-4);
+    padding: var(--sp-8) var(--sp-8);
   }
   .z-presettile__side .z-presettile__line {
     background: var(--_pt3);
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     height: var(--sz-4);
     opacity: var(--op-6);
   }
   .z-presettile__logo {
     background: var(--_pa);
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     height: var(--sz-8);
-    margin-block-end: var(--sp-3);
+    margin-block-end: var(--sp-4);
     width: var(--sz-8);
   }
   .z-presettile__main {
     align-content: start;
     display: grid;
-    gap: var(--sp-6);
+    gap: var(--sp-8);
     padding: var(--sp-8);
   }
   .z-presettile__row {
     align-items: center;
     display: grid;
-    gap: var(--sp-6);
+    gap: var(--sp-8);
     grid-template-columns: var(--sz-22) 1fr var(--sz-18);
   }
   .z-presettile__main .z-presettile__line {
     background: var(--_pt);
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     height: var(--sz-4);
     opacity: var(--op-6);
   }
   .z-presettile__dim {
     background: var(--_pt3);
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     height: var(--sz-4);
     opacity: var(--op-5);
   }
   .z-presettile__chip {
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     display: block;
     height: var(--sz-8);
   }
@@ -89,9 +89,9 @@
   }
   .z-presettile__button {
     background: var(--_pa);
-    border-radius: var(--r-4);
+    border-radius: var(--r-6);
     height: var(--sz-9);
-    margin-block-start: var(--sp-2);
+    margin-block-start: var(--sp-4);
     width: var(--sz-34);
   }
   .z-presettile__name {

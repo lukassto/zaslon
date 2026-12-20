@@ -7,7 +7,7 @@ const KEYWORDS = ['inherit', 'initial', 'unset', 'revert', 'none', 'auto', 'norm
 const strict = (props) => [props, {
   ignoreVariables: true, ignoreFunctions: false, disableFix: true,
   ignoreValues: [...KEYWORDS, ...VAR_OK, ...RELATIVE],
-  message: 'Use a token: var(--c-*, --sp-*, --sz-*, --r-*, --fs-*, --sh-*, --z-*, --dur-*) from tokens.css, not "${value}" for ${property}.',
+  message: 'Use a token: var(--c-*, --cmp-*, --sp-*, --sz-*, --r-*, --fs-*, --sh-*, --z-*, --dur-*) from tokens.css, not "${value}" for ${property}.',
 }];
 
 export default {
@@ -19,7 +19,10 @@ export default {
     'color-no-hex': true,
     'color-named': 'never',
     'function-disallowed-list': ['rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'color', 'color-mix', 'light-dark'],
-    'declaration-property-value-disallowed-list': { '/^(?!--)/': [RAW_UNIT] },
+    // Components read semantic tokens, never a primitive, and never the accent or the human colour directly: those reach a
+    // component only through a --cmp-* role that tokens/derived.tokens.json assigns (button fill, focus ring, tab indicator,
+    // switch, check box, queue count). That keeps the accent to the places the design allows.
+    'declaration-property-value-disallowed-list': [{ '/^(?!--)/': [RAW_UNIT, String.raw`/var\(--p-/`, String.raw`/var\(--c-(?:accent|signal)/`] }, { message: (property, value) => `${value} is not allowed for ${property}: use a semantic token (--c-*, --sp-*, --fs-*); primitives and the accent reach a component only through a --cmp-* role.` }],
     'scale-unlimited/declaration-strict-value': strict([
       '/color$/', 'fill', 'stroke', 'z-index', 'opacity', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing',
       'border-radius', 'box-shadow', '/^border(-[a-z]+)*-width$/', 'transition-duration', 'animation-duration',
@@ -33,7 +36,7 @@ export default {
     'max-nesting-depth': [2, { ignore: ['blockless-at-rules'] }],
     'selector-class-pattern': ['^z-[a-z0-9]+(?:__[a-z0-9]+)?$', { message: 'Classes are z-<block> or z-<block>__<part>; variants and states are data attributes.' }],
     'selector-attribute-name-disallowed-list': ['style'],
-    'custom-property-pattern': ['^(?:p|c|sp|r|fs|lh|ls|fw|ff|sh|z|dur|ease|bw|op|sz|cp)-[a-z0-9-]+$|^_[a-z0-9-]+$'],
+    'custom-property-pattern': ['^(?:p|c|sp|r|fs|lh|ls|fw|ff|sh|z|dur|ease|bw|op|sz|cp|cmp)-[a-z0-9-]+$|^_[a-z0-9-]+$'],
     'layer-name-pattern': '^(tokens|base|components|utilities)$',
     'media-feature-name-value-allowed-list': { 'max-width': ['/^(?:560|760|980)px$/'], 'min-width': ['/^561px$/'] },
     'at-rule-disallowed-list': ['import'],

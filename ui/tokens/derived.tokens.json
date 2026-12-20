@@ -1,19 +1,13 @@
 {
   "c": {
-    "hover": {
+    "row-hover": {
       "$value": "color-mix(in oklab, {c.text} 6%, transparent)",
       "$extensions": {
         "zaslon.css": true
       }
     },
-    "press": {
-      "$value": "color-mix(in oklab, {c.text} 10%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "accent-soft": {
-      "$value": "color-mix(in oklab, {c.accent} 16%, transparent)",
+    "fill-on-accent": {
+      "$value": "color-mix(in oklab, {c.accent-ink} 30%, transparent)",
       "$extensions": {
         "zaslon.css": true
       }
@@ -29,156 +23,62 @@
       "$extensions": {
         "zaslon.css": true
       }
+    }
+  },
+  "cmp": {
+    "button-primary-bg": {
+      "$value": "{c.accent-solid}"
     },
-    "allow-16": {
-      "$value": "color-mix(in oklab, {c.allow} 16%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-primary-bg-hover": {
+      "$value": "{c.accent-hover}"
     },
-    "allow-75": {
-      "$value": "color-mix(in oklab, {c.allow} 75%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-primary-fg": {
+      "$value": "{c.accent-ink}"
     },
-    "accent-88-text": {
-      "$value": "color-mix(in oklab, {c.accent} 88%, {c.text})",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-secondary-bg": {
+      "$value": "{c.surface-2}"
     },
-    "accent-60": {
-      "$value": "color-mix(in oklab, {c.accent} 60%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-secondary-bg-hover": {
+      "$value": "{c.overlay}"
     },
-    "text-6": {
-      "$value": "color-mix(in oklab, {c.text} 6%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-secondary-border": {
+      "$value": "{c.border}"
     },
-    "signal-10-surface": {
-      "$value": "color-mix(in oklab, {c.signal} 10%, {c.surface})",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-ghost-bg-hover": {
+      "$value": "{c.row-hover}"
     },
-    "ask-60-border": {
-      "$value": "color-mix(in oklab, {c.ask} 60%, {c.border})",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-danger-fg": {
+      "$value": "{c.deny}"
     },
-    "accent-ink-30": {
-      "$value": "color-mix(in oklab, {c.accent-ink} 30%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "button-danger-bg-hover": {
+      "$value": "{c.deny-bg}"
     },
-    "accent-30": {
-      "$value": "color-mix(in oklab, {c.accent} 30%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "input-bg": {
+      "$value": "{c.sunken}"
     },
-    "accent-45-bg": {
-      "$value": "color-mix(in oklab, {c.accent} 45%, {c.bg})",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "input-border": {
+      "$value": "{c.border}"
     },
-    "allow-55-border": {
-      "$value": "color-mix(in oklab, {c.allow} 55%, {c.border})",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "focus-ring": {
+      "$value": "{c.accent}"
     },
-    "allow-10": {
-      "$value": "color-mix(in oklab, {c.allow} 10%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "tab-indicator": {
+      "$value": "{c.accent-hover}"
     },
-    "allow-20": {
-      "$value": "color-mix(in oklab, {c.allow} 20%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "switch-on": {
+      "$value": "{c.accent-hover}"
     },
-    "border-50": {
-      "$value": "color-mix(in oklab, {c.border} 50%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "check-accent": {
+      "$value": "{c.accent-hover}"
     },
-    "ask-9": {
-      "$value": "color-mix(in oklab, {c.ask} 9%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "selection-bg": {
+      "$value": "{c.accent-subtle}"
     },
-    "surface-55-bg": {
-      "$value": "color-mix(in oklab, {c.surface} 55%, {c.bg})",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "queue-count-bg": {
+      "$value": "{c.signal}"
     },
-    "accent-50-border": {
-      "$value": "color-mix(in oklab, {c.accent} 50%, {c.border})",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "deny-50-border": {
-      "$value": "color-mix(in oklab, {c.deny} 50%, {c.border})",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "accent-ink-35": {
-      "$value": "color-mix(in oklab, {c.accent-ink} 35%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "border-55": {
-      "$value": "color-mix(in oklab, {c.border} 55%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "accent-60-bg": {
-      "$value": "color-mix(in oklab, {c.accent} 60%, {c.bg})",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "text-3-55-bg": {
-      "$value": "color-mix(in oklab, {c.text-3} 55%, {c.bg})",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "accent-16": {
-      "$value": "color-mix(in oklab, {c.accent} 16%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "allow-60": {
-      "$value": "color-mix(in oklab, {c.allow} 60%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "accent-35": {
-      "$value": "color-mix(in oklab, {c.accent} 35%, transparent)",
-      "$extensions": {
-        "zaslon.css": true
-      }
+    "queue-count-fg": {
+      "$value": "{c.signal-ink}"
     }
   },
   "sh": {
@@ -188,62 +88,50 @@
         "zaslon.css": true
       }
     },
+    "inset-mark": {
+      "$value": "inset 2px 0 0 {c.text-3}",
+      "$extensions": {
+        "zaslon.css": true
+      }
+    },
+    "ring-select": {
+      "$value": "0 0 0 2px {c.border-strong}",
+      "$extensions": {
+        "zaslon.css": true
+      }
+    },
+    "underline-text": {
+      "$value": "0 1px 0 {c.text-3}",
+      "$extensions": {
+        "zaslon.css": true
+      }
+    },
     "dialog": {
-      "$value": "0 24px 60px rgba(0, 0, 0, .45)",
+      "$value": "0 16px 48px rgba(0, 0, 0, .55)",
       "$extensions": {
         "zaslon.css": true
       }
     },
     "toast": {
-      "$value": "0 10px 30px rgba(0, 0, 0, .35)",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "inset-accent": {
-      "$value": "inset 2px 0 0 {c.accent}",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "span-underline": {
-      "$value": "0 1px 0 {c.accent}",
+      "$value": "0 8px 24px rgba(0, 0, 0, .4)",
       "$extensions": {
         "zaslon.css": true
       }
     },
     "palette": {
-      "$value": "0 30px 80px rgba(0, 0, 0, .5)",
+      "$value": "0 16px 48px rgba(0, 0, 0, .55)",
       "$extensions": {
         "zaslon.css": true
       }
     },
     "side": {
-      "$value": "-20px 0 40px rgba(0, 0, 0, .25)",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "inset-accent-1": {
-      "$value": "inset 0 0 0 1px {c.accent}",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "ring-accent": {
-      "$value": "0 0 0 3px {c.accent-soft}",
-      "$extensions": {
-        "zaslon.css": true
-      }
-    },
-    "tab-underline": {
-      "$value": "inset 0 -2px 0 {c.accent}",
+      "$value": "-16px 0 40px rgba(0, 0, 0, .3)",
       "$extensions": {
         "zaslon.css": true
       }
     },
     "savebar": {
-      "$value": "0 -10px 30px rgba(0, 0, 0, .25)",
+      "$value": "0 -8px 24px rgba(0, 0, 0, .25)",
       "$extensions": {
         "zaslon.css": true
       }

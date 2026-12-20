@@ -5,16 +5,16 @@
   }
   .z-sessionlist__item {
     border: var(--bw-1) solid transparent;
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: grid;
-    gap: var(--sp-2);
-    padding: var(--sp-8) var(--sp-10);
+    gap: var(--sp-4);
+    padding: var(--sp-8) var(--sp-8);
   }
   .z-sessionlist__item:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-sessionlist__item[data-state~="on"] {
-    background: var(--c-accent-soft);
+    background: var(--c-row-hover);
   }
   .z-sessionlist__top {
     align-items: center;
@@ -32,11 +32,11 @@
   }
   .z-sessionlist__badge {
     background: var(--c-ask);
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     color: var(--c-ask-ink);
-    font-size: var(--fs-10);
-    font-weight: var(--fw-700);
+    font-size: var(--fs-12);
+    font-weight: var(--fw-600);
     margin-inline-start: auto;
-    padding: var(--sp-1) var(--sp-6);
+    padding: var(--sp-4) var(--sp-8);
   }
 }

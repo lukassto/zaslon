@@ -70,6 +70,11 @@ export class NeedsStore {
     return this.#cache.length;
   }
 
+  /** @param {string} type A need type, for example `learn`. @returns {number} How many open decisions are of that type. */
+  countOf(type) {
+    return this.#cache.filter((n) => n.type === type).length;
+  }
+
   /** @param {string} id @returns {import('../api/types.js').Need | null} */
   get(id) {
     return this.#all.find((n) => n.id === id) ?? null;

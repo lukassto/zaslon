@@ -1,21 +1,21 @@
 @layer components {
   .z-codeblock[data-variant="detail"] {
-    background: var(--c-text-6);
+    background: var(--c-code);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: block;
-    font-size: var(--fs-12-5);
+    font-size: var(--fs-12);
     margin: 0;
-    padding: var(--sp-10) var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
     white-space: pre-wrap;
     word-break: break-all;
   }
   .z-codeblock__span {
-    background: var(--c-accent-30);
-    border-radius: var(--r-2);
-    box-shadow: var(--sh-span-underline);
+    background: var(--c-overlay);
+    border-radius: var(--r-6);
+    box-shadow: var(--sh-underline-text);
     color: inherit;
-    padding: 0 var(--sp-1);
+    padding: 0 var(--sp-4);
   }
   .z-codeblock__pre {
     color: var(--c-text-2);
@@ -41,12 +41,12 @@
     color: var(--c-text-2);
   }
   .z-codeblock[data-variant="card"] {
-    background: var(--c-text-6);
+    background: var(--c-code);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-md);
-    font-size: var(--fs-12-5);
+    border-radius: var(--r-8);
+    font-size: var(--fs-12);
     margin: 0;
-    padding: var(--sp-9) var(--sp-11);
+    padding: var(--sp-8) var(--sp-12);
     white-space: pre-wrap;
     word-break: break-all;
   }
@@ -54,7 +54,7 @@
     color: var(--c-allow);
   }
   .z-codeblock__pre [data-state~="lit"] {
-    color: var(--c-accent);
+    color: var(--c-text);
   }
   .z-codeblock__pre [data-state~="null"] {
     color: var(--c-text-3);

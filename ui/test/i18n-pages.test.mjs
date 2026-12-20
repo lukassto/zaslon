@@ -6,7 +6,6 @@ import { flush, makeContext } from './helpers/app.mjs';
 import { fakeClock, installDom } from './helpers/dom.mjs';
 import { render as health } from '../pages/health.js';
 import { render as rules } from '../pages/rules.js';
-import { render as search } from '../pages/search.js';
 import { lifetime } from '../pages/kit.js';
 import { i18n } from '../lib/i18n.js';
 
@@ -28,19 +27,6 @@ test('a lifetime reads right in the plural forms of each language', () => {
   i18n.setLocale('ru');
   assert.deepEqual([1, 2, 5, 11, 21, 22, 25].map(days), ['1 день', '2 дня', '5 дней', '11 дней', '21 день', '22 дня', '25 дней']);
   assert.equal(lifetime(4 * 3600), '4 ч');
-});
-
-test('Search: a chip in any language runs the English query the server understands', async () => {
-  i18n.setLocale('de');
-  const el = /** @type {HTMLElement} */ (search(makeContext()).el);
-  document.body.appendChild(el);
-  await flush();
-  const chip = [...el.querySelectorAll('.z-empty .z-button')].find((b) => b.textContent === 'Kubernetes-Secrets');
-  assert.ok(chip, 'the chip is German');
-  /** @type {HTMLElement} */ (chip).click();
-  await flush();
-  assert.equal(/** @type {HTMLInputElement} */ (el.querySelector('input')).value, 'kubernetes secrets');
-  assert.ok(el.querySelector('.z-searchgroup'), 'the English query finds rules');
 });
 
 test('Health: the index state is shown through its label', async () => {

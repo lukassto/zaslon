@@ -2,7 +2,7 @@
   .z-themepreview {
     background: var(--c-bg);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     display: grid;
     grid-template-columns: var(--sz-150) minmax(0, 1fr);
     min-height: var(--sz-220);
@@ -11,39 +11,39 @@
   }
   .z-themepreview__side {
     align-content: start;
-    background: var(--c-surface-55-bg);
+    background: var(--c-sunken);
     border-inline-end: var(--bw-1) solid var(--c-border);
     display: grid;
-    gap: var(--sp-2);
-    padding: var(--sp-10) var(--sp-8);
+    gap: var(--sp-4);
+    padding: var(--sp-8) var(--sp-8);
   }
   .z-themepreview__brand {
     align-items: center;
     display: flex;
     gap: var(--sp-8);
-    padding: var(--sp-2) var(--sp-6) var(--sp-8);
+    padding: var(--sp-4) var(--sp-8) var(--sp-8);
   }
   .z-themepreview__nav {
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     color: var(--c-text-2);
-    font-size: var(--fs-12-5);
-    padding: var(--sp-5) var(--sp-8);
+    font-size: var(--fs-12);
+    padding: var(--sp-4) var(--sp-8);
   }
   .z-themepreview__nav[data-state~="on"] {
-    background: var(--c-accent-soft);
-    box-shadow: var(--sh-inset-accent);
+    background: var(--c-row-hover);
+    box-shadow: var(--sh-inset-mark);
     color: var(--c-text);
   }
   .z-themepreview__foot {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
-    margin-block-start: var(--sp-14);
-    padding: 0 var(--sp-6);
+    font-size: var(--fs-12);
+    margin-block-start: var(--sp-12);
+    padding: 0 var(--sp-8);
   }
   .z-themepreview__main {
     align-content: start;
     display: grid;
-    gap: var(--sp-10);
+    gap: var(--sp-8);
     min-width: 0;
     padding: var(--sp-12);
   }
@@ -65,9 +65,9 @@
   .z-themepreview__row {
     align-items: center;
     display: grid;
-    gap: var(--sp-10);
+    gap: var(--sp-8);
     grid-template-columns: var(--sz-58) auto minmax(0, var(--sz-120)) minmax(0, 1fr);
-    padding: var(--sp-2) var(--sp-4);
+    padding: var(--sp-4) var(--sp-4);
   }
   .z-themepreview__time,
   .z-themepreview__rule {

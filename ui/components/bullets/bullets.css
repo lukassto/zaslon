@@ -2,11 +2,11 @@
   .z-bullets {
     color: var(--c-text-2);
     display: grid;
-    font-size: var(--fs-12-5);
+    font-size: var(--fs-12);
     gap: var(--sp-4);
   }
   .z-bullets li {
-    padding-inline-start: var(--sp-14);
+    padding-inline-start: var(--sp-12);
     position: relative;
   }
   .z-bullets li::before {
@@ -14,8 +14,8 @@
     border-radius: var(--r-round);
     content: "";
     height: var(--sz-4);
-    inset-block-start: var(--sp-7);
-    inset-inline-start: var(--sp-2);
+    inset-block-start: var(--sp-8);
+    inset-inline-start: var(--sp-4);
     position: absolute;
     width: var(--sz-4);
   }

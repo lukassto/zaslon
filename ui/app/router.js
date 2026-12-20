@@ -32,12 +32,13 @@ export function formatHash(id, params = {}) {
  * @property {(page: import('./context.js').PageDef, params: Record<string, string>, unknown: string | null) => void} onNavigate Called before the page is built, for the title and the nav. `unknown` is the hash that matched no page, else null.
  * @property {(node: Node | null) => void} place Puts the page into the view; null clears it.
  * @property {(run: () => void) => void} [transition] Wraps the swap, for view transitions.
+ * @property {(route: { id: string, params: Record<string, string> }) => { hash: string, then?: () => void } | null} [redirect] Sends an old address somewhere else (the address is replaced, so Back does not return to it); `then` runs once the new page is mounted.
  */
 
 /**
  * @param {RouterOptions} options
  */
-export function createRouter({ pages, mount, onNavigate, place, transition = (run) => run() }) {
+export function createRouter({ pages, mount, onNavigate, place, transition = (run) => run(), redirect = () => null }) {
   /** @type {import('./context.js').PageInstance | null} */
   let current = null;
   let serial = 0;
@@ -45,12 +46,17 @@ export function createRouter({ pages, mount, onNavigate, place, transition = (ru
   /** @type {import('./context.js').PageDef} */
   let currentPage = pages[0];
 
-  async function swap() {
-    const { id, params } = parseHash(window.location.hash);
+  /** An empty hash is the start page; any other hash that names no page is a wrong link, and the person is told so. */
+  function resolve(/** @type {string} */ id) {
     const found = pages.find((p) => p.id === id);
-    const page = found ?? pages[0];
-    // An empty hash is the start page; any other hash that names no page is a wrong link, and the person is told so.
-    const unknown = found || isStart(window.location.hash) ? null : window.location.hash;
+    return { page: found ?? pages[0], unknown: found || isStart(window.location.hash) ? null : window.location.hash };
+  }
+
+  async function swap() {
+    const moved = redirect(parseHash(window.location.hash));
+    if (moved) window.history.replaceState(null, '', moved.hash);
+    const { id, params } = parseHash(window.location.hash);
+    const { page, unknown } = resolve(id);
     const mine = ++serial;
     onNavigate(page, params, unknown);
     currentPage = page;
@@ -67,6 +73,7 @@ export function createRouter({ pages, mount, onNavigate, place, transition = (ru
     if (first) run();
     else transition(run);
     first = false;
+    moved?.then?.();
   }
 
   return {

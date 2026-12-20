@@ -5,37 +5,34 @@
       "$value": "{p.color.void-900}"
     },
     "surface": {
-      "$value": "{p.color.void-800}"
+      "$value": "{p.color.void-850}"
     },
     "surface-2": {
-      "$value": "{p.color.void-700}"
+      "$value": "{p.color.void-800}"
     },
     "border": {
-      "$value": "{p.color.slate-500-a30}"
+      "$value": "{p.color.line-700}"
     },
     "text": {
-      "$value": "{p.color.paper-100}"
+      "$value": "{p.color.paper-50}"
     },
     "text-2": {
-      "$value": "{p.color.paper-100-a64}"
+      "$value": "{p.color.paper-300}"
     },
     "text-3": {
-      "$value": "{p.color.slate-500}"
+      "$value": "{p.color.slate-400}"
     },
     "accent": {
-      "$value": "{p.color.orchid-glow}"
+      "$value": "{p.color.orchid-400}"
     },
     "accent-ink": {
-      "$value": "{p.color.void-900}"
+      "$value": "{p.color.white}"
     },
     "signal": {
-      "$value": "{p.color.acid-500}"
-    },
-    "signal-text": {
-      "$value": "{p.color.acid-500}"
+      "$value": "{p.color.acid}"
     },
     "signal-ink": {
-      "$value": "{p.color.ink-900}"
+      "$value": "{p.color.ink}"
     },
     "allow": {
       "$value": "{p.color.green-400}"
@@ -44,13 +41,49 @@
       "$value": "{p.color.amber-400}"
     },
     "ask-ink": {
-      "$value": "{p.color.ink-900}"
+      "$value": "{p.color.ink}"
     },
     "deny": {
       "$value": "{p.color.red-400}"
     },
     "deny-ink": {
-      "$value": "{p.color.ink-900}"
+      "$value": "{p.color.ink}"
+    },
+    "sunken": {
+      "$value": "{p.color.void-950}"
+    },
+    "overlay": {
+      "$value": "{p.color.void-750}"
+    },
+    "code": {
+      "$value": "{p.color.void-code}"
+    },
+    "border-subtle": {
+      "$value": "{p.color.line-850}"
+    },
+    "border-strong": {
+      "$value": "{p.color.line-600}"
+    },
+    "text-disabled": {
+      "$value": "{p.color.slate-600}"
+    },
+    "allow-bg": {
+      "$value": "{p.color.green-950}"
+    },
+    "ask-bg": {
+      "$value": "{p.color.amber-950}"
+    },
+    "deny-bg": {
+      "$value": "{p.color.red-950}"
+    },
+    "accent-solid": {
+      "$value": "{p.color.orchid-600}"
+    },
+    "accent-hover": {
+      "$value": "{p.color.orchid-500}"
+    },
+    "accent-subtle": {
+      "$value": "{p.color.orchid-950}"
     }
   }
 }

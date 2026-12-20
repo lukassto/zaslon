@@ -1,16 +1,18 @@
 @layer components {
   .z-link {
-    color: var(--c-accent);
-    text-decoration: none;
+    color: var(--c-text);
+    text-decoration: underline;
+    text-decoration-color: var(--c-border-strong);
+    text-underline-offset: var(--sp-4);
   }
   .z-link:hover {
-    text-decoration: underline;
+    text-decoration-color: var(--c-text);
   }
   .z-link[data-variant="quiet"] {
     color: var(--c-text-3);
     font-size: var(--fs-12);
     text-decoration: underline;
-    text-underline-offset: var(--sp-3);
+    text-underline-offset: var(--sp-4);
   }
   .z-link[data-variant="quiet"]:hover {
     color: var(--c-text);

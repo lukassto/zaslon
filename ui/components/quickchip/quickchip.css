@@ -5,17 +5,17 @@
     color: var(--c-text-2);
     font-size: var(--fs-12);
     height: var(--sz-24);
-    padding: 0 var(--sp-10);
+    padding: 0 var(--sp-8);
     transition: border-color var(--dur-fast), color var(--dur-fast);
   }
   .z-quickchip:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
     border-color: var(--c-text-3);
     color: var(--c-text);
   }
   .z-quickchip[data-state~="on"] {
-    background: var(--c-accent-soft);
-    border-color: var(--c-accent-50-border);
+    background: var(--c-row-hover);
+    border-color: var(--c-border-strong);
     color: var(--c-text);
   }
 }

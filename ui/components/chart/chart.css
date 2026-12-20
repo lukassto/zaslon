@@ -2,9 +2,9 @@
   .z-chart {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     max-width: var(--sz-520);
-    padding: var(--sp-10) var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
   }
   .z-chart__head {
     display: flex;
@@ -13,9 +13,7 @@
   }
   .z-chart__title {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
-    letter-spacing: var(--ls-06);
-    text-transform: uppercase;
+    font-size: var(--fs-12);
   }
   .z-chart__summary {
     color: var(--c-text-2);
@@ -24,11 +22,11 @@
   .z-chart__plot {
     display: block;
     height: var(--sz-90);
-    margin: var(--sp-6) 0 var(--sp-2);
+    margin: var(--sp-8) 0 var(--sp-4);
     width: 100%;
   }
   .z-chart__line {
-    stroke: var(--c-accent);
+    stroke: var(--c-text);
     stroke-linejoin: round;
     stroke-width: var(--bw-1-5);
   }
@@ -44,7 +42,7 @@
   .z-chart__labels {
     color: var(--c-text-3);
     display: flex;
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     justify-content: space-between;
   }
 }

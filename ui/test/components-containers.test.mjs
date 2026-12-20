@@ -153,7 +153,7 @@ test('Dialog: confirm is locked, cancel and Escape resolve false, validation blo
   const result = d.show();
   assert.equal(d.confirm.disabled, true);
   assert.ok(hasState(d.confirm, 'locking'));
-  assert.equal(d.confirm.querySelector('.z-dialog__lockbar') !== null, true);
+  assert.ok(d.confirm.querySelector('.z-button__fill'), 'the lock fills the confirm button');
   clock.tick(dialogMod.LOCK_MS - 1);
   assert.equal(d.confirm.disabled, true);
   clock.tick(1);
@@ -205,6 +205,40 @@ test('Drawer: open, close, Escape, focus returns to the opener', () => {
   d.open();
   /** @type {HTMLElement} */ (d.el.querySelector('.z-iconbutton')).click();
   assert.equal(d.isOpen(), false);
+});
+
+test('Palette: items from the server join after a pause, only for the same words, and a failure changes nothing', async () => {
+  const asked = [];
+  let fail = false;
+  const server = [{ group: 'Decisions', label: 'git push --force', run: () => {} }];
+  const p = ui.Palette({
+    search: () => [{ group: 'Pages', label: 'Go to Activity', run: () => {} }],
+    searchMore: async (q) => { asked.push(q); if (fail) throw new Error('down'); return server; },
+  });
+  document.body.appendChild(p.el);
+  p.open('');
+  const input = /** @type {HTMLInputElement} */ (p.el.querySelector('input'));
+  input.value = 'f';
+  fire(input, 'input');
+  clock.tick(500);
+  assert.deepEqual(asked, [], 'one character is too little to ask the server');
+  input.value = 'force';
+  fire(input, 'input');
+  clock.tick(100);
+  assert.deepEqual(asked, [], 'it waits for a pause in typing');
+  clock.tick(60);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(asked, ['force']);
+  assert.deepEqual([...p.el.querySelectorAll('.z-palette__group')].map((g) => g.textContent), ['Pages', 'Decisions']);
+  input.value = 'forced';
+  fire(input, 'input');
+  assert.equal(p.el.querySelectorAll('.z-palette__group').length, 1, 'new words clear the old server items at once');
+  fail = true;
+  clock.tick(200);
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(p.el.querySelectorAll('.z-palette__group').length, 1, 'an error leaves the quick items as they are');
 });
 
 test('Palette: filter, arrows, Enter runs, backdrop click closes', () => {
@@ -272,33 +306,53 @@ test('Console: open, close, dock, commands, log, sections, Escape', () => {
   press(c.el, 'Escape');
   assert.equal(c.isOpen(), false);
   assert.equal(states.at(-1)?.open, false);
-  let toggled = 0;
-  ui.ConsoleToggle({ onClick: () => { toggled += 1; } }).click();
-  assert.equal(toggled, 1);
 });
 
-test('Armbar: switch requests, caller arms, nudge restarts', () => {
+test('StatusBar: the write switch asks, the caller arms, the idle time and the keys show', () => {
   const asked = [];
-  const bar = ui.Armbar({ onToggle: (v) => asked.push(v) });
-  const sw = /** @type {HTMLElement} */ (bar.el.querySelector('.z-switch'));
+  let consoled = 0;
+  const bar = ui.StatusBar({ onWrite: (v) => asked.push(v), onConsole: () => { consoled += 1; } });
+  const sw = /** @type {HTMLElement} */ (bar.el.querySelector('.z-statusbar__write'));
   sw.click();
   assert.deepEqual(asked, [true]);
   assert.equal(sw.getAttribute('aria-checked'), 'false', 'the switch waits for the confirmation');
+  assert.equal(bar.el.querySelector('.z-statusbar__state')?.textContent, 'Read-only');
+  assert.equal(bar.el.querySelector('.z-statusbar__hintword')?.textContent, 'Enable changes');
   bar.setArmed(true);
   assert.equal(sw.getAttribute('aria-checked'), 'true');
   assert.ok(hasState(bar.el, 'armed'));
-  assert.equal(bar.el.querySelector('.z-armbar__state')?.textContent, 'Changes enabled');
-  bar.setArmed(false);
-  assert.equal(bar.el.querySelector('.z-armbar__state')?.textContent, 'Read-only');
-  bar.setIdle('idle stop 29:00');
-  assert.equal(bar.el.querySelector('.z-armbar__idle')?.textContent, 'idle stop 29:00');
-  bar.nudge();
-  assert.ok(hasState(bar.el, 'nudge'));
-  asked.length = 0;
-  /** @type {HTMLElement} */ (bar.el.querySelector('.z-armbar__state')).click();
-  /** @type {HTMLElement} */ (bar.el.querySelector('.z-armbar__label span')).click();
-  assert.deepEqual(asked, [true, true], 'the whole pill asks, the switch itself only once');
+  assert.equal(bar.el.querySelector('.z-statusbar__state')?.textContent, 'Changes enabled');
+  bar.setIdle('stops in 29:00');
+  assert.equal(bar.el.querySelector('.z-statusbar__hintword')?.textContent, 'stops in 29:00');
   sw.click();
-  assert.equal(asked.length, 3);
+  assert.deepEqual(asked, [true, false], 'a second click asks to turn them off');
+  bar.setArmed(false);
+  assert.equal(bar.el.querySelector('.z-statusbar__hintword')?.textContent, 'Enable changes');
+  bar.nudge();
+  assert.ok(hasState(sw, 'nudge'));
+  bar.setHints([['a', 'approve'], ['d', 'dismiss']]);
+  assert.equal(bar.el.querySelectorAll('.z-statusbar__hint').length, 2);
+  bar.setHook('Hook p50 3.0 ms');
+  bar.setLast(null);
+  assert.equal(/** @type {HTMLElement} */ (bar.el.querySelectorAll('.z-statusbar__item')[2]).hidden, true, 'no event yet, nothing shown');
+  bar.toggle.click();
+  assert.equal(consoled, 1);
+  bar.setConsoleOpen(true);
+  assert.equal(bar.toggle.getAttribute('aria-pressed'), 'true');
+});
+
+test('Banner: shows while changes are on, names the time left and turns them off', () => {
+  let off = 0;
+  const banner = ui.Banner({ onTurnOff: () => { off += 1; } });
+  assert.equal(banner.el.hidden, true);
+  banner.show(true);
+  banner.setLeft('(29:00)');
+  assert.equal(banner.el.hidden, false);
+  assert.match(banner.el.textContent ?? '', /Changes are enabled\./);
+  assert.match(banner.el.textContent ?? '', /29:00/);
+  /** @type {HTMLElement} */ (banner.el.querySelector('.z-button')).click();
+  assert.equal(off, 1);
+  banner.show(false);
+  assert.equal(banner.el.hidden, true);
 });
 

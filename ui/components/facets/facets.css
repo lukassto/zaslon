@@ -1,73 +1,71 @@
 @layer components {
   .z-facets {
     display: grid;
-    gap: var(--sp-2);
+    gap: var(--sp-4);
     position: sticky;
     top: 0;
   }
   .z-facets__title {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     font-weight: var(--fw-600);
-    letter-spacing: var(--ls-06);
     padding: var(--sp-4) var(--sp-8);
-    text-transform: uppercase;
   }
   .z-facets__filters {
     display: none;
   }
   .z-facets__toggle {
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     color: var(--c-text-2);
     display: flex;
     font-weight: var(--fw-500);
     justify-content: space-between;
-    padding: var(--sp-5) var(--sp-8);
+    padding: var(--sp-4) var(--sp-8);
     width: 100%;
   }
   .z-facets__toggle:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-facets__group[data-state~="open"] > .z-facets__toggle {
     color: var(--c-text);
   }
   .z-facets__picks {
-    color: var(--c-accent);
-    font-size: var(--fs-11);
+    color: var(--c-text-2);
+    font-size: var(--fs-12);
   }
   .z-facets__body {
     display: grid;
-    gap: var(--sp-1);
-    padding: var(--sp-2) 0 var(--sp-6);
+    gap: var(--sp-4);
+    padding: var(--sp-4) 0 var(--sp-8);
   }
   .z-facets__empty {
     color: var(--c-text-3);
-    padding: var(--sp-3) var(--sp-8) var(--sp-3) var(--sp-12);
+    padding: var(--sp-4) var(--sp-8) var(--sp-4) var(--sp-12);
   }
   .z-facets__option,
   .z-facets__other {
     align-items: center;
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: flex;
     gap: var(--sp-8);
-    padding: var(--sp-3) var(--sp-8) var(--sp-3) var(--sp-12);
+    padding: var(--sp-4) var(--sp-8) var(--sp-4) var(--sp-12);
     transition: background var(--dur-fast);
   }
   .z-facets__option:hover,
   .z-facets__other:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-facets__box {
     border: var(--bw-1) solid var(--c-text-3);
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     flex: none;
     height: var(--sz-12);
     transition: background var(--dur-fast);
     width: var(--sz-12);
   }
   .z-facets__option[data-state~="on"] .z-facets__box {
-    background: var(--c-accent);
-    border-color: var(--c-accent);
+    background: var(--cmp-check-accent);
+    border-color: var(--cmp-check-accent);
   }
   .z-facets__text {
     flex: 1;
@@ -78,7 +76,7 @@
   }
   .z-facets__num {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
   }
   .z-facets__other {
     color: var(--c-text-2);
@@ -88,7 +86,7 @@
     border-bottom: var(--bw-1-5) solid var(--c-text-3);
     flex: none;
     height: var(--sz-7);
-    margin: 0 var(--sp-3);
+    margin: 0 var(--sp-4);
     transform: rotate(-45deg);
     transition: transform var(--dur-mid) var(--ease-spring);
     width: var(--sz-7);
@@ -100,9 +98,9 @@
     animation: z-page var(--dur-mid) var(--ease-out);
     border-inline-start: var(--bw-1) solid var(--c-border);
     display: grid;
-    gap: var(--sp-1);
-    margin-inline-start: var(--sp-6);
-    padding-inline-start: var(--sp-10);
+    gap: var(--sp-4);
+    margin-inline-start: var(--sp-8);
+    padding-inline-start: var(--sp-8);
   }
   .z-facets__filters[aria-expanded="true"] .z-facets__chevron {
     transform: rotate(45deg);
@@ -117,12 +115,12 @@
     .z-facets__filters {
       align-items: center;
       border: var(--bw-1) solid var(--c-border);
-      border-radius: var(--r-md);
+      border-radius: var(--r-8);
       color: var(--c-text-2);
       display: flex;
       gap: var(--sp-8);
       justify-content: space-between;
-      padding: var(--sp-6) var(--sp-10);
+      padding: var(--sp-8) var(--sp-8);
     }
     .z-facets__filters .z-facets__picks {
       flex: 1;

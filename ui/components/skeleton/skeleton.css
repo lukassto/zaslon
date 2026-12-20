@@ -1,14 +1,14 @@
 @layer components {
   .z-skeleton__wrap {
     display: grid;
-    gap: var(--sp-10);
+    gap: var(--sp-8);
     padding: var(--sp-8) 0;
   }
   .z-skeleton {
     animation: z-shim var(--dur-s-1-4) linear infinite;
     background: linear-gradient(90deg, var(--c-surface) 0%, var(--c-surface-2) 50%, var(--c-surface) 100%);
     background-size: 200% 100%;
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     height: var(--sz-28);
     width: var(--_w);
   }

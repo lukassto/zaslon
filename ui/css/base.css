@@ -13,7 +13,7 @@
   body {
     background: var(--c-bg);
     color: var(--c-text);
-    font: var(--fs-13) / var(--lh-1-45) var(--ff-ui);
+    font: var(--fw-400) var(--fs-13) / var(--lh-1-45) var(--ff-ui);
     -webkit-font-smoothing: antialiased;
     margin: 0;
     overflow: hidden;
@@ -68,16 +68,16 @@
   }
 
   a {
-    color: var(--c-accent);
+    color: var(--c-text);
   }
 
   :focus-visible {
-    outline: var(--bw-2) solid var(--c-accent);
-    outline-offset: var(--sp-1);
+    outline: var(--bw-2) solid var(--cmp-focus-ring);
+    outline-offset: var(--sp-4);
   }
 
   ::selection {
-    background: var(--c-accent-35);
+    background: var(--cmp-selection-bg);
   }
 
   ::-webkit-scrollbar {
@@ -89,7 +89,7 @@
     background: var(--c-border);
     background-clip: content-box;
     border: var(--bw-2) solid transparent;
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
   }
 }
 

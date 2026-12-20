@@ -1,28 +1,12 @@
 import { t } from '../../lib/i18n.js';
 import { clear, h, setLocal } from '../../lib/dom.js';
-import { Icon } from '../icon/index.js';
 import { IconButton } from '../iconbutton/index.js';
-import { Kbd } from '../kbd/index.js';
 import { Link } from '../link/index.js';
 import { Spacer } from '../spacer/index.js';
 import { Text } from '../text/index.js';
 
 export const DOCKS = Object.freeze({ split: 1, drawer: 1 });
 export const TONES = Object.freeze({ dim: 1, ok: 1, err: 1, warn: 1, info: 1 });
-
-/**
- * @typedef {object} ConsoleToggleProps
- * @property {(e: MouseEvent) => void} onClick
- */
-
-/**
- * The header button that opens and closes the console.
- * @param {ConsoleToggleProps} props
- * @returns {HTMLButtonElement}
- */
-export function ConsoleToggle({ onClick }) {
-  return h('button', { class: 'z-button z-console__toggle', data: { variant: 'default', size: 'sm' }, attrs: { type: 'button', 'aria-pressed': 'false', title: t('console.toggle_title') }, on: { click: /** @type {EventListener} */ (onClick) } }, [Icon({ name: 'command' }), t('console.toggle'), Kbd('c')]);
-}
 
 /**
  * @typedef {object} ConsoleProps

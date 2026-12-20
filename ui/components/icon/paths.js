@@ -1,5 +1,5 @@
 // Stroke icons of the approved design (16 x 16 grid), as data so no markup string is ever parsed.
-/** @typedef {'overview'|'activity'|'asks'|'learn'|'rules'|'sessions'|'search'|'health'|'settings'|'inbox'|'command'|'query'|'close'|'lock'|'info'} IconName */
+/** @typedef {'overview'|'activity'|'asks'|'learn'|'rules'|'sessions'|'search'|'health'|'settings'|'inbox'|'command'|'query'|'close'|'lock'|'info'|'more'|'sun'|'moon'|'help'|'docs'} IconName */
 
 /** @type {Readonly<Record<IconName, ReadonlyArray<readonly [string, Record<string, string>]>>>} */
 export const ICON_PATHS = Object.freeze({
@@ -231,6 +231,26 @@ export const ICON_PATHS = Object.freeze({
         "d": "M5.500 7V5.500a2.500 2.500 0 0 1 5 0V7"
       }
     ]
+  ],
+  "more": [
+    ["circle", { "cx": "3.5", "cy": "8", "r": "0.6" }],
+    ["circle", { "cx": "8", "cy": "8", "r": "0.6" }],
+    ["circle", { "cx": "12.5", "cy": "8", "r": "0.6" }]
+  ],
+  "sun": [
+    ["circle", { "cx": "8", "cy": "8", "r": "2.8" }],
+    ["path", { "d": "M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" }]
+  ],
+  "moon": [
+    ["path", { "d": "M13.5 9.5A5.5 5.5 0 1 1 6.5 2.5a4.5 4.5 0 0 0 7 7z" }]
+  ],
+  "help": [
+    ["circle", { "cx": "8", "cy": "8", "r": "6" }],
+    ["path", { "d": "M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.5.3-.8.7-.8 1.3M8 11.5v.2" }]
+  ],
+  "docs": [
+    ["path", { "d": "M3.5 2.5h6l3 3v8h-9z" }],
+    ["path", { "d": "M9.5 2.5v3h3M5.5 8.5h5M5.5 11h3" }]
   ],
   "info": [
     [

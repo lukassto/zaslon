@@ -14,29 +14,31 @@ const notice = (text) => ({ el: ui.Empty({ text }) });
  * @param {object} o
  * @param {readonly import('./context.js').PageDef[]} o.pages
  * @param {ReturnType<typeof ui.Shell>} o.shell
- * @param {ReturnType<typeof ui.Nav>} o.nav
+ * @param {(page: import('./context.js').PageDef | null) => void} o.onPage Told which page is open, or none for an address that matches no page, so the nav and the key hints follow.
+ * @param {import('./router.js').RouterOptions['redirect']} [o.redirect]
  * @param {import('./services.js').Services} o.services
  * @param {{ close: () => void, open: (e: import('../api/types.js').Entry) => void, showInConsole: (e: import('../api/types.js').Entry) => void, isConsoleOpen: () => boolean, setSubject: (e: import('../api/types.js').Entry) => void }} o.panels
  */
-export function createPageHost({ pages, shell, nav, services, panels }) {
+export function createPageHost({ pages, shell, onPage, services, panels, redirect }) {
   /** @type {import('./context.js').AppContext['openEntry']} */
   const openEntry = (e) => (panels.isConsoleOpen() ? panels.setSubject(e) : panels.open(e));
   return createRouter({
     pages,
+    redirect,
     onNavigate: (next, _params, unknown) => {
       shell.setTitle(unknown === null ? next.title : t('app.route_unknown.title'), unknown === null ? next.hint : '');
-      nav.setCurrent(unknown === null ? next.id : '');
+      onPage(unknown === null ? next : null);
       panels.close();
     },
     place: (node) => {
-      shell.view.replaceChildren(...(node ? [node] : []));
+      shell.place(node);
       shell.view.scrollTop = 0;
       if (node instanceof Element) node.setAttribute('data-enter', 'page');
     },
     transition: (run) => (motionFull() && typeof document.startViewTransition === 'function' ? void document.startViewTransition(run) : run()),
     async mount({ page, params, unknown }) {
       if (unknown !== null) return { el: ui.Empty({ text: t('app.route_unknown.text'), action: ui.Link({ label: t('app.route_unknown.back'), href: formatHash(pages[0].id) }) }) };
-      const wait = clock().setTimeout(() => shell.view.replaceChildren(ui.Skeleton()), SKELETON_DELAY_MS);
+      const wait = clock().setTimeout(() => shell.place(ui.Skeleton()), SKELETON_DELAY_MS);
       try {
         if (!page.load) return notice(t('app.page_not_built'));
         const mod = await page.load();

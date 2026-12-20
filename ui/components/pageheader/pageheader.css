@@ -1,0 +1,46 @@
+@layer components {
+  .z-pageheader {
+    align-items: flex-start;
+    display: flex;
+    gap: var(--sp-16);
+    padding-bottom: var(--sp-24);
+  }
+  .z-pageheader__text {
+    min-width: 0;
+  }
+  .z-pageheader__title {
+    font-size: var(--fs-22);
+    font-weight: var(--fw-600);
+    line-height: var(--lh-1-2);
+  }
+  /* The subtitle stays on one line and the full text is the tooltip, so the header keeps its height in every language. */
+  .z-pageheader__sub {
+    color: var(--c-text-2);
+    font-size: var(--fs-13);
+    margin-top: var(--sp-4);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-pageheader__crumb {
+    color: var(--c-text-3);
+    font-size: var(--fs-13);
+    margin-bottom: var(--sp-4);
+  }
+  .z-pageheader__actions {
+    align-items: center;
+    display: flex;
+    flex: none;
+    gap: var(--sp-8);
+    margin-inline-start: auto;
+    min-height: var(--sz-control);
+  }
+  @media (max-width: 560px) {
+    .z-pageheader {
+      flex-wrap: wrap;
+    }
+    .z-pageheader__actions {
+      margin-inline-start: 0;
+    }
+  }
+}

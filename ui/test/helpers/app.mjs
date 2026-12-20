@@ -4,6 +4,7 @@ import { createFakeAdminApi } from '../../api/fake-admin.js';
 import { createFakeApi } from '../../api/fake-server.js';
 import { createTheme } from '../../lib/theme.js';
 import { createServices } from '../../app/services.js';
+import { setWriteGate } from '../../lib/writegate.js';
 import { LOCK_MS } from '../../components/dialog/index.js';
 
 export const presetsDoc = JSON.parse(readFileSync(new URL('../../pages/presets.json', import.meta.url), 'utf8'));
@@ -64,6 +65,8 @@ export function memoryStorage() {
 export function makeContext({ api = spyApi().api, params = {} } = {}) {
   const env = testEnv();
   const services = createServices({ api, admin: createFakeAdminApi(), theme: testTheme(), env, storage: memoryStorage() });
+  // Page tests click write buttons to see what they do; the "Changes are off" dialog has its own tests.
+  setWriteGate(null);
   /** @type {any[]} */ const opened = [];
   /** @type {any[]} */ const consoled = [];
   /** @type {any[]} */ const went = [];

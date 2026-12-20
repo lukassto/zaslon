@@ -3,14 +3,14 @@
     align-items: center;
     background: var(--c-surface-2);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     bottom: 0;
     box-shadow: var(--sh-savebar);
     display: flex;
     gap: var(--sp-8);
     margin-top: var(--sp-16);
     opacity: 0;
-    padding: var(--sp-10) var(--sp-14);
+    padding: var(--sp-8) var(--sp-12);
     pointer-events: none;
     position: sticky;
     transform: translateY(160%);
@@ -27,6 +27,6 @@
     column-gap: var(--sp-4);
     display: flex;
     flex-wrap: wrap;
-    font-size: var(--fs-12-5);
+    font-size: var(--fs-12);
   }
 }

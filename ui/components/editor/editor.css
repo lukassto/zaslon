@@ -2,35 +2,35 @@
   .z-editor {
     background: var(--c-bg);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     display: flex;
     position: relative;
   }
   .z-editor:focus-within {
-    border-color: var(--c-accent);
+    border-color: var(--cmp-focus-ring);
   }
   .z-editor[data-state~="invalid"] {
-    border-color: var(--c-deny-50-border);
+    border-color: var(--c-deny);
   }
   .z-editor__gutter {
     color: var(--c-text-3);
-    font: var(--fs-12-5) / var(--lh-px-18) var(--ff-mono);
+    font: var(--fs-12) / var(--lh-px-18) var(--ff-mono);
     overflow: hidden;
-    padding: var(--sp-10) var(--sp-8);
+    padding: var(--sp-8) var(--sp-8);
     text-align: end;
     user-select: none;
   }
   .z-editor__line[data-state~="err"] {
     color: var(--c-deny);
-    font-weight: var(--fw-700);
+    font-weight: var(--fw-600);
   }
   .z-editor__text,
   .z-editor__overlay {
-    font: var(--fs-12-5) / var(--lh-px-18) var(--ff-mono);
+    font: var(--fs-12) / var(--lh-px-18) var(--ff-mono);
     letter-spacing: 0;
     margin: 0;
     overflow: auto;
-    padding: var(--sp-10) var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
     tab-size: 2;
     white-space: pre;
   }
@@ -50,7 +50,7 @@
     color: transparent;
   }
   .z-editor[data-kind="sql"] .z-editor__text::selection {
-    background: var(--c-accent-35);
+    background: var(--c-overlay);
     color: transparent;
   }
   .z-editor__overlay {
@@ -60,7 +60,7 @@
     position: absolute;
   }
   .z-editor__overlay [data-state~="kw"] {
-    color: var(--c-accent);
+    color: var(--c-text);
     font-weight: var(--fw-600);
   }
   .z-editor__overlay [data-state~="str"] {
@@ -79,7 +79,7 @@
   .z-editor__popup {
     background: var(--c-surface-2);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     box-shadow: var(--sh-palette);
     inset-block-end: calc(var(--sp-4) * -1);
     inset-inline-start: var(--sp-12);
@@ -90,19 +90,19 @@
     z-index: var(--z-5);
   }
   .z-editor__option {
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: flex;
-    font-size: var(--fs-12-5);
-    gap: var(--sp-14);
+    font-size: var(--fs-12);
+    gap: var(--sp-12);
     justify-content: space-between;
-    padding: var(--sp-3) var(--sp-8);
+    padding: var(--sp-4) var(--sp-8);
     width: 100%;
   }
   .z-editor__option[data-state~="sel"] {
-    background: var(--c-accent-soft);
+    background: var(--c-row-hover);
   }
   .z-editor__hint {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
   }
 }

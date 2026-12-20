@@ -1,18 +1,18 @@
 @layer components {
   .z-rail {
     display: grid;
-    gap: var(--sp-14);
+    gap: var(--sp-12);
     justify-items: center;
     padding: var(--sp-8) 0;
     position: relative;
   }
   .z-rail::before {
     background: var(--c-border);
-    bottom: var(--sp-14);
+    bottom: var(--sp-12);
     content: "";
     inset-inline-start: 50%;
     position: absolute;
-    top: var(--sp-14);
+    top: var(--sp-12);
     width: var(--sz-1);
   }
   .z-rail__item {
@@ -24,9 +24,9 @@
     z-index: var(--z-1);
   }
   .z-rail__item[data-state~="current"] .z-rail__dot {
-    background: var(--c-accent);
-    border-color: var(--c-accent);
-    box-shadow: var(--sh-ring-accent);
+    background: var(--c-text);
+    border-color: var(--c-text);
+    box-shadow: var(--sh-ring-select);
     transform: scale(1.35);
   }
   .z-rail__item[data-state~="later"] .z-rail__dot {

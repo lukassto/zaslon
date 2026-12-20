@@ -4,7 +4,7 @@
  */
 import { Allclear } from './components/allclear/index.js';
 import { Approvalrow } from './components/approvalrow/index.js';
-import { Armbar } from './components/armbar/index.js';
+import { Banner } from './components/banner/index.js';
 import { Badge } from './components/badge/index.js';
 import { Breakdown } from './components/breakdown/index.js';
 import { Bullets } from './components/bullets/index.js';
@@ -17,7 +17,7 @@ import { Chip } from './components/chip/index.js';
 import { Cli } from './components/cli/index.js';
 import { Codeblock } from './components/codeblock/index.js';
 import { Colortoken } from './components/colortoken/index.js';
-import { Console, ConsoleToggle } from './components/console/index.js';
+import { Console } from './components/console/index.js';
 import { Datagrid } from './components/datagrid/index.js';
 import { Dialog } from './components/dialog/index.js';
 import { Drawer } from './components/drawer/index.js';
@@ -62,14 +62,14 @@ import { Resolved } from './components/resolved/index.js';
 import { Ring } from './components/ring/index.js';
 import { Savebar } from './components/savebar/index.js';
 import { Schematree } from './components/schematree/index.js';
-import { Searchgroup } from './components/searchgroup/index.js';
 import { Section } from './components/section/index.js';
 import { Segmented } from './components/segmented/index.js';
 import { SessionList } from './components/sessionlist/index.js';
 import { Sharebar } from './components/sharebar/index.js';
 import { Shell } from './components/shell/index.js';
 import { Sidebar } from './components/sidebar/index.js';
-import { Signal } from './components/signal/index.js';
+import { StatusBar } from './components/statusbar/index.js';
+import { PageHeader } from './components/pageheader/index.js';
 import { Skeleton } from './components/skeleton/index.js';
 import { Spacer } from './components/spacer/index.js';
 import { Stack } from './components/stack/index.js';
@@ -85,9 +85,9 @@ import { Tile } from './components/tile/index.js';
 import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
-  Allclear, Approvalrow, Armbar, Badge, Breakdown, Bullets, Button, Card, Chart, Check, Checkrow, Chip, Cli, Codeblock, Colortoken, Console, ConsoleToggle, Datagrid, Dialog,
+  Allclear, Approvalrow, Badge, Banner, Breakdown, Bullets, Button, Card, Chart, Check, Checkrow, Chip, Cli, Codeblock, Colortoken, Console, Datagrid, Dialog,
   Drawer, Dropzone, Editor, Empty, Explain, Facets, Facts, Feed, Feedrow, Field, FilterChips, Form, FormRow, FormSection, FormStatic, Greeting, Heading, Historyrow, Hostrow, Hourbars,
-  Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, NeedStack, Notice, Palette, Picklist, Pill, Presettile, Quickchip, Rail,
-  Resolved, Ring, Savebar, Schematree, Searchgroup, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Signal, Skeleton, Spacer, Stack, Stats, Swatchrow, Switch, Table,
+  Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, NeedStack, Notice, PageHeader, Palette, Picklist, Pill, Presettile, Quickchip, Rail,
+  Resolved, Ring, Savebar, Schematree, Section, Segmented, SessionList, Sharebar, Shell, Sidebar, Skeleton, Spacer, Stack, Stats, StatusBar, Swatchrow, Switch, Table,
   Tabs, Tag, Text, Themepreview, Tile, Toasts,
 });

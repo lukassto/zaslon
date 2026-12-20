@@ -1,6 +1,6 @@
 @layer components {
   .z-logo {
-    color: var(--c-accent);
+    color: var(--c-text);
     display: inline-grid;
     flex: none;
     height: var(--sz-22);

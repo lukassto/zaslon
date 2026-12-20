@@ -182,6 +182,19 @@ export class Guard {
     return this.#armed;
   }
 
+  /**
+   * A write button was pressed while changes are off: says so, offers to enable them and, once they are on, runs the
+   * action that was interrupted. Nothing happens when the person says not now.
+   * @param {() => void} resume
+   * @returns {Promise<void>}
+   */
+  async need(resume) {
+    if (this.#armed) return resume();
+    const go = await ui.Dialog({ title: t('guard.off.title'), lines: [t('guard.off.text')], cta: t('guard.enable.cta'), cancelLabel: t('guard.off.not_now'), lockMs: 0 }).show();
+    if (go) await this.toggle(true);
+    return this.#armed ? resume() : undefined;
+  }
+
   /** @param {AskOptions} options */
   #confirm(options) {
     return this.#build(options).show();

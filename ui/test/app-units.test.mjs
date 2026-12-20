@@ -1,7 +1,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, fakeClock } from './helpers/dom.mjs';
-import { score, paletteItems } from '../app/palette-items.js';
+import { score, paletteItems, decisionItems } from '../app/palette-items.js';
 import { parseCommand, footprint, treeLines } from '../app/commandtree.js';
 import { fieldRows, traceLines } from '../app/console-controller.js';
 import { toggle, fromParams, chipsOf, queryOf, collapseRuns, histogram, axisLabels, valueLabel, FACETS } from '../pages/activity-model.js';
@@ -33,18 +33,27 @@ const DATA = {
 const calls = [];
 const actions = { go: (/** @type {string} */ p, /** @type {any} */ q) => calls.push(['go', p, q]), openEntry: (/** @type {string} */ id) => calls.push(['open', id]), enableChanges: () => calls.push(['enable']), armed: () => false };
 
-test('palette items: groups, limits, synonyms, audit groups and the way into Search', () => {
+test('palette items: groups, limits, synonyms and audit groups', () => {
   const empty = paletteItems({ query: '', pages: PAGES, data: DATA, actions });
   assert.deepEqual([...new Set(empty.map((i) => i.group))], ['Pages', 'Actions', 'Rules', 'Sessions', 'Recent commands']);
   assert.equal(empty.filter((i) => i.group === 'Pages').length, 4, 'four per group while the query is empty');
   const q = paletteItems({ query: 'kubernetes', pages: PAGES, data: DATA, actions });
-  assert.deepEqual(q.slice(0, 3).map((i) => [i.group, i.label, i.hint]), [['Audit, grouped by rule', 'k8s.read-secret', '2 entries'], ['Audit, grouped by session', 's-7f3a2c ~/work/api', '2 entries'], ['Search', 'Search everything for "kubernetes"', 'Enter']]);
-  q.at(2)?.run();
+  assert.deepEqual(q.slice(0, 3).map((i) => [i.group, i.label, i.hint]), [['Audit, grouped by rule', 'k8s.read-secret', '2 entries'], ['Audit, grouped by session', 's-7f3a2c ~/work/api', '2 entries'], ['Rules', 'k8s.read-secret', 'ask · builtin']]);
   q.find((i) => i.group === 'Rules')?.run();
-  assert.deepEqual(calls.slice(-2), [['go', 'search', { q: 'kubernetes' }], ['go', 'rules', { rule: 'k8s.read-secret' }]]);
+  assert.deepEqual(calls.at(-1), ['go', 'rules', { rule: 'k8s.read-secret' }]);
   assert.ok(paletteItems({ query: 'enable', pages: PAGES, data: DATA, actions }).some((i) => i.label === 'Enable changes'));
   assert.ok(!paletteItems({ query: 'enable', pages: PAGES, data: DATA, actions: { ...actions, armed: () => true } }).some((i) => i.label === 'Enable changes'));
-  assert.deepEqual(paletteItems({ query: 'zzzzqq', pages: PAGES, data: { ...DATA, entries: [] }, actions }).map((i) => i.group), ['Search']);
+  assert.deepEqual(paletteItems({ query: 'zzzzqq', pages: PAGES, data: { ...DATA, entries: [] }, actions }).map((i) => i.group), []);
+});
+
+test('decision items: the decisions the server found open their explanation, at most six', () => {
+  const entry = (/** @type {number} */ n) => ({ id: `e-${n}`, cmd: `git push ${n}`, verdict: 'ask', rule: 'git.push-force' });
+  const result = /** @type {any} */ ({ groups: [{ entries: [entry(1), entry(2), entry(3)] }, { entries: [entry(4), entry(5), entry(6), entry(7)] }] });
+  const items = decisionItems(result, actions);
+  assert.equal(items.length, 6);
+  assert.deepEqual([items[0].group, items[0].label, items[0].hint], ['Decisions', 'git push 1', 'ask · git.push-force']);
+  items[1].run();
+  assert.deepEqual(calls.at(-1), ['open', 'e-2']);
 });
 
 test('command tree: segments, subcommands, flags, paths, addresses and footprints', () => {
