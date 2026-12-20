@@ -1,20 +1,27 @@
 @layer components {
   .z-hostrow {
     align-items: center;
-    border-block-end: var(--bw-1) solid var(--c-border);
-    column-gap: var(--sp-12);
+    border-block-end: var(--bw-1) solid var(--c-border-subtle);
+    column-gap: var(--sp-16);
     display: grid;
-    grid-template-columns: minmax(var(--sz-100), var(--sz-190)) var(--sz-62) minmax(var(--sz-70), var(--sz-130)) minmax(0, 1fr) var(--sz-124) var(--sz-120) var(--sz-28);
-    min-height: var(--sz-44);
-    padding-inline: var(--sp-4);
+    grid-template-columns: minmax(var(--sz-130), var(--sz-190)) var(--sz-70) minmax(var(--sz-90), var(--sz-130)) minmax(0, 1fr) var(--sz-140) var(--sz-140) var(--sz-34);
+    min-height: var(--sz-48);
+    padding-inline: var(--sp-8);
     transition: opacity var(--dur-mid), translate var(--dur-mid) var(--ease-out), background var(--dur-fast);
-  }
-  .z-hostrow:first-child {
-    border-block-start: var(--bw-1) solid var(--c-border);
   }
   .z-hostrow:hover,
   .z-hostrow:focus-within {
-    background: var(--c-surface-2);
+    background: var(--c-row-hover);
+  }
+  /* The column names are the first row of the same grid, so the columns line up by construction. */
+  .z-hostrow[data-state~="head"] {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+    font-weight: var(--fw-500);
+    min-height: var(--sz-32);
+  }
+  .z-hostrow[data-state~="head"]:hover {
+    background: transparent;
   }
   .z-hostrow[data-state~="leaving"] {
     opacity: 0;
@@ -22,7 +29,7 @@
   }
   .z-hostrow[data-state~="new"] {
     animation: z-hostrow-new var(--dur-drawer) var(--ease-out);
-    background: var(--c-surface-2);
+    background: var(--c-row-hover);
   }
   .z-hostrow .z-tag {
     justify-self: start;
@@ -30,9 +37,9 @@
   .z-hostrow .z-menu {
     justify-self: end;
   }
-  /* The menu button is there for the keyboard and the pointer but takes no room and shifts nothing while hidden. */
+  /* The menu button stays in sight but quiet, and shifts nothing when it lights up. */
   .z-hostrow .z-menu [data-menu] {
-    opacity: 0;
+    opacity: var(--op-6);
     transition: opacity var(--dur-fast);
   }
   .z-hostrow:hover .z-menu [data-menu],
@@ -46,11 +53,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .z-hostrow[data-state~="head"] .z-hostrow__pattern {
+    font-family: var(--ff-ui);
+  }
   .z-hostrow__scope,
   .z-hostrow__added,
   .z-hostrow__used {
     color: var(--c-text-3);
-    font-size: var(--fs-12);
+    font-size: var(--fs-13);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -83,17 +93,32 @@
       background: var(--c-row-hover);
     }
   }
+  /* A narrow page column drops the columns that can be read from the pattern, the type and the scope. The note stays. */
+  @container view (max-width: 980px) {
+    .z-hostrow {
+      grid-template-columns: minmax(var(--sz-130), var(--sz-190)) minmax(0, 1fr) var(--sz-110) var(--sz-120) var(--sz-34);
+    }
+    .z-hostrow__scope,
+    .z-hostrow .z-tag,
+    .z-hostrow__headtype {
+      display: none;
+    }
+  }
   @media (max-width: 760px) {
     .z-hostrow {
-      grid-template-columns: minmax(0, 1fr) auto var(--sz-28);
+      grid-template-columns: minmax(0, 1fr) var(--sz-34);
       padding-block: var(--sp-8);
       row-gap: var(--sp-4);
     }
-    .z-hostrow__scope,
+    .z-hostrow .z-menu {
+      grid-column: 2;
+      grid-row: 1;
+    }
     .z-hostrow__note {
       grid-column: 1 / -1;
     }
-    .z-hostrow__used {
+    .z-hostrow__used,
+    .z-hostrow[data-state~="head"] {
       display: none;
     }
   }

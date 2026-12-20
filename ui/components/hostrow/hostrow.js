@@ -66,3 +66,20 @@ export function Hostrow({ pattern, type, scope, note, added, addedTitle, used, f
   ]);
   return { el, leave: () => toggleState(el, 'leaving', true), editNote: edit };
 }
+
+/**
+ * The column names above the rows. It is built on the same grid as a row and hides the same columns, so the names stay
+ * over their values at every width.
+ * @returns {HTMLElement}
+ */
+export function HostrowHead() {
+  return h('div', { class: 'z-hostrow', data: { state: 'head' } }, [
+    h('span', { class: 'z-hostrow__pattern', text: t('hostrow.head.pattern') }),
+    h('span', { class: 'z-hostrow__headtype', text: t('hostrow.head.type') }),
+    h('span', { class: 'z-hostrow__scope', text: t('hostrow.head.scope') }),
+    h('span', { class: 'z-hostrow__note', text: t('hostrow.head.note') }),
+    h('span', { class: 'z-hostrow__added', text: t('hostrow.head.added') }),
+    h('span', { class: 'z-hostrow__used', text: t('hostrow.head.used') }),
+    h('span'),
+  ]);
+}

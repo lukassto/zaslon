@@ -86,3 +86,12 @@ test('the facts of the Today line sit in a fixed three-column grid, so a long se
   assert.match(css, /\.z-stats\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 1\.5fr\) repeat\(2, minmax\(0, 1fr\)\)/s);
   assert.match(css, /\.z-stats__by\s*\{[^}]*grid-column:\s*1 \/ -1/s, 'the breakdown spans the row');
 });
+
+test('the trusted hosts grid drops the type and the scope on a narrow page and keeps the note', () => {
+  const css = readFileSync(`${ROOT}components/hostrow/hostrow.css`, 'utf8');
+  const narrow = css.slice(css.indexOf('@container view (max-width: 980px)'), css.indexOf('@media (max-width: 760px)'));
+  assert.match(narrow, /\.z-hostrow__scope[\s\S]*\.z-tag[\s\S]*\.z-hostrow__headtype[\s\S]*display: none/, 'scope and type are hidden, the header cell with them');
+  assert.doesNotMatch(narrow, /__note/, 'the note is never hidden');
+  const columns = (/** @type {string} */ sel) => (new RegExp(`${sel}[^}]*grid-template-columns: ([^;]+);`).exec(css)?.[1] ?? '').split(' var(').length;
+  assert.ok(columns('\\.z-hostrow \\{\\s*align-items') > columns('@container view \\(max-width: 980px\\) \\{\\s*\\.z-hostrow'), 'fewer columns when narrow');
+});

@@ -1,1 +1,1 @@
-export { Hostrow } from './hostrow.js';
+export { Hostrow, HostrowHead } from './hostrow.js';

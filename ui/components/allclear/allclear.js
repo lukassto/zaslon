@@ -16,9 +16,9 @@ import { Icon } from '../icon/index.js';
 export function Allclear({ title, text, sub = '', action }) {
   const subEl = h('p', { class: 'z-allclear__sub', text: sub });
   const el = h('div', { class: 'z-allclear' }, [
-    h('div', { class: 'z-allclear__mark' }, Icon({ name: 'asks' })),
+    h('div', { class: 'z-allclear__mark' }, Icon({ name: 'check' })),
     h('h3', { class: 'z-allclear__title', text: title }),
-    h('p', { text }),
+    h('p', { class: 'z-allclear__text', text }),
     subEl,
     action,
   ]);

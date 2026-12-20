@@ -34,30 +34,21 @@ const subOf = (a) => [a.id, coverOf(a), a.by ? t('approvals.by', { by: a.by }) :
 
 /**
  * @typedef {object} SectionOptions
- * @property {string} title
- * @property {string} hint
  * @property {any[]} items
  * @property {string} cli What to type when the section is empty.
- * @property {Node} [action]
  * @property {(a: any) => Node} rowOf
  * @property {(text: string) => void} copy
  */
 
 /** @param {SectionOptions} o */
-function sectionOf({ title, hint, items, cli, action, rowOf, copy }) {
-  return ui.Stack({ gap: 'sm', children: [
-    ui.Heading({ text: title, variant: 'section', hint, action }),
-    items.length ? ui.Stack({ gap: 'xs', children: items.map(rowOf) }) : ui.Empty({ text: t('approvals.none_active'), action: ui.Cli({ text: cli, onCopy: copy }) }),
-  ] });
+function sectionOf({ items, cli, rowOf, copy }) {
+  return items.length ? ui.Stack({ gap: 'none', children: items.map(rowOf) }) : ui.Empty({ text: t('approvals.none_active'), action: ui.Cli({ text: cli, onCopy: copy }) });
 }
 
 /** @param {any[]} gone Approvals that ended, newest first. */
 function historyOf(gone) {
   const row = (/** @type {any} */ h) => ui.Historyrow({ state: h.state, title: h.title, sub: t(h.by ? 'approvals.history_sub_by' : 'approvals.history_sub', { id: h.id, lowered: h.lowered, by: h.by, ago: formatAgo(Date.parse(h.ended), clock().now()) }) });
-  return ui.Stack({ gap: 'sm', children: [
-    ui.Heading({ text: t('approvals.history.title'), variant: 'section', hint: t('approvals.history.hint') }),
-    gone.length ? ui.Stack({ gap: 'xs', children: gone.map(row) }) : ui.Empty({ text: t('approvals.history.empty') }),
-  ] });
+  return gone.length ? ui.Stack({ gap: 'none', children: gone.map(row) }) : ui.Empty({ text: t('approvals.history.empty') });
 }
 
 /**
@@ -123,13 +114,14 @@ function firstTab(params, waitingCount) {
 }
 
 /**
- * Asks and approvals as tabs: Needs you, Releases, Typed approvals, Trusted hosts and History. The tab is in the
- * route (`?tab=`). Releases and typed approvals show countdown rings and revoke with undo.
+ * Approvals as tabs: Needs you, Releases, Typed approvals, Trusted hosts and History. The tab is in the route
+ * (`?tab=`) and sets the page header, whose one primary action belongs to the tab. Releases and typed approvals show
+ * countdown rings and revoke with undo.
  * @param {import('../app/context.js').AppContext} ctx
  * @returns {import('../app/context.js').PageInstance}
  */
 export function render(ctx) {
-  /** @type {{ el: HTMLElement, destroy: () => void } | null} */
+  /** @type {ReturnType<typeof trustedTab> | null} */
   let trusted = null;
   /** @type {string | null} */
   let tab = null;
@@ -143,26 +135,36 @@ export function render(ctx) {
     trusted = null;
     const active = items.filter((/** @type {any} */ a) => a.in_force && !approvals.isPending(a.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(a.expires) - Date.parse(b.expires));
     const asking = waiting(taint);
-    const newReleaseButton = ui.Button({ label: t('approvals.new_release'), variant: 'primary', size: 'sm', write: true, onClick: () => newRelease(ctx, live.reload) });
     /** @type {Record<string, () => Node>} */
     const panes = {
       needs: () => needsTab(ctx, asking, live.reload),
-      releases: () => section({ title: t('approvals.releases.title'), hint: t('approvals.releases.hint'), items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release, action: newReleaseButton }),
-      typed: () => section({ title: t('approvals.typed.title'), hint: t('approvals.typed.hint'), items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
+      releases: () => section({ items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release }),
+      typed: () => section({ items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
       trusted: () => (trusted = trustedTab(ctx)).el,
       history: () => historyOf(history.filter((/** @type {any} */ h) => !approvals.isPending(h.id))),
     };
     tab ??= firstTab(ctx.params, asking.length);
     const host = ui.Stack({ children: [] });
+    /** One primary per tab, in the page header: what the person most likely does here next. */
+    const primaryOf = (/** @type {string} */ id) => {
+      if (id === 'needs') return asking.length ? ui.Button({ label: t('approvals.needs.review'), variant: 'primary', onClick: () => ctx.go('sessions', { session: asking[0].id }) }) : undefined;
+      if (id === 'releases') return ui.Button({ label: t('approvals.new_release'), variant: 'primary', write: true, onClick: () => newRelease(ctx, live.reload) });
+      if (id === 'trusted') return ui.Button({ label: t('trusted.add'), variant: 'primary', write: true, onClick: () => void trusted?.add() });
+      return undefined;
+    };
+    const show = (/** @type {string} */ id) => {
+      host.replaceChildren(panes[id]());
+      ctx.setHeader({ title: t('page.approvals.title'), sub: t(`approvals.sub.${id}`), primary: primaryOf(id) });
+    };
     const open = (/** @type {string} */ id) => {
       if (id !== 'trusted') trusted?.destroy();
       tab = id;
       syncParams('approvals', { tab: id });
-      host.replaceChildren(panes[id]());
+      show(id);
     };
     const tabs = ui.Tabs({ items: TABS.map((id) => ({ id, label: t(`approvals.tab.${id}`), badge: id === 'needs' ? asking.length : undefined })), value: tab, onChange: open });
-    host.replaceChildren(panes[tab]());
-    return ui.Stack({ gap: 'lg', children: [ui.Stack({ dir: 'row', gap: 'sm', children: [tabs.el] }), host] });
+    show(tab);
+    return ui.Stack({ gap: 'xs', children: [tabs.el, host] });
   });
   reload = live.reload;
 

@@ -70,4 +70,27 @@
     justify-content: space-between;
     margin-top: var(--sp-4);
   }
+  /* The stack variant: tall, contiguous, allow in a neutral grey so the eye finds the asks and denies. */
+  .z-hourbars[data-variant="stack"] {
+    margin: 0;
+  }
+  .z-hourbars[data-variant="stack"] .z-hourbars__bars {
+    border-block-end: var(--bw-1) solid var(--c-border);
+    height: var(--sz-150);
+  }
+  .z-hourbars[data-variant="stack"] .z-hourbars__bin {
+    gap: 0;
+  }
+  .z-hourbars[data-variant="stack"] [data-verdict="allow"] {
+    background: var(--c-border-strong);
+  }
+  .z-hourbars[data-variant="stack"] .z-hourbars__bin:hover [data-verdict="allow"] {
+    background: var(--c-text-3);
+  }
+  .z-hourbars__readout {
+    color: var(--c-text-2);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-12);
+    min-height: var(--sz-18);
+  }
 }

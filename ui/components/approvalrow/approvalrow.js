@@ -16,7 +16,7 @@ import { Ring } from '../ring/index.js';
  */
 
 /**
- * One running approval or release: countdown ring, what it covers, when it ends and a Revoke button.
+ * One running approval or release as a hairline row: countdown ring, what it covers and when it ends. Revoke shows while the row is hovered or focused, so a list of rows stays calm.
  * @param {ApprovalrowProps} props
  */
 export function Approvalrow({ id, title, sub, createdAt, expiresAt, until, onRevoke, onExpired }) {
@@ -25,7 +25,7 @@ export function Approvalrow({ id, title, sub, createdAt, expiresAt, until, onRev
     ring.el,
     h('div', { class: 'z-approvalrow__main' }, [h('div', { class: 'z-approvalrow__title', data: { mono: true }, attrs: { title }, text: title }), h('div', { class: 'z-approvalrow__sub', text: sub })]),
     h('span', { class: 'z-approvalrow__until', text: t('approvalrow.until', { until }) }),
-    Button({ label: t('common.revoke'), size: 'sm', variant: 'danger', write: true, onClick: onRevoke }),
+    h('span', { class: 'z-approvalrow__revoke' }, Button({ label: t('common.revoke'), size: 'sm', variant: 'ghost', write: true, onClick: onRevoke })),
   ]);
   return { el, destroy: ring.destroy, leave: () => toggleState(el, 'leaving', true) };
 }

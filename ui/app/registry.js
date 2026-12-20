@@ -30,7 +30,7 @@ function page(id, { key, icon, group, load, hints = [] }) {
 
 /** @type {readonly import('./context.js').PageDef[]} */
 export const PAGES = Object.freeze([
-  page('overview', { key: 'o', icon: 'overview', group: 'work', load: () => import('../pages/overview.js'), hints: [['a', 'approve'], ['d', 'dismiss']] }),
+  page('overview', { key: 'o', icon: 'overview', group: 'work', load: () => import('../pages/overview.js'), hints: [['\u2190 \u2192', 'queue'], ['a', 'approve'], ['d', 'dismiss']] }),
   page('approvals', { key: 'p', icon: 'asks', group: 'work', load: () => import('../pages/approvals.js'), hints: [['j k', 'move']] }),
   page('activity', { key: 'a', icon: 'activity', group: 'work', load: () => import('../pages/activity.js'), hints: [['j k', 'move'], ['/', 'search']] }),
   page('sessions', { key: 's', icon: 'sessions', group: 'work', load: () => import('../pages/sessions.js'), hints: [['j k', 'move']] }),

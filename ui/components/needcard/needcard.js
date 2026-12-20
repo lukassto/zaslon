@@ -50,14 +50,14 @@ export function NeedCard({ item, onAct, onDetails, body }) {
   const open = () => onDetails?.();
   const offers = item.actions ?? ['approve', 'dismiss', 'later'];
   const opens = !offers.includes('approve');
-  const approve = Button({ label: opens ? t('common.open') : t('common.approve'), variant: 'primary', write: !opens, fill: true, kbd: 'a', onClick: () => onAct('approve') });
+  const approve = Button({ label: opens ? t('common.open') : t('common.approve'), variant: 'primary', write: !opens, fill: true, onClick: () => onAct('approve') });
   approve.classList.add('z-needcard__approve');
-  const dismiss = Button({ label: t('common.dismiss'), variant: 'ghost', kbd: 'd', onClick: () => onAct('dismiss') });
+  const dismiss = Button({ label: t('common.dismiss'), variant: 'ghost', onClick: () => onAct('dismiss') });
   dismiss.classList.add('z-needcard__dismiss');
-  const later = Button({ label: t('common.later'), variant: 'ghost', kbd: 'l', onClick: () => onAct('later') });
+  const later = Button({ label: t('common.later'), variant: 'ghost', onClick: () => onAct('later') });
   const will = promises(item, offers, opens);
   return h('article', { class: 'z-needcard', data: { id: item.id, type: item.type } }, [
-    h('div', { class: 'z-needcard__top' }, [h('span', { class: 'z-needcard__kick', data: { state: item.type }, text: item.kicker }), h('span', { class: 'z-needcard__note', text: t('needcard.not_time_critical') })]),
+    h('div', { class: 'z-needcard__top' }, [h('span', { class: 'z-needcard__kick', data: { state: item.type }, text: item.kicker })]),
     h('h3', { class: 'z-needcard__intent', data: { clickable: true }, attrs: { title: t('needcard.open_details') }, text: item.title, on: { click: open } }),
     h('dl', { class: 'z-needcard__evidence', data: { clickable: true }, attrs: { title: t('needcard.open_details') }, on: { click: open } }, item.evidence.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
     item.sample && !NO_SAMPLE.has(item.type) ? h('pre', { class: 'z-codeblock', data: { variant: 'card', mono: true }, text: item.sample }) : null,

@@ -1,6 +1,6 @@
 import { h } from '../../lib/dom.js';
 
-export const GAPS = Object.freeze({ xs: 1, sm: 1, snug: 1, md: 1, lg: 1, xl: 1 });
+export const GAPS = Object.freeze({ none: 1, xs: 1, sm: 1, snug: 1, md: 1, lg: 1, xl: 1 });
 export const ALIGNS = Object.freeze({ center: 1, start: 1, stretch: 1 });
 export const JUSTIFY = Object.freeze({ start: 1, between: 1 });
 /** `column` and `row` flow; `split`, `aside`, `duo`, `tiles` and `cols` are page grids that fold into one column when the view is narrow. */
