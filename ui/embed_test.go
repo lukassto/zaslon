@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"bytes"
 	"io/fs"
+	"os"
 	"path"
 	"regexp"
 	"strings"
@@ -46,5 +48,46 @@ func TestEmbedCoversTheModuleGraph(t *testing.T) {
 	}
 	if len(seen) < 50 {
 		t.Errorf("the module graph has only %d files, the walk is not following imports", len(seen))
+	}
+}
+
+// TestIndexNamesAnEmbeddedIcon keeps the tab icon served: a browser that finds
+// no icon link asks for /favicon.ico and gets a 404.
+func TestIndexNamesAnEmbeddedIcon(t *testing.T) {
+	index, err := fs.ReadFile(Files, "index.html")
+	if err != nil {
+		t.Fatalf("index.html is not embedded: %v", err)
+	}
+	icon := regexp.MustCompile(`<link rel="icon" href="([^"]+)"`).FindStringSubmatch(string(index))
+	if icon == nil {
+		t.Fatal("index.html names no icon")
+	}
+	svg, err := fs.ReadFile(Files, icon[1])
+	if err != nil {
+		t.Fatalf("%s is named but not embedded: %v", icon[1], err)
+	}
+	for _, want := range []string{"prefers-color-scheme:dark", "#fff", "#000"} {
+		if !strings.Contains(string(svg), want) {
+			t.Errorf("%s lacks %q: the icon must show on dark and light tab bars", icon[1], want)
+		}
+	}
+	if !strings.Contains(string(index), "<title>Zaslon Dashboard</title>") {
+		t.Error("the page title is not Zaslon Dashboard")
+	}
+}
+
+// TestBrandLockupIsTheAsset keeps the lockup that the About page shows byte for byte the one in assets/, so the
+// dashboard and the README never drift apart.
+func TestBrandLockupIsTheAsset(t *testing.T) {
+	embedded, err := fs.ReadFile(Files, "brand/lockup-black.svg")
+	if err != nil {
+		t.Fatalf("the lockup is not embedded: %v", err)
+	}
+	source, err := os.ReadFile("../assets/10-stack-lockup-black.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(embedded, source) {
+		t.Error("ui/brand/lockup-black.svg differs from assets/10-stack-lockup-black.svg: copy the asset again")
 	}
 }

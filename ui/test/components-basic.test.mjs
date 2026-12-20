@@ -4,9 +4,9 @@ import { installDom, fakeClock, fire, press } from './helpers/dom.mjs';
 import { ui } from '../index.js';
 import { MANIFEST, entry } from '../manifest.js';
 import { hasState } from '../lib/dom.js';
+import { setWriteGate } from '../lib/writegate.js';
 import * as buttonMod from '../components/button/index.js';
 import * as chipMod from '../components/chip/index.js';
-import * as tileMod from '../components/tile/index.js';
 import * as ringMod from '../components/ring/index.js';
 import * as dialogMod from '../components/dialog/index.js';
 import * as toastMod from '../components/toast/index.js';
@@ -58,7 +58,6 @@ test('Chip: verdict text, outcome and monitored state', () => {
 });
 
 test('Signal, Badge, Kbd, Tag, Pill, Text, Link, LiveDot, Spacer', () => {
-  assert.equal(ui.Signal('human needed').textContent, 'human needed');
   assert.equal(ui.Badge(3).textContent, '3');
   assert.equal(ui.Badge(3).hidden, false);
   assert.equal(ui.Badge(0).hidden, true);
@@ -176,3 +175,66 @@ test('Skeleton rows follow the staircase widths', () => {
   assert.deepEqual(rows.map((r) => r.style.getPropertyValue('--_w')), skeletonMod.WIDTHS.slice(0, 3).map((w) => `${w}%`));
 });
 
+
+test('Button: four variants, two sizes, loading and the label part', () => {
+  for (const variant of /** @type {const} */ (['primary', 'secondary', 'ghost', 'danger'])) {
+    const b = ui.Button({ label: 'Go', variant });
+    assert.equal(b.dataset.variant, variant);
+    assert.equal(b.querySelector('.z-button__label')?.textContent, 'Go');
+  }
+  assert.equal(ui.Button({ label: 'x' }).dataset.variant, 'secondary');
+  assert.equal(ui.Button({ label: 'x', size: 'sm' }).dataset.size, 'sm');
+  const busy = ui.Button({ label: 'x', loading: true });
+  assert.ok(hasState(busy, 'loading'));
+  assert.equal(busy.getAttribute('aria-busy'), 'true');
+  const k = ui.Button({ label: 'x', kbd: 'a', icon: 'search', fill: true });
+  assert.ok(k.querySelector('.z-kbd') && k.querySelector('.z-icon') && k.querySelector('.z-button__fill'));
+  assert.equal(ui.Button({ label: 'x', href: '#/y', download: 'f.txt' }).tagName, 'A');
+  assert.doesNotMatch(ui.Button({ label: 'Approve', write: true }).textContent ?? '', /[\u{1F512}\u{1F513}]/u, 'no padlock glyph');
+});
+
+test('Button: a write button runs at once without a gate, and waits for the gate while changes are off', () => {
+  let ran = 0;
+  const b = ui.Button({ label: 'Save', write: true, onClick: () => { ran += 1; } });
+  b.click();
+  assert.equal(ran, 1, 'no gate (a gallery or a component test): the click goes through');
+  /** @type {(() => void)[]} */ const waiting = [];
+  let armed = false;
+  setWriteGate({ armed: () => armed, need: (resume) => void waiting.push(resume) });
+  try {
+    b.click();
+    assert.equal(ran, 1, 'changes are off: the click asks the gate instead');
+    assert.equal(waiting.length, 1);
+    armed = true;
+    waiting[0]();
+    assert.equal(ran, 2, 'the interrupted action resumes once changes are on');
+    b.click();
+    assert.equal(ran, 3, 'armed: the click goes through');
+    assert.equal(waiting.length, 1);
+    ui.Button({ label: 'Read', onClick: () => { ran += 1; } }).click();
+    assert.equal(ran, 4, 'a button without write never asks the gate');
+  } finally {
+    setWriteGate(null);
+  }
+});
+
+test('Tabs: a column is a list of sub-pages that the vertical arrows move through, with no indicator', () => {
+  const seen = [];
+  const tabs = ui.Tabs({ dir: 'column', items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], value: 'a', onChange: (v) => seen.push(v) });
+  document.body.appendChild(tabs.el);
+  assert.equal(tabs.el.dataset.dir, 'column');
+  assert.equal(tabs.el.getAttribute('aria-orientation'), 'vertical');
+  assert.equal(tabs.el.querySelector('.z-tabs__indicator'), null);
+  const [a, b] = /** @type {HTMLElement[]} */ ([...tabs.el.querySelectorAll('.z-tabs__tab')]);
+  a.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  b.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+  assert.deepEqual(seen, ['b', 'a']);
+});
+
+test('Tabs: a count is the badge, the one place the colour for what waits is used', () => {
+  const tabs = ui.Tabs({ items: [{ id: 'a', label: 'A', badge: 3 }, { id: 'b', label: 'B', badge: 0 }], value: 'a' });
+  const [a, b] = /** @type {HTMLElement[]} */ ([...tabs.el.querySelectorAll('[role="tab"]')]);
+  assert.equal(a.querySelector('.z-badge')?.getAttribute('data-tone'), 'human');
+  assert.equal(a.querySelector('.z-badge')?.textContent, '3');
+  assert.equal(b.querySelector('.z-badge'), null, 'a zero count shows nothing');
+});

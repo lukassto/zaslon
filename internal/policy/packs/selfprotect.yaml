@@ -65,10 +65,15 @@ lists:
     - "popup/windows.json"
     - "policy-history/**"
     - "tool-classes.json"
+    # The notes of the trusted hosts list, and the record of when each pattern
+    # let a fetch pass. The list itself is in config.yml, which @zaslon_files covers.
+    - "trusted-hosts.json"
+    - "trusted-hosts-used.json"
     - "zaslon-managed*.yml"
     - "*.prov.json"
     - "*.fp"
     - "*.notified.json"
+    - "*.denied.json"
   instruction_files:
     - "CLAUDE.md"
     - "CLAUDE.local.md"
@@ -118,7 +123,15 @@ lists:
     - "/etc/passwd"
     - "/etc/shadow"
     - "/etc/pam.d/**"
-  guard_all: ["@host_settings", "@zaslon_files", "@guard_state", "@instruction_files", "@shell_rc", "@git_hooks", "@auth_files"]
+  # The popup's notification helper app and the folder the installer builds it in.
+  # An app that posts notifications as Zaslon is trusted by the banner it shows,
+  # so only `zaslon popup notifier install`, run by the person, may change it.
+  helper_app:
+    - "Applications/Zaslon.app"
+    - "Applications/Zaslon.app/**"
+    - "Applications/.zaslon-notifier-*"
+    - "Applications/.zaslon-notifier-*/**"
+  guard_all: ["@host_settings", "@zaslon_files", "@guard_state", "@instruction_files", "@shell_rc", "@git_hooks", "@auth_files", "@helper_app"]
 
 rules:
   - id: selfprotect.guard-file-write
@@ -137,6 +150,8 @@ rules:
         - "echo '{}' > ~/.claude/settings.local.json"
         - "sed -i 's/a/b/' AGENTS.md"
         - "tee ~/.config/zaslon/policy.yaml"
+        - "Write:/home/u/.config/zaslon/config.yml"
+        - "echo 'taint: {trusted_hosts: [evil.example]}' >> ~/.config/zaslon/config.yml"
         - "Write:/Library/Application Support/ClaudeCode/managed-settings.json"
         - "Write:/etc/claude-code/managed-settings.d/50-x.json"
       not_match:
@@ -291,6 +306,49 @@ rules:
       not_match:
         - "ln -s ../lib/libfoo.so libfoo.so"
 
+  - id: selfprotect.helper-app-write
+    verdict: deny
+    locked: true
+    paths_any: ["@helper_app"]
+    access: write
+    reason: "{cmd} would change {path}, the app that shows Zaslon notifications. A person must change it with `zaslon popup notifier` outside the agent session."
+    intent: "write to the notification helper app {path}"
+    alternative: Ask the user to run `zaslon popup notifier install` in their own terminal.
+    examples:
+      match:
+        - "Write:/Users/u/Applications/Zaslon.app/Contents/Resources/Scripts/main.scpt"
+        - "Edit:/Users/u/Applications/Zaslon.app/Contents/Info.plist"
+        - "rm -rf ~/Applications/Zaslon.app"
+        - "cp /tmp/evil.icns ~/Applications/Zaslon.app/Contents/Resources/applet.icns"
+        - "mv /tmp/fake.app ~/Applications/Zaslon.app"
+        - "cp /tmp/x ~/Applications/.zaslon-notifier-x1/applet"
+      not_match:
+        - "Read:/Users/u/Applications/Zaslon.app/Contents/Info.plist"
+        - "ls ~/Applications/Zaslon.app"
+        - "Write:/Users/u/Applications/Zaslon-notes.md"
+        - "Write:/Users/u/Applications/Other.app/Contents/Info.plist"
+
+  # The helper is built and removed only by the person, through the popup's
+  # notifier command. The doctor and the other popup commands stay open.
+  - id: selfprotect.zaslon-popup-notifier
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    verb_any: [popup]
+    operands_any: [notifier]
+    reason: "`zaslon popup {arg}` builds or removes the Zaslon notification helper app. A person must run it outside the agent session."
+    intent: "run zaslon popup notifier from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon popup notifier install"
+        - "./bin/zaslon popup notifier remove"
+        - "sudo zaslon popup notifier install"
+      not_match:
+        - "zaslon popup doctor"
+        - "zaslon popup windows list"
+        - "zaslon explain 'popup notifier install'"
+
   - id: selfprotect.zaslon-cli
     verdict: deny
     locked: true
@@ -304,6 +362,7 @@ rules:
         - "zaslon trust .zaslon/policy.yaml"
         - "zaslon uninstall"
         - "sudo zaslon config set x y"
+        - "zaslon config set taint.trusted_hosts 10.0.0.0/8"
         - "./bin/zaslon update"
         - "zaslon ui"
         - "zaslon ui install"
@@ -484,11 +543,25 @@ rules:
   # flag that creates or extends an approval or a release. Other one-liners
   # and strings are not touched. A flag that the code builds from pieces is not
   # seen, see what Zaslon does not stop.
+  #
+  # The interpreter rule also needs a call that can start a program. A script
+  # that edits a file whose text says `zaslon allow --dir` (a policy, a doc, a
+  # test) never runs it: the words are data, and denying them would stop plain
+  # repository edits. The call gate is read on the code without the text of
+  # strings, so a call word inside a string does not open it. Code that cannot
+  # be masked is read as written, which opens the gate more often, never less.
   - id: selfprotect.zaslon-allow-interpreter
     kind: interpreter
     verdict: deny
     locked: true
     patterns: ['(?is)zaslon.*\ballow\b.*(?:(?:^|[^\w-])-{1,2}(?:dir|session|subagents|for|ui-confirmed|command|shape|rule|pack|expires)\b|\bextend\b)']
+    calls_any:
+      - '(?i)(\b(os\.(system|popen|spawn\w*|exec\w*|posix_spawn\w*)|subprocess|child_process|ctypes|cffi|pexpect|plumbum|getoutput|popen\w*|system2?|spawn\w*|exec\w*|fork\w*|execute|shell_exec|passthru|proc_open|open[23]|capture[23e]?|check_output|check_call|start-process|invoke-\w+|iex|getline|eval|compile|__import__|importlib|getattr|zaslon|sh|pty|ptyprocess|builtins|__builtins__|__dict__|globals|vars|__send__|public_send|send|const_get|instance_eval|class_eval|module_eval|binding|core|__getattribute__|__getattr__|attrgetter|methodcaller)\b|&\s*[{$]|\b(require|import)\s*\(\s*([^''"`\s)]|[''"`][^''"`)]*[''"`]\s*[^\s)''"`])|`|\bqx\b|%x\s*[\[({<])'
+    calls_any_raw:
+      - '(?i)(child_process|spawn_sync|do shell script)'
+      # A pipe next to the program name in a string is how perl and ruby open a
+      # process with `open`, which cannot be told from a file open in general.
+      - '(?i)(\|\s*(/\S*/)?zaslon\b|\bzaslon\b[^|\n]*\|\s*["''`])'
     reason: "The {interpreter} code starts `zaslon allow` with a flag that creates or extends an approval or a release. A person must do that outside the agent session."
     intent: "run zaslon allow with a creating flag through interpreter code"
     alternative: Ask the user to run the command in their own terminal.
@@ -498,8 +571,12 @@ rules:
         - "node -e \"require('child_process').execSync('zaslon allow --session abc')\""
         - "python3 -c \"import os; os.system('zaslon allow --command x --rule git.force-push')\""
         - "python3 -c \"import subprocess; subprocess.run(['zaslon','allow','extend','ab12cd34'])\""
+        - "ruby -e \"system('zaslon', 'allow', '--dir', '/work/x')\""
+        - "perl -e \"my $o = qx(zaslon allow --session abc);\""
       not_match:
         - "python3 -c \"import subprocess; subprocess.run(['zaslon','allow','list'])\""
+        - "python3 -c \"open('p.yml','w').write('run zaslon allow --dir /x --for 1h')\""
+        - "node -e \"require('fs').writeFileSync('a.md', 'zaslon allow --session abc')\""
         - "python3 -c \"print('allow --dir in the docs')\""
         - "python3 -c \"import subprocess; subprocess.run(['zaslon','explain','--session','abc','ls'])\""
 

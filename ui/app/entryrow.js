@@ -7,10 +7,10 @@ import { BY_LABELS, decidedBy } from '../lib/audit.js';
 
 /**
  * @param {import('../api/types.js').Entry} e
- * @param {{ onOpen: (e: import('../api/types.js').Entry) => void, onRule?: (e: import('../api/types.js').Entry) => void, day?: boolean, dated?: boolean, repeat?: { count: number, since: string } }} options `day` shows hh:mm for lists that carry day headings; `dated` shows the date with hh:mm for lists without them; `repeat` marks a row that stands for several identical decisions; `onRule` adds the "make a rule" action to the row.
+ * @param {{ onOpen: (e: import('../api/types.js').Entry) => void, onRule?: (e: import('../api/types.js').Entry) => void, day?: boolean, dated?: boolean, pip?: boolean, repeat?: { count: number, since: string } }} options `pip` draws the verdict as a dot and a word and the taint as a tag, for the long audit list; `day` shows hh:mm for lists that carry day headings; `dated` shows the date with hh:mm for lists without them; `repeat` marks a row that stands for several identical decisions; `onRule` adds the "make a rule" action to the row.
  * @returns {HTMLElement}
  */
-export function entryRow(e, { onOpen, onRule, day = false, dated = false, repeat }) {
+export function entryRow(e, { onOpen, onRule, day = false, dated = false, pip = false, repeat }) {
   return ui.Feedrow({
     id: e.id,
     time: dated ? formatDateHm(e.ts, now()) : day ? formatHm(e.ts) : formatClock(e.ts),
@@ -20,6 +20,7 @@ export function entryRow(e, { onOpen, onRule, day = false, dated = false, repeat
     by: BY_LABELS[decidedBy(e)],
     session: shortSession(e.session),
     tainted: e.tainted,
+    pip,
     repeat,
     action: onRule ? { label: t('feedrow.make_rule'), onClick: () => onRule(e) } : undefined,
     onClick: () => onOpen(e),

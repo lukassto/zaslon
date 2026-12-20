@@ -26,7 +26,7 @@
 
 The dashboard starts read-only. A change needs, in this order:
 
-1. You press "Enable changes" in the page. That arms the session. It is only a switch in the page and proves nothing by itself.
+1. You press "Enable changes" in the bar at the bottom of the page, or in the "Changes are off" dialog that a write button opens. That arms the session. It is only a switch in the page and proves nothing by itself.
 2. The change goes through the same command that you would type, `zaslon learn --apply`, `zaslon allow --dir` and so on, started by the server with `--ui-confirmed`. These commands refuse in an agent session, when a hook starts them, and while a possession factor is on, and they need the [proof of human presence](../reference/cli.md#proof-of-human-presence): a system prompt that a script cannot answer for you.
 3. A strong proof opens a grace window for the dashboard session, so that several changes in a row ask once. The token of the window lives only in the memory of the server.
 

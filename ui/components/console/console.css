@@ -1,94 +1,60 @@
 @layer components {
-  .z-console__toggle {
-    gap: var(--sp-7);
-  }
-  .z-console__toggle[aria-pressed="true"] {
-    background: var(--c-accent-soft);
-    border-color: transparent;
-  }
+  /* A dock under the page: it grows from nothing to a fixed height, so the page above gets shorter and nothing jumps. */
   .z-console {
     background: var(--c-surface);
-    border-inline-start: 0 solid var(--c-border);
+    border-top: 0 solid var(--c-border);
     display: flex;
     flex: none;
     flex-direction: column;
     font-family: var(--ff-mono);
     font-size: var(--fs-12);
+    height: 0;
     min-height: 0;
     min-width: 0;
     opacity: 0;
     overflow: hidden;
-    transition: width var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0) linear var(--dur-drawer);
+    transition: height var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0) linear var(--dur-drawer);
     visibility: hidden;
-    width: 0;
   }
-  .z-console > * {
-    min-width: var(--sz-470);
-  }
-  .z-shell[data-console="open"][data-dock="split"] .z-console {
-    border-inline-start-width: var(--bw-1);
+  .z-shell[data-console="open"] .z-console {
+    border-top-width: var(--bw-1);
+    height: min(var(--sz-300), 45%);
     opacity: 1;
-    transition: width var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0);
-    visibility: visible;
-    width: var(--sz-470);
-  }
-  .z-shell[data-dock="drawer"] .z-console {
-    border-inline-start-width: var(--bw-1);
-    bottom: 0;
-    box-shadow: var(--sh-side);
-    inset-inline-end: 0;
-    opacity: 1;
-    position: absolute;
-    top: 0;
-    transform: translateX(104%);
-    transition: transform var(--dur-180) var(--ease-in), visibility var(--dur-0) linear var(--dur-180);
-    width: min(var(--sz-520), 100%);
-    z-index: var(--z-6);
-  }
-  .z-shell[data-dock="drawer"] .z-console > * {
-    min-width: 0;
-  }
-  .z-shell[data-dock="drawer"][data-console="open"] .z-console {
-    transform: none;
-    transition: transform var(--dur-drawer) var(--ease-spring), visibility var(--dur-0);
+    transition: height var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0);
     visibility: visible;
   }
   .z-console__top {
     align-items: center;
     border-bottom: var(--bw-1) solid var(--c-border);
     display: flex;
-    font-size: var(--fs-11);
-    gap: var(--sp-10);
-    letter-spacing: var(--ls-06);
+    font-size: var(--fs-12);
+    gap: var(--sp-8);
     padding: var(--sp-8) var(--sp-12);
-    text-transform: uppercase;
   }
   .z-console__top b {
-    color: var(--c-accent);
+    color: var(--c-text);
   }
   .z-console__body {
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: var(--sp-4) var(--sp-12) var(--sp-10);
+    padding: var(--sp-4) var(--sp-12) var(--sp-8);
   }
   .z-console__section {
-    margin-top: var(--sp-10);
+    margin-top: var(--sp-8);
   }
   .z-console__heading {
     border-bottom: var(--bw-1) dashed var(--c-border);
     color: var(--c-text-3);
-    font-size: var(--fs-10-5);
-    letter-spacing: var(--ls-08);
-    margin-bottom: var(--sp-6);
-    padding: var(--sp-3) 0;
-    text-transform: uppercase;
+    font-size: var(--fs-12);
+    margin-bottom: var(--sp-8);
+    padding: var(--sp-4) 0;
   }
   .z-console__empty {
     color: var(--c-text-2);
     display: grid;
     font-family: var(--ff-ui);
-    gap: var(--sp-6);
+    gap: var(--sp-8);
     padding: var(--sp-24) var(--sp-4);
   }
   .z-console__lanelabel {
@@ -96,21 +62,21 @@
     margin-bottom: var(--sp-4);
   }
   .z-console__lanetrack {
-    background: linear-gradient(var(--c-border), var(--c-border)) center / 100% var(--sp-1) no-repeat;
+    background: linear-gradient(var(--c-border), var(--c-border)) center / 100% var(--sp-4) no-repeat;
     height: var(--sz-22);
     position: relative;
   }
   .z-console__tick {
-    border-radius: var(--r-1);
+    border-radius: var(--r-6);
     height: var(--sz-14);
     inset-inline-start: var(--_at);
-    margin-inline-start: var(--sp-n1);
+    margin-inline-start: var(--sp-n4);
     position: absolute;
     top: var(--sp-4);
     width: var(--sz-3);
   }
   .z-console__tick[data-verdict="allow"] {
-    background: var(--c-allow-60);
+    background: var(--c-allow);
   }
   .z-console__tick[data-verdict="ask"] {
     background: var(--c-ask);
@@ -121,19 +87,19 @@
   .z-console__tick[data-state~="me"] {
     height: var(--sz-22);
     outline: var(--bw-1) solid var(--c-text);
-    outline-offset: var(--sp-1);
+    outline-offset: var(--sp-4);
     top: 0;
   }
   .z-console__laneaxis {
     color: var(--c-text-3);
     display: flex;
-    font-size: var(--fs-10-5);
+    font-size: var(--fs-12);
     justify-content: space-between;
-    margin-top: var(--sp-2);
+    margin-top: var(--sp-4);
   }
   .z-console__log {
     border-top: var(--bw-1) solid var(--c-border);
-    font-size: var(--fs-11-5);
+    font-size: var(--fs-12);
     max-height: var(--sz-110);
     overflow: auto;
     padding: var(--sp-4) var(--sp-12);
@@ -162,40 +128,21 @@
     border-top: var(--bw-1) solid var(--c-border);
     display: flex;
     gap: var(--sp-8);
-    padding: var(--sp-6) var(--sp-12);
+    padding: var(--sp-8) var(--sp-12);
   }
   .z-console__form label {
-    color: var(--c-accent);
+    color: var(--c-text);
   }
   .z-console__form input {
     background: transparent;
     border: 0;
-    caret-color: var(--c-accent);
+    caret-color: var(--c-text);
     flex: 1;
     height: var(--sz-24);
     min-width: 0;
     outline: 0;
   }
   .z-console__form:focus-within {
-    box-shadow: var(--sh-inset-accent-1);
-  }
-  @container (max-width: 560px) {
-    .z-button.z-console__toggle[data-size] {
-      font-size: 0;
-      gap: 0;
-    }
-  }
-  @media (max-width: 760px) {
-    .z-shell[data-dock="split"] .z-console {
-      inset: 0;
-      position: fixed;
-      width: 100%;
-      z-index: var(--z-8);
-    }
-  }
-  @media (max-width: 760px) {
-    .z-shell[data-dock="split"] .z-console > * {
-      min-width: 0;
-    }
+    box-shadow: var(--sh-inset-border);
   }
 }

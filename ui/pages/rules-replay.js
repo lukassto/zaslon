@@ -9,7 +9,7 @@ const DAYS = 14;
  * @param {import('../app/context.js').AppContext} ctx
  * @param {ReturnType<typeof import('./rules-state.js').createDraft>} draft
  */
-export function replayCard(ctx, draft) {
+export function replayPane(ctx, draft) {
   const out = ui.Stack({ gap: 'sm', children: [] });
   let last = /** @type {any} */ (null);
   async function run() {
@@ -26,6 +26,6 @@ export function replayCard(ctx, draft) {
       out.replaceChildren(ui.Notice({ tone: 'bad', body: messageOf(e) }));
     }
   }
-  const el = ui.Card({ title: t('rules.replay.title'), actions: ui.Button({ label: t('rules.replay.button', { days: DAYS }), size: 'sm', onClick: run }), body: ui.Stack({ gap: 'sm', children: [note(t('rules.replay.dry_run')), out] }) });
+  const el = ui.Stack({ gap: 'sm', children: [ui.Heading({ text: t('rules.replay.title'), variant: 'section', hint: t('rules.replay.dry_run'), action: ui.Button({ label: t('rules.replay.button', { days: DAYS }), size: 'sm', onClick: run }) }), out] });
   return { el, run, last: () => last };
 }

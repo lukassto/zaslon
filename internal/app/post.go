@@ -98,6 +98,9 @@ func (e *Evaluator) recordRedaction(in hook.Input, reason string, counts map[str
 // the user did not write.
 func (e *Evaluator) taintSource(in hook.Input) (taint.Source, bool) {
 	if in.ToolName == toolWebFetch && e.d.TrustedHosts.ContainsURL(str(in.ToolInput, "url")) {
+		if pat, ok := taint.TrustedURLUse(str(in.ToolInput, "url"), e.d.TrustedHosts); ok {
+			e.noteTrustedUse([]string{pat})
+		}
 		return taint.Source{}, false
 	}
 	if src, ok := taint.ClassifyTool(in.ToolName); ok {

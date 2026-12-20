@@ -1,67 +1,95 @@
 @layer components {
   .z-button {
     align-items: center;
-    background: transparent;
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-md);
-    color: inherit;
+    border: var(--bw-1) solid transparent;
+    border-radius: var(--r-8);
+    color: var(--c-text);
     display: inline-flex;
     font-weight: var(--fw-500);
-    gap: var(--sp-6);
-    height: var(--sz-30);
+    gap: var(--sp-8);
+    height: var(--sz-control);
     justify-content: center;
+    overflow: hidden;
     padding: 0 var(--sp-12);
+    position: relative;
     text-decoration: none;
-    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    user-select: none;
     white-space: nowrap;
   }
-  .z-button:hover {
-    background: var(--c-hover);
-    border-color: var(--c-text-3);
-  }
-  .z-button:active {
-    background: var(--c-press);
-    transform: scale(.98);
-  }
-  .z-button:disabled {
-    cursor: not-allowed;
-    opacity: var(--op-45);
-    transform: none;
-  }
   .z-button[data-size="sm"] {
-    font-size: var(--fs-12);
-    height: var(--sz-24);
-    padding: 0 var(--sp-9);
+    border-radius: var(--r-6);
+    font-size: var(--fs-13);
+    height: var(--sz-control-sm);
+    padding: 0 var(--sp-8);
   }
   .z-button[data-variant="primary"] {
-    background: var(--c-accent);
-    border-color: transparent;
-    color: var(--c-accent-ink);
+    background: var(--cmp-button-primary-bg);
+    color: var(--cmp-button-primary-fg);
   }
   .z-button[data-variant="primary"]:hover {
-    background: var(--c-accent-88-text);
-    border-color: transparent;
+    background: var(--cmp-button-primary-bg-hover);
+  }
+  .z-button[data-variant="secondary"] {
+    background: var(--cmp-button-secondary-bg);
+    border-color: var(--cmp-button-secondary-border);
+  }
+  .z-button[data-variant="secondary"]:hover {
+    background: var(--cmp-button-secondary-bg-hover);
+    border-color: var(--c-border-strong);
+  }
+  .z-button[data-variant="ghost"] {
+    color: var(--c-text-2);
+  }
+  .z-button[data-variant="ghost"]:hover {
+    background: var(--cmp-button-ghost-bg-hover);
+    color: var(--c-text);
+  }
+  .z-button[data-variant="danger"] {
+    border-color: var(--c-border);
+    color: var(--cmp-button-danger-fg);
   }
   .z-button[data-variant="danger"]:hover {
-    border-color: var(--c-deny);
-    color: var(--c-deny);
+    background: var(--cmp-button-danger-bg-hover);
+    border-color: var(--cmp-button-danger-fg);
   }
+  .z-button:disabled,
   .z-button[data-state~="disabled"] {
-    opacity: var(--op-5);
+    cursor: not-allowed;
+    opacity: var(--op-45);
   }
-  html:not([data-armed]) [data-write] {
-    opacity: var(--op-6);
+  .z-button[data-state~="loading"] {
+    pointer-events: none;
   }
-  .z-needcard__options .z-button {
-    height: var(--sz-32);
+  .z-button[data-state~="loading"] > :not(.z-button__fill) {
+    visibility: hidden;
   }
-  html:not([data-armed]) [data-write]::after {
-    background: currentColor;
-    clip-path: var(--cp-lock);
+  /* The spinner takes the colour of the label so it reads on every variant. */
+  .z-button[data-state~="loading"]::after {
+    animation: z-spin var(--dur-s-1-4) linear infinite;
+    border: var(--bw-2) solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: var(--r-round);
     content: "";
-    height: var(--sz-13);
-    margin-inline-start: var(--sp-4);
-    opacity: 1;
-    width: var(--sz-12);
+    height: var(--sz-14);
+    position: absolute;
+    width: var(--sz-14);
+  }
+  .z-button__fill {
+    background: var(--c-fill-on-accent);
+    inset: 0;
+    position: absolute;
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  .z-button[data-state~="locking"] {
+    opacity: var(--op-75);
+  }
+  .z-button[data-state~="locking"] .z-button__fill {
+    animation: z-lock linear forwards;
+    animation-duration: var(--_lock);
+  }
+  .z-button .z-kbd {
+    flex: none;
   }
 }

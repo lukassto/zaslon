@@ -62,7 +62,12 @@ func (s *Store) checkDir() error {
 // different ids from sharing a file. An empty id is valid and maps to one shared
 // file, which can only taint more sessions, never fewer.
 func (s *Store) path(session string) string {
-	return filepath.Join(s.dir, SessionID(session)+s.cfg.Files.SessionSuffix)
+	return s.pathByID(SessionID(session))
+}
+
+// pathByID is the state file of the session with the hashed file id.
+func (s *Store) pathByID(id string) string {
+	return filepath.Join(s.dir, id+s.cfg.Files.SessionSuffix)
 }
 
 func (s *Store) lockPath() string { return filepath.Join(s.dir, s.cfg.Files.LockName) }

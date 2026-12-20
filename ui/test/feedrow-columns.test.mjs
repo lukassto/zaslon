@@ -17,7 +17,7 @@ test('the chip column of a feed row is a fixed width, never sized per row, so th
 test('every language other than English has its own chip column, and the rule column gives that width back', () => {
   for (const lang of LOCALES.filter((l) => l !== 'en')) {
     const own = grids.filter((g) => g.selector.includes(`:lang(${lang})`));
-    assert.equal(own.length, 3, `${lang}: one rule for the card rows, the section rows and the audit rows`);
+    assert.equal(own.length, 4, `${lang}: one rule for the card rows, the section rows, the audit rows and the narrow audit rows`);
     for (const g of own) {
       const m = /^var\(--sz-58\) calc\(var\(--sz-64\) \+ var\(--sz-(\d+)\)\) minmax\(0, calc\(var\(--sz-\d+\) - var\(--sz-(\d+)\)\)\)/.exec(g.value);
       assert.ok(m, `${lang}: chip and rule columns are written as calc`);
@@ -39,23 +39,26 @@ function tracks(value) {
   return [...out, cur];
 }
 
-/** The width of the audit list at a 1280 px window (measured in the browser: the shell, the facet column and the card padding are already taken off). */
-const LIST_1280 = 752;
+/** The width of the audit list at a 1280 px window: the 232 px sidebar, the 32 px page padding on both sides and the scrollbar gutter are taken off; the list is not in a card and has no column beside it. */
+const LIST_1280 = 969;
 const MIN_COMMAND = 220;
+/** The same list at a 1024 px window, where the narrow rules apply: the container is the view without the sidebar and its scrollbar, less the page padding. */
+const LIST_1024 = 713;
 const GAP = 10;
 const PADDING = 24;
 
-test('the command column of an audit row keeps at least 220 px at 1280 in every language', () => {
+test('the command column of an audit row keeps at least 220 px at 1280, and at 1024 where the row drops a column, in every language', () => {
   const audit = grids.filter((g) => g.selector.includes('.z-feed__audit') && !g.value.includes('auto'));
-  assert.equal(audit.length, LOCALES.length, 'one rule for English and one for each other language');
+  assert.equal(audit.length, 2 * LOCALES.length, 'a wide and a narrow rule for English and for each other language');
   for (const g of audit) {
     const cols = tracks(g.value);
+    const narrow = cols.length === 5;
     assert.equal(cols.filter((c) => c === 'minmax(0, 1fr)').length, 1, 'exactly one track takes the rest');
     const fixed = cols.filter((c) => c !== 'minmax(0, 1fr)').map((c) => {
       const cap = c.replace(/^minmax\(0, (.*)\)$/, '$1');
       return Function(`return ${cap.replace(/var\(--sz-(\d+)\)/g, '$1').replace(/calc/g, '')}`)();
     });
-    const command = LIST_1280 - fixed.reduce((a, b) => a + b, 0) - GAP * (cols.length - 1) - PADDING;
+    const command = (narrow ? LIST_1024 : LIST_1280) - fixed.reduce((a, b) => a + b, 0) - GAP * (cols.length - 1) - PADDING;
     assert.ok(command >= MIN_COMMAND, `${g.selector.trim()}: ${command} px for the command`);
   }
 });

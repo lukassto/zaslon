@@ -4,6 +4,7 @@ import { createFakeAdminApi } from '../../api/fake-admin.js';
 import { createFakeApi } from '../../api/fake-server.js';
 import { createTheme } from '../../lib/theme.js';
 import { createServices } from '../../app/services.js';
+import { setWriteGate } from '../../lib/writegate.js';
 import { LOCK_MS } from '../../components/dialog/index.js';
 
 export const presetsDoc = JSON.parse(readFileSync(new URL('../../pages/presets.json', import.meta.url), 'utf8'));
@@ -59,23 +60,27 @@ export function memoryStorage() {
 
 /**
  * @param {{ api?: ReturnType<typeof spyApi>['api'], params?: Record<string, string> }} [o]
- * @returns {import('../../app/context.js').AppContext & { opened: import('../../api/types.js').Entry[], consoled: import('../../api/types.js').Entry[], went: [string, Record<string, string> | undefined][], toasts: [string, any][], services: ReturnType<typeof createServices> }}
+ * @returns {import('../../app/context.js').AppContext & { opened: import('../../api/types.js').Entry[], consoled: import('../../api/types.js').Entry[], went: [string, Record<string, string> | undefined][], headers: (import('../../components/pageheader/pageheader.js').PageHeaderProps | null)[], toasts: [string, any][], services: ReturnType<typeof createServices> }}
  */
 export function makeContext({ api = spyApi().api, params = {} } = {}) {
   const env = testEnv();
   const services = createServices({ api, admin: createFakeAdminApi(), theme: testTheme(), env, storage: memoryStorage() });
+  // Page tests click write buttons to see what they do; the "Changes are off" dialog has its own tests.
+  setWriteGate(null);
   /** @type {any[]} */ const opened = [];
   /** @type {any[]} */ const consoled = [];
   /** @type {any[]} */ const went = [];
   /** @type {any[]} */ const toasts = [];
+  /** @type {any[]} */ const headers = [];
   return {
     api, admin: services.admin, theme: services.theme, params, storage: services.storage, needs: services.needs, guard: services.guard,
     loadJson: env.loadJson, copy: env.copy, download: env.download, onWrite: () => {},
     go: (page, p) => void went.push([page, p]),
+    setHeader: (header) => void headers.push(header),
     openEntry: (e) => void opened.push(e),
     showInConsole: (e) => void consoled.push(e),
     toast: (m, o) => void toasts.push([m, o]),
-    opened, consoled, went, toasts, services,
+    opened, consoled, went, toasts, headers, services,
   };
 }
 

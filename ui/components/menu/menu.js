@@ -1,6 +1,8 @@
 import { h, toggleState } from '../../lib/dom.js';
 import { Button } from '../button/index.js';
 
+export const VARIANTS = Object.freeze({ default: 1, icon: 1, ghost: 1 });
+
 /**
  * @typedef {object} MenuItem
  * @property {string} id
@@ -9,6 +11,7 @@ import { Button } from '../button/index.js';
  * @typedef {object} MenuProps
  * @property {string} label Text of the button that opens the menu.
  * @property {readonly MenuItem[]} items
+ * @property {keyof typeof VARIANTS} [variant] `ghost` is a quiet text button for a header that already has a primary action. `icon` opens from a small ⋯ button, named by `label`, for a row that shows it on hover.
  * @property {(id: string) => void} onPick
  */
 
@@ -18,8 +21,10 @@ import { Button } from '../button/index.js';
  * @param {MenuProps} props
  * @returns {{ el: HTMLDivElement, setDisabled: (disabled: boolean) => void, close: () => void }}
  */
-export function Menu({ label, items, onPick }) {
-  const trigger = Button({ label, size: 'sm', onClick: () => (open ? close() : show()) });
+export function Menu({ label, items, onPick, variant = 'default' }) {
+  const icon = variant === 'icon';
+  const trigger = Button({ label: icon ? '⋯' : label, variant: variant === 'default' ? 'secondary' : 'ghost', size: 'sm', onClick: () => (open ? close() : show()) });
+  if (icon) trigger.setAttribute('aria-label', label);
   trigger.setAttribute('aria-haspopup', 'menu');
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('data-menu', '');
@@ -29,7 +34,7 @@ export function Menu({ label, items, onPick }) {
   ]));
   const list = h('div', { class: 'z-menu__list', attrs: { role: 'menu' } }, buttons);
   list.hidden = true;
-  const el = h('div', { class: 'z-menu' }, [trigger, list]);
+  const el = h('div', { class: 'z-menu', data: { variant } }, [trigger, list]);
   let open = false;
   /** @param {Event} e */
   const outside = (e) => { if (!el.contains(/** @type {Node} */ (e.target))) close(); };

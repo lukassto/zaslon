@@ -2,10 +2,9 @@
   .z-feed__bar {
     align-items: center;
     display: flex;
-    gap: var(--sp-10);
-    padding: var(--sp-6) 0;
+    gap: var(--sp-8);
+    padding: var(--sp-8) 0;
   }
-  .z-feed[data-variant="audit"] > .z-feed__bar,
   .z-feed[data-variant="mini"] > .z-feed__bar {
     display: none;
   }
@@ -15,12 +14,12 @@
   }
   .z-feed__new {
     animation: z-toast-in var(--dur-mid) var(--ease-out);
-    background: var(--c-accent);
+    background: var(--c-overlay);
     border-radius: var(--r-pill);
-    color: var(--c-accent-ink);
+    color: var(--c-text);
     font-size: var(--fs-12);
     font-weight: var(--fw-600);
-    padding: var(--sp-2) var(--sp-10);
+    padding: var(--sp-4) var(--sp-8);
   }
   .z-feed__list,
   .z-feed__audit,
@@ -31,6 +30,16 @@
     display: grid;
     grid-template-rows: 1fr;
   }
+  /* The short list of the Overview: hairline rows, and the session column is left to Activity, which has the room. */
+  .z-feed__mini {
+    border-block-start: var(--bw-1) solid var(--c-border-subtle);
+  }
+  .z-feed__mini .z-feed__item {
+    border-block-end: var(--bw-1) solid var(--c-border-subtle);
+  }
+  .z-feed__mini .z-feedrow .z-feedrow__session {
+    display: none;
+  }
   .z-feed__itemin {
     min-height: 0;
     overflow: hidden;
@@ -38,28 +47,16 @@
   .z-feed__item[data-state~="new"] {
     animation: z-li-in var(--dur-200) var(--ease-out);
   }
+  /* A day heading is a quiet label that sticks to the top of the view while that day's rows scroll under it. */
   .z-feed__dayhead {
-    align-items: center;
     background: var(--c-bg);
     color: var(--c-text-3);
-    display: flex;
-    font-size: var(--fs-11);
-    font-weight: var(--fw-600);
-    gap: var(--sp-10);
-    letter-spacing: var(--ls-06);
-    padding: var(--sp-8) var(--sp-pad) var(--sp-4);
+    font-size: var(--fs-12);
+    font-weight: var(--fw-500);
+    padding: var(--sp-16) var(--sp-pad) var(--sp-4);
     position: sticky;
-    /* Sticky offsets count from inside the scroll container's padding (the shell view's top padding); pulling up by it keeps rows from showing above the divider. */
-    top: calc(-1 * var(--sp-18));
+    top: 0;
     z-index: var(--z-1);
-  }
-  /* The hairlines are the divider; the label sits between them. */
-  .z-feed__dayhead::before,
-  .z-feed__dayhead::after {
-    background: var(--c-border);
-    content: "";
-    flex: 1;
-    height: var(--bw-1);
   }
   .z-feed__foot {
     align-items: center;
@@ -67,7 +64,7 @@
     display: flex;
     flex-wrap: wrap;
     font-size: var(--fs-12);
-    gap: var(--sp-10);
+    gap: var(--sp-8);
     justify-content: center;
     min-height: var(--sz-48);
     text-align: center;
@@ -79,7 +76,7 @@
      and inset from the bottom edge by the page padding, which also clears a phone's home bar (the page does not draw
      under it, so no safe-area inset is needed). */
   :is(.z-feed__list, .z-feed__audit):has(+ .z-feed__top) {
-    padding-inline-end: calc(var(--sz-30) + var(--sp-12) + var(--sp-6));
+    padding-inline-end: calc(var(--sz-30) + var(--sp-12) + var(--sp-8));
   }
   .z-feed__top {
     align-items: flex-end;
@@ -98,7 +95,7 @@
     opacity: 0;
     padding: 0;
     pointer-events: none;
-    transform: translateY(var(--sp-6));
+    transform: translateY(var(--sp-8));
     transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), visibility var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
     visibility: hidden;
     width: var(--sz-30);
@@ -111,7 +108,7 @@
   }
   .z-feed__more {
     display: flex;
-    margin: var(--sp-10) auto;
+    margin: var(--sp-8) auto;
   }
   .z-card .z-feed__list {
     max-height: var(--sz-560);
@@ -121,26 +118,41 @@
     max-height: var(--sz-300);
     overflow: auto;
   }
-  .z-shell__view .z-feed__audit {
-    background: var(--c-surface);
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
-    margin-top: var(--sp-4);
-    padding: var(--sp-4);
+  /* The audit list is hairline rows on the page itself, not a card. */
+  .z-shell__view .z-feed__audit > .z-feed__item {
+    border-bottom: var(--bw-1) solid var(--c-border-subtle);
   }
-  .z-shell__view .z-feed__dayhead {
-    background: var(--c-surface);
+  .z-shell__view .z-feed__audit > .z-feed__item:has(+ .z-feed__dayhead),
+  .z-shell__view .z-feed__audit > .z-feed__item:last-child {
+    border-bottom-color: transparent;
+  }
+  /* The "N new decisions" pill floats under the filter row without taking height, so a new row can never push the list. */
+  .z-feed[data-variant="audit"] > .z-feed__bar {
+    align-items: flex-start;
+    height: 0;
+    justify-content: center;
+    padding: 0;
+    position: sticky;
+    top: var(--sp-8);
+    z-index: calc(var(--z-1) + 1);
+  }
+  .z-feed[data-variant="audit"] > .z-feed__bar > :not(.z-feed__new) {
+    display: none;
+  }
+  .z-feed[data-variant="audit"] .z-feed__new {
+    border: var(--bw-1) solid var(--c-border-strong);
+    box-shadow: var(--sh-toast);
+    height: var(--sz-control-sm);
+    margin-top: var(--sp-8);
+    padding-inline: var(--sp-16);
+  }
+  .z-feed[data-variant="audit"] .z-feed__new:hover {
+    background: var(--c-row-hover);
   }
   /* The top button is an icon at every width, so the gutter that keeps it clear of the rows stays narrow. The label
      stays as the accessible name and the tooltip. */
   .z-feed__toplabel {
     display: none;
-  }
-  /* The shell view has less top padding on a narrow screen. */
-  @media (max-width: 560px) {
-    .z-feed__dayhead {
-      top: calc(-1 * var(--sp-14));
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     /* A plain fade, no slide. */

@@ -9,7 +9,12 @@ import (
 
 // sidecarPath is the file of one sidecar of a session.
 func (s *Store) sidecarPath(session, suffix string) string {
-	return filepath.Join(s.dir, SessionID(session)+suffix)
+	return s.sidecarPathByID(SessionID(session), suffix)
+}
+
+// sidecarPathByID is the sidecar of the session with the hashed file id.
+func (s *Store) sidecarPathByID(id, suffix string) string {
+	return filepath.Join(s.dir, id+suffix)
 }
 
 // checkSuffix refuses a suffix that the configuration does not list, so a

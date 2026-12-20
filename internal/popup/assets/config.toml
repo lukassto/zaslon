@@ -67,6 +67,20 @@ ignore_paths = ["/dev/null", "/dev/stdout", "/dev/stderr", "/dev/stdin"]
 shape_label_chars = 36
 reason_max_chars = 300
 path_max_chars = 72
+# What the window shows of a long command (review_min_lines lines or more; a short one is always
+# shown as it is).
+# "summary": a one-line summary above the code box, which is folded to the lines that matter.
+# "full":    no summary, the whole command as before.
+# "both":    the summary, and the code box open from the start.
+command = "summary"
+# Lines the folded box shows at most. A dangerous line is never left out, so it can show more.
+code_collapsed_lines = 2
+# Quiet syntax colouring of the folded and the open box: flags and operators in Slate, strings in
+# Paper 64%. The words that matter are semibold either way.
+code_highlight = true
+review_min_lines = 4
+# The summary above the box aims at this many characters; a dangerous step is never cut.
+review_header_chars = 240
 
 [windows]
 # Window lengths offered as buttons, in minutes. At most two entries.

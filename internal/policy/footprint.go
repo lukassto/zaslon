@@ -35,6 +35,11 @@ import (
 //   - Computed says some argument, redirect or code is not a literal.
 //   - InlineCode says a command runs code given on its command line, which can
 //     build any word, so its text proves nothing.
+//   - Touched are the literal paths the call reads or writes, in the same forms
+//     as Places but without the working directories. It is filled even when
+//     Known is false, because a caller that only wants to remember what a call
+//     named gets everything the guard could read. Paths that only resolve at
+//     run time are missing from it, which is what Known=false says.
 //   - GuardRule says a rule of the selfprotect or selfdisable packs matched at
 //     any severity, or the list of matched rules was cut.
 type Footprint struct {
@@ -45,6 +50,7 @@ type Footprint struct {
 	Computed     bool
 	InlineCode   bool
 	Texts        []string
+	Touched      [][]string
 	GuardRule    bool
 }
 
@@ -68,7 +74,7 @@ func (e *Engine) Footprint(c Call) (fp Footprint) {
 		b.add(u)
 	}
 	fp = Footprint{
-		Commands: b.commands, ComputedWord: b.computedWord, Computed: b.computed, InlineCode: b.inline, Texts: b.texts, GuardRule: b.guardRule,
+		Commands: b.commands, ComputedWord: b.computedWord, Computed: b.computed, InlineCode: b.inline, Texts: b.texts, Touched: b.touched, GuardRule: b.guardRule,
 	}
 	if b.known {
 		fp.Known, fp.Places = true, b.places
@@ -110,6 +116,7 @@ type footprintBuilder struct {
 	computed     bool
 	inline       bool
 	texts        []string
+	touched      [][]string
 	guardRule    bool
 }
 
@@ -147,6 +154,8 @@ func (b *footprintBuilder) command(u *unit) {
 	b.names(c)
 	if c.Dynamic || c.DirDynamic || len(c.DynamicArgs) > 0 || c.Name == "" || c.Interpreter != "" || c.Code != "" {
 		b.known = false
+		// What the command does name literally is still worth remembering.
+		b.touchAll(u)
 		return
 	}
 	b.paths(u)
@@ -190,13 +199,43 @@ func (b *footprintBuilder) workDirs(env *pathEnv) {
 // commands that only name a file without opening it (ls, echo), because no
 // guard rule cares. A release does: `ls /etc` is a call about /etc.
 func (b *footprintBuilder) paths(u *unit) {
+	for _, p := range b.accessPaths(u) {
+		b.touch(u.env, p)
+		b.place(u.env, p)
+	}
+}
+
+// touchAll remembers the literal paths of a unit whose footprint is unknown.
+func (b *footprintBuilder) touchAll(u *unit) {
+	for _, p := range b.accessPaths(u) {
+		b.touch(u.env, p)
+	}
+}
+
+// accessPaths lists what a unit reads or writes, argument paths included.
+func (b *footprintBuilder) accessPaths(u *unit) []string {
 	accs := u.accesses()
 	if u.kind == unitCommand {
 		name := strings.TrimSuffix(strings.ToLower(u.cmd.Name), ".exe")
 		accs = append(slices.Clone(accs), argAccesses(u.cmd, name, u.data, u.cfg.Limits.MaxPathBytes)...)
 	}
+	out := make([]string, 0, len(accs))
 	for _, a := range accs {
-		b.place(u.env, a.path)
+		out = append(out, a.path)
+	}
+	return out
+}
+
+// touch remembers a literal path the unit reads or writes. A path that is
+// only known at run time, or that stays relative, is left out: place marks the
+// footprint unknown for it.
+func (b *footprintBuilder) touch(env *pathEnv, p string) {
+	forms := env.variants(p)
+	if len(forms) == 0 || strings.ContainsAny(p, "$`") || slices.ContainsFunc(forms, func(f string) bool { return !slashpath.Rooted(f) }) {
+		return
+	}
+	if !slices.ContainsFunc(b.touched, func(o []string) bool { return slices.Equal(o, forms) }) {
+		b.touched = append(b.touched, forms)
 	}
 }
 

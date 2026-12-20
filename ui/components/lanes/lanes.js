@@ -5,6 +5,7 @@ import { hostLabel, projectName } from '../../lib/audit.js';
 import { t } from '../../lib/i18n.js';
 import { Input } from '../input/index.js';
 import { LiveDot } from '../livedot/index.js';
+import { Tag } from '../tag/index.js';
 import { Spacer } from '../spacer/index.js';
 
 /** Axis marks: the start, three steps in between and the end. */
@@ -35,7 +36,8 @@ const percent = (at, from, range) => `${((at - from) / range) * PERCENT}%`;
 function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
   const track = h('div', { class: 'z-lanes__track' });
   if (taintAt != null) {
-    const flag = h('span', { class: 'z-lanes__taint', attrs: { title: t('lanes.taint_title') }, text: t('lanes.taint') });
+    // A dashed line, not a word on the track: the word sat on top of the ticks. The tag in the label names it.
+    const flag = h('span', { class: 'z-lanes__taint', attrs: { title: t('lanes.taint_title') } });
     setLocal(flag, 'at', percent(Math.max(from, taintAt), from, range));
     track.appendChild(flag);
   }
@@ -50,11 +52,19 @@ function laneRow({ session, ticks, releases, taintAt }, from, range, props) {
     setLocal(tick, 'at', percent(k.ts, from, range));
     track.appendChild(tick);
   }
-  const label = h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: [t('lanes.open', { id: session.id }), hostLabel(session.hosts[0]), session.projects[0]].filter(Boolean).join(' · ') }, on: { click: () => props.onSelect(session.id) } }, [
+  return h('div', { class: 'z-lanes__lane' }, [labelOf(session, taintAt != null, props), track]);
+}
+
+/**
+ * @param {import('../../api/types.js').Session} session
+ * @param {boolean} tainted
+ * @param {LanesProps} props
+ */
+function labelOf(session, tainted, props) {
+  return h('button', { class: 'z-lanes__label', attrs: { type: 'button', title: [t('lanes.open', { id: session.id }), hostLabel(session.hosts[0]), session.projects[0]].filter(Boolean).join(' · ') }, on: { click: () => props.onSelect(session.id) } }, [
     // The folder tells two lanes of one agent apart; the agent name stays in the tooltip, and is the label when no folder is known.
-    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: projectName(session.projects[0]) || hostLabel(session.hosts[0]) }), session.live ? LiveDot() : null,
+    h('b', { data: { mono: true }, text: shortSession(session.id) }), h('span', { text: projectName(session.projects[0]) || hostLabel(session.hosts[0]) }), session.live ? LiveDot() : null, tainted ? Tag(t('lanes.taint'), { tone: 'warn' }) : null,
   ]);
-  return h('div', { class: 'z-lanes__lane' }, [label, track]);
 }
 
 /**

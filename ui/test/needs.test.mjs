@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, fakeClock } from './helpers/dom.mjs';
 import { answerDialog, flush, makeContext, spyApi } from './helpers/app.mjs';
-import { render, greetingText } from '../pages/overview.js';
+import { render } from '../pages/overview.js';
 import { ARM_MS, UNDO_MS } from '../components/needstack/index.js';
 import { hasState } from '../lib/dom.js';
 
@@ -32,13 +32,6 @@ async function setup() {
 const shown = () => [...document.querySelectorAll('.z-toast__message')].map((m) => m.textContent);
 const frontTitle = () => document.querySelector('.z-needstack__wrap[data-state~="open"] .z-needcard__intent')?.textContent;
 
-test('Overview greeting counts what waits and changes with the time of day', () => {
-  const at = (/** @type {number} */ h) => new Date(2026, 11, 10, h).getTime();
-  assert.equal(greetingText(0, at(9)), 'Good morning. Nothing is waiting for a decision.');
-  assert.equal(greetingText(1, at(14)), 'Good afternoon. 1 decision can use your attention, none is urgent.');
-  assert.equal(greetingText(6, at(20)), 'Good evening. 6 decisions can use your attention, none is urgent.');
-});
-
 test('Needs you: approve is locked for 600 ms, then asks, collapses to a line and is sent only after the undo window', async () => {
   const { spy, ctx, page } = await setup();
   const total = ctx.needs.count();
@@ -57,7 +50,7 @@ test('Needs you: approve is locked for 600 ms, then asks, collapses to a line an
   await flush();
   assert.deepEqual(spy.calls.filter(([n]) => n === 'decideNeed').map(([, a]) => [/** @type {any} */ (a[0]).kind, a[1]]), [['learn_suggestion', 'approve']]);
   assert.equal(ctx.needs.count(), total - 1);
-  assert.match(document.querySelector('.z-greeting')?.textContent ?? '', /1 decision can use your attention/);
+  assert.equal(document.querySelector('.z-needstack__head .z-badge')?.textContent, String(total - 1), 'the count in the header follows what waits');
   assert.ok(ctx.guard.graceLeft() > 0, 'the answer of the server opened the remembered confirmation');
 });
 

@@ -1,22 +1,26 @@
 @layer components {
+  /* The calm state is a quiet line between two hairlines, not an empty box: nothing is wrong. */
   .z-allclear {
-    border: var(--bw-1) dashed var(--c-border);
-    border-radius: var(--r-lg);
-    color: var(--c-text-2);
-    display: grid;
-    gap: var(--sp-8);
-    justify-items: start;
-    padding: var(--sp-22) var(--sp-18);
+    align-items: center;
+    border-block: var(--bw-1) solid var(--c-border-subtle);
+    color: var(--c-text-3);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--fs-13);
+    gap: var(--sp-8) var(--sp-12);
+    padding: var(--sp-16) 0;
   }
   .z-allclear[hidden] {
     display: none;
   }
   .z-allclear__title {
     color: var(--c-text);
-    font-size: var(--fs-16);
+    font-size: var(--fs-14);
+    font-weight: var(--fw-500);
   }
   .z-allclear__mark {
     color: var(--c-allow);
+    display: inline-flex;
   }
   .z-allclear__sub {
     color: var(--c-text-3);

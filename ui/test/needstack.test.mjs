@@ -4,7 +4,7 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { ui } from '../index.js';
 import { entry } from '../manifest.js';
 import { hasState } from '../lib/dom.js';
-import { ARM_MS, UNDO_MS, keysFor } from '../components/needstack/index.js';
+import { ARM_MS, UNDO_MS } from '../components/needstack/index.js';
 import { Queue } from '../components/needstack/queue.js';
 
 /** @type {ReturnType<typeof installDom>} */
@@ -73,13 +73,11 @@ test('Queue: begin, cancel, finish and later', () => {
   q.begin('later');
   q.finish('i0', 'later');
   assert.deepEqual(q.visible(), ['i1', 'i2', 'i0'], 'later goes to the back');
-  assert.equal(q.rail().find((r) => r.id === 'i0')?.state, 'later');
   q.retarget();
   q.begin('approve');
   q.finish('i1', 'approve');
   assert.deepEqual(q.visible(), ['i2', 'i0']);
   assert.equal(q.items.has('i1'), false);
-  assert.equal(q.rail().find((r) => r.id === 'i1')?.title, 'Decision 1', 'the rail keeps the title');
   assert.equal(new Queue([], { now: () => 0, armMs: 0 }).begin('later'), null);
 });
 
@@ -98,24 +96,57 @@ test('Queue: sync adds, removes and never brings back a decided item', () => {
   assert.deepEqual(q.visible(), ['i1', 'i2']);
 });
 
-test('NeedStack: first card opens, counter and rail show progress, keys are listed', () => {
+test('Queue: paging shows the next and the previous card as a ring and decides nothing', () => {
+  const q = new Queue(makeItems(3), { now: () => clock.now(), armMs: ARM_MS });
+  q.retarget();
+  assert.deepEqual(q.position(), { index: 1, total: 3 });
+  assert.equal(q.page(1), true);
+  q.retarget();
+  assert.deepEqual([q.frontId(), q.position()], ['i1', { index: 1, total: 3 }]);
+  assert.deepEqual(q.visible(), ['i1', 'i2', 'i0'], 'the one that was shown goes to the back');
+  assert.equal(q.page(-1), true);
+  q.retarget();
+  assert.deepEqual(q.visible(), ['i0', 'i1', 'i2'], 'previous brings the last one to the front again');
+  assert.equal(q.inflightCount(), 0, 'nothing was decided');
+  const one = new Queue(makeItems(1), { now: () => clock.now(), armMs: ARM_MS });
+  one.retarget();
+  assert.equal(one.page(1), false, 'a single card has nowhere to go');
+  assert.deepEqual(new Queue([], { now: () => 0, armMs: 0 }).position(), { index: 0, total: 0 });
+});
+
+test('NeedStack: first card opens, the count and the pager show where you are', () => {
   const { stack } = setup(3);
-  assert.equal(text(stack.el, '.z-needstack__counter'), '1 of 3');
+  assert.equal(text(stack.el, '.z-needstack__position'), '1 of 3');
+  assert.equal(text(stack.el, '.z-needstack__head .z-badge'), '3', 'the count of what waits is the one lime place');
   assert.deepEqual(openWraps(stack.el), ['i0']);
-  assert.equal(stack.el.querySelectorAll('.z-rail__item').length, 3);
-  assert.equal(stack.el.querySelectorAll('.z-needstack__keys kbd').length, 5);
+  assert.equal(stack.el.querySelector('.z-needstack__keys'), null, 'the key legend is in the status bar');
+  assert.equal(stack.el.querySelector('.z-needcard .z-kbd'), null, 'no key caps inside the buttons');
   assert.equal(/** @type {HTMLElement} */ (stack.el.querySelector('.z-allclear')).hidden, true);
   assert.equal(stack.front()?.id, 'i0');
 });
 
-test('NeedStack: the key legend and the keys agree on a card that cannot be approved in place', () => {
-  const { stack, notices } = setup(1);
-  const labels = () => [...stack.el.querySelectorAll('.z-needstack__keys span')].map((x) => x.textContent);
-  assert.match(labels().join(' '), /approve.*dismiss.*later/);
-  assert.deepEqual(keysFor({ actions: ['open', 'dismiss'] }).map((k) => k.join(' ')), ['a open', 'd dismiss', 'e details', 'c console']);
+test('NeedStack: arrows and the chevrons page the cards, a single card has no pager', () => {
+  const { stack, finalized } = setup(3);
+  const pager = /** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__pager'));
+  assert.equal(pager.hidden, false);
+  /** @type {HTMLElement} */ (pager.querySelector('[aria-label="Next"]')).click();
+  assert.deepEqual(openWraps(stack.el), ['i1']);
+  assert.equal(stack.handleKey('ArrowLeft'), true);
+  assert.deepEqual(openWraps(stack.el), ['i0']);
+  assert.equal(stack.handleKey('ArrowLeft'), true);
+  assert.deepEqual(openWraps(stack.el), ['i2'], 'the pager is a ring');
+  assert.equal(text(stack.el, '.z-needstack__position'), '1 of 3');
+  assert.deepEqual([stack.pending(), finalized], [0, []], 'paging decides nothing');
+  const alone = setup(1).stack;
+  assert.equal(/** @type {HTMLElement} */ (alone.el.querySelector('.z-needstack__pager')).hidden, true);
+  assert.equal(alone.handleKey('ArrowRight'), true);
+});
+
+test('NeedStack: a card that cannot be approved in place opens its page on a', () => {
+  const { notices } = setup(1);
   const open = ui.NeedStack({ getItems: () => [{ ...makeItems(1)[0], actions: ['open', 'later'] }], confirm: () => Promise.resolve(true), notify: (message) => notices.push({ message }), onOpen: (item) => notices.push({ opened: item.id }) });
   document.body.appendChild(open.el);
-  assert.match([...open.el.querySelectorAll('.z-needstack__keys span')].map((x) => x.textContent).join(' '), /aopen/);
+  assert.equal(open.el.querySelector('.z-needcard__approve')?.textContent, 'Open');
   assert.equal(open.handleKey('a'), true);
   assert.deepEqual(notices.map((n) => n.opened ?? /Opened the page/.test(n.message)), [true, 'i0']);
   assert.equal(applied.length, 0);
@@ -139,7 +170,7 @@ test('NeedStack: approve is locked while arming, then confirms and starts the un
   assert.deepEqual(confirmed, ['i0']);
   assert.equal(stack.pending(), 1);
   assert.deepEqual(openWraps(stack.el), ['i1'], 'the next card unfolds');
-  assert.equal(text(stack.el, '.z-needstack__counter'), '1 of 1');
+  assert.equal(text(stack.el, '.z-needstack__position'), '1 of 1');
   assert.equal(stack.el.querySelectorAll('.z-resolved__line').length, 1);
   assert.match(text(stack.el, '.z-allclear__sub') ?? '', /1 decision will be sent/);
   const notice = notices.at(-1);
@@ -204,17 +235,14 @@ test('NeedStack: after the window the decision is final and reported', async () 
   assert.equal(stack.el.querySelectorAll('.z-resolved__line').length, 0);
 });
 
-test('NeedStack: later moves the card to the back and marks the rail', async () => {
+test('NeedStack: later moves the card to the back', async () => {
   const { stack, finalized } = setup(3);
   await tick(ARM_MS);
   stack.act('later');
   await tick(UNDO_MS);
   assert.deepEqual(finalized, [], 'later is not a final decision');
   assert.deepEqual(openWraps(stack.el), ['i1']);
-  const dots = [...stack.el.querySelectorAll('.z-rail__item')].map((r) => r.getAttribute('data-state'));
-  assert.match(dots[0] ?? '', /later/);
-  assert.match(dots[1] ?? '', /current/);
-  assert.equal(text(stack.el, '.z-needstack__counter'), '1 of 3');
+  assert.equal(text(stack.el, '.z-needstack__position'), '1 of 3');
 });
 
 test('NeedStack: the last decision shows the all-clear state', async () => {
@@ -225,8 +253,8 @@ test('NeedStack: the last decision shows the all-clear state', async () => {
   assert.equal(allclear.hidden, false, 'shown while the decision waits');
   assert.match(text(stack.el, '.z-allclear__sub') ?? '', /1 decision will be sent/);
   assert.equal(/** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__stage')).hidden, true);
-  assert.equal(/** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__keys')).hidden, true);
-  assert.equal(text(stack.el, '.z-needstack__counter'), '');
+  assert.equal(/** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__head .z-badge')).hidden, true);
+  assert.equal(text(stack.el, '.z-needstack__position'), '');
   await tick(UNDO_MS);
   assert.equal(text(stack.el, '.z-allclear__sub'), '');
 });
@@ -260,15 +288,15 @@ test('NeedStack: sync adds new items and drops vanished ones', () => {
   const { stack, setItems } = setup(2);
   setItems([...makeItems(2), { ...makeItems(1)[0], id: 'extra', title: 'Extra' }]);
   stack.sync();
-  assert.equal(text(stack.el, '.z-needstack__counter'), '1 of 3');
+  assert.equal(text(stack.el, '.z-needstack__position'), '1 of 3');
   setItems(makeItems(2).slice(1));
   stack.sync();
-  assert.equal(text(stack.el, '.z-needstack__counter'), '1 of 1');
+  assert.equal(text(stack.el, '.z-needstack__position'), '1 of 1');
   assert.deepEqual(openWraps(stack.el), ['i1']);
   stack.destroy();
   setItems([]);
   stack.sync();
-  assert.equal(text(stack.el, '.z-needstack__counter'), '1 of 1', 'a destroyed stack ignores sync');
+  assert.equal(text(stack.el, '.z-needstack__position'), '1 of 1', 'a destroyed stack ignores sync');
 });
 
 test('NeedStack with reduced motion: no shake, no counter tick, same decisions', async () => {
@@ -280,7 +308,7 @@ test('NeedStack with reduced motion: no shake, no counter tick, same decisions',
   assert.equal(hasState(card, 'shake'), false);
   await tick(ARM_MS);
   stack.act('dismiss');
-  assert.equal(hasState(/** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__counter')), 'tick'), false);
+  assert.equal(hasState(/** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__position')), 'tick'), false);
   await tick(UNDO_MS);
   assert.deepEqual(dropped, ['i0']);
 });
@@ -289,7 +317,7 @@ test('NeedStack with full motion ticks the counter when it changes', async () =>
   const { stack } = setup(3);
   await tick(ARM_MS);
   stack.act('dismiss');
-  assert.ok(hasState(/** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__counter')), 'tick'));
+  assert.ok(hasState(/** @type {HTMLElement} */ (stack.el.querySelector('.z-needstack__position')), 'tick'));
 });
 
 test('NeedStack with the system asking for less motion behaves like reduced motion', async () => {

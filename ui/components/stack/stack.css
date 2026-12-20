@@ -2,7 +2,7 @@
   .z-stack {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-14);
+    gap: var(--sp-12);
     min-width: 0;
   }
   .z-stack[data-dir="tiles"] {
@@ -13,6 +13,10 @@
     gap: var(--sp-4) var(--sp-24);
     grid-template-columns: repeat(auto-fit, minmax(var(--sz-240), 1fr));
   }
+  /* Hairline lists draw their own separators, so the rows touch. */
+  .z-stack[data-gap="none"] {
+    gap: 0;
+  }
   .z-stack[data-gap="xs"] {
     gap: var(--sp-4);
   }
@@ -20,18 +24,21 @@
     gap: var(--sp-8);
   }
   .z-stack[data-gap="snug"] {
-    gap: var(--sp-10);
+    gap: var(--sp-8);
   }
   .z-stack[data-gap="lg"] {
-    gap: var(--sp-20);
+    gap: var(--sp-16);
   }
   .z-stack[data-gap="xl"] {
-    gap: var(--sp-22);
+    gap: var(--sp-24);
   }
   .z-stack[data-measure="reading"] {
-    margin-inline: auto;
     max-width: var(--sz-680);
     width: 100%;
+  }
+  .z-stack[data-dir="column"][data-align="middle"] {
+    align-items: center;
+    text-align: center;
   }
   .z-stack[data-dir="row"] {
     align-items: center;

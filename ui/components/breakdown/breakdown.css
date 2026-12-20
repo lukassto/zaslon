@@ -11,19 +11,17 @@
   }
   .z-breakdown__title {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     font-weight: var(--fw-600);
-    letter-spacing: var(--ls-06);
-    text-transform: uppercase;
   }
   .z-breakdown__total {
     color: var(--c-text-3);
     font-size: var(--fs-12);
   }
   .z-breakdown__bar {
-    border-radius: var(--r-4);
+    border-radius: var(--r-6);
     display: flex;
-    gap: var(--sp-2);
+    gap: var(--sp-4);
     height: var(--sz-8);
     overflow: hidden;
   }
@@ -33,46 +31,46 @@
     transition: flex-grow var(--dur-mid) var(--ease-out);
   }
   .z-breakdown [data-slot="0"] {
-    background: var(--c-accent);
+    background: var(--c-text);
   }
   .z-breakdown [data-slot="1"] {
-    background: var(--c-accent-60-bg);
+    background: var(--c-text-2);
   }
   .z-breakdown [data-slot="2"] {
     background: var(--c-text-3);
   }
   .z-breakdown [data-slot="3"] {
-    background: var(--c-text-3-55-bg);
+    background: var(--c-text-disabled);
   }
   .z-breakdown [data-slot="o"] {
     background: var(--c-border);
   }
   .z-breakdown__list {
     display: grid;
-    gap: var(--sp-1);
+    gap: var(--sp-4);
   }
   .z-breakdown__row {
     align-items: center;
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: grid;
-    font-size: var(--fs-12-5);
+    font-size: var(--fs-12);
     gap: var(--sp-8);
     grid-template-columns: var(--sz-12) minmax(0, 1fr) var(--sz-44) var(--sz-64);
-    padding: var(--sp-4) var(--sp-6);
+    padding: var(--sp-4) var(--sp-8);
     transition: background var(--dur-fast);
   }
   .z-breakdown__row:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-breakdown__swatch {
-    border-radius: var(--r-2);
+    border-radius: var(--r-6);
     height: var(--sz-9);
     width: var(--sz-9);
   }
   .z-breakdown__label {
     align-items: center;
     display: inline-flex;
-    gap: var(--sp-6);
+    gap: var(--sp-8);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -94,8 +92,8 @@
   }
   .z-breakdown__restin {
     display: grid;
-    gap: var(--sp-1);
-    padding-inline-start: var(--sp-14);
+    gap: var(--sp-4);
+    padding-inline-start: var(--sp-12);
   }
   .z-breakdown__row[data-state~="sub"] {
     color: var(--c-text-2);

@@ -14,12 +14,8 @@
 
 export class Queue {
   /** @type {string[]} */ #order;
-  /** @type {string[]} */ #railIds;
   /** @type {Map<string, import('../needcard/needcard.js').NeedItem>} */ items;
-  /** @type {Map<string, Decision>} */ #decided = new Map();
   /** @type {Set<string>} */ #inflight = new Set();
-  /** @type {Set<string>} */ #later = new Set();
-  /** @type {Map<string, string>} */ #titles = new Map();
   /** @type {Set<string>} */ #done = new Set();
   /** @type {string | null} */ #frontId = null;
   #readyAt = 0;
@@ -32,9 +28,7 @@ export class Queue {
   constructor(initial, options) {
     this.#options = options;
     this.#order = initial.map((c) => c.id);
-    this.#railIds = this.#order.slice();
     this.items = new Map(initial.map((c) => [c.id, c]));
-    for (const c of initial) this.#titles.set(c.id, c.title);
   }
 
   /** @returns {string[]} Open ids in order: not in flight and not decided. */
@@ -72,10 +66,8 @@ export class Queue {
     /** @type {NeedItem[]} */ const added = [];
     for (const item of current) {
       if (this.#done.has(item.id)) continue;
-      this.#titles.set(item.id, item.title);
       if (!this.items.has(item.id)) added.push(item);
       this.items.set(item.id, item);
-      if (!this.#railIds.includes(item.id)) this.#railIds.push(item.id);
       if (!this.#order.includes(item.id)) this.#order.push(item.id);
     }
     const ids = current.filter((c) => !this.#done.has(c.id)).map((c) => c.id);
@@ -106,14 +98,12 @@ export class Queue {
     const item = this.front();
     if (!item) return null;
     this.#inflight.add(item.id);
-    this.#decided.set(item.id, kind);
     return item;
   }
 
   /** @param {string} id */
   cancel(id) {
     this.#inflight.delete(id);
-    this.#decided.delete(id);
   }
 
   /**
@@ -124,8 +114,6 @@ export class Queue {
   finish(id, kind) {
     this.#inflight.delete(id);
     if (kind === 'later') {
-      this.#decided.delete(id);
-      this.#later.add(id);
       this.#order = [...this.#order.filter((x) => x !== id), id];
       return;
     }
@@ -134,8 +122,26 @@ export class Queue {
     this.items.delete(id);
   }
 
-  /** @returns {{ id: string, title: string, state?: Decision }[]} */
-  rail() {
-    return this.#railIds.map((id) => ({ id, title: this.#titles.get(id) ?? id, state: this.#decided.get(id) ?? (this.#later.has(id) ? 'later' : undefined) }));
+  /**
+   * Where the front card sits among the open ones, for the "1 of 3" of the pager.
+   * @returns {{ index: number, total: number }} `index` counts from 1; 0 when nothing is open.
+   */
+  position() {
+    const open = this.visible();
+    return { index: this.#frontId ? open.indexOf(this.#frontId) + 1 : 0, total: open.length };
+  }
+
+  /**
+   * Shows the next or the previous open card without deciding anything. The order is a ring: paging past the last
+   * card comes back to the first, and "Later" is the same move with a toast and an undo window.
+   * @param {1 | -1} step
+   * @returns {boolean} False when there is no other card to show.
+   */
+  page(step) {
+    const open = this.visible();
+    if (open.length < 2) return false;
+    const moved = step === 1 ? open[0] : open[open.length - 1];
+    this.#order = step === 1 ? [...this.#order.filter((id) => id !== moved), moved] : [moved, ...this.#order.filter((id) => id !== moved)];
+    return true;
   }
 }

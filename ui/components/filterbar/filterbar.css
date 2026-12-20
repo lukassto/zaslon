@@ -1,0 +1,115 @@
+@layer components {
+  .z-filterbar {
+    display: grid;
+    gap: var(--sp-8);
+  }
+  .z-filterbar__row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+  .z-filterbar__row[hidden] {
+    display: none;
+  }
+  .z-filterbar__row > .z-input[data-kind="search"] {
+    flex: 0 1 var(--sz-300);
+    min-width: var(--sz-190);
+  }
+  /* The period control is as high as the chips next to it, so the row is one line of one height. */
+  .z-filterbar .z-segmented {
+    align-items: stretch;
+    height: var(--sz-control-sm);
+    padding: var(--bw-1-5);
+  }
+  .z-filterbar .z-segmented__item {
+    padding-block: 0;
+  }
+  .z-filterbar__group {
+    position: relative;
+  }
+  .z-filterbar__chip,
+  .z-filterbar__more {
+    align-items: center;
+    border: var(--bw-1) solid var(--c-border);
+    border-radius: var(--r-pill);
+    color: var(--c-text-2);
+    display: inline-flex;
+    font-size: var(--fs-13);
+    gap: var(--sp-8);
+    height: var(--sz-control-sm);
+    padding-inline: var(--sp-12);
+    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  }
+  .z-filterbar__chip:hover,
+  .z-filterbar__more:hover {
+    background: var(--c-row-hover);
+  }
+  /* A chosen value is told by the stronger border and the text colour, not by a fill: the accent is not for filters. */
+  .z-filterbar__chip[data-state~="on"] {
+    border-color: var(--c-border-strong);
+    color: var(--c-text);
+  }
+  .z-filterbar__more {
+    border-color: transparent;
+    color: var(--c-text-3);
+  }
+  .z-filterbar__caret {
+    border-block-end: var(--bw-1-5) solid currentColor;
+    border-inline-end: var(--bw-1-5) solid currentColor;
+    height: var(--sz-7);
+    rotate: 45deg;
+    translate: 0 calc(var(--sp-4) / -2);
+    width: var(--sz-7);
+  }
+  .z-filterbar__list {
+    background: var(--c-overlay);
+    border: var(--bw-1) solid var(--c-border-strong);
+    border-radius: var(--r-8);
+    box-shadow: var(--sh-toast);
+    display: grid;
+    inset-block-start: calc(100% + var(--sp-4));
+    inset-inline-start: 0;
+    max-height: var(--sz-300);
+    min-width: var(--sz-220);
+    overflow: auto;
+    padding: var(--sp-4);
+    position: absolute;
+    z-index: var(--z-5);
+  }
+  .z-filterbar__list[data-state~="end"] {
+    inset-inline: auto 0;
+  }
+  .z-filterbar__option {
+    align-items: center;
+    border-radius: var(--r-6);
+    display: flex;
+    font-size: var(--fs-13);
+    gap: var(--sp-16);
+    justify-content: space-between;
+    padding: var(--sp-8) var(--sp-12);
+    text-align: start;
+  }
+  .z-filterbar__option:hover {
+    background: var(--c-row-hover);
+  }
+  .z-filterbar__option[data-state~="on"] {
+    background: var(--c-row-hover);
+    box-shadow: var(--sh-inset-mark);
+  }
+  .z-filterbar__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-filterbar__num {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+  }
+  .z-filterbar__empty {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+    padding: var(--sp-8) var(--sp-12);
+  }
+}

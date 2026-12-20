@@ -1,49 +1,62 @@
 @layer components {
   .z-tabs {
-    background: var(--c-surface);
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
-    display: inline-flex;
-    gap: var(--sp-2);
-    margin-bottom: var(--sp-16);
+    border-bottom: var(--bw-1) solid var(--c-border-subtle);
+    display: flex;
+    gap: var(--sp-24);
+    margin-bottom: var(--sp-24);
     max-width: 100%;
     overflow-x: auto;
-    padding: var(--sp-3);
     position: relative;
   }
   .z-tabs[data-state~="more"] {
     mask-image: linear-gradient(to right, var(--c-text) calc(100% - var(--sz-28)), transparent);
   }
   .z-tabs__indicator {
-    background: var(--c-accent-soft);
-    border-radius: var(--r-md);
-    bottom: var(--sp-3);
-    box-shadow: var(--sh-tab-underline);
+    background: var(--cmp-tab-indicator);
+    bottom: 0;
+    height: var(--bw-2);
     inset-inline-start: 0;
     pointer-events: none;
     position: absolute;
-    top: var(--sp-3);
     transform: translateX(var(--_x, 0));
     transition: transform var(--dur-drawer) var(--ease-spring), width var(--dur-mid) var(--ease-out);
     width: var(--_w, 0);
   }
   .z-tabs__tab {
     align-items: center;
-    border-radius: var(--r-md);
-    color: var(--c-text-2);
+    color: var(--c-text-3);
     display: inline-flex;
-    gap: var(--sp-7);
-    padding: var(--sp-5) var(--sp-12);
+    font-weight: var(--fw-500);
+    gap: var(--sp-8);
+    height: var(--sz-control);
+    padding: 0 0 var(--sp-4);
     position: relative;
     transition: color var(--dur-fast);
     white-space: nowrap;
     z-index: var(--z-1);
   }
   .z-tabs__tab:hover {
-    color: var(--c-text);
+    color: var(--c-text-2);
   }
   .z-tabs__tab[data-state~="on"] {
     color: var(--c-text);
-    font-weight: var(--fw-600);
+  }
+  /* A column of sub-pages: the current one is a row with the hover fill, no underline, so the list reads as navigation. */
+  .z-tabs[data-dir="column"] {
+    border-bottom: 0;
+    flex-direction: column;
+    gap: var(--sp-4);
+    margin-bottom: 0;
+    overflow: visible;
+  }
+  .z-tabs[data-dir="column"] .z-tabs__tab {
+    border-radius: var(--r-8);
+    height: var(--sz-control);
+    justify-content: flex-start;
+    padding: 0 var(--sp-12);
+  }
+  .z-tabs[data-dir="column"] .z-tabs__tab:hover,
+  .z-tabs[data-dir="column"] .z-tabs__tab[data-state~="on"] {
+    background: var(--c-row-hover);
   }
 }

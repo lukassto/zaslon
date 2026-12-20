@@ -4,8 +4,8 @@ import { installDom, fakeClock } from './helpers/dom.mjs';
 import { flush, makeContext, spyApi } from './helpers/app.mjs';
 import { render as activity } from '../pages/activity.js';
 import { render as sessions } from '../pages/sessions.js';
-import { render as search } from '../pages/search.js';
 import { FACETS, chipsOf, fromParams, paramsOf, toggle, valueLabel } from '../pages/activity-model.js';
+import { countOf, pageAudits } from './helpers/activity.mjs';
 import { homePath } from '../lib/format.js';
 import { syncParams } from '../lib/urlstate.js';
 import { activityParams, exportParams } from '../api/api.js';
@@ -69,32 +69,32 @@ test('Activity: the Project facet counts, a choice filters list and chip and wri
   const page = activity(makeContext({ api: spy.api }));
   const el = mount(page.el);
   await flush();
-  const toggleOf = () => [...el.querySelectorAll('.z-facets__toggle')].find((n) => n.firstChild?.textContent === 'Project');
-  assert.ok(toggleOf(), 'the group is there, folded like the other secondary ones');
-  /** @type {HTMLElement} */ (toggleOf()).click();
-  const options = [...el.querySelectorAll('.z-facets__option[data-id="project"]')];
+  const chip = /** @type {HTMLElement} */ (el.querySelector('.z-filterbar__chip[data-id="project"]'));
+  assert.ok(chip, 'the Project chip is in the filter row');
+  chip.click();
+  const options = [...el.querySelectorAll('.z-filterbar__option[data-id="project"]')];
   assert.ok(options.length >= 2, 'the fake log has several projects');
-  assert.ok(options.every((o) => /\d/.test(o.querySelector('.z-facets__num')?.textContent ?? '')), 'each option has its count');
-  const total = (/** @type {HTMLElement} */ n) => Number((n.querySelector('.z-text[data-num]')?.textContent ?? '').replace(/[^0-9]/g, ''));
+  assert.ok(options.every((o) => /\d/.test(o.querySelector('.z-filterbar__num')?.textContent ?? '')), 'each option has its count');
+  const total = (/** @type {HTMLElement} */ n) => Number((countOf(n)?.textContent ?? '').replace(/[^0-9]/g, ''));
   const all = total(el);
   const pick = /** @type {HTMLElement} */ (el.querySelector(`[data-id="project"][data-value="${PROJECT}"]`));
   pick.click();
   await flush();
-  assert.equal(projectCalls(spy, 'audit').at(-1)?.[1][0].filters.project[0], PROJECT);
+  assert.equal(pageAudits(spy).at(-1)?.[1][0].filters.project[0], PROJECT);
   assert.ok(total(el) > 0 && total(el) < all, 'the count follows the project');
-  assert.equal(el.querySelector('.z-filterchips .z-quickchip')?.textContent, `Project: ${PROJECT} ×`);
+  assert.equal(el.querySelector('.z-filterbar__chip[data-id="project"]')?.textContent, `Project: ${PROJECT}`);
   assert.match(window.location.hash, /^#\/activity\?project=/);
   assert.equal(decodeURIComponent(window.location.hash.split('=')[1]), PROJECT);
-  /** @type {HTMLElement} */ (el.querySelector('.z-filterchips .z-quickchip')).click();
+  /** @type {HTMLElement} */ ([...el.querySelectorAll('.z-filterbar .z-button')].find((b) => b.textContent === 'Clear filters')).click();
   await flush();
-  assert.equal(window.location.hash, '#/activity', 'removing the chip clears the address');
+  assert.equal(window.location.hash, '#/activity', 'clearing the filters clears the address');
   page.destroy?.();
 
   const bookmarked = activity(makeContext({ api: spy.api, params: { project: PROJECT } }));
   const again = mount(bookmarked.el);
   await flush();
-  assert.equal(projectCalls(spy, 'audit').at(-1)?.[1][0].filters.project[0], PROJECT, 'the first request is already filtered');
-  assert.equal(again.querySelector('.z-filterchips .z-quickchip')?.textContent, `Project: ${PROJECT} ×`);
+  assert.equal(pageAudits(spy).at(-1)?.[1][0].filters.project[0], PROJECT, 'the first request is already filtered');
+  assert.equal(again.querySelector('.z-filterbar__chip[data-id="project"]')?.textContent, `Project: ${PROJECT}`);
   assert.ok(total(again) > 0 && total(again) < all, 'the list is the filtered one');
   bookmarked.destroy?.();
 });
@@ -120,7 +120,7 @@ test('Sessions: a project choice lists only its sessions, keeps the address, and
   select.dispatchEvent(new window.Event('change'));
   await flush();
   assert.equal(el.querySelectorAll('.z-sessionlist__item').length, everyone);
-  assert.equal(window.location.hash, '#/sessions?session=' + encodeURIComponent(/** @type {string} */ (el.querySelector('.z-sessionlist__item[aria-pressed="true"]')?.getAttribute('data-id'))));
+  assert.equal(window.location.hash, '#/sessions', 'all projects is the plain address');
   page.destroy?.();
 
   const bookmarked = await sessions(makeContext({ api: spy.api, params: { project: PROJECT } }), { pageSize: 50 });
@@ -138,45 +138,6 @@ test('Sessions: a project with no session says so', async () => {
   await flush();
   assert.equal(el.querySelectorAll('.z-sessionlist__item').length, 0);
   page.destroy?.();
-});
-
-test('Search: the project is sent with the words, written to the address, and a bookmark keeps both', async () => {
-  const spy = spyApi();
-  const page = search(makeContext({ api: spy.api, params: { q: 'force push' } }), { autoLoadCap: Infinity });
-  const el = mount(page.el);
-  await flush();
-  assert.equal(projectCalls(spy, 'search').at(-1)?.[1][2].project, '');
-  const select = /** @type {HTMLSelectElement} */ (el.querySelector('select[aria-label="Project"]'));
-  assert.ok([...select.options].some((o) => o.value === PROJECT));
-  select.value = PROJECT;
-  select.dispatchEvent(new window.Event('change'));
-  await flush();
-  const last = projectCalls(spy, 'search').at(-1)?.[1];
-  assert.deepEqual([last?.[0], last?.[2].project], ['force push', PROJECT]);
-  assert.equal(window.location.hash, `#/search?${new URLSearchParams({ q: 'force push', project: PROJECT })}`);
-  page.destroy?.();
-
-  const bookmarked = search(makeContext({ api: spy.api, params: { q: 'force push', project: PROJECT } }), { autoLoadCap: Infinity });
-  const again = mount(bookmarked.el);
-  await flush();
-  assert.equal(projectCalls(spy, 'search').at(-1)?.[1][2].project, PROJECT);
-  assert.equal(/** @type {HTMLSelectElement} */ (again.querySelector('select[aria-label="Project"]')).value, PROJECT);
-  bookmarked.destroy?.();
-});
-
-test('Fake server: sessions, search and export honour the project like the real one', async () => {
-  const api = createFakeApi({ live: false });
-  const all = await api.sessionsPage({ limit: 100 });
-  const mine = await api.sessionsPage({ limit: 100, project: PROJECT });
-  assert.ok(mine.total > 0 && mine.total < all.total);
-  assert.ok(mine.rows.every((s) => s.projects.includes(PROJECT)));
-  assert.equal((await api.sessionsPage({ project: '/nowhere' })).total, 0);
-  const bySession = await api.search('git', 'session', { project: PROJECT });
-  assert.ok(bySession.groups.length > 0 && bySession.groups.every((g) => g.entries.length > 0));
-  const full = await api.exportAudit({ rangeMs: 14 * 86400000, filters: {} }, 'jsonl');
-  const part = await api.exportAudit({ rangeMs: 14 * 86400000, filters: { project: [PROJECT] } }, 'jsonl');
-  assert.ok(part.rows > 0 && part.rows < full.rows);
-  assert.ok(part.text.trim().split('\n').every((l) => JSON.parse(l).project === PROJECT));
 });
 
 test('Fake search: a project narrows the calls of a rule group and drops sessions without a call there', () => {

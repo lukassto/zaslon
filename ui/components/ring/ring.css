@@ -1,9 +1,9 @@
 @layer components {
   .z-ring {
     align-items: center;
-    color: var(--c-accent);
+    color: var(--c-text-3);
     display: inline-flex;
-    gap: var(--sp-6);
+    gap: var(--sp-8);
   }
   .z-ring svg {
     height: var(--sz-20);
@@ -31,7 +31,7 @@
     min-width: var(--sz-44);
   }
   .z-ring[data-state~="low"] {
-    color: var(--c-signal);
+    color: var(--c-ask);
   }
   .z-ring[data-state~="low"] .z-ring__text {
     color: var(--c-ask);

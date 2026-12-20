@@ -2,27 +2,60 @@
   .z-hourbars {
     margin: var(--sp-12) 0 var(--sp-8);
   }
+  .z-hourbars__head {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8) var(--sp-12);
+    margin-bottom: var(--sp-12);
+  }
+  .z-hourbars__title {
+    font-size: var(--fs-16);
+    font-weight: var(--fw-600);
+  }
+  .z-hourbars__hint {
+    color: var(--c-text-3);
+    font-size: var(--fs-13);
+  }
+  .z-hourbars__legend {
+    color: var(--c-text-3);
+    display: flex;
+    font-size: var(--fs-12);
+    gap: var(--sp-16);
+    margin-inline-start: auto;
+  }
+  .z-hourbars__key {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--sp-8);
+  }
+  .z-hourbars__key i {
+    height: var(--sz-8);
+    width: var(--sz-8);
+  }
   .z-hourbars__bars {
     align-items: flex-end;
+    border-bottom: var(--bw-1) solid var(--c-border);
     display: flex;
-    gap: var(--sp-2);
-    height: var(--sz-38);
+    gap: var(--sp-4);
+    height: var(--sz-120);
   }
   .z-hourbars__bin {
     display: flex;
     flex: 1;
     flex-direction: column-reverse;
-    gap: var(--sp-1);
+    gap: var(--bw-1);
     height: 100%;
   }
   .z-hourbars__bin i {
-    border-radius: var(--r-1);
+    border-radius: var(--r-bar);
     display: block;
     height: var(--_h);
     min-height: 0;
   }
+  /* Allow is the grey mass: it stays quiet so the asks and denies on top of it are what the chart says. */
   .z-hourbars [data-verdict="allow"] {
-    background: var(--c-allow-55-border);
+    background: var(--c-border-strong);
   }
   .z-hourbars [data-verdict="ask"] {
     background: var(--c-ask);
@@ -33,8 +66,31 @@
   .z-hourbars__axis {
     color: var(--c-text-3);
     display: flex;
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     justify-content: space-between;
-    margin-top: var(--sp-3);
+    margin-top: var(--sp-4);
+  }
+  /* The stack variant: tall, contiguous, allow in a neutral grey so the eye finds the asks and denies. */
+  .z-hourbars[data-variant="stack"] {
+    margin: 0;
+  }
+  .z-hourbars[data-variant="stack"] .z-hourbars__bars {
+    border-block-end: var(--bw-1) solid var(--c-border);
+    height: var(--sz-150);
+  }
+  .z-hourbars[data-variant="stack"] .z-hourbars__bin {
+    gap: 0;
+  }
+  .z-hourbars[data-variant="stack"] [data-verdict="allow"] {
+    background: var(--c-border-strong);
+  }
+  .z-hourbars[data-variant="stack"] .z-hourbars__bin:hover [data-verdict="allow"] {
+    background: var(--c-text-3);
+  }
+  .z-hourbars__readout {
+    color: var(--c-text-2);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-12);
+    min-height: var(--sz-18);
   }
 }

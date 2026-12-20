@@ -3,8 +3,8 @@
     align-items: baseline;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-10);
-    margin: 0 0 var(--sp-10);
+    gap: var(--sp-8);
+    margin: 0 0 var(--sp-8);
   }
   .z-lanes__head h3 {
     font-size: var(--fs-14);
@@ -19,14 +19,14 @@
   }
   .z-lanes__lane {
     align-items: center;
-    border-radius: var(--r-md);
+    border-radius: var(--r-6);
     display: grid;
-    gap: var(--sp-10);
-    grid-template-columns: var(--sz-150) minmax(0, 1fr);
+    gap: var(--sp-8);
+    grid-template-columns: var(--sz-220) minmax(0, 1fr);
     min-height: var(--sz-34);
   }
   .z-lanes__lane:not(.z-lanes__axis):hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-lanes__label {
     align-items: center;
@@ -34,7 +34,7 @@
     cursor: pointer;
     display: flex;
     font-size: var(--fs-12);
-    gap: var(--sp-6);
+    gap: var(--sp-8);
   }
   .z-lanes__label span {
     overflow: hidden;
@@ -52,19 +52,19 @@
   }
   .z-lanes__mark {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     inset-inline-start: var(--_at);
     position: absolute;
     top: 0;
     transform: translateX(-30%);
   }
   .z-lanes__tick {
-    border-radius: var(--r-1);
+    border-radius: var(--r-6);
     height: var(--sz-17);
     inset-inline-start: var(--_at);
-    margin-inline-start: calc(var(--sp-1) * -1);
+    margin-inline-start: calc(var(--sp-4) * -1);
     position: absolute;
-    top: var(--sp-5);
+    top: var(--sp-4);
     transition: transform var(--dur-fast);
     width: var(--sz-3);
   }
@@ -74,10 +74,11 @@
   }
   .z-lanes__tick[data-state~="sub"] {
     height: var(--sz-8);
-    top: var(--sp-9);
+    top: var(--sp-8);
   }
+  /* Allow ticks are the quiet mass; the asks and denies in colour are what a lane says. */
   .z-lanes__tick[data-verdict="allow"] {
-    background: var(--c-allow-60);
+    background: var(--c-border-strong);
   }
   .z-lanes__tick[data-verdict="ask"] {
     background: var(--c-ask);
@@ -91,8 +92,8 @@
     box-shadow: inset 0 0 0 var(--bw-1) var(--c-ask);
   }
   .z-lanes__release {
-    background: var(--c-signal);
-    border-radius: var(--r-2);
+    background: var(--c-text-3);
+    border-radius: var(--r-6);
     bottom: 0;
     height: var(--sz-4);
     inset-inline-start: var(--_at);
@@ -101,20 +102,21 @@
     width: var(--_w);
   }
   .z-lanes__taint {
-    background: var(--c-ask);
-    border-radius: var(--r-2);
-    color: var(--c-ask-ink);
-    font-size: var(--fs-10);
-    font-weight: var(--fw-700);
+    border-inline-start: var(--bw-1) dashed var(--c-ask);
     inset-inline-start: var(--_at);
-    padding: 0 var(--sp-4);
+    bottom: 0;
     position: absolute;
-    top: var(--sp-n1);
+    top: 0;
+    width: 0;
     z-index: var(--z-1);
+  }
+  .z-lanes__label > .z-tag {
+    flex: none;
+    margin: 0;
   }
   @container view (max-width: 760px) {
     .z-lanes__lane {
-      grid-template-columns: var(--sz-90) minmax(0, 1fr);
+      grid-template-columns: var(--sz-150) minmax(0, 1fr);
     }
   }
 }

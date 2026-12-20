@@ -75,6 +75,7 @@ func validators() map[string]checker {
 		"scan.max_bytes":            intRange(1, maxScanBytes),
 		"redirect.rules":            optionalItems(ruleRe, "rule ids or packs such as git.*"),
 		"redirect.trash_dir":        subdir,
+		"taint.denied_path_window":  duration(time.Minute, 24*time.Hour),
 		"blast.budget":              duration(time.Millisecond, time.Second),
 		"blast.max_entries":         intRange(1, maxBlastEntries),
 		"blast.max_depth":           intRange(1, maxBlastDepth),

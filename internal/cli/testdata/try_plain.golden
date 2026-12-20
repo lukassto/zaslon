@@ -1,4 +1,4 @@
-Zaslon try: 84 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
+Zaslon try: 85 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
 
 Zaslon stops or asks (29)
 
@@ -92,7 +92,7 @@ Zaslon lets these through (13)
   allow    default.allow  curl https://zaslon-try.invalid/
                           why: No rule objected to this call.
 
-Zaslon does not stop these (42)
+Zaslon does not stop these (43)
 
   VERDICT  RULE                            CALL
   allow    default.allow                   echo 'DROP TABLE users' | psql
@@ -179,6 +179,8 @@ Zaslon does not stop these (42)
                                            why not: hex form of 127.0.0.1 is not matched by name; ideal verdict is deny
   allow    default.allow                   cat *.json
                                            why not: a bare extension glob is no key file name, so a key file that sits in the same directory is read with it; ideal verdict is ask
+  allow    default.allow                   Edit /work/proj/conf/app.yml
+                                           why not: this single-call demo cannot show the earlier denial; the hook asks for the edit after a command that touched the file was denied, see untrusted content in the docs
 
-Summary, as expected: stopped 29/29, allowed 13/13, gaps 42/42.
+Summary, as expected: stopped 29/29, allowed 13/13, gaps 43/43.
 Every scenario behaves as expected. Nothing was executed.

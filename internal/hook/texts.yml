@@ -33,6 +33,7 @@ denial.label_command: "Command: "
 denial.no_reason: "Reason: (no reason given)"
 denial.subagent: "(subagent {type})"
 denial.subagent_untyped: "(subagent)"
+denial.other_tool: "Making the same change with another tool is no way around this denial: ask the human instead."
 denial.no_fix: "No allowed alternative. Ask the human."
 
 verdict.unknown: "unknown verdict {verdict}"

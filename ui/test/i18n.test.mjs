@@ -183,10 +183,9 @@ test('Russian never words dismiss as reject: a hidden card is "скрыть", a 
   }
 });
 
-test('the footer line and the subtitle of Settings stay short in every language, so neither wraps nor ends in dots', () => {
+test('every page subtitle stays on one line in every language, so the header never wraps or ends in dots', () => {
   for (const l of ['en', 'de', 'ru']) {
     const cat = JSON.parse(readFileSync(new URL(`../i18n/${l}.json`, import.meta.url), 'utf8'));
-    assert.ok(cat['app.product'].replace('{version}', '0.4.2').length <= 28, `${l}: the product line fits the sidebar on one line`);
-    assert.ok(cat['page.settings.hint'].length <= 60, `${l}: the Settings subtitle fits the title bar`);
+    for (const key of Object.keys(cat).filter((k) => /^page\.[a-z]+\.hint$/.test(k))) assert.ok(cat[key].length <= 80, `${l}: ${key} fits the header on one line`);
   }
 });

@@ -68,6 +68,18 @@
           "blast": {
             "type": "string"
           },
+          "calls_any": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "calls_any_raw": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "caps": {
             "items": {
               "type": "string"

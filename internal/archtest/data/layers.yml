@@ -77,7 +77,7 @@ packages:
   internal/popup:     {layer: app, may_import: []}
   internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
   internal/mcpanalyst: {layer: app, may_import: [internal/uiapi]}
-  internal/uiapp:     {layer: cli, may_import: [internal/approval, internal/audit, internal/config, internal/doctor, internal/learn, internal/messages, internal/notify, internal/policy, internal/presence, internal/toolclass, internal/uiapi, internal/uidata, internal/uilog]}
+  internal/uiapp:     {layer: cli, may_import: [internal/approval, internal/audit, internal/config, internal/doctor, internal/learn, internal/messages, internal/notify, internal/policy, internal/presence, internal/taint, internal/toolclass, internal/uiapi, internal/uidata, internal/uilog]}
   internal/uiserver:  {layer: cli, may_import: [internal/uiapi]}
   internal/cli:
     layer: cli

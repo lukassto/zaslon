@@ -64,7 +64,7 @@ function change({ explanation: { entry: e }, onSuggest }) {
   if (e.verdict === 'deny') return h('p', { class: 'z-explain__note', text: t('explain.deny_note') });
   if (e.tainted) return h('p', { class: 'z-explain__note', text: t('explain.tainted_note') });
   return h('div', { class: 'z-explain__actions' }, [
-    Button({ label: t('explain.suggest'), variant: 'primary', write: true, onClick: () => onSuggest(e) }),
+    Button({ label: t('explain.suggest'), variant: 'secondary', size: 'sm', write: true, onClick: () => onSuggest(e) }),
     h('span', { class: 'z-explain__note', text: t('explain.suggest_note') }),
   ]);
 }
@@ -90,6 +90,8 @@ export function Explain(props) {
     layerList(x),
     Facts({ rows: factRows(props) }),
     change(props),
-    h('div', { class: 'z-explain__actions' }, [Cli({ text: `zaslon explain ${e.id}` }), e.rule ? Button({ label: t('explain.open_rules'), size: 'sm', onClick: () => onRule(e.rule) }) : null, Button({ label: t('explain.make_rule'), size: 'sm', onClick: () => props.onMakeRule(e) })]),
+    h('div', { class: 'z-explain__actions' }, Cli({ text: `zaslon explain ${e.id}` })),
+    // The one primary of the drawer sits in a bar that stays at the bottom edge while the facts scroll.
+    h('div', { class: 'z-explain__foot' }, [e.rule ? Button({ label: t('explain.open_rules'), variant: 'ghost', size: 'sm', onClick: () => onRule(e.rule) }) : null, Button({ label: t('explain.make_rule'), variant: 'primary', size: 'sm', onClick: () => props.onMakeRule(e) })]),
   ]);
 }

@@ -30,13 +30,13 @@ func TestEmbeddedFilesArePresent(t *testing.T) {
 // The window script, the mark and the sound are approved and frozen. A change
 // to one of them is a change of the approved popup and needs a new approval,
 // so these hashes must be updated on purpose, never to make a test pass. The dialog.js hash
-// last changed for the approved arming animation (owner approval 2026-12-18): Allow once draws a trace line around its outline during the arming delay and the other buttons fade in. The drawn window is otherwise unchanged.
+// last changed for the approved summary of a long command (approved by the owner (popup summary variant A), 2026-12-20): a header line says what the command does, the code box is folded to the lines that matter, and "Show all" opens every line. Before it, the approved arming animation (owner approval 2026-12-18) was the last change. The drawn window is otherwise unchanged.
 func TestApprovedFilesAreUnchanged(t *testing.T) {
 	want := map[string]struct {
 		data []byte
 		hash string
 	}{
-		"dialog.js":       {DialogJS, "93bd272e9fcb2418994052572356049ca9c8efd7e0e30784432f6700572b0749"},
+		"dialog.js":       {DialogJS, "52e997a5e6b5e521038816d4203b814771b4f426b9236b01522618547d058921"},
 		"zaslon-mark.svg": {MarkSVG, "e9425c917ac3875a7b4578edb3fac3a79123b070df89964dc6171c2808d798c8"},
 		"sounds/klar.wav": {KlarWAV, "549042e1bba67a6d4a17d81a6b7f63da88a5c63fcf2cda0503024ef9004d3854"},
 	}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+<style>
+g{fill:#000}
+@media (prefers-color-scheme:dark){g{fill:#fff}}
+</style>
+<g fill-opacity=".5"><polygon points="14,3 15,3 15,6 14,6 11,9 8,9 12,5 14,5"/><polygon points="3,5 6,5 5,6 3,6"/><polygon points="14,12 15,12 15,15 3,15 3,14 14,14"/></g>
+<g><polygon points="1,1 13,1 13,4 12,4 6,10 13,10 13,13 1,13 1,10 2,10 8,4 1,4"/></g>
+</svg>

@@ -38,6 +38,15 @@ type Config struct {
 	Rules struct {
 		HitDays int `yaml:"hit_days"`
 	} `yaml:"rules"`
+	Trusted struct {
+		ConfigFile string `yaml:"config_file"`
+		MetaFile   string `yaml:"meta_file"`
+		NoteMax    int    `yaml:"note_max"`
+		MaxItems   int    `yaml:"max_items"`
+	} `yaml:"trusted"`
+	Release struct {
+		ConfirmWord string `yaml:"confirm_word"`
+	} `yaml:"release"`
 	SettingsFile       string `yaml:"settings_file"`
 	ThemeFile          string `yaml:"theme_file"`
 	PolicyBackupSuffix string `yaml:"policy_backup_suffix"`
@@ -118,6 +127,7 @@ func (c Config) Validate() error {
 		{c.Search.MinTermBytes < 1 || c.Search.WhyTerms < 1, "search settings are incomplete"},
 		{c.Latency.ProbeRuns < 1 || c.Latency.CacheSeconds < 0, "latency probe settings are inconsistent"},
 		{c.Needs.DefaultSnoozeHours < 1 || c.Needs.MaxItems < 1 || c.Needs.TaintMax < 1 || c.Needs.TitleMax < 10, "needs settings are inconsistent"},
+		{c.Trusted.ConfigFile == "" || c.Trusted.MetaFile == "" || c.Trusted.NoteMax < 1 || c.Trusted.MaxItems < 1 || c.Release.ConfirmWord == "", "trusted host or release settings are incomplete"},
 		{c.themeBad(), "theme settings are incomplete"},
 		{c.RuleDraft.bad(), "rule draft settings are incomplete"},
 	}

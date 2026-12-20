@@ -20,6 +20,7 @@
  * @property {import('./needs.js').NeedsStore} needs
  * @property {import('./guard.js').Guard} guard The write guard: `ask` for a write with a confirmation, `quick` for one that can be undone.
  * @property {(entry: import('../api/types.js').Entry) => void} showInConsole Open the console on this entry.
+ * @property {(header: import('../components/pageheader/pageheader.js').PageHeaderProps | null) => void} setHeader Replaces the page header with one that carries the page's action; `null` puts the plain title back. A page that changes its action while it is open (a tab) calls it again.
  * @property {(setting: string) => Promise<void>} setLanguage Applies a saved language setting without a reload.
  */
 
@@ -36,9 +37,10 @@
  * @typedef {object} PageDef
  * @property {string} id Route id, the `#/<id>` part.
  * @property {string} title
- * @property {string} [navLabel] Longer label of the nav entry, when it differs from the title.
  * @property {string} hint
  * @property {string} [key] Second key of the `g` chord.
+ * @property {'work' | 'policy' | 'explore' | 'foot'} group The sidebar group; `foot` pins the page under the groups.
+ * @property {readonly (readonly [string, string])[]} hints Keys of the page for the status bar: the key and the name of its text under `hint.<name>`.
  * @property {import('../components/icon/icon.js').IconProps['name']} icon
  * @property {(() => Promise<{ render: (ctx: AppContext) => PageInstance | Promise<PageInstance> }>) | null} load Null while the page is not built.
  */

@@ -1,33 +1,15 @@
 import { t } from '../../lib/i18n.js';
 import { clear, h, setLocal } from '../../lib/dom.js';
-import { Icon } from '../icon/index.js';
 import { IconButton } from '../iconbutton/index.js';
-import { Kbd } from '../kbd/index.js';
-import { Link } from '../link/index.js';
 import { Spacer } from '../spacer/index.js';
 import { Text } from '../text/index.js';
 
-export const DOCKS = Object.freeze({ split: 1, drawer: 1 });
 export const TONES = Object.freeze({ dim: 1, ok: 1, err: 1, warn: 1, info: 1 });
-
-/**
- * @typedef {object} ConsoleToggleProps
- * @property {(e: MouseEvent) => void} onClick
- */
-
-/**
- * The header button that opens and closes the console.
- * @param {ConsoleToggleProps} props
- * @returns {HTMLButtonElement}
- */
-export function ConsoleToggle({ onClick }) {
-  return h('button', { class: 'z-button z-console__toggle', data: { variant: 'default', size: 'sm' }, attrs: { type: 'button', 'aria-pressed': 'false', title: t('console.toggle_title') }, on: { click: /** @type {EventListener} */ (onClick) } }, [Icon({ name: 'command' }), t('console.toggle'), Kbd('c')]);
-}
 
 /**
  * @typedef {object} ConsoleProps
  * @property {(command: string) => void} onCommand
- * @property {(state: { open: boolean, dock: keyof typeof DOCKS }) => void} [onState]
+ * @property {(state: { open: boolean }) => void} [onState]
  * @property {string} [placeholder]
  */
 
@@ -48,9 +30,7 @@ function laneNode({ label, ticks, axis }) {
 class ConsolePane {
   #title = Text({ text: t('console.no_subject'), tone: 'dim' });
   #log = h('div', { class: 'z-console__log', attrs: { 'aria-live': 'polite' } });
-  #dockLink;
   #props;
-  /** @type {keyof typeof DOCKS} */ #dock = 'split';
   #isOpen = false;
   body = h('div', { class: 'z-console__body' });
   input;
@@ -61,9 +41,8 @@ class ConsolePane {
     this.#props = props;
     this.input = h('input', { attrs: { id: 'console-input', spellcheck: 'false', placeholder: props.placeholder, autocomplete: 'off' } });
     const form = h('form', { class: 'z-console__form', attrs: { autocomplete: 'off' } }, [h('label', { attrs: { for: 'console-input' }, text: t('console.prompt') }), this.input]);
-    this.#dockLink = Link({ label: t('console.dock', { mode: t('console.dock_mode.split') }), variant: 'quiet', onClick: () => this.setDock(this.#dock === 'split' ? 'drawer' : 'split') });
     this.el = h('aside', { class: 'z-console', attrs: { 'aria-hidden': 'true', 'aria-label': t('console.label') } }, [
-      h('div', { class: 'z-console__top' }, [h('b', { text: t('console.top_title') }), this.#title, Spacer(), this.#dockLink, IconButton({ label: t('console.close'), onClick: () => this.close() })]),
+      h('div', { class: 'z-console__top' }, [h('b', { text: t('console.top_title') }), this.#title, Spacer(), IconButton({ label: t('console.close'), onClick: () => this.close() })]),
       this.body,
       this.#log,
       form,
@@ -80,15 +59,11 @@ class ConsolePane {
   }
 
   #emit() {
-    this.#props.onState?.({ open: this.#isOpen, dock: this.#dock });
+    this.#props.onState?.({ open: this.#isOpen });
   }
 
   isOpen() {
     return this.#isOpen;
-  }
-
-  dock() {
-    return this.#dock;
   }
 
   /** @param {string} text */
@@ -105,13 +80,6 @@ class ConsolePane {
   close() {
     this.#isOpen = false;
     this.el.setAttribute('aria-hidden', 'true');
-    this.#emit();
-  }
-
-  /** @param {keyof typeof DOCKS} next */
-  setDock(next) {
-    this.#dock = next;
-    this.#dockLink.textContent = t('console.dock', { mode: t(`console.dock_mode.${next}`) });
     this.#emit();
   }
 
@@ -155,7 +123,8 @@ class ConsolePane {
 }
 
 /**
- * Detail pane that docks next to the page (split) or over it (drawer). The shell geometry never changes.
+ * The console: a dock under the page with the detail of one subject and a small command line. It opens and closes
+ * without moving the page above it.
  * @param {ConsoleProps} props
  * @returns {ConsolePane}
  */

@@ -109,8 +109,7 @@ function stopServer(child) {
 }
 
 function watch(page, problems, label) {
-  // Browsers ask for /favicon.ico on their own and the page names no icon, so that one 404 is not a problem of a page.
-  page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) problems.push(`${label}: console error: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${label}: console error: ${m.text()}`); });
   page.on('pageerror', (e) => problems.push(`${label}: page error: ${e.message}`));
   // Leaving a page aborts its live feed on purpose; only other failures count.
   page.on('requestfailed', (r) => { const why = r.failure()?.errorText ?? ''; if (why !== 'net::ERR_ABORTED') problems.push(`${label}: request failed: ${r.url()} ${why}`); });

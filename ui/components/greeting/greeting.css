@@ -1,9 +1,0 @@
-@layer components {
-  .z-greeting {
-    color: var(--c-text-2);
-    font-size: var(--fs-13);
-  }
-  .z-greeting__note {
-    color: var(--c-text-3);
-  }
-}

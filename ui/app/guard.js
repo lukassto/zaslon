@@ -26,7 +26,7 @@ const enableLines = () => [t('guard.enable.write_actions'), t('guard.enable.audi
  * @property {(message: string, options?: { kind?: 'info' | 'ok' | 'warn' }) => void} toast
  */
 
-/** @typedef {{ title: string, lines?: readonly string[], loosens?: string, never?: string, cta?: string }} AskOptions */
+/** @typedef {{ title: string, lines?: readonly string[], loosens?: string, never?: string, cta?: string, intro?: Node, warn?: string, extra?: Node, cap?: string, cancelLabel?: string, ready?: () => boolean, validate?: () => string | null | Promise<string | null> }} AskOptions */
 
 export class Guard {
   #api;
@@ -156,7 +156,17 @@ export class Guard {
    * @returns {Promise<boolean>}
    */
   async ask(options) {
-    return this.quick() && this.#confirm(options);
+    return this.quick() && this.prepare(options).show();
+  }
+
+  /**
+   * The confirmation dialog of `ask`, not yet shown, for a page that needs to reach into it (a second button, for
+   * example). Callers check `quick()` first.
+   * @param {AskOptions} options
+   * @returns {ReturnType<typeof ui.Dialog>}
+   */
+  prepare(options) {
+    return this.#build(options);
   }
 
   /**
@@ -172,15 +182,32 @@ export class Guard {
     return this.#armed;
   }
 
+  /**
+   * A write button was pressed while changes are off: says so, offers to enable them and, once they are on, runs the
+   * action that was interrupted. Nothing happens when the person says not now.
+   * @param {() => void} resume
+   * @returns {Promise<void>}
+   */
+  async need(resume) {
+    if (this.#armed) return resume();
+    const go = await ui.Dialog({ title: t('guard.off.title'), lines: [t('guard.off.text')], cta: t('guard.enable.cta'), cancelLabel: t('guard.off.not_now'), lockMs: 0 }).show();
+    if (go) await this.toggle(true);
+    return this.#armed ? resume() : undefined;
+  }
+
   /** @param {AskOptions} options */
   #confirm(options) {
+    return this.#build(options).show();
+  }
+
+  /** @param {AskOptions} options */
+  #build(options) {
     const remembered = this.graceLeft() > 0;
     const lines = [...(options.lines ?? []), ...(remembered ? [] : [t('guard.presence')])];
-    const dialog = ui.Dialog({
+    return ui.Dialog({
       ...options,
       lines,
       grace: remembered ? t('guard.grace', { left: formatLeft(this.graceLeft()) }) : undefined,
     });
-    return dialog.show();
   }
 }

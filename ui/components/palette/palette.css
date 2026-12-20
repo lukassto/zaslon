@@ -1,6 +1,6 @@
 @layer components {
   .z-palette {
-    background: var(--c-surface);
+    background: var(--c-overlay);
     border: var(--bw-1) solid var(--c-border);
     border-radius: var(--r-12);
     box-shadow: var(--sh-palette);
@@ -15,8 +15,8 @@
   .z-palette__input {
     background: transparent;
     border: 0;
-    border-bottom: var(--bw-1) solid var(--c-border);
-    font-size: var(--fs-15);
+    border-bottom: var(--bw-1) solid var(--c-border-subtle);
+    font-size: var(--fs-16);
     height: var(--sz-48);
     outline: 0;
     padding: 0 var(--sp-16);
@@ -25,26 +25,25 @@
   .z-palette__list {
     max-height: 52vh;
     overflow: auto;
-    padding: var(--sp-6);
+    padding: var(--sp-8);
   }
   .z-palette__group {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     font-weight: var(--fw-600);
-    letter-spacing: var(--ls-06);
-    padding: var(--sp-8) var(--sp-10) var(--sp-4);
-    text-transform: uppercase;
+    padding: var(--sp-8) var(--sp-8) var(--sp-4);
   }
   .z-palette__item {
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: flex;
     gap: var(--sp-12);
     justify-content: space-between;
-    padding: var(--sp-7) var(--sp-10);
+    padding: var(--sp-8) var(--sp-8);
     width: 100%;
   }
+  .z-palette__item:hover,
   .z-palette__item[data-state~="sel"] {
-    background: var(--c-accent-soft);
+    background: var(--c-row-hover);
   }
   .z-palette__hint {
     color: var(--c-text-3);
@@ -52,17 +51,17 @@
     white-space: nowrap;
   }
   .z-palette__foot {
-    border-top: var(--bw-1) solid var(--c-border);
+    border-top: var(--bw-1) solid var(--c-border-subtle);
     color: var(--c-text-3);
     display: flex;
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     gap: var(--sp-16);
-    padding: var(--sp-8) var(--sp-14);
+    padding: var(--sp-8) var(--sp-12);
   }
   /* The gap between a key and its word is layout, so the texts carry no leading space. */
   .z-palette__foot > span {
     align-items: center;
     display: inline-flex;
-    gap: var(--sp-1);
+    gap: var(--sp-4);
   }
 }

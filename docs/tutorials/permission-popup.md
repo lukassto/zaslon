@@ -61,6 +61,14 @@ While the window waits, the footer counts down the time left as minutes and seco
 
 After the wait the window turns into a reminder with no answer buttons, and the hook hands over to Claude Code's own prompt. The reminder never answers the request. It closes when the session continues, on Close, or on Esc. Set `popup.reminder = false` to close the window when the wait ends instead. Set `popup.reminder_max_minutes` above 0 to close the reminder by itself after that many minutes.
 
+## Long commands
+
+A command of four lines or more is shown as a review. The code box starts with one line that says what the command does, for example "python3 inline script (7 lines) · may write ~/.claude/settings.json", and the steps that deserve attention are in semibold. It is built from the same shell analysis as the summary in the host's own dialog, so the two never describe a command differently. Under it the box shows only the lines that matter, and a comment line such as `# 7 more lines` stands where lines are left out. What matters is a step that deletes, rewrites history, writes a sensitive path, uploads, pipes into a shell or switches a check off (`SKIP=prettier`, `--no-verify`, `--force`), and in an inline script the lines that write a file or start another program.
+
+"Show all (N lines)" under the box opens every line of the command, exactly as written, and "Show less" folds it again. The link works at any time, also during the arming delay, because it only changes what is shown. Short commands are shown as they are, without a summary.
+
+The summary only helps you read. If the command cannot be read as a whole, if the text was cut in the middle for its length, or if anything fails, the window shows the plain box with the whole command and no summary. The header is built from the command with its secrets replaced. Set `display.command = "full"` to turn the summary off, or `"both"` to open the box from the start, see [the CLI reference](../reference/cli.md#popup).
+
 ## Several requests at once
 
 When parallel tool calls or subagents ask at the same time, every request gets its own window, and each further window lies a little down and to the right of the one before, so you see all of them. Answer each one. A window that nobody answers turns into a reminder after the wait, and the host then asks itself. A background subagent cannot show a prompt, so Claude Code reports that call as denied.
@@ -102,6 +110,16 @@ enabled = true
 ```
 
 Applying a suggestion in the window runs `zaslon learn --apply` with the confirmation you gave in the window. Subagent requests never get a suggestion.
+
+## Notifications with the Zaslon icon
+
+When you allow a window or a whole project, the popup can post a short banner. By default that banner comes from `osascript`, so macOS shows the Script Editor icon. To show the Zaslon icon instead, build the helper once:
+
+```sh
+zaslon popup notifier install
+```
+
+This compiles `~/Applications/Zaslon.app` on your Mac and signs it ad hoc. It needs no Apple Developer account, and nothing leaves your machine. The helper starts for one notification and quits again. It is no background service and no login item. The first banner can ask once for permission, answer it in System Settings, Notifications, Zaslon. `zaslon popup doctor` shows whether the helper is installed. If it is missing or a launch fails, the popup falls back to `osascript`, so you never lose a banner. `zaslon popup notifier remove` deletes it. The selfprotect rules stop an agent from writing the app or running these two commands, so only you change it. Run `install` again after a Zaslon update that changes the icon.
 
 ## Customise
 

@@ -4,9 +4,9 @@
   }
   .z-feedrow {
     align-items: center;
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: grid;
-    gap: var(--sp-10);
+    gap: var(--sp-8);
     grid-template-columns: var(--sz-62) var(--sz-52) minmax(var(--sz-120), var(--sz-190)) minmax(0, 1fr) var(--sz-124) minmax(var(--sz-90), var(--sz-140));
     min-height: var(--sz-row);
     padding: 0 var(--sp-pad);
@@ -15,15 +15,10 @@
     width: 100%;
   }
   .z-feedrow:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-feedrow:active {
-    background: var(--c-press);
-  }
-  /* Search rows follow no day divider, so a row of an earlier day carries its date above the time, in the same column. */
-  .z-searchgroup .z-feedrow .z-feedrow__time {
-    overflow: visible;
-    white-space: pre-line;
+    background: var(--c-overlay);
   }
   .z-feedrow > * {
     min-width: 0;
@@ -39,7 +34,7 @@
     font-size: var(--fs-12);
   }
   .z-feedrow__cmd {
-    font-size: var(--fs-12-5);
+    font-size: var(--fs-12);
   }
   .z-feedrow__cmd:has(.z-feedrow__count) {
     align-items: center;
@@ -52,12 +47,12 @@
     text-overflow: ellipsis;
   }
   .z-feedrow__count {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
     border-radius: var(--r-pill);
     color: var(--c-text-2);
     flex: none;
-    font-size: var(--fs-11);
-    padding: 0 var(--sp-6);
+    font-size: var(--fs-12);
+    padding: 0 var(--sp-8);
   }
   .z-feedrow__by {
     color: var(--c-text-2);
@@ -82,31 +77,44 @@
   }
   .z-feedrow__session {
     color: var(--c-text-3);
-    font-size: var(--fs-11-5);
+    font-size: var(--fs-12);
+  }
+  /* The taint tag sits right after the id, so the column stays ragged-free: the id is the same width in every row. */
+  .z-feedrow__session:has(.z-tag) {
+    align-items: center;
+    display: flex;
+    gap: var(--sp-8);
+  }
+  .z-feedrow__session > .z-tag {
+    flex: none;
+    margin: 0;
+    padding: 0 var(--sp-8);
   }
   .z-feedrow[data-state~="tainted"] .z-feedrow__session::after {
     color: var(--c-ask);
     content: " T";
-    font-weight: var(--fw-700);
+    font-weight: var(--fw-600);
   }
   .z-card .z-feedrow {
     grid-template-columns: var(--sz-58) var(--sz-48) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
   }
-  .z-card .z-feedrow .z-feedrow__session,
-  .z-searchgroup .z-feedrow .z-feedrow__session {
+  .z-card .z-feedrow .z-feedrow__session {
     display: none;
   }
   .z-feedrow[data-state~="sel"] {
-    background: var(--c-accent-soft);
-    box-shadow: var(--sh-inset-accent);
+    background: var(--c-row-hover);
+    box-shadow: var(--sh-inset-mark);
   }
   .z-card .z-feedrow,
-  .z-searchgroup .z-feedrow,
   .z-feedrow {
     grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-100);
   }
   .z-section .z-feedrow {
     grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-130)) minmax(0, 1fr);
+  }
+  /* A session's own list does not repeat the session on every row. */
+  .z-feed__mini .z-feedrow__session {
+    display: none;
   }
   .z-section .z-feedrow .z-feedrow__by,
   .z-section .z-feedrow .z-feedrow__session {
@@ -114,7 +122,7 @@
   }
   .z-feed__audit .z-feedrow {
     /* Every row is its own grid, so the chip column is one fixed width, the widest chip of the language (here English): the command then starts at one x in all rows. The rule, decided-by and session columns are capped tight (they cut with an ellipsis and carry a title) because the command is the column that matters. */
-    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-110) var(--sz-70);
+    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-110) var(--sz-140);
   }
   /*
    * German and Russian chips are wider ("blockiert", "запрещено"). The chip column grows by that much and the rule
@@ -122,12 +130,10 @@
    * has in English. :where() keeps the specificity of the rules above, so the narrow layout below still wins.
    */
   .z-card .z-feedrow:where(:lang(de)),
-  .z-searchgroup .z-feedrow:where(:lang(de)),
   .z-feedrow:where(:lang(de)) {
     grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-150) - var(--sz-22))) minmax(0, 1fr) var(--sz-100);
   }
   .z-card .z-feedrow:where(:lang(ru)),
-  .z-searchgroup .z-feedrow:where(:lang(ru)),
   .z-feedrow:where(:lang(ru)) {
     grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-150) - var(--sz-38))) minmax(0, 1fr) var(--sz-100);
   }
@@ -138,28 +144,40 @@
     grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-130) - var(--sz-38))) minmax(0, 1fr);
   }
   .z-feed__audit .z-feedrow:where(:lang(de)) {
-    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-150) - var(--sz-22))) minmax(0, 1fr) var(--sz-110) var(--sz-70);
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-150) - var(--sz-22))) minmax(0, 1fr) var(--sz-110) var(--sz-140);
   }
   .z-feed__audit .z-feedrow:where(:lang(ru)) {
-    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-150) - var(--sz-38))) minmax(0, 1fr) var(--sz-110) var(--sz-70);
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-150) - var(--sz-38))) minmax(0, 1fr) var(--sz-110) var(--sz-140);
+  }
+  /*
+   * At a laptop width the audit row drops its "decided by" column and narrows the rule, so the command keeps the room
+   * that it needs. The language rules repeat the widths of the chip column that the wide rules above give each language.
+   */
+  @container view (max-width: 980px) {
+    .z-feed__audit .z-feedrow {
+      grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-110)) minmax(0, 1fr) var(--sz-140);
+    }
+    .z-feed__audit .z-feedrow:where(:lang(de)) {
+      grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-110) - var(--sz-22))) minmax(0, 1fr) var(--sz-140);
+    }
+    .z-feed__audit .z-feedrow:where(:lang(ru)) {
+      grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-110) - var(--sz-38))) minmax(0, 1fr) var(--sz-140);
+    }
+    .z-feed__audit .z-feedrow .z-feedrow__by {
+      display: none;
+    }
   }
   @media (max-width: 760px) {
     .z-feedrow,
     .z-card .z-feedrow,
-    .z-searchgroup .z-feedrow,
     .z-section .z-feedrow,
     .z-feed__audit .z-feedrow {
       grid-template-columns: var(--sz-56) auto minmax(0, 1fr);
-      padding-block: var(--sp-6);
-      row-gap: var(--sp-2);
+      padding-block: var(--sp-8);
+      row-gap: var(--sp-4);
     }
     .z-feedrow .z-feedrow__cmd {
       grid-column: 1 / -1;
-    }
-    /* Search rows are few and the command is what the reader looks for: it wraps instead of ending in dots. */
-    .z-searchgroup .z-feedrow .z-feedrow__cmd {
-      overflow-wrap: anywhere;
-      white-space: normal;
     }
     .z-feedrow .z-feedrow__cmd:has(.z-feedrow__cmdtext:empty) {
       display: contents;

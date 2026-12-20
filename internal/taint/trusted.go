@@ -1,7 +1,6 @@
 package taint
 
 import (
-	"errors"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -18,6 +17,27 @@ const (
 	minWildcardLabels = 2
 )
 
+// Refusal codes of a pattern that [NewHostSet] rejects, the values of
+// [PatternError.Code]. The dashboard words them in the person's language.
+const (
+	RefusedWildcardNarrow = "wildcard_narrow"
+	RefusedNetworkWide    = "network_wide"
+	RefusedBadNetwork     = "bad_network"
+	RefusedBadHost        = "bad_host"
+)
+
+// PatternError is why one pattern was refused. Bits is the shortest prefix
+// that was allowed for RefusedNetworkWide, and Labels the number of labels that
+// RefusedWildcardNarrow needed.
+type PatternError struct {
+	Code   string
+	Bits   int
+	Labels int
+	text   string
+}
+
+func (e *PatternError) Error() string { return e.text }
+
 // HostSet is the person's list of trusted hosts: their own servers, from
 // which a fetch brings no foreign content into a session. The zero value
 // trusts nothing.
@@ -25,6 +45,10 @@ type HostSet struct {
 	exact    map[string]bool
 	suffixes []string
 	prefixes []netip.Prefix
+	// prefixNames and suffixNames hold the pattern text of each prefix and
+	// suffix, in the same order, so Match can name the pattern that trusted a host.
+	prefixNames []string
+	suffixNames []string
 }
 
 // NewHostSet parses patterns: a host name (git.example.org), a wildcard
@@ -49,17 +73,19 @@ func (s *HostSet) add(p string) error {
 	}
 	if addr, err := netip.ParseAddr(p); err == nil {
 		s.prefixes = append(s.prefixes, netip.PrefixFrom(addr, addr.BitLen()))
+		s.prefixNames = append(s.prefixNames, p)
 		return nil
 	}
 	if rest, ok := strings.CutPrefix(p, "*."); ok {
 		if !hostName(rest) || strings.Count(rest, ".")+1 < minWildcardLabels {
-			return fmt.Errorf("a wildcard needs a domain of at least %d labels", minWildcardLabels)
+			return &PatternError{Code: RefusedWildcardNarrow, Labels: minWildcardLabels, text: fmt.Sprintf("a wildcard needs a domain of at least %d labels", minWildcardLabels)}
 		}
 		s.suffixes = append(s.suffixes, "."+rest)
+		s.suffixNames = append(s.suffixNames, p)
 		return nil
 	}
 	if !hostName(p) {
-		return errors.New("not a host name, IP address or CIDR network")
+		return &PatternError{Code: RefusedBadHost, text: "not a host name, IP address or CIDR network"}
 	}
 	s.exact[p] = true
 	return nil
@@ -70,16 +96,17 @@ func (s *HostSet) add(p string) error {
 func (s *HostSet) addNetwork(p string) error {
 	prefix, err := netip.ParsePrefix(p)
 	if err != nil {
-		return errors.New("not a CIDR network")
+		return &PatternError{Code: RefusedBadNetwork, text: "not a CIDR network"}
 	}
 	minBits := minTrustedBitsV4
 	if prefix.Addr().Is6() && !prefix.Addr().Is4In6() {
 		minBits = minTrustedBitsV6
 	}
 	if prefix.Bits() < minBits {
-		return fmt.Errorf("network wider than /%d", minBits)
+		return &PatternError{Code: RefusedNetworkWide, Bits: minBits, text: fmt.Sprintf("network wider than /%d", minBits)}
 	}
 	s.prefixes = append(s.prefixes, prefix.Masked())
+	s.prefixNames = append(s.prefixNames, p)
 	return nil
 }
 
@@ -115,27 +142,35 @@ func (s HostSet) Empty() bool {
 
 // Contains reports whether host, lower case as urlHost returns it, is trusted.
 func (s HostSet) Contains(host string) bool {
+	_, ok := s.Match(host)
+	return ok
+}
+
+// Match is Contains that also returns the pattern, lower case as the list
+// holds it, which trusted the host. The dashboard uses it to show when a
+// pattern was last used.
+func (s HostSet) Match(host string) (string, bool) {
 	if s.Empty() || host == "" {
-		return false
+		return "", false
 	}
 	if addr, err := netip.ParseAddr(strings.Trim(host, "[]")); err == nil {
 		addr = addr.Unmap()
-		for _, p := range s.prefixes {
+		for i, p := range s.prefixes {
 			if p.Contains(addr) {
-				return true
+				return s.prefixNames[i], true
 			}
 		}
-		return false
+		return "", false
 	}
 	if s.exact[host] {
-		return true
+		return host, true
 	}
-	for _, suf := range s.suffixes {
+	for i, suf := range s.suffixes {
 		if strings.HasSuffix(host, suf) {
-			return true
+			return s.suffixNames[i], true
 		}
 	}
-	return false
+	return "", false
 }
 
 // ContainsURL reports whether the host of a URL is trusted. A value without

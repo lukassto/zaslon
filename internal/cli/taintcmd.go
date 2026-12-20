@@ -3,6 +3,7 @@ package cli
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"io"
 	"strings"
@@ -186,11 +187,29 @@ func (c taintCmd) doClear(store *taint.Store, session string, all bool) int {
 		c.printf(c.Out, "cli.taint.cleared_all", "count", itoa(n))
 		return ExitOK
 	}
-	if err := store.Clear(session); err != nil {
+	id, err := clearSession(store, session)
+	if err != nil {
 		return c.fail(err)
 	}
-	c.printf(c.Out, "cli.taint.cleared", "id", taint.SessionID(session)[:shortID])
+	c.printf(c.Out, "cli.taint.cleared", "id", id[:shortID])
 	return ExitOK
+}
+
+// clearSession ends the taint of one session and returns its hashed file id.
+// ref is the id the host uses, which is the normal case, or the leading digits
+// of the session hash that the dashboard shows, because the audit log keeps
+// only the hash. The dashboard calls the same Release, so both remove the same
+// files. A session with no state is not an error, as before.
+func clearSession(store *taint.Store, ref string) (string, error) {
+	if _, ok := store.Inspect(ref); !ok {
+		switch id, err := store.Release(ref); {
+		case err == nil:
+			return id, nil
+		case errors.Is(err, taint.ErrAmbiguousSession):
+			return "", err
+		}
+	}
+	return taint.SessionID(ref), store.Clear(ref)
 }
 
 // confirmTaint asks on the terminal itself, not on stdin: a pipe or a script

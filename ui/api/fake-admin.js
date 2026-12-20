@@ -11,6 +11,7 @@ import { draftFromText, judge, validatePolicy } from './fake-policy.js';
 import { fakeRuleFromEvent } from './fake-rule-draft.js';
 import { runSql } from './fake-sql.js';
 import { createNotifyWorld, notifyMethods } from './fake-notify.js';
+import { createTrustWorld, trustMethods } from './fake-trust.js';
 import { requestLang } from './fake-text.js';
 import { wireChecks } from './fake-needs.js';
 
@@ -221,5 +222,6 @@ function systemMethods(w) {
 export function createFakeAdminApi({ failSave = false, failTest = '' } = {}) {
   const w = createWorld(failSave);
   const notify = createNotifyWorld(w.now());
-  return { ...approvalMethods(w), ...learnMethods(w), ...policyMethods(w), ...systemMethods(w), ...notifyMethods(notify, { now: w.now, failSave, failTest }) };
+  const trust = createTrustWorld(w.now());
+  return { ...trustMethods(trust, { now: w.now }), ...approvalMethods(w), ...learnMethods(w), ...policyMethods(w), ...systemMethods(w), ...notifyMethods(notify, { now: w.now, failSave, failTest }) };
 }

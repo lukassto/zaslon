@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { adminContext, settle } from './helpers/admin.mjs';
 import { fakeClock, installDom } from './helpers/dom.mjs';
-import { $, $$, button, open, rowOf, section, type, unfolded } from './helpers/notify.mjs';
+import { $, $$, autosave, button, open, rowOf, section, type, unfolded } from './helpers/notify.mjs';
 import { i18n } from '../lib/i18n.js';
 
 /** @type {ReturnType<typeof installDom>} */ let dom;
@@ -50,7 +50,8 @@ test('notifications: Remove, Add, Send test and Send digest now all carry the lo
   assert.ok(button(section(page.el, 'Add a channel'), 'Add').hasAttribute('data-write'));
   button(phone, 'Remove').click();
   assert.ok(section(page.el, 'phone'), 'nothing is taken out while changes are off');
-  assert.equal($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'true');
+  await autosave(clock);
+  assert.equal(ctx.confirms.length, 0, 'nothing was edited, nothing is saved');
   page.destroy?.();
 });
 
@@ -61,12 +62,12 @@ test('notifications: Remove takes the channel out of the draft and its routes, a
   assert.equal(section(page.el, 'phone'), null);
   assert.match(ctx.toasts.at(-1).message, /^Channel phone removed\./);
   assert.equal(typeof ctx.toasts.at(-1).options.undo, 'function');
-  assert.notEqual($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'true', 'the change is counted');
   ctx.toasts.at(-1).options.undo();
   assert.deepEqual($$(page.el, '.z-formrow__section h3').map((h) => h.textContent).slice(0, 2), ['phone · ntfy', 'Channels that are off']);
   const ask = rowOf(section(page.el, 'Who gets what'), 'A call waits for your decision');
   assert.equal($$(ask, 'input[type=checkbox]').map((c) => /** @type {HTMLInputElement} */ (c).checked).join(), 'true,false', 'back in the route');
-  assert.equal($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'true', 'nothing is left to save');
+  await autosave(clock);
+  assert.equal(ctx.confirms.length, 0, 'undone within the pause, nothing is left to save');
   page.destroy?.();
 });
 
@@ -81,8 +82,7 @@ test('notifications: the ntfy topic is hidden until Show, never shown in the con
   button(rowOf(phone, 'Topic'), 'Hide').click();
   assert.equal(topic.type, 'password');
   type(topic, 'a-new-long-random-topic');
-  button(page.el, 'Save').click();
-  await settle();
+  await autosave(clock);
   const text = ctx.confirms[0].lines.join('\n');
   assert.match(text, /channels\.phone\.topic/);
   assert.doesNotMatch(text, /zaslon-7f3k|a-new-long-random-topic/);

@@ -18,11 +18,11 @@ export function FormRow({ label, hint, control, narrow = false }) {
 }
 
 /**
- * @param {{ title: string, rows: readonly Node[] }} props
+ * @param {{ title: string, rows: readonly Node[], sub?: boolean }} props `sub` is a section under a heading of its own, so its title is smaller.
  * @returns {HTMLElement}
  */
-export function FormSection({ title, rows }) {
-  return h('section', { class: 'z-formrow__section' }, [h('h3', { text: title }), rows]);
+export function FormSection({ title, rows, sub = false }) {
+  return h('section', { class: 'z-formrow__section', data: { sub } }, [h('h3', { text: title }), rows]);
 }
 
 /**

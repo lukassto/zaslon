@@ -2,32 +2,18 @@
   .z-kbd {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-4);
+    border-radius: var(--r-6);
     color: var(--c-text-2);
-    font: var(--fs-11) var(--ff-mono);
-    margin-inline-end: var(--sp-3);
-    padding: var(--sp-1) var(--sp-5);
+    font: var(--fs-12) var(--ff-mono);
+    margin-inline-end: var(--sp-4);
+    padding: var(--sp-4) var(--sp-4);
     white-space: nowrap;
   }
-  .z-sidebar__search .z-kbd {
-    margin: 0 0 0 auto;
-  }
-  .z-console__toggle .z-kbd {
-    margin: 0;
-  }
-  .z-needstack__keys .z-kbd {
-    margin-inline-end: var(--sp-5);
-  }
-  .z-needcard__options .z-kbd {
+  .z-button .z-kbd {
     background: var(--c-current-10);
     border-color: var(--c-current-40);
     color: inherit;
     margin: 0 0 0 var(--sp-4);
     opacity: 1;
-  }
-  @container (max-width: 760px) {
-    .z-console__toggle .z-kbd {
-      display: none;
-    }
   }
 }

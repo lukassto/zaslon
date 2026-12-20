@@ -45,7 +45,7 @@ export function resultView({ columns, rows, truncated, elapsed_ms: ms }, { maxRo
     download('zaslon-query.csv', toCsv(columns, picked.map((r) => columns.map((c) => r[c]))), 'text/csv');
     toast(t('query.result.exported', { n: picked.length }));
   } });
-  const draftBtn = ui.Button({ label: '', variant: 'primary', size: 'sm', onClick: () => onDraft(chosen()) });
+  const draftBtn = ui.Button({ label: '', size: 'sm', onClick: () => onDraft(chosen()) });
   function paintActions() {
     const picked = grid.selected().length > 0;
     const n = picked ? grid.selected().length : records.length;
@@ -54,13 +54,11 @@ export function resultView({ columns, rows, truncated, elapsed_ms: ms }, { maxRo
   }
   paintActions();
   const head = ui.Stack({ gap: 'xs', children: [
-    ui.Text({ text: t('query.result.heading', { rows: rows.length, columns: columns.length }), as: 'h3' }),
+    ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: t('query.result.heading', { rows: rows.length, columns: columns.length }), as: 'h3' }), ui.Spacer(), exportBtn, draftBtn] }),
+    ui.Text({ text: t('query.result.count', { rows: rows.length, truncated: String(truncated), max: maxRows, ms }), tone: 'dim', num: true }),
     note(t('query.result.names_hint')),
   ] });
-  const foot = ui.Stack({ gap: 'sm', children: [
-    ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: t('query.result.count', { rows: rows.length, truncated: String(truncated), max: maxRows, ms }), tone: 'dim', num: true }), ui.Spacer(), exportBtn, draftBtn] }),
-    records.length ? note(t('query.result.select_hint')) : null,
-  ] });
+  const foot = records.length ? note(t('query.result.select_hint')) : null;
   const chart = plan ? ui.Section({ title: t('query.result.chart_title', { value: plan.value, label: plan.label }), summary: t('query.result.chart_summary'), body: chartOf(plan) }).el : null;
   return ui.Stack({ gap: 'sm', children: [head, grid.el, chart, foot] });
 }

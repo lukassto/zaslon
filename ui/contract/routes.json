@@ -294,6 +294,69 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/trusted-hosts",
+      "request": null,
+      "response": "TrustedHostList",
+      "write": false,
+      "presence": false,
+      "summary": "The entries of taint.trusted_hosts with kind, note, added time and the time a pattern last let a fetch pass. A list that does not parse is reported in problem."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/trusted-hosts/check",
+      "request": "TrustedHostCheck",
+      "response": "TrustedHostCheckResult",
+      "write": false,
+      "presence": false,
+      "summary": "Judge a pattern with the rules of the hook (the same parser), and say whether it is already on the list or covered by another entry. Writes nothing."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/trusted-hosts",
+      "request": "TrustedHostAdd",
+      "response": "TrustedHostResult",
+      "write": true,
+      "presence": true,
+      "summary": "Add a pattern to taint.trusted_hosts. The server validates it again and requires confirm to equal the canonical pattern."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/trusted-hosts/remove",
+      "request": "TrustedHostRef",
+      "response": "TrustedHostRemoved",
+      "write": true,
+      "presence": true,
+      "summary": "Remove a pattern from taint.trusted_hosts. Sessions that fetch from it are untrusted again."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/trusted-hosts/note",
+      "request": "TrustedHostNote",
+      "response": "TrustedHostResult",
+      "write": true,
+      "presence": false,
+      "summary": "Change the note of an entry. The note is dashboard metadata and never changes what is trusted, so it needs an armed session but no proof of presence."
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/taint",
+      "request": null,
+      "response": "TaintList",
+      "write": false,
+      "presence": false,
+      "summary": "Sessions whose taint state still exists, newest first, each with the sources that caused it."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sessions/{id}/release",
+      "request": "ReleaseSession",
+      "response": "ReleaseSessionResult",
+      "write": true,
+      "presence": true,
+      "summary": "Release a tainted session: delete its taint state and sidecars, like zaslon taint clear. confirm must be the word release. There is no undo."
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/events",
       "request": null,
       "response": "LiveEvent",

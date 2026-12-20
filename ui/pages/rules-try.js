@@ -1,5 +1,6 @@
 import { ui } from '../index.js';
 import { t } from '../lib/i18n.js';
+import { SAMPLES } from '../lib/try-samples.js';
 import { messageOf, note } from './kit.js';
 
 /**
@@ -33,6 +34,7 @@ export function tryBox(ctx, draft) {
   }
   input.addEventListener('input', run);
   draft.onChange((source) => { if (source !== 'try') run(); });
+  const samples = ui.Stack({ dir: 'row', gap: 'sm', children: SAMPLES.map((c) => ui.Quickchip({ label: c, onClick: () => { input.value = c; void run(); } })) });
   const el = ui.Stack({ gap: 'sm', children: [
     ui.Stack({ dir: 'row', gap: 'sm', align: 'start', children: [ui.Text({ text: t('rules.try.prefix'), mono: true, tone: 'accent' }), input] }),
     ui.Stack({ dir: 'row', gap: 'md', justify: 'between', children: [
@@ -40,6 +42,7 @@ export function tryBox(ctx, draft) {
       ui.Pill({ variant: 'dry', text: t('rules.try.pill') }),
     ] }),
     out,
+    samples,
   ] });
   /** Types a command and judges it under the draft, as a rule made from a call asks for. */
   function preset(/** @type {string} */ command) {

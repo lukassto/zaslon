@@ -34,7 +34,7 @@ function failureText(e) {
  */
 export function createExportMenu(ctx, query, filterWords) {
   let busy = false;
-  const menu = ui.Menu({ label: t('activity.export.menu'), items: EXPORT_FORMATS.map((f) => ({ id: f.format, label: t(f.label), hint: t(f.hint) })), onPick: (id) => void run(EXPORT_FORMATS.find((f) => f.format === id)) });
+  const menu = ui.Menu({ label: t('activity.export.menu'), items: EXPORT_FORMATS.map((f) => ({ id: f.format, label: t(f.label), hint: t(f.hint) })), variant: 'icon', onPick: (id) => void run(EXPORT_FORMATS.find((f) => f.format === id)) });
 
   /** @param {(typeof EXPORT_FORMATS)[number] | undefined} f */
   async function run(f) {

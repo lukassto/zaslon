@@ -50,7 +50,12 @@ type data struct {
 	Rank           map[string]int `yaml:"rank"`
 	UploadFlags    []string       `yaml:"upload_flags"`
 	SensitivePaths []string       `yaml:"sensitive_paths"`
-	Bypass         struct {
+	Review         struct {
+		ScriptAttentionWords []string `yaml:"script_attention_words"`
+		TrivialLines         []string `yaml:"trivial_lines"`
+		BlockLines           int      `yaml:"block_lines"`
+	} `yaml:"review"`
+	Bypass struct {
 		Env   []string            `yaml:"env"`
 		Flags map[string][]string `yaml:"flags"`
 	} `yaml:"bypass"`
@@ -81,5 +86,5 @@ func (d *data) limitsValid() bool {
 			return false
 		}
 	}
-	return l.OperandRunes >= 8 && l.FlagsShown >= 0
+	return l.OperandRunes >= 8 && l.FlagsShown >= 0 && d.Review.BlockLines > 0
 }

@@ -37,6 +37,8 @@ text = { ref = "paper" }
 text_secondary = { ref = "paper", alpha = "a64" }
 text_tertiary = { ref = "slate" }
 command_bg = { ref = "paper", alpha = "a08" }
+# The header band of the review box of a long command, darker than the box.
+review_head_bg = { ref = "void", alpha = "a25" }
 button_border = { ref = "slate", alpha = "a45" }
 button_border_hover = { ref = "slate" }
 primary_fill = { ref = "orchid_glow" }
@@ -90,6 +92,19 @@ size = 12
 line = 16
 weight = "semibold"
 family = "mono"
+
+# The summary line above the lines of a long command, and its words that matter.
+[typography.review_head]
+size = 12
+line = 16
+weight = "regular"
+family = "system"
+
+[typography.review_head_strong]
+size = 12
+line = 16
+weight = "semibold"
+family = "system"
 
 [typography.label]
 size = 13

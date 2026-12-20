@@ -1,15 +1,18 @@
 @layer components {
   .z-logo {
-    color: var(--c-accent);
+    color: var(--c-text);
     display: inline-grid;
     flex: none;
     height: var(--sz-22);
     place-items: center;
     width: var(--sz-22);
   }
-  .z-logo[data-size="lg"] {
-    height: var(--sz-64);
-    width: var(--sz-64);
+  /* The brand lockup is 512 by 640: width 120 and height 150 keep that ratio. */
+  .z-logo[data-size="lockup"] {
+    background: currentColor;
+    height: var(--sz-150);
+    mask: url("../../brand/lockup-black.svg") center / contain no-repeat;
+    width: var(--sz-120);
   }
   .z-logo .z-logo__mark,
   .z-logo__img {
@@ -23,6 +26,7 @@
     letter-spacing: var(--ls-01);
   }
   .z-sidebar__brand .z-logo {
+    color: var(--c-text);
     height: var(--sz-22);
     width: var(--sz-22);
   }

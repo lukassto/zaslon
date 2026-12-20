@@ -33,7 +33,10 @@
 //   debug_skip: "hover", "cue", "countdown", "keys", "spaces", "layers", "fade",
 //               "activate", "level", "nonactivating", "animations".
 //   debug_focus: how the window asks for focus, see requestFocus.
-//   debug_state: "reminder" builds the reminder state instead of the question.
+//   debug_screen_height: points; the visible screen height the layout and the self test
+//   assume, so tests do not depend on the screen of the machine they run on.
+//   debug_state: "reminder" builds the reminder state instead of the question; "expanded" opens the
+//   review box of a long command from the start.
 //   headless: never order the window front (protocol tests without a visible window).
 //   auto_close_ms: close after this many milliseconds and print "cancel".
 //   render_png: path; dry runs only. Draws the built window into a PNG file.
@@ -102,7 +105,7 @@ const BITS_PER_SAMPLE = 8;
 const SAMPLES_PER_PIXEL = 4;
 
 // Filled from the request in run(); read by the helpers below.
-const debug = { skip: [] };
+const debug = { skip: [], screenHeight: 0 };
 let T = null;
 let reduced = false;
 // Dry runs never start the programs of an action; they only count the runs.
@@ -633,7 +636,27 @@ function armingLook(box, chrome, label, spec, room, top, c) {
   return look;
 }
 
+// Marks every non-ASCII character (look-alike letters) of a text with the highlight colour.
+function markOdd(storage, str, c, offset) {
+  const marker = colour(c.highlight);
+  const base = offset || 0;
+  let runStart = -1;
+  for (let i = 0; i <= str.length; i += 1) {
+    const odd = i < str.length && str.charCodeAt(i) > ASCII_MAX;
+    if (odd && runStart < 0) {
+      runStart = i;
+    } else if (!odd && runStart >= 0) {
+      storage.addAttributeValueRange($.NSBackgroundColorAttributeName, marker, $.NSMakeRange(base + runStart, i - runStart));
+      runStart = -1;
+    }
+  }
+}
+
+// The command box. A long command that came with a review is drawn as the review box.
 function codeBox(req, c, width, maxLines) {
+  if (req.review) {
+    return reviewBox(req, c, width, maxLines);
+  }
   const st = T.typography.code;
   const pad = T.space.s3;
   const innerWidth = width - 2 * pad;
@@ -655,18 +678,7 @@ function codeBox(req, c, width, maxLines) {
   if (req.body_strong && req.body.startsWith(req.body_strong, lead)) {
     storage.addAttributeValueRange($.NSFontAttributeName, font("code_strong"), $.NSMakeRange(lead, req.body_strong.length));
   }
-  // Mark every non-ASCII character (look-alike letters) with the highlight colour.
-  const marker = colour(c.highlight);
-  let runStart = -1;
-  for (let i = 0; i <= req.body.length; i += 1) {
-    const odd = i < req.body.length && req.body.charCodeAt(i) > ASCII_MAX;
-    if (odd && runStart < 0) {
-      runStart = i;
-    } else if (!odd && runStart >= 0) {
-      storage.addAttributeValueRange($.NSBackgroundColorAttributeName, marker, $.NSMakeRange(runStart, i - runStart));
-      runStart = -1;
-    }
-  }
+  markOdd(storage, req.body, c);
   view.textContainerInset = $.NSMakeSize(0, 0);
   view.textContainer.lineFragmentPadding = 0;
   view.horizontallyResizable = false;
@@ -686,6 +698,273 @@ function codeBox(req, c, width, maxLines) {
   scroll.documentView = view;
   box.addSubview(scroll);
   return { view: box, height: height, scroll: scroll, used: used, inner: inner, line: st.line };
+}
+
+// ---------------------------------------------------------------- review box
+// A long command is shown as a summary above its lines, and the lines are folded to the ones
+// that matter. The summary and the choice of lines come from the hook (req.review); this code
+// only draws them. The open box always holds every line of the command, exactly as written.
+
+// Rich text of pieces [{ text, style, colour, plain }] in a text view of the given width. Adjacent
+// runs of one style and colour are one piece, so the bridge is called as seldom as possible.
+function richView(pieces, lineStyle, width, c) {
+  const st = T.typography[lineStyle];
+  const view = $.NSTextView.alloc.initWithFrame($.NSMakeRect(0, 0, width, st.line));
+  view.editable = false;
+  view.selectable = true;
+  view.drawsBackground = false;
+  let str = "";
+  pieces.forEach(function (piece) {
+    str += piece.text;
+  });
+  view.string = $(str);
+  const storage = view.textStorage;
+  const para = $.NSMutableParagraphStyle.alloc.init;
+  para.minimumLineHeight = st.line;
+  para.maximumLineHeight = st.line;
+  storage.addAttributeValueRange($.NSParagraphStyleAttributeName, para, $.NSMakeRange(0, str.length));
+  let at = 0;
+  pieces.forEach(function (piece) {
+    const range = $.NSMakeRange(at, piece.text.length);
+    storage.addAttributeValueRange($.NSFontAttributeName, font(piece.style), range);
+    storage.addAttributeValueRange($.NSForegroundColorAttributeName, colour(piece.colour), range);
+    at += piece.text.length;
+  });
+  // Look-alike letters are marked in the text of the command. A piece the window adds itself
+  // (the dot between two steps of the summary) is not.
+  at = 0;
+  pieces.forEach(function (piece) {
+    if (!piece.ours) {
+      markOdd(storage, piece.text, c, at);
+    }
+    at += piece.text.length;
+  });
+  view.textContainerInset = $.NSMakeSize(0, 0);
+  view.textContainer.lineFragmentPadding = 0;
+  view.horizontallyResizable = false;
+  view.verticallyResizable = true;
+  view.textContainer.widthTracksTextView = true;
+  view.layoutManager.ensureLayoutForTextContainer(view.textContainer);
+  const used = Number(view.layoutManager.usedRectForTextContainer(view.textContainer).size.height);
+  view.frame = $.NSMakeRect(0, 0, width, used);
+  return { view: view, used: used, text: str };
+}
+
+// Joins neighbouring pieces that look the same.
+function mergePieces(pieces) {
+  const out = [];
+  pieces.forEach(function (piece) {
+    const last = out[out.length - 1];
+    if (last && last.style === piece.style && last.colour === piece.colour && last.ours === piece.ours) {
+      last.text += piece.text;
+    } else {
+      out.push({ text: piece.text, style: piece.style, colour: piece.colour, ours: piece.ours });
+    }
+  });
+  return out;
+}
+
+// Quiet syntax colouring of one line, for shell and for scripts alike: strings in Paper 64%,
+// flags, operators, comments and a here-document's end word in Slate, the rest in Paper.
+// Returns [{ text, role }] with the role "text", "dim" or "quiet".
+function tokenizeLine(line) {
+  if (/^\s*[A-Z_]+\s*$/.test(line)) {
+    return [{ text: line, role: "quiet" }];
+  }
+  const out = [];
+  let i = 0;
+  const take = function (until, role) {
+    out.push({ text: line.slice(i, until), role: role });
+    i = until;
+  };
+  while (i < line.length) {
+    const ch = line[i];
+    if (ch === "\"" || ch === "'") {
+      let end = i + 1;
+      while (end < line.length && line[end] !== ch) {
+        end += ch === "\"" && line[end] === "\\" ? 2 : 1;
+      }
+      take(Math.min(end + 1, line.length), "dim");
+    } else if (ch === "#" && (i === 0 || /\s/.test(line[i - 1]))) {
+      take(line.length, "quiet");
+    } else if ("&|;<>".indexOf(ch) >= 0) {
+      let end = i;
+      while (end < line.length && "&|;<>".indexOf(line[end]) >= 0) {
+        end += 1;
+      }
+      take(end, "quiet");
+    } else if (/\s/.test(ch)) {
+      let end = i;
+      while (end < line.length && /\s/.test(line[end])) {
+        end += 1;
+      }
+      take(end, "text");
+    } else {
+      let end = i;
+      while (end < line.length && !/[\s"'&|;<>]/.test(line[end])) {
+        end += 1;
+      }
+      take(end, ch === "-" && (i === 0 || /\s/.test(line[i - 1])) ? "quiet" : "text");
+    }
+  }
+  return out;
+}
+
+// The pieces of one line: the runs the hook set apart are semibold Paper, the rest is coloured
+// quietly (or plain when the colouring is off).
+function linePieces(line, highlight, c) {
+  const pieces = [];
+  line.runs.forEach(function (run) {
+    if (run.strong) {
+      pieces.push({ text: run.text, style: "code_strong", colour: c.text });
+    } else if (highlight) {
+      tokenizeLine(run.text).forEach(function (token) {
+        const colourOf = token.role === "quiet" ? c.text_tertiary : token.role === "dim" ? c.text_secondary : c.text;
+        pieces.push({ text: token.text, style: "code", colour: colourOf });
+      });
+    } else {
+      pieces.push({ text: run.text, style: "code", colour: c.text });
+    }
+  });
+  return pieces;
+}
+
+// What the box holds: every line when open, else the shown lines with a comment line in place
+// of each run of left out lines.
+function reviewPieces(rv, c, open) {
+  const rows = [];
+  let hidden = 0;
+  const fold = function () {
+    if (hidden > 0) {
+      const text = hidden === 1 ? rv.fold_one : rv.fold_many.replace("{n}", String(hidden));
+      rows.push([{ text: text, style: "code", colour: c.text_tertiary }]);
+      hidden = 0;
+    }
+  };
+  rv.lines.forEach(function (line) {
+    if (!open && !line.shown) {
+      hidden += 1;
+      return;
+    }
+    fold();
+    rows.push(linePieces(line, rv.highlight, c));
+  });
+  fold();
+  const pieces = [];
+  rows.forEach(function (row, i) {
+    if (i > 0) {
+      pieces.push({ text: "\n", style: "code", colour: c.text });
+    }
+    row.forEach(function (piece) {
+      pieces.push(piece);
+    });
+  });
+  return mergePieces(pieces);
+}
+
+function reviewHeaderPieces(rv, c) {
+  return mergePieces(
+    rv.header.map(function (run) {
+      return { text: run.text, style: run.strong ? "review_head_strong" : "review_head", colour: run.strong ? c.text : c.text_secondary, ours: run.sep };
+    }),
+  );
+}
+
+function reviewBox(req, c, width, maxLines) {
+  const rv = req.review;
+  if (state.review.open === null) {
+    state.review.open = Boolean(rv.expanded);
+  }
+  const foldable = rv.show_all !== "";
+  const open = state.review.open || !foldable;
+  const pad = T.space.s3;
+  const edge = T.space.s2;
+  const inner = width - 2 * pad;
+  const line = T.typography.code.line;
+  const head = richView(reviewHeaderPieces(rv, c), "review_head", inner, c);
+  const body = richView(reviewPieces(rv, c, open), "code", inner, c);
+  const shownHeight = Math.max(line, Math.min(body.used, line * maxLines));
+  const headHeight = head.used + 2 * edge;
+  const rule = T.size.border_width;
+  const height = headHeight + rule + 2 * pad + shownHeight;
+  const box = layerBox($.NSMakeRect(0, 0, width, height), c.command_bg, T.radius.control);
+  // The header is a plain band: the box clips it to its rounded corners.
+  box.layer.masksToBounds = true;
+  box.addSubview(layerBox($.NSMakeRect(0, height - headHeight, width, headHeight), c.review_head_bg, 0));
+  head.view.frame = $.NSMakeRect(pad, height - edge - head.used, inner, head.used);
+  box.addSubview(head.view);
+  box.addSubview(layerBox($.NSMakeRect(0, height - headHeight - rule, width, rule), c.border, 0));
+  const scroll = $.NSScrollView.alloc.initWithFrame($.NSMakeRect(pad, pad, inner, shownHeight));
+  scroll.drawsBackground = false;
+  scroll.hasVerticalScroller = true;
+  scroll.autohidesScrollers = true;
+  scroll.borderType = $.NSNoBorder;
+  scroll.documentView = body.view;
+  box.addSubview(scroll);
+  // The open box starts at the first line that matters, with one line before it.
+  if (open && foldable && body.used > shownHeight) {
+    const first = rv.lines.findIndex(function (l) {
+      return l.shown;
+    });
+    const top = Math.min(body.used - shownHeight, Math.max(0, (first - 1) * line));
+    scroll.contentView.scrollToPoint($.NSMakePoint(0, top));
+    scroll.reflectScrolledClipView(scroll.contentView);
+  }
+  return {
+    view: box,
+    height: height,
+    scroll: scroll,
+    used: body.used,
+    inner: shownHeight,
+    line: line,
+    review: { open: open, foldable: foldable, text: body.text, head: head.text },
+  };
+}
+
+// The link under the box that switches between the folded and the open view, or null when no
+// line is left out.
+function reviewToggle(req, c, inner, box) {
+  if (!box.review || !box.review.foldable) {
+    return null;
+  }
+  const label = box.review.open ? req.review.show_less : req.review.show_all;
+  const made = oneLine(label, "caption", c.text_secondary, inner, { fit: true });
+  return { view: made.view, height: made.height, width: made.width, label: label, hot: false, kind: "review_toggle", index: -1 };
+}
+
+// The link follows the pointer: Paper while it is over the link, Paper 64% otherwise.
+function updateToggle(ui) {
+  const toggle = ui.laid.toggle;
+  if (!toggle || skipped("hover")) {
+    return;
+  }
+  const point = ui.win.mouseLocationOutsideOfEventStream;
+  const hot = inFrame(entryFrame(toggle), Number(point.x), Number(point.y));
+  if (hot !== toggle.hot) {
+    toggle.hot = hot;
+    toggle.view.attributedStringValue = styled(toggle.label, "caption", hot ? ui.colours.text : ui.colours.text_secondary);
+  }
+}
+
+// Switches the box between its folded and its open view. It only changes what is shown of the
+// command, so it works at any time, also while the answers are not armed yet.
+function toggleReview(ui) {
+  state.review.open = !state.review.open;
+  relayout(ui);
+  keepOnScreen(ui);
+}
+
+// A taller window grows downwards from its top edge; it is moved up when that would leave the screen.
+function keepOnScreen(ui) {
+  const screen = $.NSScreen.mainScreen;
+  if (screen.isNil()) {
+    return;
+  }
+  const low = Number(screen.visibleFrame.origin.y);
+  const f = ui.win.frame;
+  if (Number(f.origin.y) < low) {
+    ui.win.setFrameOrigin($.NSMakePoint(Number(f.origin.x), low));
+  }
 }
 
 // ---------------------------------------------------------------- layout (Gate)
@@ -874,7 +1153,7 @@ function footerText(req, left) {
   return req.footer_timeout.replace("{time}", clockText(left));
 }
 
-function layoutMain(req, c, maxLines) {
+function layoutMain(req, c, maxLines, squeeze) {
   const width = T.size.window_width;
   const pad = T.space.s5;
   const inner = width - 2 * pad;
@@ -898,9 +1177,24 @@ function layoutMain(req, c, maxLines) {
   let cue = null;
   const hidden = box.used - box.inner;
   if (hidden > SCROLL_SLACK) {
-    const text = req.more_lines.replace("{n}", String(Math.ceil(hidden / box.line)));
+    const more = Math.ceil(hidden / box.line);
+    const text = more === 1 && req.more_line ? req.more_line : req.more_lines.replace("{n}", String(more));
     cue = oneLine(text, "caption", c.text_tertiary, inner, { fit: true });
-    add(cue, T.space.s1, pad + inner - cue.width);
+  }
+  // Under a review box: "Show all (N lines)" on the right, or on the left when the scroll cue
+  // takes the right (and in the open box, where "Show less" stands in the same place).
+  const toggle = reviewToggle(req, c, inner, box);
+  if (toggle !== null || cue !== null) {
+    cursor += T.space.s1;
+    const room = Math.max(toggle ? toggle.height : 0, cue ? cue.height : 0);
+    if (cue !== null) {
+      items.push({ view: cue.view, top: cursor, height: cue.height, x: pad + inner - cue.width });
+    }
+    if (toggle !== null) {
+      const left = cue !== null || box.review.open;
+      items.push({ view: toggle.view, top: cursor, height: toggle.height, x: left ? pad : pad + inner - toggle.width });
+    }
+    cursor += room;
   }
   // The agent's reason, its own field right under the box: a label, then the quoted
   // words (dimmed, at most size.reason_max_lines lines, the end cut with an ellipsis), or
@@ -912,14 +1206,14 @@ function layoutMain(req, c, maxLines) {
       "caption",
       req.reason_given ? c.text_secondary : c.text_tertiary,
       inner,
-      T.size.reason_max_lines,
+      squeeze ? 1 : T.size.reason_max_lines,
       req.ellipsis,
       { selectable: true, cut: "end" },
     ),
     0,
   );
   if (req.windows_line) {
-    add(wrapped(req.windows_line, "caption", c.text_tertiary, inner, 2, req.ellipsis), T.space.s2);
+    add(wrapped(req.windows_line, "caption", c.text_tertiary, inner, squeeze ? 1 : 2, req.ellipsis), T.space.s2);
   }
 
   // Answers. The verdict row: Deny and Allow once (the only filled button). Under it two
@@ -977,7 +1271,7 @@ function layoutMain(req, c, maxLines) {
     add({ view: rows, height: total }, T.space.s4);
   }
   if (req.refusal) {
-    add(wrapped(req.refusal, "caption", c.text_tertiary, inner, 2, req.ellipsis), T.space.s2);
+    add(wrapped(req.refusal, "caption", c.text_tertiary, inner, squeeze ? 1 : 2, req.ellipsis), T.space.s2);
   }
   // The suggestion row, last of the answers; its actions are registered after the others so
   // Deny and Allow once stay the first two entries.
@@ -1017,6 +1311,7 @@ function layoutMain(req, c, maxLines) {
     entries: entries,
     colours: c,
     cue: cue,
+    toggle: toggle,
     box: box,
     band: band,
     mark: band.mark,
@@ -1144,14 +1439,39 @@ function setContent(win, laid, c) {
 // or the screen.
 function fitLayout(req) {
   const c = T.colors;
-  const limit = Math.min(T.size.window_max_height, screenRoom());
-  let lines = T.size.code_max_lines;
-  let laid = layoutMain(req, c, lines);
-  while (laid.total > limit && lines > 1) {
-    lines = Math.max(1, lines - Math.ceil((laid.total - limit) / T.typography.code.line));
-    laid = layoutMain(req, c, lines);
+  const screen = screenRoom();
+  const limit = Math.min(T.size.window_max_height, screen);
+  // Lays the question out with at most T.size.code_max_lines lines in the box (more when the
+  // box needs them), then takes lines away until the window fits the cap, but never below floor.
+  const attempt = function (squeeze, floor, cap) {
+    let lines = Math.max(T.size.code_max_lines, floor);
+    let laid = layoutMain(req, c, lines, squeeze);
+    while (laid.total > cap && lines > floor) {
+      lines = Math.max(floor, lines - Math.ceil((laid.total - cap) / T.typography.code.line));
+      laid = layoutMain(req, c, lines, squeeze);
+    }
+    return laid;
+  };
+  const first = attempt(false, 1, limit);
+  if (!first.box.review || (first.total <= limit && first.box.used <= first.box.inner + SCROLL_SLACK)) {
+    return first;
   }
-  return laid;
+  // A review box shows what it holds without scrolling when that can be had. A folded box holds
+  // the lines that matter, and every dangerous one must be seen, so it comes first: the window
+  // may grow past its usual limit up to the screen, and only then do the notes under the box
+  // get shorter. An open box holds the whole command, so it only gets what the limit allows.
+  const need = Math.ceil(first.box.used / first.box.line);
+  const steps = [[false, limit]];
+  if (first.box.review.foldable && !first.box.review.open) {
+    steps.push([false, screen], [true, screen]);
+  }
+  for (let i = 0; i < steps.length; i += 1) {
+    const laid = attempt(steps[i][0], need, steps[i][1]);
+    if (laid.total <= steps[i][1]) {
+      return laid;
+    }
+  }
+  return first;
 }
 
 // Builds the question window.
@@ -1282,6 +1602,9 @@ function relayoutReview(ui) {
 }
 
 function screenRoom() {
+  if (debug.screenHeight > 0) {
+    return debug.screenHeight - 2 * T.space.s5;
+  }
   const screen = $.NSScreen.mainScreen;
   return screen.isNil() ? T.size.window_max_height : Number(screen.visibleFrame.size.height) - 2 * T.space.s5;
 }
@@ -1412,6 +1735,8 @@ const state = {
   learn: { phase: "offer", note: "" },
   // The review window: a short result per row id, shown in place of its actions.
   notes: {},
+  // The review box of a long command: open (every line) or folded; null until it is first drawn.
+  review: { open: null },
 };
 
 // ---------------------------------------------------------------- arming gate
@@ -1660,7 +1985,8 @@ function inFrame(f, x, y) {
 
 // The live hit test: the answer under a point in window coordinates, or null.
 function hitEntry(ui, x, y) {
-  const list = ui.laid.entries;
+  // The link of the review box is hit like an answer, but it is no answer.
+  const list = ui.laid.toggle ? ui.laid.entries.concat([ui.laid.toggle]) : ui.laid.entries;
   for (let i = 0; i < list.length; i += 1) {
     if (inFrame(entryFrame(list[i]), x, y)) {
       return list[i];
@@ -1680,7 +2006,7 @@ function pointer(ui, type, x, y) {
       return "";
     }
     state.press = { entry: hit, armed: state.gate.clicks };
-    if (!state.gate.clicks) {
+    if (!state.gate.clicks && hit.kind !== "review_toggle") {
       nudge(hit);
     }
     return "press";
@@ -1700,6 +2026,11 @@ function pointer(ui, type, x, y) {
     // Closing the reminder is harmless and needs no arming.
     state.closeRequested = true;
     return "close";
+  }
+  if (hit.kind === "review_toggle") {
+    // Showing more of the command is harmless and needs no arming.
+    toggleReview(ui);
+    return "toggle";
   }
   if (!press.armed || !state.gate.clicks) {
     return "unarmed";
@@ -1916,6 +2247,7 @@ function tick(ui, req, now) {
   updateButtons(ui, now);
   if (state.mode === "ask") {
     updateCue(ui);
+    updateToggle(ui);
     updateTexts(ui, req, now);
   }
   animate(ui, now);
@@ -2309,6 +2641,7 @@ function selfTest(app, ui, req) {
     }
   });
   checkFooter(req);
+  checkReviewBox(ui, req);
   // The reminder: its Close button is hit and closes; then the question comes back.
   const question = ui.laid;
   showReminder(ui, req);
@@ -2329,6 +2662,72 @@ function selfTest(app, ui, req) {
   state.alphaFixes = 0;
   state.gate = openGate(now);
   checkActions(ui, req);
+}
+
+// The review box of a long command: its header and lines are the ones the request names, the
+// folded box leaves out only lines the request did not mark, and the open box holds every
+// line exactly as written. The link under it switches the views by a click at any time, also
+// before the answers are armed.
+function checkReviewBox(ui, req) {
+  const rv = req.review;
+  if (!rv) {
+    return;
+  }
+  const exact = rv.lines
+    .map(function (line) {
+      return line.runs
+        .map(function (run) {
+          return run.text;
+        })
+        .join("");
+    })
+    .join("\n");
+  const was = state.review.open;
+  state.review.open = true;
+  relayout(ui);
+  if (ObjC.unwrap(ui.laid.box.scroll.documentView.string) !== exact) {
+    fail("review: the open box does not hold the command exactly");
+  }
+  state.review.open = false;
+  relayout(ui);
+  const folded = ObjC.unwrap(ui.laid.box.scroll.documentView.string);
+  // Every line the folded box keeps is seen without scrolling, and the window fits the screen,
+  // whenever the screen has room for that. On a screen too low even for the grown window the
+  // layout falls back to a scrolling box within the usual window limit, which is not a fault.
+  const shortfall = ui.laid.box.used - ui.laid.box.inner;
+  const room = screenRoom();
+  const scrolls = shortfall > SCROLL_SLACK && ui.laid.total + shortfall <= room;
+  const tooTall = ui.laid.total > Math.max(room, T.size.window_max_height);
+  if (ui.laid.box.review.foldable && (scrolls || tooTall)) {
+    fail("review: the folded box needs scrolling or the window does not fit the screen");
+  }
+  if (ui.laid.toggle) {
+    const f = entryFrame(ui.laid.toggle);
+    const cx = f.x + f.w / 2;
+    const cy = f.y + f.h / 2;
+    if (hitEntry(ui, cx, cy) !== ui.laid.toggle) {
+      fail("review: the centre of the link hits another view");
+    }
+    state.gate = newGate(Date.now());
+    state.answer = null;
+    const down = pointer(ui, "down", cx, cy);
+    const up = pointer(ui, "up", cx, cy);
+    if (down !== "press" || up !== "toggle" || state.answer !== null || !state.review.open) {
+      fail("review: a click on the link gave " + down + "/" + up);
+    }
+    if (ObjC.unwrap(ui.laid.box.scroll.documentView.string) !== exact) {
+      fail("review: Show all did not open the whole command");
+    }
+    const g = entryFrame(ui.laid.toggle);
+    pointer(ui, "down", g.x + g.w / 2, g.y + g.h / 2);
+    if (pointer(ui, "up", g.x + g.w / 2, g.y + g.h / 2) !== "toggle" || state.review.open || ObjC.unwrap(ui.laid.box.scroll.documentView.string) !== folded) {
+      fail("review: Show less did not fold the box");
+    }
+  } else if (folded !== exact) {
+    fail("review: a box without a link is not the whole command");
+  }
+  state.review.open = was;
+  relayout(ui);
 }
 
 // The review window's dry run: the event mask, the gate, the hit test, Close and Esc, and the
@@ -2777,6 +3176,10 @@ function run(argv) {
   T = req.tokens;
   dryRun = Boolean(req.dry_run);
   debug.skip = Array.isArray(req.debug_skip) ? req.debug_skip.map(String) : [];
+  debug.screenHeight = Number(req.debug_screen_height) > 0 ? Number(req.debug_screen_height) : 0;
+  if (req.debug_state === "expanded" && req.review) {
+    state.review.open = true;
+  }
   const autoCloseMs = Number(req.auto_close_ms) > 0 ? Number(req.auto_close_ms) : 0;
   const app = $.NSApplication.sharedApplication;
   app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);

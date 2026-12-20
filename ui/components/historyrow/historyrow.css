@@ -1,41 +1,63 @@
 @layer components {
+  /* Ended approvals are a quiet log: a dot for the end, the shape, and a tertiary line for who and when. */
   .z-historyrow {
     align-items: center;
-    border-radius: var(--r-md);
+    border-block-end: var(--bw-1) solid var(--c-border-subtle);
     color: var(--c-text-2);
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-10);
-    padding: var(--sp-5) var(--sp-8);
+    gap: var(--sp-16);
+    min-height: var(--sz-44);
+    padding: var(--sp-4) var(--sp-8);
+  }
+  .z-historyrow:first-child {
+    border-block-start: var(--bw-1) solid var(--c-border-subtle);
   }
   .z-historyrow:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-historyrow__state {
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-4);
+    align-items: center;
     color: var(--c-text-3);
-    font-size: var(--fs-11);
-    min-width: var(--sz-52);
-    padding: var(--sp-1) var(--sp-6);
-    text-align: center;
+    display: inline-flex;
+    flex: none;
+    font-size: var(--fs-13);
+    gap: var(--sp-8);
+    min-width: var(--sz-70);
+  }
+  .z-historyrow__state::before {
+    background: var(--c-text-disabled);
+    border-radius: var(--r-pill);
+    content: "";
+    height: var(--sz-8);
+    width: var(--sz-8);
   }
   .z-historyrow__state[data-state~="expired"],
   .z-historyrow__state[data-state~="ended"] {
     color: var(--c-text-3);
   }
   .z-historyrow__state[data-state~="revoked"] {
-    border-color: var(--c-deny);
     color: var(--c-deny);
+  }
+  .z-historyrow__state[data-state~="revoked"]::before {
+    background: var(--c-deny);
   }
   .z-historyrow__title {
     flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .z-historyrow__sub {
     color: var(--c-text-3);
+    flex: none;
+    font-family: var(--ff-mono);
     font-size: var(--fs-12);
+  }
+  @media (max-width: 560px) {
+    .z-historyrow {
+      flex-wrap: wrap;
+      gap: var(--sp-4) var(--sp-8);
+    }
   }
 }

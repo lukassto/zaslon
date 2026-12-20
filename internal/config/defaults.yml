@@ -157,6 +157,10 @@ taint:
   # A fetch whose URLs all point at them does not mark the session untrusted.
   # Only a person sets this: `zaslon config` refuses inside an agent session.
   trusted_hosts: []
+  # After a call was denied, an edit, write or read of a path that call touched
+  # asks for this long, so the same change through another tool is no way
+  # around the denial.
+  denied_path_window: 30m
 blast:
   # Add a line of numbers to the prompt of an ask or deny, such as how many
   # files a delete would remove. Rules that have no measurement are not touched.

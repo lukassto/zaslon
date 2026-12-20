@@ -52,12 +52,12 @@ var (
 	paletteNames = []string{"orchid", "orchid_glow", "slate", "ink", "paper", "void", "void_lift", "acid", "white"} //nolint:gochecknoglobals // read-only table, never modified
 	alphaNames   = []string{"a64", "a45", "a30", "a25", "a08", "footer_brand"}                                      //nolint:gochecknoglobals // read-only table, never modified
 	roleNames    = []string{                                                                                        //nolint:gochecknoglobals // read-only table, never modified
-		"surface", "border", "text", "text_secondary", "text_tertiary", "command_bg", "button_border",
+		"surface", "border", "text", "text_secondary", "text_tertiary", "command_bg", "review_head_bg", "button_border",
 		"button_border_hover", "primary_fill", "primary_text", "primary_text_dim", "highlight",
 		"chip_fill", "chip_text", "band", "band_text", "band_mark", "strip", "strip_brand", "brand_line",
 	}
 	typeNames = []string{ //nolint:gochecknoglobals // read-only table, never modified
-		"action", "project", "path", "branch", "check", "code", "code_strong", "label", "label_primary",
+		"action", "project", "path", "branch", "check", "code", "code_strong", "review_head", "review_head_strong", "label", "label_primary",
 		"row_quiet", "sublabel", "keycap", "caption", "brand", "chip",
 	}
 )

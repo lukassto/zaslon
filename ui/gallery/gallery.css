@@ -15,7 +15,7 @@
   .z-gallery__theme {
     background: var(--c-bg);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     color: var(--c-text);
     display: grid;
     gap: var(--sp-16);
@@ -29,11 +29,11 @@
   .z-gallery__tile {
     align-content: start;
     border: var(--bw-1) dashed var(--c-border);
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: grid;
     gap: var(--sp-8);
     min-width: 0;
-    padding: var(--sp-10);
+    padding: var(--sp-8);
     position: relative;
   }
   .z-gallery__tile[data-wide] {
@@ -45,7 +45,7 @@
   }
   .z-gallery__label {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
   }
   .z-gallery__tile dialog {
     display: block;

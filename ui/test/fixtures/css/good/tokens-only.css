@@ -5,6 +5,7 @@
     border-radius: var(--r-md);
     color: var(--c-text);
     margin-inline: var(--sp-8) auto;
+    outline-color: var(--cmp-focus-ring);
     padding: 0 var(--sp-12);
     transition: background var(--dur-fast) var(--ease-out);
   }

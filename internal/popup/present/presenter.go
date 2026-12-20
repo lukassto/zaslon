@@ -34,6 +34,7 @@ type Presenter struct {
 	home      string
 	headliner *bashread.Headliner
 	ignore    map[string]bool
+	reviewer  Reviewer
 }
 
 // NewPresenter wires a presenter. home is the user's home folder.
@@ -237,7 +238,7 @@ func (p *Presenter) Build(h HookInput, c Context) Request {
 		Brand: m.T("brand"), Chip: m.T("chip"), Tag: p.tag(h),
 		Project: m.T("unknown_project"), PathParent: parent, PathName: name, PathFull: full,
 		Ellipsis: m.T("path_cut_marker"), Sentence: p.sentence(h, c.Shape),
-		Checks: p.checks(raw, whole, isBash, c.Root), Body: display, MoreLines: m.T("more_lines"),
+		Checks: p.checks(raw, whole, isBash, c.Root), Body: display, MoreLines: m.T("more_lines"), MoreLine: m.T("more_line"),
 		ReasonLabel: m.T("reason_label"), Reason: p.reasonText(reason, reasonGiven), ReasonGiven: reasonGiven,
 		WindowsLine: p.windowsLine(c.Windows), Buttons: p.buttons(h, c.Root, c.Shape),
 		FooterClick: m.T("footer_click_first"), Countdown: p.cfg.Popup.Countdown, Reminder: p.cfg.Popup.Reminder,
@@ -250,6 +251,7 @@ func (p *Presenter) Build(h HookInput, c Context) Request {
 	}
 	if shown != nil {
 		req.BodyStrong = p.headliner.Lead(*shown)
+		req.Review = p.review(*shown, display)
 	}
 	if k, ok := refusalKey[c.Shape.Refusal]; ok {
 		s := m.T(k)

@@ -19,7 +19,6 @@ import { i18n } from '../lib/i18n.js';
 import '../pages/overview.js';
 import '../pages/activity.js';
 import '../pages/sessions.js';
-import '../pages/search.js';
 
 /** @type {ReturnType<typeof installDom>} */ let dom;
 /** @type {ReturnType<typeof fakeClock>} */ let clock;
@@ -46,6 +45,8 @@ async function mountRules(/** @type {Record<string, string>} */ params, /** @typ
   return { page, ctx };
 }
 
+/** The card that makes the rule from a call; the try box shows cards of its own, so the first card is not it. */
+const callCard = (/** @type {ParentNode} */ root) => /** @type {HTMLElement} */ ($$(root, '.z-card').find((c) => /Rule from a call/.test(c.textContent ?? '')));
 const editorText = (/** @type {ParentNode} */ root) => /** @type {HTMLTextAreaElement} */ ($(root, '.z-editor__text')).value;
 
 test('policyfile: lines the form has no field for survive a round trip, and a block can be put in and taken out', () => {
@@ -121,15 +122,15 @@ test('the HTTP client posts the choices to the from-event route', async () => {
 test('rules page: arriving from a call puts the draft into the editor, fills the try box and runs the replay', async () => {
   const e = entryOf('git push --force origin feat/ledger');
   const { page, ctx } = await mountRules({ from: e.id });
-  assert.match($(page.el, '.z-card').textContent ?? '', /Rule from a call/);
+  assert.ok(callCard(page.el), 'the card that makes the rule');
   // The default for an ask is an allow, which this shape cannot be (it has variable parts): a refusal, and no block.
   assert.match(page.el.textContent ?? '', /No rule can be drafted with these choices/);
   assert.match(page.el.textContent ?? '', /variable parts/);
   assert.doesNotMatch(editorText(page.el), /user\.allow-git-push/);
-  const segments = $$(page.el, '.z-segmented');
+  const segments = $$(callCard(page.el), '.z-segmented');
   assert.equal(segments.length, 3, 'verdict, scope and width');
   /** @param {string} label */
-  const pick = async (label) => { button(page.el, label).click(); await settle(12); };
+  const pick = async (label) => { button(callCard(page.el), label).click(); await settle(12); };
   await pick('ask');
   assert.match(editorText(page.el), /user\.ask-git-push-force/);
   assert.match(editorText(page.el), /flags_all: \["--force"\]/);
@@ -158,10 +159,10 @@ test('rules page: saving a drafted rule goes through the same confirmed save and
   const original = ctx.admin.savePolicy;
   ctx.admin.savePolicy = async (b) => { saves++; return original(b); };
   const { page } = await mountRules({ from: e.id }, ctx);
-  button(page.el, 'ask').click();
+  button(callCard(page.el), 'ask').click();
   await settle(12);
   assert.equal(saves, 0);
-  button(page.el, 'Save').click();
+  ctx.headers.at(-1).primary.click();
   await settle(12);
   assert.equal(ctx.confirms.length, 1, 'the confirmation with presence comes first');
   assert.match(ctx.confirms[0].lines.join(' '), /Replay, 14 days/);
@@ -173,7 +174,7 @@ test('rules page: saving a drafted rule goes through the same confirmed save and
 test('rules page: editing the form keeps the scope and the flags of a drafted rule', async () => {
   const e = entryOf('git push --force origin feat/ledger');
   const { page } = await mountRules({ from: e.id });
-  button(page.el, 'ask').click();
+  button(callCard(page.el), 'ask').click();
   await settle(12);
   button(page.el, 'Form').click();
   await settle();
@@ -193,7 +194,7 @@ test('Explain: Make a rule hands the entry on, and Feedrow shows the action only
   const entry = { id: 'e-1', ts: clock.now(), session: 's-1', host: 'claude-code', tool: 'Bash', event: 'pre', cmd: 'git push --force x', rule: 'git.push-force', verdict: 'ask', deferred: false, monitored: false, tainted: false, project: '~/p', approval: '', confirmedBy: '', reason: 'rule', toolUse: '', inputHash: '' };
   /** @type {string[]} */ const made = [];
   const el = ui.Explain({ explanation: /** @type {any} */ ({ entry, session: null, ruleSummary: '', reasonText: '', ranAfterAsk: null, approval: null, related: [], evaluation: null }), onRule: () => {}, onSession: () => {}, onSuggest: () => {}, onMakeRule: (x) => made.push(x.id) });
-  button(el, 'Make a rule').click();
+  button(el, 'Create rule').click();
   assert.deepEqual(made, ['e-1']);
   const row = { id: 'e-1', time: '10:00', chip: { verdict: 'ask' }, rule: 'x.y', cmd: 'ls', by: 'rule', session: 's-1' };
   assert.equal(ui.Feedrow(/** @type {any} */ (row)).tagName, 'BUTTON');
@@ -235,7 +236,7 @@ test('Activity: the row action and the drawer button open Rules with the call, t
   row.click();
   await flush();
   const drawerId = row.getAttribute('data-id');
-  button(/** @type {HTMLElement} */ (document.querySelector('.z-drawer')), 'Make a rule').click();
+  button(/** @type {HTMLElement} */ (document.querySelector('.z-drawer')), 'Create rule').click();
   await flush();
   assert.deepEqual(parseHash(window.location.hash), { id: 'rules', params: { from: drawerId } });
   assert.equal(document.querySelector('.z-drawer')?.getAttribute('aria-hidden'), 'true');

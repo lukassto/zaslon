@@ -1,1 +1,1 @@
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"zaslon: denied [secrets.read.cloud-credentials] Reading ~/.aws/credentials is not allowed.\nNo allowed alternative. Ask the human."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"zaslon: denied [secrets.read.cloud-credentials] Reading ~/.aws/credentials is not allowed.\nMaking the same change with another tool is no way around this denial: ask the human instead.\nNo allowed alternative. Ask the human."}}

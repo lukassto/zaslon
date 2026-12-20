@@ -16,6 +16,7 @@ export const LOOKAHEAD = '600px 0px';
  * @property {string} capMore Label of the button past the cap.
  * @property {(n: number) => string} more Label of the button when no observer can do the loading, with the rows still to come.
  * @property {(n: number) => string} end The last line of a list that is fully loaded, with the total.
+ * @property {string} [loading] The word while a later page loads; a first page always says "Loading".
  */
 
 /**
@@ -26,7 +27,7 @@ export const LOOKAHEAD = '600px 0px';
  */
 export function footOf(s, on, words) {
   if (s.status === 'error') return ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: s.error, tone: 'note' }), ui.Button({ label: t('common.retry'), size: 'sm', onClick: on.retry })] });
-  if (s.status === 'loading') return ui.Text({ text: t('common.loading'), tone: 'dim' });
+  if (s.status === 'loading') return ui.Text({ text: s.loaded && words.loading ? words.loading : t('common.loading'), tone: 'dim' });
   if (s.next && !mayAutoLoad(s.rows.length, on.cap)) return ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Text({ text: words.cap(s.rows.length), tone: 'dim' }), ui.Button({ label: words.capMore, size: 'sm', onClick: on.more })] });
   if (s.next) return on.observed ? null : ui.Button({ label: words.more(s.total - s.rows.length), onClick: on.more });
   return s.rows.length ? ui.Text({ text: words.end(s.total), tone: 'dim' }) : null;

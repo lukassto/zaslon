@@ -156,6 +156,10 @@ type Reads interface {
 	RuleDetail(ctx context.Context, id string) (RuleDetail, error)
 	LearnReplay(ctx context.Context, id string) (LearnReplay, error)
 	Notify(ctx context.Context) (Notify, error)
+	TrustedHosts(ctx context.Context) (TrustedHostList, error)
+	// CheckTrustedHost judges a pattern with the rules of the hook. It writes nothing.
+	CheckTrustedHost(ctx context.Context, pattern string) (TrustedHostCheckResult, error)
+	TaintedSessions(ctx context.Context) (TaintList, error)
 }
 
 // Writes is what the pages change. Each call goes through the guard commands
@@ -175,6 +179,10 @@ type Writes interface {
 	UploadLogo(ctx context.Context, who *Actor, contentType string, body []byte) (LogoResult, error)
 	SaveNotify(ctx context.Context, who *Actor, in NotifySave) (Notify, error)
 	TestNotify(ctx context.Context, who *Actor, channel string, digest bool) (NotifyTestResult, error)
+	AddTrustedHost(ctx context.Context, who *Actor, in TrustedHostAdd) (TrustedHostResult, error)
+	RemoveTrustedHost(ctx context.Context, who *Actor, pattern string) (TrustedHostRemoved, error)
+	SaveTrustedHostNote(ctx context.Context, who *Actor, in TrustedHostNote) (TrustedHostResult, error)
+	ReleaseSession(ctx context.Context, who *Actor, id string, in ReleaseSession) (ReleaseSessionResult, error)
 }
 
 // LiveMessage is one message of the live feed. Exactly one member is set.

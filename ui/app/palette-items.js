@@ -40,6 +40,7 @@ export function score(query, text) {
  * @property {(entryId: string) => void} openEntry
  * @property {() => void} enableChanges
  * @property {() => boolean} armed
+ * @property {() => void} toggleConsole
  */
 
 /**
@@ -73,6 +74,7 @@ function candidates({ pages, data, actions }) {
     ...(first ? [act(t('palette.action.release_session'), write, () => actions.go('approvals', { release: 'session', session: first }), t('palette.keywords.release_session'))] : []),
     act(t('palette.action.typed_approval'), write, () => actions.go('approvals', { mode: 'typed' }), t('palette.keywords.typed_approval')),
     act(t('palette.action.try'), 't', () => actions.go('rules', { try: '1' }), t('palette.keywords.try')),
+    act(t('palette.action.console'), 'c', () => actions.toggleConsole(), t('palette.keywords.console')),
     ...(actions.armed() ? [] : [act(t('palette.action.enable'), '', () => actions.enableChanges(), t('palette.keywords.enable'))]),
     ...data.rules.map((r) => ({ group: t('palette.group.rules'), label: r.id, hint: `${r.verdict} · ${r.source}`, run: () => actions.go('rules', { rule: r.id }), keywords: `${r.summary} ${r.tags.join(' ')}` })),
     ...data.sessions.map((s) => ({ group: t('palette.group.sessions'), label: `${s.id} ${s.cwd}`, hint: s.host, run: () => actions.go('sessions', { session: s.id }) })),
@@ -97,8 +99,20 @@ export function paletteItems(input) {
   return [...auditHits(query, data, actions), ...[...groups.values()].flat()];
 }
 
+const DECISION_LIMIT = 6;
+
 /**
- * Audit entries that match the words (or their synonyms), grouped by rule and by session, then a way into Search.
+ * The decisions that the server found for the words, newest group first, as palette items that open the explanation.
+ * @param {import('../api/types.js').SearchResult} result
+ * @param {PaletteActions} actions
+ * @returns {import('../components/palette/palette.js').PaletteItem[]}
+ */
+export function decisionItems(result, actions) {
+  return result.groups.flatMap((g) => g.entries).slice(0, DECISION_LIMIT).map((e) => ({ group: t('palette.group.decisions'), label: e.cmd, hint: `${e.verdict} · ${e.rule}`, run: () => actions.openEntry(e.id) }));
+}
+
+/**
+ * Audit entries that match the words (or their synonyms), grouped by rule and by session.
  * @param {string} query
  * @param {import('../api/types.js').PaletteData} data
  * @param {PaletteActions} actions
@@ -119,6 +133,5 @@ function auditHits(query, data, actions) {
   };
   for (const [rule, n] of top('rule').slice(0, AUDIT_RULES)) out.push({ group: t('palette.group.audit_rule'), label: rule, hint: t('palette.entries', { n }), run: () => actions.go('activity', { rule }) });
   for (const [id, n] of top('session').slice(0, AUDIT_SESSIONS)) out.push({ group: t('palette.group.audit_session'), label: `${id} ${data.sessions.find((s) => s.id === id)?.cwd ?? ''}`, hint: t('palette.entries', { n }), run: () => actions.go('sessions', { session: id }) });
-  out.push({ group: t('palette.group.search'), label: t('palette.search_everything', { query }), hint: t('palette.hint.enter'), run: () => actions.go('search', { q: query }) });
   return out;
 }

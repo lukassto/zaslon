@@ -1,73 +1,28 @@
 {
   "sp": {
-    "1": {
-      "$value": "{p.space.1}"
-    },
-    "2": {
-      "$value": "{p.space.2}"
-    },
-    "3": {
-      "$value": "{p.space.3}"
-    },
     "4": {
       "$value": "{p.space.4}"
-    },
-    "5": {
-      "$value": "{p.space.5}"
-    },
-    "6": {
-      "$value": "{p.space.6}"
-    },
-    "7": {
-      "$value": "{p.space.7}"
     },
     "8": {
       "$value": "{p.space.8}"
     },
-    "9": {
-      "$value": "{p.space.9}"
-    },
-    "10": {
-      "$value": "{p.space.10}"
-    },
-    "11": {
-      "$value": "{p.space.11}"
-    },
     "12": {
       "$value": "{p.space.12}"
-    },
-    "13": {
-      "$value": "{p.space.13}"
-    },
-    "14": {
-      "$value": "{p.space.14}"
     },
     "16": {
       "$value": "{p.space.16}"
     },
-    "18": {
-      "$value": "{p.space.18}"
-    },
-    "20": {
-      "$value": "{p.space.20}"
-    },
-    "22": {
-      "$value": "{p.space.22}"
-    },
     "24": {
       "$value": "{p.space.24}"
     },
-    "40": {
-      "$value": "{p.space.40}"
+    "32": {
+      "$value": "{p.space.32}"
     },
-    "n1": {
-      "$value": "{p.space.n1}"
+    "48": {
+      "$value": "{p.space.48}"
     },
     "n4": {
       "$value": "{p.space.n4}"
-    },
-    "n6": {
-      "$value": "{p.space.n6}"
     },
     "pad": {
       "$value": "{p.space.12}"
@@ -98,14 +53,8 @@
     "10": {
       "$value": "{p.size.10}"
     },
-    "11": {
-      "$value": "{p.size.11}"
-    },
     "12": {
       "$value": "{p.size.12}"
-    },
-    "13": {
-      "$value": "{p.size.13}"
     },
     "14": {
       "$value": "{p.size.14}"
@@ -206,9 +155,6 @@
     "440": {
       "$value": "{p.size.440}"
     },
-    "470": {
-      "$value": "{p.size.470}"
-    },
     "520": {
       "$value": "{p.size.520}"
     },
@@ -232,23 +178,32 @@
     },
     "row": {
       "$value": "{p.size.32}"
+    },
+    "control": {
+      "$value": "{p.size.32}"
+    },
+    "control-sm": {
+      "$value": "{p.size.28}"
+    },
+    "statusbar": {
+      "$value": "{p.size.28}"
+    },
+    "banner": {
+      "$value": "{p.size.36}"
+    },
+    "sidebar": {
+      "$value": "{p.size.232}"
     }
   },
   "r": {
-    "1": {
-      "$value": "{p.radius.1}"
+    "bar": {
+      "$value": "{p.radius.0}"
     },
-    "2": {
-      "$value": "{p.radius.2}"
+    "6": {
+      "$value": "{p.radius.6}"
     },
-    "4": {
-      "$value": "{p.radius.4}"
-    },
-    "9": {
-      "$value": "{p.radius.9}"
-    },
-    "10": {
-      "$value": "{p.radius.10}"
+    "8": {
+      "$value": "{p.radius.8}"
     },
     "12": {
       "$value": "{p.radius.12}"
@@ -258,50 +213,26 @@
     },
     "round": {
       "$value": "{p.radius.round}"
-    },
-    "md": {
-      "$value": "{p.radius.6}"
-    },
-    "lg": {
-      "$value": "{p.radius.8}"
     }
   },
   "fs": {
-    "10": {
-      "$value": "{p.font-size.10}"
-    },
-    "11": {
-      "$value": "{p.font-size.11}"
-    },
     "12": {
       "$value": "{p.font-size.12}"
+    },
+    "13": {
+      "$value": "{p.font-size.13}"
     },
     "14": {
       "$value": "{p.font-size.14}"
     },
-    "15": {
-      "$value": "{p.font-size.15}"
-    },
     "16": {
       "$value": "{p.font-size.16}"
-    },
-    "18": {
-      "$value": "{p.font-size.18}"
     },
     "22": {
       "$value": "{p.font-size.22}"
     },
-    "12-5": {
-      "$value": "{p.font-size.12-5}"
-    },
-    "11-5": {
-      "$value": "{p.font-size.11-5}"
-    },
-    "10-5": {
-      "$value": "{p.font-size.10-5}"
-    },
-    "13": {
-      "$value": "{p.font-size.13}"
+    "28": {
+      "$value": "{p.font-size.28}"
     }
   },
   "lh": {
@@ -324,32 +255,15 @@
       "$value": "{p.line-height.1-45}"
     }
   },
-  "ls": {
-    "3": {
-      "$value": "{p.letter-spacing.3}"
-    },
-    "01": {
-      "$value": "{p.letter-spacing.01}"
-    },
-    "06": {
-      "$value": "{p.letter-spacing.06}"
-    },
-    "08": {
-      "$value": "{p.letter-spacing.08}"
-    },
-    "04": {
-      "$value": "{p.letter-spacing.04}"
-    }
-  },
   "fw": {
+    "400": {
+      "$value": "{p.font-weight.400}"
+    },
     "500": {
       "$value": "{p.font-weight.500}"
     },
     "600": {
       "$value": "{p.font-weight.600}"
-    },
-    "700": {
-      "$value": "{p.font-weight.700}"
     }
   },
   "bw": {
@@ -396,9 +310,6 @@
     "5": {
       "$value": "{p.z.5}"
     },
-    "6": {
-      "$value": "{p.z.6}"
-    },
     "8": {
       "$value": "{p.z.8}"
     },
@@ -444,7 +355,7 @@
       "$value": "{p.duration.s-1-4}"
     },
     "fast": {
-      "$value": "{p.duration.100}"
+      "$value": "{p.duration.120}"
     },
     "mid": {
       "$value": "{p.duration.180}"
@@ -484,12 +395,6 @@
     },
     "cross": {
       "$value": "{p.shape.cross}"
-    },
-    "lock": {
-      "$value": "{p.shape.lock}"
-    },
-    "unlock": {
-      "$value": "{p.shape.unlock}"
     }
   },
   "c": {
@@ -498,6 +403,14 @@
     },
     "scrim-2": {
       "$value": "{p.scrim.palette}"
+    }
+  },
+  "ls": {
+    "01": {
+      "$value": "{p.letter-spacing.01}"
+    },
+    "3": {
+      "$value": "{p.letter-spacing.3}"
     }
   }
 }

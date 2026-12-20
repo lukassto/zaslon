@@ -9,7 +9,7 @@
       transform: translateX(var(--sp-n4));
     }
     66% {
-      transform: translateX(var(--sp-3));
+      transform: translateX(var(--sp-4));
     }
     100% {
       transform: none;
@@ -26,16 +26,16 @@
       transform: translateX(var(--sp-n4));
     }
     50% {
-      transform: translateX(var(--sp-3));
+      transform: translateX(var(--sp-4));
     }
     80% {
-      transform: translateX(var(--sp-n1));
+      transform: translateX(var(--sp-n4));
     }
   }
   @keyframes z-pop {
     from {
       opacity: 0;
-      transform: translateY(var(--sp-6)) scale(.985);
+      transform: translateY(var(--sp-8)) scale(.985);
     }
   }
   @keyframes z-lock {
@@ -44,6 +44,11 @@
     }
     to {
       transform: scaleX(0);
+    }
+  }
+  @keyframes z-spin {
+    to {
+      transform: rotate(1turn);
     }
   }
   @keyframes z-toast-in {
@@ -76,12 +81,12 @@
     from {
       grid-template-rows: 0fr;
       opacity: 0;
-      translate: 0 var(--sp-n6);
+      translate: 0 var(--sp-n4);
     }
   }
   @keyframes z-flash {
     from {
-      background: var(--c-accent-16);
+      background: var(--c-overlay);
     }
   }
   @keyframes z-page {
@@ -93,13 +98,13 @@
   @keyframes z-counter-tick {
     from {
       opacity: 0;
-      transform: translateY(var(--sp-5));
+      transform: translateY(var(--sp-4));
     }
   }
   @keyframes z-rise {
     from {
       opacity: 0;
-      transform: translateY(var(--sp-6));
+      transform: translateY(var(--sp-8));
     }
   }
 }

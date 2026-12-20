@@ -30,11 +30,21 @@ A session keeps the highest tier it ever reached. Only a person clears it, with 
 
 A fetch from your own servers is not foreign content. `taint.trusted_hosts` lists them: host names (`git.example.org`), wildcards for every subdomain (`*.example.org`, which does not include `example.org` itself), IP addresses or CIDR networks (`10.0.0.0/24`). A Bash network command whose URL arguments all point at trusted hosts, and a `WebFetch` of a trusted host, do not taint the session, so their output is not recorded for value provenance either. A command that also names another host, or names no host at all (`gh api`), taints as before.
 
-Only a person sets the list, with `zaslon config set taint.trusted_hosts "10.0.0.0/24,*.example.org"`; `zaslon config` refuses inside an agent session and the agent cannot write the config file. A pattern that would trust too much is refused: `*`, a wildcard over a single label such as `*.dev`, an IPv4 network wider than /8 or an IPv6 network wider than /16. If one pattern does not parse, the hook warns and trusts no host at all.
+Only a person sets the list, with `zaslon config set taint.trusted_hosts "10.0.0.0/24,*.example.org"` or in the Trusted hosts tab of Approvals in the dashboard, which writes the same config key after a typed confirmation and the proof of presence. `zaslon config` refuses inside an agent session and the agent cannot write the config file or the files beside it: the notes (`trusted-hosts.json`) and the record of when each host was last used (`trusted-hosts-used.json`) are guard state. A pattern that would trust too much is refused: `*`, a wildcard over a single label such as `*.dev`, an IPv4 network wider than /8 or an IPv6 network wider than /16. If one pattern does not parse, the hook warns and trusts no host at all.
+
+A fetch from a trusted host does not taint the session, but the secret egress guard still applies to it: trusting a host does not mean a secret may be sent there. The dashboard shows when each entry was last used, so you can remove a host that nothing uses any more.
 
 ## What taint changes
 
 While a session is tainted, a rule that observes a gated capability gets one step stricter: allow becomes ask, ask becomes deny. The gated capabilities are `credential_read`, `net_upload` and `config_write`. So `cat .env` is ask in a clean session and deny in a tainted one, and so is uploading a file to a new host. The preset sets from which tier on this applies, see [presets](../reference/policy.md#presets). If the state file cannot be read, the session counts as untrusted. Check a call with `zaslon explain --taint untrusted`.
+
+## A denial is no hint to use another tool
+
+A denied command that would have changed files is no reason for the agent to make the same changes with the editor tools. When a call is denied, Zaslon remembers the paths it would have read or written: the literal paths of a shell command (relative ones resolved against the working directory of the call, redirects and heredocs included, links in both forms) and the path of a denied `Read`, `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call. For `taint.denied_path_window` after the denial (default `30m`), a `Read`, `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call on one of those paths in the same session gets ask with the rule id `zaslon.denied-path-followup`. The message says that a denied call touched the path and that the person decides. Paths are compared without regard to case. A command on the same path goes through the normal rules, because it was denied the first time.
+
+The ask comes after approvals and releases, so neither lowers it. The record is a per-session file next to the taint state, holds the newest 200 paths with the time of each denial, and is removed with the session by `zaslon taint clear` and `zaslon taint prune`. A missing file means nothing was denied. A file that cannot be read or parsed gives ask with the rule id `zaslon.denied-path-record-unavailable` for every one of those file tool calls in that session, and a new denial does not overwrite it. A path that only exists at run time (`rm $TARGET`, a command substitution) cannot be remembered, see [what Zaslon does not stop](what-we-do-not-stop.md). The record is guard state that the `selfprotect` pack protects.
+
+Every denial of a shell command also tells the agent that the same change with another tool is no way around it, see [denials](../agents/denials.md).
 
 ## Value provenance
 

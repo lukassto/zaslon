@@ -3746,6 +3746,352 @@
         "weekday",
         "hour"
       ]
+    },
+    "TrustedHost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "ip",
+            "cidr",
+            "host",
+            "wildcard"
+          ]
+        },
+        "addresses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first": {
+          "type": "string"
+        },
+        "last": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "added_at": {
+          "type": "string"
+        },
+        "last_used": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "type",
+        "addresses",
+        "first",
+        "last",
+        "domain",
+        "note",
+        "added_at",
+        "last_used"
+      ]
+    },
+    "TrustedHostList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrustedHost"
+          }
+        },
+        "problem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items",
+        "problem"
+      ]
+    },
+    "TrustedHostCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern"
+      ]
+    },
+    "TrustedHostCheckResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "warn",
+            "bad"
+          ]
+        },
+        "issue": {
+          "type": "string",
+          "enum": [
+            "",
+            "duplicate",
+            "covered",
+            "refused"
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "canonical": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "",
+            "ip",
+            "cidr",
+            "host",
+            "wildcard"
+          ]
+        },
+        "addresses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first": {
+          "type": "string"
+        },
+        "last": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "issue",
+        "detail",
+        "canonical",
+        "type",
+        "addresses",
+        "first",
+        "last",
+        "domain"
+      ]
+    },
+    "TrustedHostAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "confirm": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "note",
+        "confirm"
+      ]
+    },
+    "TrustedHostRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern"
+      ]
+    },
+    "TrustedHostNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 80
+        }
+      },
+      "required": [
+        "pattern",
+        "note"
+      ]
+    },
+    "TrustedHostResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/TrustedHost"
+        },
+        "grace_expires": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "host",
+        "grace_expires"
+      ]
+    },
+    "TrustedHostRemoved": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "removed": {
+          "type": "string"
+        },
+        "grace_expires": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "removed",
+        "grace_expires"
+      ]
+    },
+    "TaintSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ]
+    },
+    "TaintedSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last": {
+          "type": "string"
+        },
+        "taint_at": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaintSource"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "project",
+        "calls",
+        "last",
+        "taint_at",
+        "sources"
+      ]
+    },
+    "TaintList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaintedSession"
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "ReleaseSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "confirm"
+      ]
+    },
+    "ReleaseSessionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "released": {
+          "type": "string"
+        },
+        "grace_expires": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "released",
+        "grace_expires"
+      ]
     }
   }
 }

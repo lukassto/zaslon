@@ -5,9 +5,8 @@ import { answerDialog, appDeps, flush, memoryStorage, settle, spyApi } from './h
 import '../pages/overview.js';
 import '../pages/activity.js';
 import '../pages/sessions.js';
-import '../pages/search.js';
 import { createApp } from '../app/app.js';
-import { hookHealthy } from '../app/hook-status.js';
+import { statusOf } from '../app/health-status.js';
 import { PAGES } from '../app/registry.js';
 import { parseHash, formatHash } from '../app/router.js';
 
@@ -27,7 +26,7 @@ async function boot(options) {
 }
 /** @param {string} key @param {KeyboardEventInit} [init] */
 const press = (key, init = {}) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })); };
-const title = () => document.querySelector('.z-shell__title h1')?.textContent;
+const title = () => document.querySelector('.z-pageheader__title')?.textContent;
 const current = () => document.querySelector('.z-nav__link[aria-current="page"]')?.getAttribute('data-id');
 /** happy-dom does not fire hashchange itself; a browser does. */
 async function pump() {
@@ -51,14 +50,19 @@ test('the app opens on the Overview with the full frame', async () => {
   const { storage } = await boot();
   assert.equal(title(), 'Overview');
   assert.equal(current(), 'overview');
-  assert.equal(document.querySelectorAll('.z-nav__link').length, 10);
-  assert.match(document.querySelector('.z-nav__link[data-id="approvals"]')?.textContent ?? '', /Asks and approvals/);
-  assert.ok(document.querySelector('.z-sidebar .z-livedot') && /hook problem/.test(document.querySelector('.z-sidebar__foot')?.textContent ?? ''), 'the fake health warns about host.hook.pre, so the footer says so');
-  assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Read-only');
-  assert.ok(document.querySelector('.z-console__toggle'));
+  assert.equal(document.querySelectorAll('.z-nav__link').length, 9);
+  assert.match(document.querySelector('.z-nav__link[data-id="approvals"]')?.textContent ?? '', /^Approvals/);
+  assert.deepEqual([...document.querySelectorAll('.z-nav__heading')].map((n) => n.textContent), ['Work', 'Policy', 'Explore']);
+  assert.equal(document.querySelector('.z-nav__link[data-id="search"]'), null, 'Search is the palette now');
+  assert.equal(document.querySelectorAll('.z-nav__bottom .z-nav__link').length, 2, 'Health and Settings sit at the foot');
+  assert.equal(document.querySelector('.z-sidebar__status .z-livedot')?.getAttribute('data-variant'), 'fail', 'the fake health has a failing check, so the dot is red');
+  assert.equal(document.querySelector('.z-statusbar__state')?.textContent, 'Read-only');
+  assert.ok(document.querySelector('.z-statusbar__console'));
+  assert.equal(document.querySelector('.z-sidebar input'), null, 'the sidebar has no search field');
+  assert.equal(document.querySelector('.z-pageheader .z-console__toggle'), null);
   assert.ok(document.querySelector('.z-needstack'));
   assert.match(document.querySelector('.z-nav .z-badge')?.textContent ?? '', /^\d+$/, 'the nav shows how many decisions wait');
-  assert.ok(document.querySelector('.z-pill[data-variant="grace"]') === null, 'no grace chip without a remembered confirmation');
+  assert.equal(/** @type {HTMLElement} */ (document.querySelector('.z-statusbar__grace')).hidden, true, 'no grace chip without a remembered confirmation');
   assert.equal(storage.data.size, 0, 'nothing is stored before the person changes something');
 });
 
@@ -67,12 +71,12 @@ test('pages swap on the hash, an unknown route says so and offers the way back',
   await visit('activity');
   assert.equal(title(), 'Activity');
   assert.equal(current(), 'activity');
-  assert.ok(document.querySelector('.z-facets'));
+  assert.ok(document.querySelector('.z-filterbar'), 'the filter row, not a facet column');
   /** @type {HTMLElement} */ (document.querySelector('.z-shell__view')).scrollTop = 120;
   await visit('approvals');
   assert.equal(title(), 'Approvals');
   assert.equal(/** @type {HTMLElement} */ (document.querySelector('.z-shell__view')).scrollTop, 0, 'a page opens at its top');
-  assert.ok(document.querySelector('.z-approvalrow'));
+  assert.ok(document.querySelector('.z-tabs'), 'Asks opens with its tabs');
   await visit('sessions');
   assert.ok(document.querySelector('.z-lanes'));
   window.location.hash = '#/nonsense';
@@ -116,7 +120,7 @@ test('keyboard: g chords, the palette, help, and letters stay out of text fields
   input.value = 'k8s';
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
   const groups = [...palette.querySelectorAll('.z-palette__group')].map((g) => g.textContent);
-  assert.ok(groups.includes('Audit, grouped by rule') && groups.includes('Search') && groups.includes('Rules'), groups.join(','));
+  assert.ok(groups.includes('Audit, grouped by rule') && groups.includes('Rules'), groups.join(','));
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
   clock.tick(1);
   await pump();
@@ -138,11 +142,10 @@ test('the palette ranks pages, offers actions and a full search for a query', as
   input.value = 'enable';
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
   assert.ok(labels().includes('Enable changes'));
-  assert.equal(labels().at(-1)?.startsWith('Search everything'), false);
-  assert.ok(labels().some((l) => l?.startsWith('Search everything for')), 'a query offers the full search');
+  assert.ok(!labels().some((l) => l?.startsWith('Search everything')), 'the palette is the search, no second page');
   input.value = 'sess';
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
-  assert.equal(labels().find((l) => l?.startsWith('Go to')), 'Go to Sessions and taint');
+  assert.equal(labels().find((l) => l?.startsWith('Go to')), 'Go to Sessions');
   const goItem = [...document.querySelectorAll('.z-palette__item')].find((i) => i.textContent?.startsWith('Go to Sessions'));
   assert.match(goItem?.querySelector('.z-palette__hint')?.textContent ?? '', /^g s$/);
 });
@@ -154,7 +157,7 @@ test('console: c opens it on the front card, commands answer, Escape and ~ close
   const pane = /** @type {HTMLElement} */ (document.querySelector('.z-console'));
   assert.equal(pane.getAttribute('aria-hidden'), 'false');
   assert.equal(document.querySelector('.z-shell')?.getAttribute('data-console'), 'open');
-  assert.equal(document.querySelector('.z-console__toggle')?.getAttribute('aria-pressed'), 'true');
+  assert.equal(document.querySelector('.z-statusbar__console')?.getAttribute('aria-pressed'), 'true');
   assert.deepEqual([...pane.querySelectorAll('.z-console__heading')].map((h) => h.textContent), ['event', 'syntax and footprint', 'explain trace', 'session lane, 6 h']);
   assert.match(pane.querySelector('.z-codeblock__pre')?.textContent ?? '', /rule\s+"fs.write-outside-project"/);
   assert.match(pane.textContent ?? '', /1 {2}parse/);
@@ -184,8 +187,6 @@ test('console: c opens it on the front card, commands answer, Escape and ~ close
   assert.equal(pane.getAttribute('aria-hidden'), 'false');
   press('~');
   assert.equal(pane.getAttribute('aria-hidden'), 'true');
-  /** @type {HTMLElement} */ (document.querySelector('.z-console__top .z-link')).click();
-  assert.equal(JSON.parse(storage.get('zaslon-ui-console') ?? '{}').dock, 'drawer');
 });
 
 test('explain drawer: a row opens it, Escape closes it, with the console open the row goes to the console', async () => {
@@ -235,25 +236,25 @@ test('Enable changes: the switch asks, the grace chip shows what the server reme
   spy.fake.server.state.graceUntil = clock.now() + 5 * 60000;
   app = await createApp({ api: spy.api, ...appDeps(), root: document.body, storage: memoryStorage(), pages: PAGES });
   await settle();
-  const chip = /** @type {HTMLElement} */ (document.querySelector('.z-pill[data-variant="grace"]'));
+  const chip = /** @type {HTMLElement} */ (document.querySelector('.z-statusbar__grace'));
   assert.match(chip.textContent ?? '', /^Confirmed, 05:00 left$/);
   assert.match(chip.getAttribute('title') ?? '', /session cookie/);
-  const sw = /** @type {HTMLInputElement} */ (document.querySelector('.z-armbar input, .z-armbar [role="switch"]'));
+  const sw = /** @type {HTMLInputElement} */ (document.querySelector('.z-statusbar__write'));
   sw.click();
   assert.equal(await answerDialog(clock), '');
   await flush();
-  assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Changes enabled');
+  assert.equal(document.querySelector('.z-statusbar__state')?.textContent, 'Changes enabled');
   clock.tick(1000);
-  assert.match(document.querySelector('.z-pill[data-variant="grace"]')?.textContent ?? '', /04:5\d left/);
-  /** @type {HTMLElement} */ (document.querySelector('.z-pill[data-variant="grace"]')).click();
+  assert.match(document.querySelector('.z-statusbar__grace')?.textContent ?? '', /04:5\d left/);
+  /** @type {HTMLElement} */ (document.querySelector('.z-statusbar__grace')).click();
   await flush();
-  assert.ok(document.querySelector('.z-pill[data-variant="grace"]') === null);
-  assert.equal(document.querySelector('.z-armbar__state')?.textContent, 'Read-only');
+  assert.equal(/** @type {HTMLElement} */ (document.querySelector('.z-statusbar__grace')).hidden, true);
+  assert.equal(document.querySelector('.z-statusbar__state')?.textContent, 'Read-only');
 });
 
 test('every admin page opens through the shell registry with its title and content', async () => {
   await boot();
-  for (const [id, heading, probe] of [['approvals', 'Approvals', '.z-approvalrow'], ['learn', 'Learn', '.z-needstack'], ['query', 'Query', '.z-editor'], ['rules', 'Rules and policy', '.z-editor'], ['health', 'Health', '.z-checkrow'], ['settings', 'Settings', '.z-tabs']]) {
+  for (const [id, heading, probe] of [['approvals', 'Approvals', '.z-tabs'], ['learn', 'Learn', '.z-tabs'], ['query', 'Query', '.z-editor'], ['rules', 'Rules', '.z-editor'], ['health', 'Health', '.z-checkrow'], ['settings', 'Settings', '.z-tabs']]) {
     await visit(id);
     assert.equal(title(), heading);
     assert.ok(document.querySelector(`.z-shell__view ${probe}`), `${id} shows ${probe}`);
@@ -274,19 +275,43 @@ test('a page that is not built yet says so instead of failing', async () => {
   assert.equal(document.querySelector('.z-shell__view .z-empty')?.textContent, 'This page is not part of this build yet.');
 });
 
-test('the footer follows the hook checks of the doctor: a warning is a problem, other checks are not', () => {
-  assert.equal(hookHealthy([{ id: 'host.hook.pre', status: 'ok' }, { id: 'host.hook.post', status: 'ok' }]), true);
-  assert.equal(hookHealthy([{ id: 'host.hook.pre', status: 'warn' }]), false);
-  assert.equal(hookHealthy([{ id: 'host.hook.prompt', status: 'fail' }]), false);
-  assert.equal(hookHealthy([{ id: 'hook', status: 'warn' }]), false);
-  assert.equal(hookHealthy([{ id: 'index', status: 'fail' }, { id: 'host.hooks_disabled', status: 'warn' }]), true, 'only the hook registration decides');
+test('the guard status follows the doctor summary: a failing check is red, a warning amber, else green', () => {
+  assert.equal(statusOf({ summary: { ok: 5, warn: 0, fail: 0 } }), 'ok');
+  assert.equal(statusOf({ summary: { ok: 4, warn: 1, fail: 0 } }), 'warn');
+  assert.equal(statusOf({ summary: { ok: 3, warn: 2, fail: 1 } }), 'fail');
 });
 
-test('the fake doctor does not contradict itself: a warned hook check and the footer agree', async () => {
+test('the fake doctor and the sidebar status agree: the dot of the sidebar and of Health show the same tone', async () => {
   const { api } = await boot();
-  const checks = (await api.health()).checks;
-  assert.ok(checks.some((c) => c.id === 'host.hook.pre' && c.status === 'warn'));
-  assert.ok(!checks.some((c) => c.id === 'hook'), 'no second hook row that says everything is fine');
-  assert.equal(hookHealthy(checks), false);
-  assert.match(document.querySelector('.z-sidebar__foot')?.textContent ?? '', /hook problem/);
+  const health = await api.health();
+  assert.ok(health.checks.some((c) => c.id === 'host.hook.pre' && c.status === 'warn'));
+  await flush();
+  const tone = statusOf(health);
+  assert.equal(document.querySelector('.z-sidebar__status .z-livedot')?.getAttribute('data-variant'), tone);
+  assert.equal(document.querySelector('.z-nav [data-id="health"] .z-livedot')?.getAttribute('data-variant'), tone);
+  assert.match(document.querySelector('.z-sidebar__statustext')?.textContent ?? '', /Guard active/);
+});
+
+test('the old Search address opens the palette on the start page with the words, and Back does not return to it', async () => {
+  await boot();
+  window.location.hash = formatHash('search', { q: 'force push' });
+  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  await settle();
+  assert.equal(parseHash(window.location.hash).id, 'overview', 'the address is replaced by the start page');
+  assert.equal(title(), 'Overview');
+  const palette = /** @type {HTMLDialogElement} */ (document.querySelector('dialog.z-palette'));
+  assert.ok(palette.open, 'the palette is open');
+  assert.equal(/** @type {HTMLInputElement} */ (palette.querySelector('input')).value, 'force push');
+});
+
+test('the status bar carries the write switch and the keys of the page; the page header has no write pill or console button', async () => {
+  await boot();
+  assert.deepEqual([...document.querySelectorAll('.z-statusbar__hint')].map((n) => n.textContent), ['\u2190 \u2192queue', 'aapprove', 'ddismiss']);
+  await visit('activity');
+  assert.deepEqual([...document.querySelectorAll('.z-statusbar__hint kbd')].map((n) => n.textContent), ['j k', '/']);
+  assert.equal(document.querySelectorAll('.z-pageheader .z-switch, .z-pageheader .z-statusbar__write').length, 0);
+  assert.equal(document.querySelector('.z-pageheader [aria-pressed]'), null);
+  press('c');
+  await settle();
+  assert.equal(document.querySelector('.z-statusbar__console')?.getAttribute('aria-pressed'), 'true');
 });

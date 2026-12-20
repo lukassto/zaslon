@@ -78,8 +78,8 @@ export function traceLines(x) {
 /**
  * @typedef {object} ConsoleOptions
  * @property {import('../api/api.js').Api} api
- * @property {{ get: () => { open: boolean, dock: 'split' | 'drawer' } | null, set: (state: { open: boolean, dock: 'split' | 'drawer' }) => void }} store Remembers open and dock.
- * @property {(state: { open: boolean, dock: 'split' | 'drawer' }) => void} onState Shell geometry and the toggle button follow this.
+ * @property {{ get: () => { open: boolean } | null, set: (state: { open: boolean }) => void }} store Remembers whether the dock is open.
+ * @property {(state: { open: boolean }) => void} onState The dock under the page and the toggle button follow this.
  * @property {(page: string, params?: Record<string, string>) => void} go
  */
 
@@ -93,7 +93,6 @@ export class ConsoleController {
     this.#o = options;
     this.pane = ui.Console({ onCommand: (line) => void this.#run(line), onState: (s) => { options.store.set(s); options.onState(s); }, placeholder: t('console.placeholder') });
     const saved = options.store.get();
-    if (saved?.dock === 'drawer') this.pane.setDock('drawer');
     if (saved?.open) this.pane.open();
     this.pane.print(t('console.welcome'), 'info');
     void this.#render();

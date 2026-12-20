@@ -613,7 +613,7 @@ Shows or ends the taint of agent sessions, see [untrusted content](../explanatio
 | `list` | Every session that has state, newest first. |
 | `status` | One session, or the only one when `--session` is not given. |
 | `clear` | Forget the state of one session or of all. Asks on the terminal. |
-| `--session ID` | The session id the host uses. |
+| `--session ID` | The session id the host uses, or the first 16 or more digits of the session hash that [`zaslon ui`](#ui) shows. The hash is looked up only when no session has the id as given, and a prefix that fits more than one session clears none. |
 | `--all` | Every session. |
 | `--yes` | Skip the long question. The short confirmation on the terminal stays. |
 
@@ -679,6 +679,7 @@ zaslon popup hook
 zaslon popup event
 zaslon popup doctor [--sound]
 zaslon popup windows list|revoke ID|revoke-all
+zaslon popup notifier install|remove
 ```
 
 The macOS permission popup. `hook` is a `PermissionRequest` hook: it reads the hook input on stdin, shows a window through `/usr/bin/osascript`, and prints an allow or deny decision when you answer. When nobody answers within `popup.wait_seconds` (300 by default), or when anything fails, it prints nothing and exits 0, so Claude Code shows its own prompt. It never answers on its own, and `zaslon init` does not register it: you add the hook entry yourself, see [the permission popup](../tutorials/permission-popup.md).
@@ -703,6 +704,16 @@ The button is "Open session" when an exact jump exists, "Open <App>" when only t
 
 The `[hosts]` tables hold the data: `hosts.apps.<key>` rows (`name`, `rank`, `bundle_id`, `scheme`, `strict_bundle`, `match`, `actions`) and `hosts.actions.<name>` recipes (`label`, `programs`, `steps`). `match` is a list of tests on environment variables (`equals`, `prefix` or `set`), the highest `rank` that matches wins, and `strict_bundle` passes a row over when `__CFBundleIdentifier` names another app. Steps may use the placeholders `{bundle_id}`, `{scheme}`, `{cwd}`, `{session_id}`, `{pane_id}`, `{iterm_guid}` and `{program}`, and a recipe is only offered when all of them have valid values. Only the variables in `hosts.env_pass` reach the programs. Rows for VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, iTerm2, WezTerm, Terminal, Ghostty, kitty, Hermes and Claude Desktop ship in the defaults.
 
+A command of `display.review_min_lines` lines or more gets a summary above its code box and is folded to the lines that matter, see [long commands](../tutorials/permission-popup.md#long-commands). These keys of `[display]` control it:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `command` | `"summary"` | `"summary"` shows the summary and the folded box. `"full"` shows the whole command and no summary. `"both"` shows the summary and the open box. |
+| `code_collapsed_lines` | `2` | Lines the folded box shows at most, 1 to 20. A dangerous line is never left out, so the box can show more. |
+| `code_highlight` | `true` | Quiet syntax colouring of the box. The words that matter are semibold either way. |
+| `review_min_lines` | `4` | The shortest command, in lines, that gets a summary, 2 to 1000. A shorter command is shown as it is. |
+| `review_header_chars` | `240` | The length the summary aims at, 40 to 2000. A dangerous step is never cut. |
+
 `event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It prints nothing. A tool call event (it carries a tool) is kept for that call and closes only the reminder of the same call. An event without a tool, such as `Stop`, is kept for the session and closes every reminder of the session. A reminder of a request that was denied in the terminal therefore closes when the turn ends.
 
 Every run is also appended to `runs.jsonl` in the state directory, which keeps the newest `diagnostics.run_history` runs (20 by default); `last-run.json` holds only the newest. A run has the reason, the behavior (`allow`, `deny` or `fallback`), the tool name, whether a subagent asked, the window position, and hashes of the call and the session, never the request text. A `fallback` run printed nothing, so Claude Code asked itself, and a host that cannot show a prompt, such as a background subagent, reports the call as denied.
@@ -710,6 +721,8 @@ Every run is also appended to `runs.jsonl` in the state directory, which keeps t
 `doctor` checks the state directory, the window script (a dry run that builds every view and opens no window), the tokens and the sound. It lists the newest `diagnostics.doctor_runs` runs of the history (5 by default). With the flag `--sound`, `doctor` also plays the sound once through `/usr/bin/afplay` and reports the result.
 
 `windows list` shows the time permissions the popup created, `windows revoke ID` ends one and `windows revoke-all` ends all.
+
+`notifier install` builds `~/Applications/Zaslon.app`, a small helper that posts the popup's side notifications with the Zaslon icon, and `notifier remove` deletes it. Only you run these commands. The helper is compiled on your Mac with the system tools `osacompile`, `plutil` and `codesign`, signed ad hoc and never distributed. Without it, or when it fails, notifications go through `osascript` as before. See [the permission popup](../tutorials/permission-popup.md#notifications-with-the-zaslon-icon).
 
 The popup keeps its own files in `<config dir>/popup`, readable only by you. An optional `config.toml` and `tokens.toml` there are merged over the packaged defaults, and an unknown key is an error. Learn suggestions in the window are off by default: set `[learn] enabled = true` to let the window ask `zaslon learn --match` for a suggestion. The popup runs only on macOS and has no network code.
 

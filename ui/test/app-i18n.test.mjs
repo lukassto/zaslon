@@ -62,7 +62,7 @@ test('a language that cannot be loaded leaves English in place', async () => {
 
 test('a language change rebuilds the sidebar, the write switch and the explain drawer, and keeps their state', async () => {
   await boot('en');
-  const bar = () => document.querySelector('.z-armbar')?.textContent ?? '';
+  const bar = () => document.querySelector('.z-statusbar')?.textContent ?? '';
   const nav = () => document.querySelector('.z-nav')?.textContent ?? '';
   assert.match(bar(), /Read-only/);
   assert.match(nav(), /Activity/);

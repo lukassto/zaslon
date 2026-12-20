@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/lukassto/zaslon/internal/popup/guard"
+	"github.com/lukassto/zaslon/internal/popup/notifier"
+	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/popup/proc"
 	"github.com/lukassto/zaslon/internal/popup/sound"
 	"github.com/lukassto/zaslon/internal/popup/window"
@@ -28,9 +30,14 @@ type Env struct {
 	// Osascript and Afplay are the macOS tools; empty means the system ones.
 	Osascript string
 	Afplay    string
+	// NotifierDir is the notification helper bundle; empty means ~/Applications/Zaslon.app.
+	NotifierDir string
 	// Matcher asks the guard for a suggestion in process; nil switches
 	// learning suggestions off whatever the configuration says.
 	Matcher guard.Matcher
+	// Reviewer summarises a long Bash command for the review box; nil shows
+	// every command as a plain box.
+	Reviewer present.Reviewer
 	// Optional replacements, for tests: the window runner, the child
 	// spawner, the sound player and the process runner.
 	Runner  window.Runner
@@ -59,6 +66,17 @@ func (e Env) osascript() string {
 		return e.Osascript
 	}
 	return proc.Osascript
+}
+
+// notifierDir is the helper bundle, or "" when there is no home to look in.
+func (e Env) notifierDir() string {
+	switch {
+	case e.NotifierDir != "":
+		return e.NotifierDir
+	case e.Home != "":
+		return notifier.DefaultDir(e.Home)
+	}
+	return ""
 }
 
 func (e Env) afplay() string {

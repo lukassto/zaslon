@@ -34,11 +34,12 @@ function ruleForm(/** @type {(f: import('../lib/policyfile.js').RuleFields) => v
 
 /**
  * The policy editor: the file as YAML or one rule as a form, validated by the server as you type, saved with confirmation.
+ * The Save button belongs to the page header, which calls `save`.
  * @param {import('../app/context.js').AppContext} ctx
  * @param {ReturnType<typeof import('./rules-state.js').createDraft>} draft
  * @param {{ text: string, hash: string }} file The saved policy file.
  */
-export function editorCard(ctx, draft, file) {
+export function policyEditor(ctx, draft, file) {
   let baseHash = file.hash;
   let seq = 0;
   /** @type {unknown} */
@@ -81,7 +82,7 @@ export function editorCard(ctx, draft, file) {
     clock().clearTimeout(timer);
     timer = clock().setTimeout(validate, VALIDATE_MS);
   });
-  const tabs = ui.Tabs({ value: 'yaml', items: [{ id: 'yaml', label: t('rules.editor.tab_yaml') }, { id: 'form', label: t('rules.editor.tab_form') }], onChange(id) {
+  const mode = ui.Segmented({ items: [{ value: 'yaml', label: t('rules.editor.tab_yaml') }, { value: 'form', label: t('rules.editor.tab_form') }], value: 'yaml', onChange(id) {
     yaml.el.hidden = id !== 'yaml';
     formPane.hidden = id !== 'form';
     if (id === 'form') syncForm();
@@ -89,9 +90,14 @@ export function editorCard(ctx, draft, file) {
   const save = async () => {
     const hash = await saveDraft(ctx, draft, baseHash);
     if (hash) baseHash = hash;
+    return hash;
   };
-  const actions = ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Cli({ text: 'zaslon policy edit user', onCopy: ctx.copy }), ui.Button({ label: t('rules.editor.save'), variant: 'primary', size: 'sm', write: true, onClick: save })] });
-  const el = ui.Card({ title: t('rules.editor.title'), actions, body: ui.Stack({ gap: 'sm', children: [ui.Stack({ dir: 'row', gap: 'sm', children: [tabs.el] }), yaml.el, formPane, status, note(t('rules.editor.note'))] }) });
+  const el = ui.Stack({ gap: 'sm', children: [ui.Heading({ text: t('rules.editor.title'), variant: 'section', action: mode.el }), yaml.el, formPane, status, ui.Stack({ dir: 'row', gap: 'sm', children: [note(t('rules.editor.note')), ui.Cli({ text: 'zaslon policy edit user', onCopy: ctx.copy })] })] });
   validate();
-  return { el, validate };
+  /** Opens the form on a rule of the file, or on a blank one when `id` is not in it. */
+  const editRule = (/** @type {string} */ id) => {
+    mode.set('form');
+    syncForm(id);
+  };
+  return { el, validate, save, editRule };
 }

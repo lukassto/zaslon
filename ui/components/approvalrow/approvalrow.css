@@ -1,20 +1,27 @@
 @layer components {
   .z-approvalrow {
     align-items: center;
-    background: var(--c-surface);
-    border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-md);
+    border-block-end: var(--bw-1) solid var(--c-border-subtle);
     display: flex;
-    gap: var(--sp-14);
-    padding: var(--sp-8) var(--sp-12);
+    gap: var(--sp-16);
+    min-height: var(--sz-56);
+    padding: var(--sp-8);
     transition: opacity var(--dur-mid), translate var(--dur-mid) var(--ease-out), background var(--dur-fast);
   }
-  .z-approvalrow:hover {
-    background: var(--c-surface-2);
+  .z-approvalrow:first-child {
+    border-block-start: var(--bw-1) solid var(--c-border-subtle);
+  }
+  .z-approvalrow:hover,
+  .z-approvalrow:focus-within {
+    background: var(--c-row-hover);
   }
   .z-approvalrow[data-state~="leaving"] {
     opacity: 0;
     translate: var(--sp-16) 0;
+  }
+  .z-approvalrow .z-ring {
+    flex: none;
+    min-width: var(--sz-110);
   }
   .z-approvalrow__main {
     flex: 1;
@@ -28,7 +35,31 @@
   .z-approvalrow__sub,
   .z-approvalrow__until {
     color: var(--c-text-3);
+    font-size: var(--fs-13);
+  }
+  .z-approvalrow__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-approvalrow__until {
+    font-family: var(--ff-mono);
     font-size: var(--fs-12);
+    white-space: nowrap;
+  }
+  /* The button keeps its place while hidden, so the row does not change width when it appears. */
+  .z-approvalrow__revoke {
+    opacity: 0;
+    transition: opacity var(--dur-fast);
+  }
+  .z-approvalrow:hover .z-approvalrow__revoke,
+  .z-approvalrow:focus-within .z-approvalrow__revoke {
+    opacity: 1;
+  }
+  @media (max-width: 760px) {
+    .z-approvalrow__revoke {
+      opacity: 1;
+    }
   }
   @media (max-width: 560px) {
     .z-approvalrow {

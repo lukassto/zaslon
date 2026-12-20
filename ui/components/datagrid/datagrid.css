@@ -2,13 +2,13 @@
   .z-datagrid {
     background: var(--c-surface);
     border: var(--bw-1) solid var(--c-border);
-    border-radius: var(--r-lg);
+    border-radius: var(--r-12);
     max-height: var(--sz-440);
     overflow: auto;
   }
   .z-datagrid__table {
     border-collapse: collapse;
-    font-size: var(--fs-12-5);
+    font-size: var(--fs-12);
     width: 100%;
   }
   .z-datagrid th {
@@ -21,10 +21,10 @@
     z-index: var(--z-1);
   }
   .z-datagrid td {
-    border-bottom: var(--bw-1) solid var(--c-border-50);
+    border-bottom: var(--bw-1) solid var(--c-border-subtle);
     max-width: var(--sz-380);
     overflow: hidden;
-    padding: var(--sp-5) var(--sp-8);
+    padding: var(--sp-4) var(--sp-8);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -34,7 +34,7 @@
   }
   .z-datagrid__sort {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     font-weight: var(--fw-600);
   }
   .z-datagrid__sort[data-mono] {
@@ -51,6 +51,6 @@
     font-style: italic;
   }
   .z-datagrid tr[data-state~="sel"] td {
-    background: var(--c-accent-soft);
+    background: var(--c-row-hover);
   }
 }

@@ -27,6 +27,8 @@ const CSS_EXPECT = {
   'raw-font-size': 'declaration-property-value-disallowed-list',
   breakpoint: 'media-feature-name-value-allowed-list',
   'bad-property-name': 'custom-property-pattern',
+  'primitive-token': 'declaration-property-value-disallowed-list',
+  'accent-token': 'declaration-property-value-disallowed-list',
 };
 
 /** @param {string} code @param {string} file */
@@ -44,6 +46,13 @@ test('stylelint rejects every bad stylesheet with the expected rule', async () =
   for (const [name, rule] of Object.entries(CSS_EXPECT)) {
     const warnings = await lintCss(read(`css/bad/${name}.css`));
     assert.ok(warnings.some((w) => w.rule === rule), `${name}: expected ${rule}, got ${warnings.map((w) => w.rule).join(', ') || 'nothing'}`);
+  }
+});
+
+test('stylelint keeps components off primitives and off the accent: only the component roles reach them', async () => {
+  for (const name of ['primitive-token', 'accent-token']) {
+    const [w] = (await lintCss(read(`css/bad/${name}.css`))).filter((x) => x.rule === 'declaration-property-value-disallowed-list');
+    assert.match(w.text, /--cmp-/, `${name}: the message points to the component roles`);
   }
 });
 

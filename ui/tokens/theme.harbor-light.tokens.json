@@ -11,7 +11,7 @@
       "$value": "{p.color.sand-300}"
     },
     "border": {
-      "$value": "{p.color.teal-900-a35}"
+      "$value": "{p.color.harbor-light-line}"
     },
     "text": {
       "$value": "{p.color.teal-950}"
@@ -31,9 +31,6 @@
     "signal": {
       "$value": "{p.color.orange-500}"
     },
-    "signal-text": {
-      "$value": "{p.color.orange-700}"
-    },
     "signal-ink": {
       "$value": "{p.color.teal-950}"
     },
@@ -41,16 +38,52 @@
       "$value": "{p.color.green-800}"
     },
     "ask": {
-      "$value": "{p.color.amber-600}"
+      "$value": "{p.color.harbor-light-ask}"
     },
     "ask-ink": {
       "$value": "{p.color.teal-950}"
     },
     "deny": {
-      "$value": "{p.color.red-700}"
+      "$value": "{p.color.rust-700}"
     },
     "deny-ink": {
       "$value": "{p.color.white}"
+    },
+    "sunken": {
+      "$value": "{p.color.harbor-light-sunken}"
+    },
+    "overlay": {
+      "$value": "{p.color.harbor-light-overlay}"
+    },
+    "code": {
+      "$value": "{p.color.harbor-light-code}"
+    },
+    "border-subtle": {
+      "$value": "{p.color.harbor-light-line-subtle}"
+    },
+    "border-strong": {
+      "$value": "{p.color.harbor-light-line-strong}"
+    },
+    "text-disabled": {
+      "$value": "{p.color.harbor-light-text-disabled}"
+    },
+    "allow-bg": {
+      "$value": "{p.color.harbor-light-allow-bg}"
+    },
+    "ask-bg": {
+      "$value": "{p.color.harbor-light-ask-bg}"
+    },
+    "deny-bg": {
+      "$value": "{p.color.harbor-light-deny-bg}"
+    },
+    "accent-solid": {
+      "$value": "{p.color.teal-700}"
+    },
+    "accent-hover": {
+      "$value": "{p.color.harbor-light-accent-hover}"
+    },
+    "accent-subtle": {
+      "$value": "{p.color.harbor-light-accent-subtle}"
     }
   }
 }

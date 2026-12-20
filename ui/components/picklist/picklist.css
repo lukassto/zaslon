@@ -1,7 +1,7 @@
 @layer components {
   .z-picklist {
     display: grid;
-    gap: var(--sp-1);
+    gap: var(--sp-4);
     max-height: var(--sz-380);
     overflow: auto;
   }
@@ -14,7 +14,7 @@
   }
   .z-picklist__main {
     align-items: center;
-    border-radius: var(--r-md);
+    border-radius: var(--r-8);
     display: flex;
     flex: 1;
     gap: var(--sp-8);
@@ -23,11 +23,11 @@
     text-align: start;
   }
   .z-picklist__main:hover {
-    background: var(--c-hover);
+    background: var(--c-row-hover);
   }
   .z-picklist__main[data-state~="on"] {
-    background: var(--c-accent-soft);
-    box-shadow: var(--sh-inset-accent);
+    background: var(--c-row-hover);
+    box-shadow: var(--sh-inset-mark);
   }
   .z-picklist__main[data-mono] {
     font-family: var(--ff-mono);
@@ -42,12 +42,12 @@
   .z-picklist__aux,
   .z-picklist__meta {
     color: var(--c-text-3);
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
   }
   .z-picklist__head {
     color: var(--c-text-3);
     display: flex;
-    font-size: var(--fs-11);
+    font-size: var(--fs-12);
     justify-content: flex-end;
     padding: 0 var(--sp-8) var(--sp-4);
   }
