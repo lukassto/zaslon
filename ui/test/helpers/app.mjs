@@ -60,7 +60,7 @@ export function memoryStorage() {
 
 /**
  * @param {{ api?: ReturnType<typeof spyApi>['api'], params?: Record<string, string> }} [o]
- * @returns {import('../../app/context.js').AppContext & { opened: import('../../api/types.js').Entry[], consoled: import('../../api/types.js').Entry[], went: [string, Record<string, string> | undefined][], toasts: [string, any][], services: ReturnType<typeof createServices> }}
+ * @returns {import('../../app/context.js').AppContext & { opened: import('../../api/types.js').Entry[], consoled: import('../../api/types.js').Entry[], went: [string, Record<string, string> | undefined][], headers: (import('../../components/pageheader/pageheader.js').PageHeaderProps | null)[], toasts: [string, any][], services: ReturnType<typeof createServices> }}
  */
 export function makeContext({ api = spyApi().api, params = {} } = {}) {
   const env = testEnv();
@@ -71,14 +71,16 @@ export function makeContext({ api = spyApi().api, params = {} } = {}) {
   /** @type {any[]} */ const consoled = [];
   /** @type {any[]} */ const went = [];
   /** @type {any[]} */ const toasts = [];
+  /** @type {any[]} */ const headers = [];
   return {
     api, admin: services.admin, theme: services.theme, params, storage: services.storage, needs: services.needs, guard: services.guard,
     loadJson: env.loadJson, copy: env.copy, download: env.download, onWrite: () => {},
     go: (page, p) => void went.push([page, p]),
+    setHeader: (header) => void headers.push(header),
     openEntry: (e) => void opened.push(e),
     showInConsole: (e) => void consoled.push(e),
     toast: (m, o) => void toasts.push([m, o]),
-    opened, consoled, went, toasts, services,
+    opened, consoled, went, toasts, headers, services,
   };
 }
 

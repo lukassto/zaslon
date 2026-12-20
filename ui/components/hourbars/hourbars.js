@@ -6,14 +6,21 @@ import { clear, h, setLocal } from '../../lib/dom.js';
 /**
  * Bars of the last hours, one stack per bucket: deny at the bottom, then ask, then allow on top, so the rare verdicts
  * keep a fixed baseline under the busy allow bar. All bars share one scale, the busiest bucket.
- * @param {{ labels: readonly [string, string, string] }} props Left, middle and right axis text.
+ * @param {{ labels: readonly [string, string, string], title?: string, hint?: string }} props Left, middle and right axis text. A `title` adds the header row: the title, a quiet `hint` and the legend of the three verdict colours.
  */
-export function Hourbars({ labels }) {
+export function Hourbars({ labels, title, hint }) {
   const bars = h('div', { class: 'z-hourbars__bars' });
   const axis = h('div', { class: 'z-hourbars__axis' }, labels.map((label) => h('span', { text: label })));
-  const el = h('div', { class: 'z-hourbars' }, [bars, axis]);
+  const legend = h('span', { class: 'z-hourbars__legend' }, /** @type {const} */ (['allow', 'ask', 'deny']).map((verdict) => h('span', { class: 'z-hourbars__key' }, [h('i', { data: { verdict } }), t(`chip.verdict.${verdict}`)])));
+  const head = title ? h('div', { class: 'z-hourbars__head' }, [h('h3', { class: 'z-hourbars__title', text: title }), hint ? h('span', { class: 'z-hourbars__hint', text: hint }) : null, legend]) : null;
+  const hintEl = head?.querySelector('.z-hourbars__hint') ?? null;
+  const el = h('div', { class: 'z-hourbars' }, [head, bars, axis]);
   return {
     el,
+    /** @param {string} next New text of the quiet hint in the header, for a range that changes. */
+    hint(next) {
+      if (hintEl) hintEl.textContent = next;
+    },
     /** @param {readonly [string, string, string]} next New axis text, for a chart whose span follows its data. */
     labels(next) {
       [...axis.children].forEach((span, i) => { span.textContent = next[i]; });

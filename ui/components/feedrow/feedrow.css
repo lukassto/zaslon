@@ -79,6 +79,17 @@
     color: var(--c-text-3);
     font-size: var(--fs-12);
   }
+  /* The taint tag sits right after the id, so the column stays ragged-free: the id is the same width in every row. */
+  .z-feedrow__session:has(.z-tag) {
+    align-items: center;
+    display: flex;
+    gap: var(--sp-8);
+  }
+  .z-feedrow__session > .z-tag {
+    flex: none;
+    margin: 0;
+    padding: 0 var(--sp-8);
+  }
   .z-feedrow[data-state~="tainted"] .z-feedrow__session::after {
     color: var(--c-ask);
     content: " T";
@@ -101,13 +112,17 @@
   .z-section .z-feedrow {
     grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-130)) minmax(0, 1fr);
   }
+  /* A session's own list does not repeat the session on every row. */
+  .z-feed__mini .z-feedrow__session {
+    display: none;
+  }
   .z-section .z-feedrow .z-feedrow__by,
   .z-section .z-feedrow .z-feedrow__session {
     display: none;
   }
   .z-feed__audit .z-feedrow {
     /* Every row is its own grid, so the chip column is one fixed width, the widest chip of the language (here English): the command then starts at one x in all rows. The rule, decided-by and session columns are capped tight (they cut with an ellipsis and carry a title) because the command is the column that matters. */
-    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-110) var(--sz-70);
+    grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-150)) minmax(0, 1fr) var(--sz-110) var(--sz-140);
   }
   /*
    * German and Russian chips are wider ("blockiert", "запрещено"). The chip column grows by that much and the rule
@@ -129,10 +144,28 @@
     grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-130) - var(--sz-38))) minmax(0, 1fr);
   }
   .z-feed__audit .z-feedrow:where(:lang(de)) {
-    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-150) - var(--sz-22))) minmax(0, 1fr) var(--sz-110) var(--sz-70);
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-150) - var(--sz-22))) minmax(0, 1fr) var(--sz-110) var(--sz-140);
   }
   .z-feed__audit .z-feedrow:where(:lang(ru)) {
-    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-150) - var(--sz-38))) minmax(0, 1fr) var(--sz-110) var(--sz-70);
+    grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-150) - var(--sz-38))) minmax(0, 1fr) var(--sz-110) var(--sz-140);
+  }
+  /*
+   * At a laptop width the audit row drops its "decided by" column and narrows the rule, so the command keeps the room
+   * that it needs. The language rules repeat the widths of the chip column that the wide rules above give each language.
+   */
+  @container view (max-width: 980px) {
+    .z-feed__audit .z-feedrow {
+      grid-template-columns: var(--sz-58) var(--sz-64) minmax(0, var(--sz-110)) minmax(0, 1fr) var(--sz-140);
+    }
+    .z-feed__audit .z-feedrow:where(:lang(de)) {
+      grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-22)) minmax(0, calc(var(--sz-110) - var(--sz-22))) minmax(0, 1fr) var(--sz-140);
+    }
+    .z-feed__audit .z-feedrow:where(:lang(ru)) {
+      grid-template-columns: var(--sz-58) calc(var(--sz-64) + var(--sz-38)) minmax(0, calc(var(--sz-110) - var(--sz-38))) minmax(0, 1fr) var(--sz-140);
+    }
+    .z-feed__audit .z-feedrow .z-feedrow__by {
+      display: none;
+    }
   }
   @media (max-width: 760px) {
     .z-feedrow,

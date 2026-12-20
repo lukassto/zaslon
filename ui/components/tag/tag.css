@@ -8,6 +8,11 @@
     margin: 0 var(--sp-4) var(--sp-4) 0;
     padding: var(--sp-4) var(--sp-8);
   }
+  .z-tag[data-tone="warn"] {
+    background: var(--c-ask-bg);
+    color: var(--c-ask);
+    font-weight: var(--fw-500);
+  }
   .z-tag[data-mono="true"] {
     font-family: var(--ff-mono);
     margin: 0;

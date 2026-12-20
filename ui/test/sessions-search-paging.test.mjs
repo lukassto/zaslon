@@ -48,18 +48,24 @@ test('Sessions page: the first page is a page, scrolling to the end loads the ne
   io.restore();
 });
 
-test('Sessions page: the picked session stays picked while pages arrive, and a session from the route is opened even when it is on a later page', async () => {
+test('Sessions page: a row opens the page of its session, and an address with a session shows that page whatever page of the list it would be on', async () => {
   const io = stubObserver();
   const spy = spyApi();
-  const page = await sessions(makeContext({ api: spy.api, params: { session: 's-c2e8f1' } }), { pageSize: 2, autoLoadCap: Infinity });
+  const ctx = makeContext({ api: spy.api });
+  const page = await sessions(ctx, { pageSize: 2, autoLoadCap: Infinity });
   document.body.appendChild(page.el);
-  const picked = () => page.el.querySelector('.z-sessionlist__item[aria-pressed="true"]')?.getAttribute('data-id');
-  assert.ok(page.el.querySelector('.z-facts'), 'the detail is there');
-  io.hit();
-  await flush();
-  assert.equal(items(page.el), 4);
-  assert.ok(picked() === 's-c2e8f1' || picked() === undefined, 'the choice is not moved by a page');
+  assert.equal(page.el.querySelector('.z-facts'), null, 'the list page has no detail beside it');
+  const row = /** @type {HTMLElement} */ (page.el.querySelectorAll('.z-sessionlist__item')[1]);
+  row.click();
+  assert.deepEqual(ctx.went.at(-1), ['sessions', { session: row.dataset.id }]);
   page.destroy?.();
+  const detail = await sessions(makeContext({ api: spy.api, params: { session: 's-c2e8f1' } }), { pageSize: 2, autoLoadCap: Infinity });
+  document.body.appendChild(detail.el);
+  assert.ok(detail.el.querySelector('.z-facts'), 'the page of the session');
+  assert.equal(detail.el.querySelector('.z-sessionlist'), null, 'and no list');
+  assert.equal(sessionCalls(spy).length, 1, 'the session page does not page the list');
+  await flush();
+  detail.destroy?.();
   io.restore();
 });
 

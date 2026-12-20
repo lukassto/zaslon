@@ -6,6 +6,7 @@ import { render as overview } from '../pages/overview.js';
 import { render as activity } from '../pages/activity.js';
 import { render as sessions } from '../pages/sessions.js';
 import { INTERACTIVE } from './helpers/catalogue.mjs';
+import { chooseFilter, countOf, pageAudits } from './helpers/activity.mjs';
 
 /** @type {ReturnType<typeof installDom>} */ let dom;
 /** @type {ReturnType<typeof fakeClock>} */ let clock;
@@ -106,43 +107,77 @@ test('Overview: live decisions list the newest first, wait behind a pill while p
   page.destroy?.();
 });
 
-test('Activity: facets with counts, filters add chips, the list follows, the next page', async () => {
+test('Activity: the filter row, the chart with its legend, the pip log, the next page, and filters that start over', async () => {
   const spy = spyApi();
   const ctx = makeContext({ api: spy.api });
   const page = activity(ctx);
   const el = mount(page.el);
   await flush();
-  const total = Number(text(el, '.z-text[data-num]').replace(/[^0-9]/g, ''));
+  const total = Number((countOf(el)?.textContent ?? '').replace(/[^0-9]/g, ''));
   const first = el.querySelectorAll('.z-feed__audit .z-feedrow').length;
   assert.ok(total > 3 * first, 'the fake log is longer than three pages');
+  assert.deepEqual(ctx.headers.at(-1)?.title, 'Activity');
+  assert.equal(ctx.headers.at(-1)?.primary, undefined, 'no primary action: search is the focus');
+  assert.deepEqual([...el.querySelectorAll('.z-filterbar__chip')].map((c) => c.textContent), ['Verdict', 'Decided by', 'Project', 'Rule']);
+  assert.ok(el.querySelector('.z-filterbar input[type="search"]') && el.querySelector('.z-filterbar .z-segmented'), 'search and period lead the row');
+  assert.equal(el.querySelector('.z-facets'), null, 'no facet column');
+  assert.deepEqual([...el.querySelectorAll('.z-hourbars__key')].map((k) => k.textContent), ['allow', 'ask', 'deny']);
+  assert.equal(el.querySelector('.z-hourbars__title')?.textContent, 'Decisions');
+  assert.ok(el.querySelector('.z-feed__audit .z-feedrow .z-chip[data-state="pip"]'), 'verdicts are pips');
+  assert.equal(el.querySelector('.z-section')?.getAttribute('data-state') ?? '', '', 'the summary starts folded');
   assert.match(text(el, '.z-feed__foot'), /Show more \([\d,]+\)/, 'without an observer the foot offers a button');
   click(el.querySelector('.z-feed__foot .z-button'));
   await flush();
   assert.ok(el.querySelectorAll('.z-feed__audit .z-feedrow').length > first, 'the next page is added below the first');
-  const ask = /** @type {HTMLElement} */ (el.querySelector('[data-id="verdict"][data-value="ask"]'));
-  ask.click();
+  chooseFilter(el, 'verdict', 'ask');
   await flush();
-  assert.equal(el.querySelector('.z-filterchips .z-quickchip')?.textContent, 'Verdict: ask ×');
-  assert.deepEqual([...el.querySelectorAll('.z-facets__toggle')].map((t) => t.firstChild?.textContent), ['Verdict', 'Decided by', 'Project', 'Agent', 'Subagent type', 'Session', 'Tool', 'Rule', 'Confirmed via']);
+  assert.equal(el.querySelector('.z-filterbar__chip[data-id="verdict"]')?.textContent, 'Verdict: ask');
   assert.ok(el.querySelectorAll('.z-hourbars__bin').length > 24 && /asks and denies per/.test(text(el, '.z-hourbars__axis')), 'the chart shows hours, not days');
   const rows = [...el.querySelectorAll('.z-feed__audit .z-feedrow .z-chip')];
   assert.ok(rows.length > 0 && rows.every((c) => c.textContent === 'ask'));
-  assert.equal(spy.calls.filter(([n]) => n === 'audit').at(-1)?.[1][0].cursor, undefined, 'a new filter starts at the first page again');
-  click(el.querySelector('.z-filterchips .z-quickchip'));
+  assert.equal(pageAudits(spy).at(-1)?.[1][0].cursor, undefined, 'a new filter starts at the first page again');
+  click([...el.querySelectorAll('.z-filterbar .z-button')].find((b) => b.textContent === 'Clear filters') ?? null);
   await flush();
-  assert.ok(el.querySelector('.z-filterchips .z-quickchip') === null);
+  assert.equal(el.querySelector('.z-filterbar__chip[data-id="verdict"]')?.textContent, 'Verdict');
   assertCatalogueOnly(el);
   page.destroy?.();
 });
 
-test('Activity: a route parameter presets a facet, the search box filters after a short pause, Other holds the long tail', async () => {
+test('Activity: the summary folds, remembers its state, and names the deciders and the top stops', async () => {
+  const ctx = makeContext();
+  const page = activity(ctx);
+  const el = mount(page.el);
+  await flush();
+  const head = /** @type {HTMLElement} */ (el.querySelector('.z-section__head'));
+  assert.match(head.textContent ?? '', /BreakdownDecided by and top stops/);
+  assert.equal(head.getAttribute('aria-expanded'), 'false');
+  assert.match(text(el, '.z-section'), /Decided by.*decisions/s);
+  assert.ok(el.querySelectorAll('.z-section .z-breakdown__row').length > 0, 'who decided');
+  assert.match(text(el, '.z-section'), /Top stops/);
+  click(head);
+  assert.equal(ctx.storage.get('zaslon-ui-activity-summary'), '1', 'the state is kept');
+  const stop = /** @type {HTMLElement} */ (el.querySelector('.z-section .z-link'));
+  click(stop);
+  await flush();
+  assert.equal(el.querySelector('.z-filterbar__chip[data-id="verdict"]')?.textContent, 'Verdict: deny', 'a top stop opens the log on its rule, denied');
+  assert.match(el.querySelector('.z-filterbar__chip[data-id="rule"]')?.textContent ?? '', /^Rule: /);
+  page.destroy?.();
+  const second = activity(ctx);
+  const again = mount(second.el);
+  assert.equal(again.querySelector('.z-section__head')?.getAttribute('aria-expanded'), 'true');
+  await flush();
+  second.destroy?.();
+});
+
+test('Activity: a route parameter presets a filter, the search box filters after a short pause, the empty state offers to clear', async () => {
   const ctx = makeContext({ params: { rule: 'git.push-force' } });
   const page = activity(ctx);
   const el = mount(page.el);
   await flush();
-  assert.equal(el.querySelector('.z-filterchips .z-quickchip')?.textContent, 'Rule: git.push-force ×');
+  assert.equal(el.querySelector('.z-filterbar__chip[data-id="rule"]')?.textContent, 'Rule: git.push-force');
   assert.ok([...el.querySelectorAll('.z-feed__audit .z-feedrow__rule')].every((r) => r.textContent === 'git.push-force'));
-  assert.ok(el.querySelectorAll('.z-facets__other').length >= 1, 'long facets fold into Other');
+  click(el.querySelector('.z-filterbar__more'));
+  assert.ok(el.querySelector('.z-filterbar__chip[data-id="tool"]'), 'the other facets are behind More filters');
   const input = /** @type {HTMLInputElement} */ (el.querySelector('input[aria-label="Search audit"]'));
   input.value = 'zzz-no-such-command';
   input.dispatchEvent(new window.Event('input', { bubbles: true }));
@@ -152,64 +187,131 @@ test('Activity: a route parameter presets a facet, the search box filters after 
   await flush();
   assert.match(text(el, '.z-empty'), /No entries match these filters\./);
   assert.match(text(el, '.z-empty .z-cli'), /zaslon audit --since 7d/);
+  click([...el.querySelectorAll('.z-empty .z-button')].find((b) => b.textContent === 'Clear filters') ?? null);
+  await flush();
+  assert.equal(input.value, '', 'the search box is emptied too');
+  assert.ok(el.querySelector('.z-empty') === null);
   document.activeElement instanceof HTMLElement && document.activeElement.blur();
   page.focusSearch?.();
   assert.equal(document.activeElement, input);
-});
-
-test('Sessions: an id that left the audit says so and offers the newest session', async () => {
-  const ctx = makeContext({ params: { session: 'nope' } });
-  const page = await sessions(ctx);
-  const el = mount(page.el);
-  assert.match(el.textContent ?? '', /not in the audit any more/);
-  const back = [...el.querySelectorAll('.z-empty button')].find((b) => /newest session/.test(b.textContent ?? ''));
-  assert.ok(back, 'a way back');
-  click(back);
-  await flush();
-  assert.ok(!/not in the audit any more/.test(el.textContent ?? ''));
   page.destroy?.();
 });
 
-test('Sessions: lanes, a list and the detail of the picked session', async () => {
-  const ctx = makeContext({ params: { session: 's-c2e8f1' } });
+test('Activity: a new decision slides in at the top, one that is filtered out stays out, and while reading it waits behind a pill', async () => {
+  const spy = spyApi();
+  const page = activity(makeContext({ api: spy.api }));
+  const el = mount(page.el);
+  await flush();
+  const list = /** @type {HTMLElement} */ (el.querySelector('.z-feed__audit'));
+  const before = list.querySelectorAll('.z-feedrow').length;
+  const a = spy.fake.emitEntry();
+  assert.equal(list.querySelectorAll('.z-feedrow').length, before + 1, 'the row came in');
+  const top = list.querySelector('.z-feed__item');
+  assert.equal(top?.getAttribute('data-state'), 'new', 'it is marked as new, so it slides in');
+  assert.equal(top?.querySelector('.z-feedrow__cmd')?.textContent, a.preview);
+  assert.equal(list.firstElementChild?.className, 'z-feed__dayhead', 'under the heading of its day');
+  assert.match((countOf(el)?.textContent ?? ''), /entries/);
+  const scroller = document.createElement('div');
+  scroller.className = 'z-shell__view';
+  scroller.append(el);
+  document.body.appendChild(scroller);
+  const was = Element.prototype.getBoundingClientRect;
+  /** The list is scrolled out of sight: its top is far above the top of the view. */
+  Element.prototype.getBoundingClientRect = function () { return /** @type {any} */ ({ top: this === list ? -500 : 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }); };
+  try {
+    spy.fake.emitEntry();
+    spy.fake.emitEntry();
+    assert.equal(list.querySelectorAll('.z-feedrow').length, before + 1, 'no row is added under a reader');
+    const pill = /** @type {HTMLElement} */ (el.querySelector('.z-feed__new'));
+    assert.equal(pill.hidden, false);
+    assert.equal(pill.textContent, '2 new decisions');
+    click(pill);
+    assert.equal(list.querySelectorAll('.z-feedrow').length, before + 3, 'the pill brings them in');
+    assert.equal(pill.hidden, true);
+  } finally {
+    Element.prototype.getBoundingClientRect = was;
+  }
+  page.destroy?.();
+  const filtered = activity(makeContext({ api: spy.api, params: { verdict: 'deny' } }));
+  const fel = mount(filtered.el);
+  await flush();
+  const n = fel.querySelectorAll('.z-feed__audit .z-feedrow').length;
+  for (let i = 0; i < 8; i++) spy.fake.emitEntry();
+  assert.ok(fel.querySelectorAll('.z-feed__audit .z-feedrow').length - n <= 8 && [...fel.querySelectorAll('.z-feed__audit .z-feedrow .z-chip')].every((c) => c.textContent === 'deny'), 'only a decision that passes the filter joins the list');
+  filtered.destroy?.();
+});
+
+test('Sessions: the list page has the lanes and a hairline list, and a row opens the page of that session', async () => {
+  const ctx = makeContext();
   const page = await sessions(ctx);
   const el = mount(page.el);
+  assert.equal(ctx.headers.length, 0, 'the plain title and subtitle of the page stay');
   assert.equal(el.querySelectorAll('.z-lanes__lane').length, 7, 'axis plus six sessions');
   assert.equal(el.querySelectorAll('.z-sessionlist__item').length, 6);
-  assert.equal(el.querySelector('.z-sessionlist__item[aria-pressed="true"]')?.getAttribute('data-id'), 's-c2e8f1');
-  const facts = text(el, '.z-facts');
-  assert.match(facts, /Taint.*Tainted\. Asks stay asks/s);
-  assert.match(facts, /Agent.*Claude Code.*Directory.*~\/work\/infra-k8s/s);
-  assert.match(facts, /Tools.*Bash \d+/s);
-  assert.match(text(el, '.z-cli'), /zaslon taint clear --session s-c2e8f1/);
-  click(el.querySelectorAll('.z-sessionlist__item')[0]);
-  await flush();
-  assert.match(text(el, '.z-facts'), /Taint.*Clean/s);
-  assert.ok(el.querySelector('.z-cli') === null);
-  const release = [...el.querySelectorAll('.z-button')].find((b) => /Release this session/.test(b.textContent ?? ''));
-  click(release ?? null);
-  assert.deepEqual(ctx.went.at(-1), ['approvals', { release: 'session', session: 's-7f3a2c' }]);
-  click(el.querySelector('.z-lanes__label'));
-  await flush();
+  assert.equal(el.querySelector('.z-facts'), null, 'the detail has its own page');
+  assert.equal(el.querySelectorAll('.z-sessionlist__title .z-tag').length, 2, 'the two tainted sessions carry the tag after the name');
+  assert.match(text(el, '.z-heading[data-variant="section"]'), /Sessions\s*6 sessions/);
+  assert.equal(el.querySelectorAll('.z-lanes__label .z-tag').length, 2, 'and so do their lanes');
+  click(el.querySelectorAll('.z-sessionlist__item')[2]);
+  assert.deepEqual(ctx.went.at(-1), ['sessions', { session: 's-c2e8f1' }]);
+  click(el.querySelectorAll('.z-lanes__label')[0]);
+  assert.equal(ctx.went.at(-1)?.[0], 'sessions');
   const tick = el.querySelector('.z-lanes__tick');
   if (tick) { click(tick); await flush(); assert.equal(ctx.opened.length, 1); }
   assertCatalogueOnly(el);
   page.destroy?.();
 });
 
-test('Sessions: an ended session has no release button action and the range changes the lanes', async () => {
-  const spy = spyApi();
-  const ctx = makeContext({ api: spy.api });
-  const el = mount((await sessions(ctx)).el);
-  click(el.querySelectorAll('.z-sessionlist__item')[3]);
+test('Sessions: the page of a tainted session has its lane, the facts, the taint card and what it did since', async () => {
+  const ctx = makeContext({ params: { session: 's-c2e8f1' } });
+  const page = await sessions(ctx);
+  const el = mount(page.el);
   await flush();
-  const release = /** @type {HTMLButtonElement} */ ([...el.querySelectorAll('.z-button')].find((b) => /Release this session/.test(b.textContent ?? '')));
-  assert.equal(release.disabled, true);
-  assert.match(text(el, '.z-sdetail, .z-card:last-child'), /ended/);
+  assert.equal(el.querySelectorAll('.z-lanes__lane').length, 2, 'axis and the one lane of this session');
+  const facts = text(el, '.z-facts');
+  assert.match(facts, /Status.*live.*Started.*Last call.*Calls.*Tools.*Bash \d+/s);
+  assert.match(text(el, '.z-notice'), /This session is untrusted/);
+  assert.match(text(el, '.z-cli'), /zaslon taint clear --session s-c2e8f1/);
+  assert.match(el.textContent ?? '', /Since the taint/);
+  const head = /** @type {any} */ (ctx.headers.at(-1));
+  assert.equal(head.title, 's-c2e8f1');
+  assert.match(head.sub, /^Claude Code in ~\/work\/infra-k8s$/);
+  assert.equal(head.crumb.getAttribute('href'), '#/sessions');
+  assert.equal(head.primary.textContent, 'Release session');
+  click(el.querySelector('.z-feedrow'));
+  assert.equal(ctx.opened.length, 1, 'a call opens the explain drawer');
+  assert.ok(el.querySelector('.z-feedrow .z-chip[data-state="pip"]'));
+  assertCatalogueOnly(el);
+  page.destroy?.();
+});
+
+test('Sessions: an id that left the audit says so and links back to the list', async () => {
+  const ctx = makeContext({ params: { session: 'nope' } });
+  const page = await sessions(ctx);
+  const el = mount(page.el);
+  assert.match(el.textContent ?? '', /not in the audit any more/);
+  assert.equal(el.querySelector('.z-empty a')?.getAttribute('href'), '#/sessions');
+  page.destroy?.();
+});
+
+test('Sessions: a clean session has no primary and an ended one cannot take a timed release; the range changes the lane', async () => {
+  const spy = spyApi();
+  const ctx = makeContext({ api: spy.api, params: { session: 's-7f3a2c' } });
+  const el = mount((await sessions(ctx)).el);
+  await flush();
+  const head = /** @type {any} */ (ctx.headers.at(-1));
+  assert.equal(head.primary, undefined);
+  assert.match(text(el, '.z-notice'), /Clean.*No untrusted content/);
+  assert.match(el.textContent ?? '', /Recent calls/);
   const select = /** @type {HTMLSelectElement} */ (el.querySelector('.z-lanes select'));
   select.value = 'Last 7 days';
   select.dispatchEvent(new window.Event('change', { bubbles: true }));
   await flush();
   assert.equal(spy.calls.filter(([n]) => n === 'lanes').at(-1)?.[1][0], 7 * 86400000);
+  const ended = makeContext({ api: spy.api, params: { session: 's-5d6c88' } });
+  mount((await sessions(ended)).el);
+  await flush();
+  const timed = /** @type {any} */ (ended.headers.at(-1)).secondary[0];
+  assert.equal(timed.disabled, true, 'an ended session takes no release');
 });
 

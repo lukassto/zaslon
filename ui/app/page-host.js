@@ -42,7 +42,7 @@ export function createPageHost({ pages, shell, onPage, services, panels, redirec
       try {
         if (!page.load) return notice(t('app.page_not_built'));
         const mod = await page.load();
-        return await mod.render({ ...services, ...services.env, params, openEntry, showInConsole: panels.showInConsole, onWrite: () => void services.needs.refresh() });
+        return await mod.render({ ...services, ...services.env, params, openEntry, showInConsole: panels.showInConsole, setHeader: (header) => (header ? shell.setHeader(header) : shell.setTitle(page.title, page.hint)), onWrite: () => void services.needs.refresh() });
       } catch (e) {
         return notice(e instanceof Error && e.message ? e.message : t('app.page_load_failed'));
       } finally {

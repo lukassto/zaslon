@@ -1,42 +1,66 @@
 @layer components {
   .z-sessionlist {
     display: grid;
-    gap: var(--sp-4);
   }
   .z-sessionlist__item {
-    border: var(--bw-1) solid transparent;
-    border-radius: var(--r-8);
+    align-items: center;
+    border-bottom: var(--bw-1) solid var(--c-border-subtle);
     display: grid;
-    gap: var(--sp-4);
-    padding: var(--sp-8) var(--sp-8);
+    gap: var(--sp-16);
+    grid-template-columns: var(--sz-90) minmax(0, 1fr) auto;
+    padding: var(--sp-12) var(--sp-8);
+    text-align: start;
+    transition: background var(--dur-fast) var(--ease-out);
   }
   .z-sessionlist__item:hover {
     background: var(--c-row-hover);
   }
-  .z-sessionlist__item[data-state~="on"] {
-    background: var(--c-row-hover);
+  .z-sessionlist__id {
+    font-weight: var(--fw-500);
   }
-  .z-sessionlist__top {
+  .z-sessionlist__main {
+    display: grid;
+    gap: var(--sp-4);
+    min-width: 0;
+  }
+  .z-sessionlist__title {
     align-items: center;
     display: flex;
     gap: var(--sp-8);
+    min-width: 0;
+    white-space: nowrap;
   }
-  .z-sessionlist__agent,
+  .z-sessionlist__title > .z-tag {
+    flex: none;
+    line-height: var(--lh-1-2);
+    margin: 0;
+    padding-block: 0;
+  }
+  .z-sessionlist__cwd {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .z-sessionlist__stats {
     color: var(--c-text-3);
     font-size: var(--fs-12);
   }
-  .z-sessionlist__cwd {
+  .z-sessionlist__state {
+    align-items: center;
     color: var(--c-text-2);
-    font-size: var(--fs-12);
+    display: inline-flex;
+    font-size: var(--fs-13);
+    gap: var(--sp-8);
+    white-space: nowrap;
   }
-  .z-sessionlist__badge {
-    background: var(--c-ask);
-    border-radius: var(--r-6);
-    color: var(--c-ask-ink);
-    font-size: var(--fs-12);
-    font-weight: var(--fw-600);
-    margin-inline-start: auto;
-    padding: var(--sp-4) var(--sp-8);
+  @container view (max-width: 560px) {
+    .z-sessionlist__item {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .z-sessionlist__id {
+      grid-column: 1 / -1;
+    }
   }
 }
