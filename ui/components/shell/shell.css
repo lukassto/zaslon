@@ -28,9 +28,11 @@
     max-width: var(--sz-1240);
     padding: var(--sp-32) var(--sp-32) var(--sp-48);
   }
+  /* The page, the console dock under it and the write banner at the bottom edge, in one column. */
   .z-shell__body {
     display: flex;
     flex: 1;
+    flex-direction: column;
     min-height: 0;
     overflow: hidden;
     position: relative;

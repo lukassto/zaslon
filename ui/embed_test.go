@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"bytes"
 	"io/fs"
+	"os"
 	"path"
 	"regexp"
 	"strings"
@@ -71,5 +73,21 @@ func TestIndexNamesAnEmbeddedIcon(t *testing.T) {
 	}
 	if !strings.Contains(string(index), "<title>Zaslon Dashboard</title>") {
 		t.Error("the page title is not Zaslon Dashboard")
+	}
+}
+
+// TestBrandLockupIsTheAsset keeps the lockup that the About page shows byte for byte the one in assets/, so the
+// dashboard and the README never drift apart.
+func TestBrandLockupIsTheAsset(t *testing.T) {
+	embedded, err := fs.ReadFile(Files, "brand/lockup-black.svg")
+	if err != nil {
+		t.Fatalf("the lockup is not embedded: %v", err)
+	}
+	source, err := os.ReadFile("../assets/10-stack-lockup-black.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(embedded, source) {
+		t.Error("ui/brand/lockup-black.svg differs from assets/10-stack-lockup-black.svg: copy the asset again")
 	}
 }

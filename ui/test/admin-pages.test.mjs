@@ -9,6 +9,7 @@ import { render as query, draftFromRows } from '../pages/query.js';
 import { render as rules } from '../pages/rules.js';
 import { render as settings } from '../pages/settings.js';
 import { PAGES } from '../app/registry.js';
+import { AUTOSAVE_MS } from '../lib/autosave.js';
 
 const ADMIN_IDS = Object.freeze(['approvals', 'learn', 'query', 'rules', 'health', 'settings']);
 
@@ -21,6 +22,11 @@ afterEach(() => { clock.restore(); dom.restore(); });
 
 const $ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => /** @type {HTMLElement} */ (root.querySelector(sel));
 const $$ = (/** @type {ParentNode} */ root, /** @type {string} */ sel) => [...root.querySelectorAll(sel)].map((e) => /** @type {HTMLElement} */ (e));
+/** Lets the pause after the last edit pass, so the page saves, and waits for the save to end. */
+const autosave = async () => {
+  clock.tick(AUTOSAVE_MS);
+  await settle(12);
+};
 const button = (/** @type {ParentNode} */ root, /** @type {string} */ label) => /** @type {HTMLButtonElement} */ ($$(root, 'button').find((b) => b.textContent?.trim().startsWith(label)));
 /** Mounts a page into the document and lets its first loads settle. */
 async function open(/** @type {(ctx: any) => { el: HTMLElement, destroy?: () => void }} */ mount, /** @type {any} */ ctx) {
@@ -251,139 +257,36 @@ test('query: save, reuse and delete a query; export CSV is a download; the draft
   assert.equal(draftFromRows([{ rule: 'x' }]), null);
 });
 
-test('health: doctor results carry their fix command, latency shows, the log can be filtered', async () => {
+test('health: stats, doctor rows with fix commands, the one primary and a filterable log', async () => {
   const ctx = adminContext();
   const page = await open(health, ctx);
-  assert.ok($$(page.el, '.z-checkrow').length >= 5);
+  assert.equal($$(page.el, '.z-statrow__stat').length, 4);
+  assert.match(page.el.textContent ?? '', /Hook p95/);
+  const rows = $$(page.el, '.z-checkrow');
+  assert.ok(rows.length >= 5);
+  assert.deepEqual(rows.map((r) => r.dataset.status), [...rows.map((r) => r.dataset.status)].sort((a, b) => ['fail', 'warn', 'pass'].indexOf(a) - ['fail', 'warn', 'pass'].indexOf(b)), 'failures first, then warnings, then passes');
   assert.ok($$(page.el, '.z-checkrow .z-cli').length >= 1);
   for (const cli of $$(page.el, '.z-checkrow .z-cli')) assert.match(cli.textContent ?? '', /zaslon [a-z ]+$/, 'the box holds a command');
   for (const cli of $$(page.el, '.z-checkrow .z-cli')) assert.doesNotMatch(cli.textContent ?? '', /`|Run /, 'no sentence in the box');
   assert.ok($$(page.el, '.z-checkrow__detail').some((d) => d.textContent === 'Run zaslon init.'), 'the sentence stands outside the box');
-  assert.match(page.el.textContent ?? '', /Hook p95/);
+  const header = ctx.headers.at(-1);
+  assert.match(header.sub, /need attention/);
+  assert.equal(header.primary.textContent, 'Re-run doctor', 'one primary, in the header');
+  assert.ok(!header.secondary, 'and nothing else next to it');
   const lines = () => $$(page.el, '.z-logview__line').length;
   const all = lines();
   assert.ok(all > 0);
   button(page.el, 'info').click();
   assert.ok(lines() < all, 'the info level is switched off');
-  page.destroy?.();
-});
-
-test('settings: seven tabs without numbers, the theme tab is the one from the route', async () => {
-  const ctx = adminContext({ params: { tab: 'theme' } });
-  const page = await open(settings, ctx);
-  assert.deepEqual($$(page.el, '.z-tabs__tab').map((t) => t.textContent), ['General', 'Theme', 'Approvals', 'Notifications', 'Security', 'Data and logs', 'About']);
-  assert.equal($(page.el, '.z-tabs__tab[aria-selected="true"]').textContent, 'Theme');
-  assert.equal($$(page.el, '.z-presettile').length, 3);
-  page.destroy?.();
-});
-
-test('settings about: four cards, the version of the footer, external links that open safely and a link to Health', async () => {
-  const ctx = adminContext({ params: { tab: 'about' } });
-  const page = await open(settings, ctx);
-  assert.deepEqual($$(page.el, '.z-card__header h2').map((h) => h.textContent), ['Product', 'Network', 'Trust', 'Credits and links']);
-  assert.ok($(page.el, '.z-card h3').textContent.endsWith((await ctx.admin.health()).version), 'one version for the footer and the tab');
-  const external = $$(page.el, 'a[target="_blank"]');
-  assert.equal(external.length, 7, 'four links of the credits card and one proof link for each of three network claims');
-  assert.ok(external.every((a) => a.getAttribute('rel') === 'noopener noreferrer' && a.getAttribute('href').startsWith('https://github.com/')));
-  const proofs = external.filter((a) => a.textContent === 'How this is checked');
-  assert.ok(proofs.length === 3 && proofs.every((a) => a.getAttribute('href').endsWith('/docs/explanation/architecture.md#the-network-precisely')), 'the hook, the dashboard and the telemetry claim each link to where they are checked');
-  assert.equal($(page.el, 'a[href="#/health"]').textContent, 'Open Health');
-  assert.ok($$(page.el, '.z-cli code').some((c) => c.textContent === 'zaslon licenses'));
-  page.destroy?.();
-});
-
-test('settings theme: a preset previews at once, the save bar appears, discard goes back', async () => {
-  const ctx = adminContext({ params: { tab: 'theme' } });
-  const page = await open(settings, ctx);
-  const bar = () => $(page.el, '.z-savebar');
-  assert.equal(bar().getAttribute('aria-hidden'), 'true');
-  $$(page.el, '.z-presettile').find((t) => t.textContent?.includes('Harbor'))?.click();
-  assert.equal(document.documentElement.dataset.theme, 'harbor-light');
-  assert.equal(bar().getAttribute('aria-hidden'), 'false');
-  assert.match(page.el.textContent ?? '', /Current: Harbor/);
-  button(bar(), 'Discard').click();
-  assert.equal(document.documentElement.dataset.theme, 'dark');
-  assert.equal(bar().getAttribute('aria-hidden'), 'true');
-  page.destroy?.();
-});
-
-test('settings theme: the mode control, an accent and the app name change the live theme', async () => {
-  const ctx = adminContext({ params: { tab: 'theme' } });
-  const page = await open(settings, ctx);
-  button(page.el, 'Light').click();
-  assert.equal(document.documentElement.dataset.theme, 'light');
-  $$(page.el, '.z-swatchrow__swatch')[1].click();
-  assert.equal(document.documentElement.style.getPropertyValue('--c-accent'), '#7C9CFF');
-  const name = /** @type {HTMLInputElement} */ ($$(page.el, 'input').find((i) => i.getAttribute('aria-label') === 'App name'));
-  name.value = 'Harbor <Guard>';
-  name.dispatchEvent(new window.Event('input', { bubbles: true }));
-  assert.equal(ctx.theme.get().appName, 'Harbor Guard');
-  page.destroy?.();
-});
-
-test('settings theme: save goes through the confirmation and clears the save bar; a refused save keeps it', async () => {
-  const ctx = adminContext({ params: { tab: 'theme' } });
-  const page = await open(settings, ctx);
-  button(page.el, 'Light').click();
-  button($(page.el, '.z-savebar'), 'Save').click();
+  header.primary.click();
   await settle();
-  assert.equal(ctx.confirms.length, 1);
-  assert.equal((await ctx.admin.settings()).theme.mode, 'light');
-  assert.equal($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'true');
+  assert.equal(ctx.toasts.at(-1).message, 'Doctor ran again');
   page.destroy?.();
-  const failing = adminContext({ params: { tab: 'theme' }, failSave: true });
-  const page2 = await open(settings, failing);
-  button(page2.el, 'Dark').click();
-  button(page2.el, 'Light').click();
-  button($(page2.el, '.z-savebar'), 'Save').click();
-  await settle();
-  assert.match(failing.toasts.at(-1).message, /Not saved/);
-  assert.equal($(page2.el, '.z-savebar').getAttribute('aria-hidden'), 'false');
-  page2.destroy?.();
-});
-
-test('settings theme: import applies a valid file and names the problem in a bad one; export fills the box', async () => {
-  const ctx = adminContext({ params: { tab: 'theme' } });
-  const page = await open(settings, ctx);
-  button(page.el, 'Export').click();
-  const box = /** @type {HTMLTextAreaElement} */ ($$(page.el, 'textarea').find((t) => t.getAttribute('aria-label') === 'theme.yml'));
-  assert.match(box.value, /^version: 1\npreset: gate/);
-  box.value = box.value.replace('mode: dark', 'mode: light');
-  button(page.el, 'Apply import').click();
-  assert.equal(ctx.theme.get().mode, 'light');
-  box.value = 'version: 2';
-  button(page.el, 'Apply import').click();
-  assert.match(page.el.textContent ?? '', /Import failed: version must be 1/);
-  page.destroy?.();
-});
-
-test('settings: a form tab counts changes, saves through the confirmation, and the analyst access is off by default', async () => {
-  const ctx = adminContext({ params: { tab: 'security' } });
-  const page = await open(settings, ctx);
-  const idle = /** @type {HTMLInputElement} */ ($$(page.el, 'input').find((i) => i.getAttribute('aria-label') === 'Idle timeout (minutes)'));
-  idle.value = '45';
-  idle.dispatchEvent(new window.Event('input', { bubbles: true }));
-  assert.equal($(page.el, '.z-savebar').getAttribute('aria-hidden'), 'false');
-  button($(page.el, '.z-savebar'), 'Save').click();
-  await settle();
-  assert.match(ctx.confirms[0].lines[0], /idle: 30 to 45/);
-  assert.equal((await ctx.admin.settings()).idle_timeout_minutes, 45);
-  page.destroy?.();
-  const data = adminContext({ params: { tab: 'data' } });
-  const page2 = await open(settings, data);
-  const sw = $(page2.el, '.z-switch');
-  assert.equal(sw.getAttribute('aria-checked'), 'false');
-  assert.match(page2.el.textContent ?? '', /Off by default/);
-  sw.click();
-  await settle();
-  assert.equal(sw.getAttribute('aria-checked'), 'true');
-  assert.match(data.confirms[0].loosens, /read the audit history/);
-  page2.destroy?.();
 });
 
 test('every interactive element and class on every admin page belongs to the catalogue', async () => {
   const INTERACTIVE = 'button, a[href], input, select, textarea, dialog, summary, [role="switch"], [role="tab"]';
-  for (const [tab, id] of [['general', 'settings'], ['theme', 'settings'], ['data', 'settings'], ['needs', 'approvals'], ['releases', 'approvals'], ['typed', 'approvals'], ['trusted', 'approvals'], ['history', 'approvals'], ['', 'learn'], ['', 'query'], ['', 'rules'], ['', 'health']]) {
+  for (const [tab, id] of [['appearance', 'settings'], ['notifications', 'settings'], ['security', 'settings'], ['about', 'settings'], ['data', 'settings'], ['needs', 'approvals'], ['releases', 'approvals'], ['typed', 'approvals'], ['trusted', 'approvals'], ['history', 'approvals'], ['', 'learn'], ['', 'query'], ['', 'rules'], ['', 'health']]) {
     const mod = await /** @type {any} */ (PAGES.find((p) => p.id === id)).load();
     const mounted = await open(mod.render, adminContext({ params: { tab } }));
     for (const el of [mounted.el, ...mounted.el.querySelectorAll('*')]) {
@@ -396,18 +299,3 @@ test('every interactive element and class on every admin page belongs to the cat
   }
 });
 
-test('settings: the language row saves through the confirmation and applies the language at once', async () => {
-  const ctx = adminContext({ params: { tab: 'general' } });
-  const page = await open(settings, ctx);
-  const select = /** @type {HTMLSelectElement} */ ($$(page.el, 'select').find((i) => i.getAttribute('aria-label') === 'Language'));
-  assert.deepEqual([...select.options].map((o) => o.textContent), ['System default', 'English', 'Deutsch', 'Русский']);
-  assert.equal(select.value, 'system');
-  select.value = 'de';
-  select.dispatchEvent(new window.Event('change', { bubbles: true }));
-  button($(page.el, '.z-savebar'), 'Save').click();
-  await settle();
-  assert.match(ctx.confirms[0].lines[0], /language: system to de/);
-  assert.equal((await ctx.admin.settings()).language, 'de');
-  assert.deepEqual(ctx.languages, ['de']);
-  page.destroy?.();
-});

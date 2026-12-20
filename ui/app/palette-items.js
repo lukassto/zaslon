@@ -40,6 +40,7 @@ export function score(query, text) {
  * @property {(entryId: string) => void} openEntry
  * @property {() => void} enableChanges
  * @property {() => boolean} armed
+ * @property {() => void} toggleConsole
  */
 
 /**
@@ -73,6 +74,7 @@ function candidates({ pages, data, actions }) {
     ...(first ? [act(t('palette.action.release_session'), write, () => actions.go('approvals', { release: 'session', session: first }), t('palette.keywords.release_session'))] : []),
     act(t('palette.action.typed_approval'), write, () => actions.go('approvals', { mode: 'typed' }), t('palette.keywords.typed_approval')),
     act(t('palette.action.try'), 't', () => actions.go('rules', { try: '1' }), t('palette.keywords.try')),
+    act(t('palette.action.console'), 'c', () => actions.toggleConsole(), t('palette.keywords.console')),
     ...(actions.armed() ? [] : [act(t('palette.action.enable'), '', () => actions.enableChanges(), t('palette.keywords.enable'))]),
     ...data.rules.map((r) => ({ group: t('palette.group.rules'), label: r.id, hint: `${r.verdict} · ${r.source}`, run: () => actions.go('rules', { rule: r.id }), keywords: `${r.summary} ${r.tags.join(' ')}` })),
     ...data.sessions.map((s) => ({ group: t('palette.group.sessions'), label: `${s.id} ${s.cwd}`, hint: s.host, run: () => actions.go('sessions', { session: s.id }) })),

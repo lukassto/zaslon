@@ -41,6 +41,7 @@
     padding: var(--sp-8) var(--sp-8);
     width: 100%;
   }
+  .z-palette__item:hover,
   .z-palette__item[data-state~="sel"] {
     background: var(--c-row-hover);
   }

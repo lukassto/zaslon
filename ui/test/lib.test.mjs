@@ -6,6 +6,7 @@ import { motionOn, motionFull } from '../lib/motion.js';
 import { formatLeft, formatShare, formatCount } from '../lib/format.js';
 import { clock, useClock } from '../lib/clock.js';
 import { digitIndex, roveIndex } from '../lib/keys.js';
+import { AUTOSAVE_MS, createAutosave } from '../lib/autosave.js';
 
 /** @type {ReturnType<typeof installDom>} */
 let dom;
@@ -138,4 +139,33 @@ test('lineDiff: marks added and removed lines with one line of context, and an u
   assert.deepEqual(lineDiff('a', 'a\nb'), [[' ', 'a'], ['+', 'b']]);
   const big = Array.from({ length: 1600 }, (_, i) => `l${i}`).join('\n');
   assert.equal(lineDiff(big, `${big}\nx`).some(([m]) => m === '-'), true, 'a file too large to compare is shown as replaced');
+});
+
+test('autosave: runs once after the pause, restarts the pause on each edit, flushes at once and never overlaps itself', async () => {
+  const fake = fakeClock();
+  const runs = [];
+  let release = () => {};
+  const auto = createAutosave(() => new Promise((resolve) => { runs.push(runs.length); release = () => resolve(undefined); }));
+  auto.schedule();
+  fake.tick(AUTOSAVE_MS - 1);
+  auto.schedule();
+  fake.tick(AUTOSAVE_MS - 1);
+  assert.equal(runs.length, 0, 'the pause starts again with every edit');
+  fake.tick(1);
+  assert.equal(runs.length, 1);
+  auto.schedule();
+  fake.tick(AUTOSAVE_MS);
+  assert.equal(runs.length, 1, 'an edit during a save waits for it');
+  release();
+  await new Promise((r) => setImmediate(r));
+  fake.tick(AUTOSAVE_MS);
+  assert.equal(runs.length, 2, 'and then runs once more');
+  release();
+  await new Promise((r) => setImmediate(r));
+  auto.schedule();
+  const flushed = auto.flush();
+  release();
+  await flushed;
+  assert.equal(runs.length, 3, 'flush does not wait for the pause');
+  fake.restore();
 });

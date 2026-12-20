@@ -36,6 +36,10 @@
     max-width: var(--sz-680);
     width: 100%;
   }
+  .z-stack[data-dir="column"][data-align="middle"] {
+    align-items: center;
+    text-align: center;
+  }
   .z-stack[data-dir="row"] {
     align-items: center;
     flex-direction: row;

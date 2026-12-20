@@ -1,5 +1,6 @@
 /** Settings, Notifications: the channels of `zaslon notify`, which events go where, quiet hours and limits. Credentials are references only. */
 import { ui } from '../index.js';
+import { createAutosave } from '../lib/autosave.js';
 import { t } from '../lib/i18n.js';
 import { messageOf, note } from './kit.js';
 import { addSection, channelSections, limitsSection, quietSection, routingSection } from './settings-notify-sections.js';
@@ -12,9 +13,18 @@ import { changes, clone, problemOf, shown } from './settings-notify-model.js';
 async function save(st) {
   const { ctx } = st;
   const bad = problemOf(st.draft, st.data.types);
-  if (bad) return ctx.toast(bad, { kind: 'warn' });
+  // A half-typed channel is not an error to shout about: the line under the title says what is missing, and the save
+  // goes through once the draft is valid.
+  st.pending.textContent = bad ? t('settings.notify.waiting', { message: bad }) : '';
+  if (bad) return;
   const lines = Object.entries(changes(st.base, st.draft)).map(([k, v]) => t('settings.save.change_line', { key: k, from: shown(k, v.from), to: shown(k, v.to) }));
-  if (!(await ctx.guard.ask({ title: t('settings.save.title', { title: t('settings.notify.save_title'), n: lines.length }), lines, cta: t('common.save') }))) return;
+  if (!lines.length) return;
+  if (!(await ctx.guard.ask({ title: t('settings.save.title', { title: t('settings.notify.save_title'), n: lines.length }), lines, cta: t('common.save') }))) {
+    // Declined: show what is stored, not what was typed.
+    st.draft = clone(st.base);
+    st.build();
+    return;
+  }
   try {
     st.data = await ctx.admin.saveNotify({ ...st.draft, base_hash: st.data.hash });
     st.base = clone(st.data);
@@ -57,16 +67,17 @@ function introOf(st) {
 
 /**
  * @param {import('../app/context.js').AppContext} ctx
- * @returns {HTMLElement}
+ * @returns {{ el: HTMLElement, destroy: () => void }}
  */
 export function notifyTab(ctx) {
   const host = ui.Stack({ gap: 'lg', children: [ui.Skeleton({ rows: 3 })] });
-  const bar = ui.Savebar({ onSave: () => void save(st), onDiscard: () => { st.draft = clone(st.base); build(); } });
+  const auto = createAutosave(() => save(st));
+  const pending = note('');
   /** @type {import('./settings-notify-sections.js').NotifyState} */
   const st = {
-    ctx, data: null, base: null, draft: null, refreshers: [], open: new Set(), build: () => build(), sendTest: (name, digest) => sendTest(st, name, digest),
+    ctx, pending, data: null, base: null, draft: null, refreshers: [], open: new Set(), build: () => build(), sendTest: (name, digest) => sendTest(st, name, digest),
     touch: () => {
-      bar.setCount(Object.keys(changes(st.base, st.draft)).length);
+      auto.schedule();
       st.refreshers.forEach((f) => f());
     },
   };
@@ -76,8 +87,11 @@ export function notifyTab(ctx) {
       host.replaceChildren(...introOf(st), ui.Notice({ tone: 'bad', title: t('settings.notify.problem.title', { file: 'notify.yml' }), body: st.data.problem }), note(t('settings.notify.problem.fix', { file: st.data.path })));
       return;
     }
-    host.replaceChildren(ui.Form([...introOf(st), ...channelSections(st), addSection(st), routingSection(st), quietSection(st), limitsSection(st)]), bar.el);
-    bar.setCount(Object.keys(changes(st.base, st.draft)).length);
+    host.replaceChildren(ui.Form([
+      ...introOf(st), pending,
+      ui.Heading({ text: t('settings.notify.channels.title'), variant: 'section', hint: t('settings.notify.channels.hint') }), ...channelSections(st), addSection(st),
+      ui.Heading({ text: t('settings.notify.rules.title'), variant: 'section', hint: t('settings.notify.rules.hint') }), routingSection(st), quietSection(st), limitsSection(st),
+    ]));
   }
   ctx.admin.notify().then((d) => {
     st.data = d;
@@ -85,5 +99,5 @@ export function notifyTab(ctx) {
     st.draft = clone(d);
     build();
   }, (e) => host.replaceChildren(ui.Notice({ tone: 'bad', title: t('common.could_not_load'), body: messageOf(e) })));
-  return host;
+  return { el: host, destroy: () => void auto.flush() };
 }

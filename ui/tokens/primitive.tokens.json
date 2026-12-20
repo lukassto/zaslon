@@ -1518,13 +1518,6 @@
           "unit": "px"
         }
       },
-      "470": {
-        "$type": "dimension",
-        "$value": {
-          "value": 470,
-          "unit": "px"
-        }
-      },
       "520": {
         "$type": "dimension",
         "$value": {
@@ -1793,10 +1786,6 @@
       "5": {
         "$type": "number",
         "$value": 5
-      },
-      "6": {
-        "$type": "number",
-        "$value": 6
       },
       "8": {
         "$type": "number",

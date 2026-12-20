@@ -19,7 +19,8 @@ const DEFAULT_QUIET = Object.freeze({ from: '22:00', to: '07:00' });
  * @property {any} base The draft as it was saved.
  * @property {any} draft What the page edits.
  * @property {(() => void)[]} refreshers Run after every edit, to keep derived texts and buttons current.
- * @property {() => void} touch Counts the changes after an edit.
+ * @property {HTMLElement} pending The line that says why the draft is not saved yet.
+ * @property {() => void} touch Tells the page an edit happened, so it saves after a pause.
  * @property {() => void} build Builds the sections again after a change of structure.
  * @property {Set<string>} open Names of the channels that are off and that the person opened, so a rebuild keeps them open.
  * @property {(name: string, digest?: boolean) => Promise<void>} sendTest A test message, or the digest of this moment when `digest` is set.
@@ -85,7 +86,7 @@ function foldedSection(st, channels) {
     hint: statusText(st.data.state.find((/** @type {any} */ x) => x.name === c.name)),
     control: ui.Stack({ dir: 'row', gap: 'sm', children: [ui.Tag(t('settings.notify.state.off')), ui.Button({ label: t('settings.notify.show_settings'), size: 'sm', onClick: () => { st.open.add(c.name); st.build(); } })] }),
   }));
-  return ui.FormSection({ title: t('settings.notify.off.title'), rows });
+  return ui.FormSection({ sub: true, title: t('settings.notify.off.title'), rows });
 }
 
 /** @param {NotifyState} st @param {any} c */
@@ -109,7 +110,7 @@ export function channelSection(st, c) {
   refreshers.push(sync);
   sync();
   const on = plainSwitch(t('settings.notify.enabled.label', { name: c.name }), c.enabled, (v) => { c.enabled = v; touch(); });
-  return ui.FormSection({ title: `${c.name} · ${t(`settings.notify.type.${c.type}`)}`, rows: [
+  return ui.FormSection({ sub: true, title: `${c.name} · ${t(`settings.notify.type.${c.type}`)}`, rows: [
     row(t('settings.notify.enabled.row'), t('settings.notify.enabled.hint'), on),
     ...fieldRows({ c, spec, service: data.keychain_service, touch }),
     ...digestRows({ c, weekdays: data.weekdays, touch }),
@@ -133,7 +134,7 @@ export function addSection(st) {
     build();
     touch();
   };
-  return ui.FormSection({ title: t('settings.notify.add.title'), rows: [row(t('settings.notify.add.name'), t('settings.notify.add.hint'), nameIn), row(t('settings.notify.add.type'), '', typeIn), ui.Button({ label: t('settings.notify.add.button'), size: 'sm', write: true, onClick: add })] });
+  return ui.FormSection({ sub: true, title: t('settings.notify.add.title'), rows: [row(t('settings.notify.add.name'), t('settings.notify.add.hint'), nameIn), row(t('settings.notify.add.type'), '', typeIn), ui.Button({ label: t('settings.notify.add.button'), size: 'sm', write: true, onClick: add })] });
 }
 
 /** @param {NotifyState} st */
@@ -146,7 +147,7 @@ export function routingSection(st) {
     if (r.kind === 'release_expiring') controls.push(ui.Input({ kind: 'select', label: t('settings.notify.lead.label'), options: spans(LEADS, r.lead_seconds || data.bounds.lead_seconds.min), value: String(r.lead_seconds || 600), onInput: (v) => { r.lead_seconds = Number(v); touch(); } }));
     return row(t(`settings.notify.kind.${r.kind}.label`), t(`settings.notify.kind.${r.kind}.hint`) + (r.kind === 'ask_waiting' ? ` ${t('settings.notify.min_wait.hint')}` : ''), ui.Stack({ gap: 'sm', children: controls }));
   });
-  return ui.FormSection({ title: t('settings.notify.routes.title'), rows: [note(t('settings.notify.routes.note')), ...rows] });
+  return ui.FormSection({ sub: true, title: t('settings.notify.routes.title'), rows: [note(t('settings.notify.routes.note')), ...rows] });
 }
 
 /** @param {NotifyState} st */
@@ -166,7 +167,7 @@ export function quietSection(st) {
     detail.hidden = !on;
     touch();
   });
-  return ui.FormSection({ title: t('settings.notify.quiet.title'), rows: [row(t('settings.notify.quiet.row'), t('settings.notify.quiet.hint'), sw), detail] });
+  return ui.FormSection({ sub: true, title: t('settings.notify.quiet.title'), rows: [row(t('settings.notify.quiet.row'), t('settings.notify.quiet.hint'), sw), detail] });
 }
 
 /** @param {NotifyState} st */
@@ -176,7 +177,7 @@ export function limitsSection(st) {
   const max = ui.Input({ label: t('settings.notify.limit.max'), value: String(r.max), onInput: (v) => { r.max = Number(v) || 0; touch(); } });
   const per = ui.Input({ kind: 'select', label: t('settings.notify.limit.per'), options: spans(PERS, r.per_seconds).map((o) => ({ value: o.value, label: t('settings.notify.limit.per_label', { span: o.label }) })), value: String(r.per_seconds), onInput: (v) => { r.per_seconds = Number(v); touch(); } });
   const win = ui.Input({ kind: 'select', label: t('settings.notify.dedupe.label'), options: spans(WINDOWS, draft.dedupe_seconds), value: String(draft.dedupe_seconds), onInput: (v) => { draft.dedupe_seconds = Number(v); touch(); } });
-  return ui.FormSection({ title: t('settings.notify.limit.title'), rows: [
+  return ui.FormSection({ sub: true, title: t('settings.notify.limit.title'), rows: [
     row(t('settings.notify.limit.row'), t('settings.notify.limit.hint'), ui.Stack({ dir: 'row', gap: 'sm', children: [max, per] })),
     row(t('settings.notify.dedupe.row'), t('settings.notify.dedupe.hint'), win),
   ] });

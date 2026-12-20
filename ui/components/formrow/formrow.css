@@ -1,16 +1,21 @@
 @layer components {
   .z-formrow__form {
     display: grid;
-    gap: var(--sp-16);
+    gap: var(--sp-32);
   }
   .z-formrow__section {
     display: grid;
-    gap: var(--sp-4);
+    gap: 0;
   }
+  /* A section is a plain title over a hairline, like the sections of the other pages, not a small label. */
   .z-formrow__section h3 {
-    color: var(--c-text-3);
-    font-size: var(--fs-12);
-    margin-bottom: var(--sp-4);
+    border-bottom: var(--bw-1) solid var(--c-border-subtle);
+    font-size: var(--fs-16);
+    font-weight: var(--fw-600);
+    padding-bottom: var(--sp-12);
+  }
+  .z-formrow__section[data-sub] h3 {
+    font-size: var(--fs-14);
   }
   .z-formrow {
     align-items: center;
@@ -18,7 +23,7 @@
     display: flex;
     gap: var(--sp-24);
     justify-content: space-between;
-    padding: var(--sp-8) 0;
+    padding: var(--sp-12) 0;
   }
   .z-formrow__label {
     display: grid;
@@ -34,6 +39,14 @@
   }
   .z-formrow__static {
     color: var(--c-text-2);
+  }
+  /* Under the settings list the form column is narrow long before the screen is: a row stacks its control under its label. */
+  @container view (max-width: 980px) {
+    .z-formrow {
+      align-items: stretch;
+      flex-direction: column;
+      gap: var(--sp-8);
+    }
   }
   @media (max-width: 760px) {
     .z-formrow {

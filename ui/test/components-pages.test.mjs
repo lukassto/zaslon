@@ -245,13 +245,12 @@ test('Facts has a boxed variant and Card a box variant for the small framed bloc
   assert.equal(ui.Card({ title: 'a', body: 'b' }).dataset.variant, 'page');
 });
 
-test('Checkrow: card and line variants, any number of actions', () => {
-  const card = ui.Checkrow({ status: 'warn', title: 't', detail: 'd' });
-  assert.equal(card.dataset.variant, 'card');
-  assert.ok(card.querySelector('.z-checkrow__actions') === null);
-  const line = ui.Checkrow({ status: 'pass', title: 't', detail: 'd', variant: 'line', actions: [ui.Tag('a'), ui.Tag('b')] });
-  assert.equal(line.dataset.variant, 'line');
-  assert.equal(line.querySelectorAll('.z-checkrow__actions .z-tag').length, 2);
+test('Checkrow: a status word and any number of actions', () => {
+  const bare = ui.Checkrow({ status: 'warn', title: 't', detail: 'd' });
+  assert.equal(bare.querySelector('.z-checkrow__status')?.textContent, 'warn');
+  assert.ok(bare.querySelector('.z-checkrow__actions') === null);
+  const row = ui.Checkrow({ status: 'pass', title: 't', detail: 'd', actions: [ui.Tag('a'), ui.Tag('b')] });
+  assert.equal(row.querySelectorAll('.z-checkrow__actions .z-tag').length, 2);
 });
 
 test('Quickchip is also the removable filter chip; Input has a compact size', () => {

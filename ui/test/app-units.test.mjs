@@ -31,7 +31,7 @@ const DATA = {
   synonyms: { kubernetes: ['kubectl', 'k8s'] },
 };
 const calls = [];
-const actions = { go: (/** @type {string} */ p, /** @type {any} */ q) => calls.push(['go', p, q]), openEntry: (/** @type {string} */ id) => calls.push(['open', id]), enableChanges: () => calls.push(['enable']), armed: () => false };
+const actions = { go: (/** @type {string} */ p, /** @type {any} */ q) => calls.push(['go', p, q]), openEntry: (/** @type {string} */ id) => calls.push(['open', id]), enableChanges: () => calls.push(['enable']), toggleConsole: () => calls.push(['console']), armed: () => false };
 
 test('palette items: groups, limits, synonyms and audit groups', () => {
   const empty = paletteItems({ query: '', pages: PAGES, data: DATA, actions });
@@ -41,6 +41,8 @@ test('palette items: groups, limits, synonyms and audit groups', () => {
   assert.deepEqual(q.slice(0, 3).map((i) => [i.group, i.label, i.hint]), [['Audit, grouped by rule', 'k8s.read-secret', '2 entries'], ['Audit, grouped by session', 's-7f3a2c ~/work/api', '2 entries'], ['Rules', 'k8s.read-secret', 'ask · builtin']]);
   q.find((i) => i.group === 'Rules')?.run();
   assert.deepEqual(calls.at(-1), ['go', 'rules', { rule: 'k8s.read-secret' }]);
+  paletteItems({ query: 'console', pages: PAGES, data: DATA, actions }).find((i) => i.label === 'Toggle the console')?.run();
+  assert.deepEqual(calls.at(-1), ['console'], 'the palette toggles the console dock');
   assert.ok(paletteItems({ query: 'enable', pages: PAGES, data: DATA, actions }).some((i) => i.label === 'Enable changes'));
   assert.ok(!paletteItems({ query: 'enable', pages: PAGES, data: DATA, actions: { ...actions, armed: () => true } }).some((i) => i.label === 'Enable changes'));
   assert.deepEqual(paletteItems({ query: 'zzzzqq', pages: PAGES, data: { ...DATA, entries: [] }, actions }).map((i) => i.group), []);

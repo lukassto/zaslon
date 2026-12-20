@@ -1,49 +1,26 @@
 @layer components {
+  /* A dock under the page: it grows from nothing to a fixed height, so the page above gets shorter and nothing jumps. */
   .z-console {
     background: var(--c-surface);
-    border-inline-start: 0 solid var(--c-border);
+    border-top: 0 solid var(--c-border);
     display: flex;
     flex: none;
     flex-direction: column;
     font-family: var(--ff-mono);
     font-size: var(--fs-12);
+    height: 0;
     min-height: 0;
     min-width: 0;
     opacity: 0;
     overflow: hidden;
-    transition: width var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0) linear var(--dur-drawer);
+    transition: height var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0) linear var(--dur-drawer);
     visibility: hidden;
-    width: 0;
   }
-  .z-console > * {
-    min-width: var(--sz-470);
-  }
-  .z-shell[data-console="open"][data-dock="split"] .z-console {
-    border-inline-start-width: var(--bw-1);
+  .z-shell[data-console="open"] .z-console {
+    border-top-width: var(--bw-1);
+    height: min(var(--sz-300), 45%);
     opacity: 1;
-    transition: width var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0);
-    visibility: visible;
-    width: var(--sz-470);
-  }
-  .z-shell[data-dock="drawer"] .z-console {
-    border-inline-start-width: var(--bw-1);
-    bottom: 0;
-    box-shadow: var(--sh-side);
-    inset-inline-end: 0;
-    opacity: 1;
-    position: absolute;
-    top: 0;
-    transform: translateX(104%);
-    transition: transform var(--dur-180) var(--ease-in), visibility var(--dur-0) linear var(--dur-180);
-    width: min(var(--sz-520), 100%);
-    z-index: var(--z-6);
-  }
-  .z-shell[data-dock="drawer"] .z-console > * {
-    min-width: 0;
-  }
-  .z-shell[data-dock="drawer"][data-console="open"] .z-console {
-    transform: none;
-    transition: transform var(--dur-drawer) var(--ease-spring), visibility var(--dur-0);
+    transition: height var(--dur-drawer) var(--ease-out), opacity var(--dur-mid) var(--ease-out), visibility var(--dur-0);
     visibility: visible;
   }
   .z-console__top {
@@ -167,18 +144,5 @@
   }
   .z-console__form:focus-within {
     box-shadow: var(--sh-inset-border);
-  }
-  @media (max-width: 760px) {
-    .z-shell[data-dock="split"] .z-console {
-      inset: 0;
-      position: fixed;
-      width: 100%;
-      z-index: var(--z-8);
-    }
-  }
-  @media (max-width: 760px) {
-    .z-shell[data-dock="split"] .z-console > * {
-      min-width: 0;
-    }
   }
 }

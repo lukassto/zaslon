@@ -7,7 +7,6 @@ import { hasState } from '../lib/dom.js';
 import { setWriteGate } from '../lib/writegate.js';
 import * as buttonMod from '../components/button/index.js';
 import * as chipMod from '../components/chip/index.js';
-import * as tileMod from '../components/tile/index.js';
 import * as ringMod from '../components/ring/index.js';
 import * as dialogMod from '../components/dialog/index.js';
 import * as toastMod from '../components/toast/index.js';
@@ -217,6 +216,19 @@ test('Button: a write button runs at once without a gate, and waits for the gate
   } finally {
     setWriteGate(null);
   }
+});
+
+test('Tabs: a column is a list of sub-pages that the vertical arrows move through, with no indicator', () => {
+  const seen = [];
+  const tabs = ui.Tabs({ dir: 'column', items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], value: 'a', onChange: (v) => seen.push(v) });
+  document.body.appendChild(tabs.el);
+  assert.equal(tabs.el.dataset.dir, 'column');
+  assert.equal(tabs.el.getAttribute('aria-orientation'), 'vertical');
+  assert.equal(tabs.el.querySelector('.z-tabs__indicator'), null);
+  const [a, b] = /** @type {HTMLElement[]} */ ([...tabs.el.querySelectorAll('.z-tabs__tab')]);
+  a.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  b.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+  assert.deepEqual(seen, ['b', 'a']);
 });
 
 test('Tabs: a count is the badge, the one place the colour for what waits is used', () => {

@@ -40,7 +40,7 @@ function consoleStore(storage) {
     get() {
       try {
         const v = JSON.parse(storage.get('zaslon-ui-console') ?? 'null');
-        return v ? { open: Boolean(v.open), dock: v.dock === 'drawer' ? 'drawer' : 'split' } : null;
+        return v ? { open: Boolean(v.open) } : null;
       } catch {
         return null;
       }
@@ -77,13 +77,13 @@ export async function createApp({ api, admin, env, systemLight, root, storage, p
   keepMode(theme, storage);
   /** @type {ReturnType<typeof ui.Shell> | null} */ let shell = null;
   /** @type {ReturnType<typeof createChrome> | null} */ let chrome = null;
-  const consoleCtl = new ConsoleController({ api, go: services.go, store: consoleStore(storage), onState: ({ open, dock }) => { shell?.setConsole(open, dock); chrome?.setConsoleOpen(open); } });
+  const consoleCtl = new ConsoleController({ api, go: services.go, store: consoleStore(storage), onState: ({ open }) => { shell?.setConsole(open); chrome?.setConsoleOpen(open); } });
   const drawer = createExplainDrawer({ api, go: services.go, onConsole: (e) => consoleCtl.show(e) });
-  const palette = createPalette({ api, pages, actions: { go: services.go, openEntry: (id) => void api.explain(id).then((x) => x && host.openEntry(x.entry)), enableChanges: () => void services.guard.toggle(true), armed: () => services.guard.isArmed() } });
+  const palette = createPalette({ api, pages, actions: { go: services.go, openEntry: (id) => void api.explain(id).then((x) => x && host.openEntry(x.entry)), enableChanges: () => void services.guard.toggle(true), toggleConsole: () => consoleCtl.toggle(), armed: () => services.guard.isArmed() } });
   const makeChrome = () => createChrome({ pages, product: { version: info.version }, guard: services.guard, api, theme, onMode: (mode) => storage.set(MODE_KEY, mode), onSearch: () => void palette.open(), onConsole: () => consoleCtl.toggle(), onHelp: () => void showKeyboardHelp(pages) });
   chrome = makeChrome();
   shell = ui.Shell({ sidebar: chrome.sidebar, title: pages[0].title, hint: pages[0].hint, statusbar: chrome.statusbar, banner: chrome.banner, console: consoleCtl.pane.el, drawer: drawer.el });
-  shell.setConsole(consoleCtl.isOpen(), consoleCtl.pane.dock());
+  shell.setConsole(consoleCtl.isOpen());
   chrome.setConsoleOpen(consoleCtl.isOpen());
   services.bindWriteView(chrome.writeView);
   root.appendChild(shell.el);

@@ -121,7 +121,6 @@
     "--sh-inset-mark",
     "--sh-palette",
     "--sh-ring-select",
-    "--sh-savebar",
     "--sh-side",
     "--sh-toast",
     "--sh-underline-text",
@@ -167,7 +166,6 @@
     "--sz-4",
     "--sz-44",
     "--sz-440",
-    "--sz-470",
     "--sz-48",
     "--sz-52",
     "--sz-520",
@@ -192,7 +190,6 @@
     "--sz-statusbar",
     "--z-1",
     "--z-5",
-    "--z-6",
     "--z-8",
     "--z-99"
   ],
@@ -252,7 +249,6 @@
     "--sh-inset-mark",
     "--sh-palette",
     "--sh-ring-select",
-    "--sh-savebar",
     "--sh-side",
     "--sh-toast",
     "--sh-underline-text"

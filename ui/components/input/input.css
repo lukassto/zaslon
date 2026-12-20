@@ -59,6 +59,7 @@
     flex: 1 1 var(--sz-220);
   }
   .z-formrow .z-input {
+    max-width: 100%;
     width: var(--sz-220);
   }
   @media (max-width: 760px) {

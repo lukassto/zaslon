@@ -1,7 +1,20 @@
 @layer components {
   .z-explain {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: var(--sp-8);
+    min-height: 100%;
+  }
+  .z-explain__foot {
+    background: var(--c-surface);
+    border-top: var(--bw-1) solid var(--c-border-subtle);
+    bottom: 0;
+    display: flex;
+    gap: var(--sp-8);
+    justify-content: flex-end;
+    margin-block: auto calc(-1 * var(--sp-16));
+    padding-block: var(--sp-12);
+    position: sticky;
   }
   .z-explain__head {
     align-items: center;

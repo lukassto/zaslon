@@ -81,12 +81,6 @@ test('no lint suppression anywhere', () => {
   for (const text of all) assert.ok(!/stylelint-disable|eslint-disable/.test(text));
 });
 
-test('the facts of the Today line sit in a fixed three-column grid, so a long sentence wraps in its own cell', () => {
-  const css = readFileSync(`${ROOT}components/stats/stats.css`, 'utf8');
-  assert.match(css, /\.z-stats\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0, 1\.5fr\) repeat\(2, minmax\(0, 1fr\)\)/s);
-  assert.match(css, /\.z-stats__by\s*\{[^}]*grid-column:\s*1 \/ -1/s, 'the breakdown spans the row');
-});
-
 test('the trusted hosts grid drops the type and the scope on a narrow page and keeps the note', () => {
   const css = readFileSync(`${ROOT}components/hostrow/hostrow.css`, 'utf8');
   const narrow = css.slice(css.indexOf('@container view (max-width: 980px)'), css.indexOf('@media (max-width: 760px)'));

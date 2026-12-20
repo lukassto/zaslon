@@ -7,7 +7,6 @@ import { MANIFEST, entry } from '../manifest.js';
 import { hasState } from '../lib/dom.js';
 import * as buttonMod from '../components/button/index.js';
 import * as chipMod from '../components/chip/index.js';
-import * as tileMod from '../components/tile/index.js';
 import * as ringMod from '../components/ring/index.js';
 import * as dialogMod from '../components/dialog/index.js';
 import * as toastMod from '../components/toast/index.js';
@@ -62,9 +61,8 @@ test('Shell: the page header, console dock and the place for the page', () => {
   assert.equal(shell.el.querySelectorAll('.z-pageheader .z-button[data-variant="primary"]').length, 1);
   shell.place(ui.Tag('page'));
   assert.ok(shell.el.querySelector('.z-shell__content .z-tag'));
-  shell.setConsole(true, 'drawer');
+  shell.setConsole(true);
   assert.equal(shell.el.dataset.console, 'open');
-  assert.equal(shell.el.dataset.dock, 'drawer');
   assert.ok(shell.el.querySelector('.z-shell__body .z-shell__view'));
   assert.ok(shell.el.querySelector(':scope > .z-statusbar'), 'the status bar closes the frame');
 });
@@ -98,6 +96,10 @@ test('Logo: drawn mark or sanitised image, name', () => {
   assert.ok(ui.Logo().querySelector('.z-logo__mark'));
   assert.equal(ui.Logo({ src: 'data:image/svg+xml;utf8,x' }).querySelector('img')?.getAttribute('alt'), '');
   assert.equal(ui.LogoName('Harbor Guard').textContent, 'Harbor Guard');
+  const lockup = ui.Logo({ size: 'lockup' });
+  assert.equal(lockup.dataset.size, 'lockup');
+  assert.equal(lockup.getAttribute('role'), 'img', 'the lockup is one image with a name, painted by CSS');
+  assert.equal(lockup.querySelector('.z-logo__mark'), null);
 });
 
 test('Icon: every name draws, an unknown name draws nothing', () => {
@@ -135,25 +137,13 @@ test('Feed, Feedrow', () => {
   assert.equal(row.querySelector('.z-feedrow__cmd')?.textContent, sample('feedrow').cmd);
 });
 
-test('Form rows, sections and the save bar', () => {
+test('Form rows and sections', () => {
   const input = ui.Input({ label: 'n' });
   const row = ui.FormRow({ label: 'Idle', hint: 'minutes', control: input, narrow: true });
   assert.ok(input.classList.contains('z-formrow__number'));
   assert.equal(row.querySelector('b')?.textContent, 'Idle');
   assert.equal(ui.FormStatic('0.3.0').textContent, '0.3.0');
   assert.equal(ui.Form([ui.FormSection({ title: 'General', rows: [row] })]).querySelector('h3')?.textContent, 'General');
-  const calls = [];
-  const bar = ui.Savebar({ onSave: () => calls.push('save'), onDiscard: () => calls.push('discard') });
-  bar.setCount(2);
-  assert.ok(hasState(bar.el, 'on'));
-  assert.equal(bar.el.getAttribute('aria-hidden'), 'false');
-  const [discard, save] = /** @type {HTMLElement[]} */ ([...bar.el.querySelectorAll('button')]);
-  discard.click();
-  save.click();
-  assert.deepEqual(calls, ['discard', 'save']);
-  assert.ok(save.hasAttribute('data-write'));
-  bar.setCount(0);
-  assert.equal(hasState(bar.el, 'on'), false);
 });
 
 test('Codeblock renders command text only and highlights the span', () => {
