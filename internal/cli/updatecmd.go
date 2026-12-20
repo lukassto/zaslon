@@ -7,8 +7,10 @@ import (
 	"net/url"
 	"regexp"
 	"runtime"
+	"strconv"
 	"time"
 
+	"github.com/lukassto/zaslon/internal/banner"
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/update"
 	"github.com/lukassto/zaslon/internal/version"
@@ -16,6 +18,9 @@ import (
 
 // releasePath is the shape of update.url: the GitHub API address of the latest
 // release of a repository.
+// envColumns is the variable shells set to the width of the terminal.
+const envColumns = "COLUMNS"
+
 var releasePath = regexp.MustCompile(`^/repos/([A-Za-z0-9._-]+/[A-Za-z0-9._-]+)/releases/latest$`)
 
 // updateCmd is `zaslon update`. The flags belong to internal/update, which
@@ -64,12 +69,24 @@ func (c updateCmd) build(res config.Resolved) (*update.Command, error) {
 		Validator:      update.SettingsValidator{},
 		Clock:          clock{now: c.Now},
 		Prompter:       update.NewReaderPrompter(cfg, c.In, c.Out, c.Platform.StdinTTY),
+		Screen:         c.updateScreen(),
 		Env:            c.Getenv,
 		Platform:       update.Platform{GOOS: c.Platform.GOOS, GOARCH: runtime.GOARCH},
 		Target:         c.Platform.Binary,
 		ProjectDir:     c.projectDir(),
 		CurrentVersion: version.Version,
 	})
+}
+
+// updateScreen tells the update what the output is. The rich look needs a
+// colour terminal, the same test as the banner: not a terminal, NO_COLOR and
+// TERM=dumb all give plain lines.
+func (c updateCmd) updateScreen() update.Screen {
+	width, _ := strconv.Atoi(c.Getenv(envColumns))
+	return update.Screen{
+		Rich:  banner.DetectMode(c.Getenv, c.Platform.StdoutTTY) != banner.None,
+		Width: width, Home: c.Platform.Home, Sleep: time.Sleep,
+	}
 }
 
 // applySettings maps update.url and update.timeout to the update config. A

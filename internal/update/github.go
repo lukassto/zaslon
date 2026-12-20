@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"time"
 )
 
 // GitHub reads releases from the GitHub REST API and downloads assets. It is
@@ -29,6 +30,7 @@ type apiRelease struct {
 	TagName    string     `json:"tag_name"`
 	Body       string     `json:"body"`
 	HTMLURL    string     `json:"html_url"`
+	Published  string     `json:"published_at"`
 	Draft      bool       `json:"draft"`
 	Prerelease bool       `json:"prerelease"`
 	Assets     []apiAsset `json:"assets"`
@@ -88,6 +90,10 @@ func (g *GitHub) decode(data []byte) (Release, error) {
 	rel := Release{
 		Tag: ar.TagName, Version: v, PageURL: ar.HTMLURL, Prerelease: ar.Prerelease,
 		Notes: cleanNotes(ar.Body, g.cfg.Limits.NotesBytes),
+	}
+	// A missing or odd date is left out, the release is still valid.
+	if t, err := time.Parse(time.RFC3339, ar.Published); err == nil {
+		rel.Published = t
 	}
 	for _, a := range ar.Assets {
 		rel.Assets = append(rel.Assets, Asset(a))

@@ -132,7 +132,7 @@ func TestDryRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "Dry run") || !strings.Contains(out, "Fixes things.") {
+	if !strings.Contains(out, "Dry run") || strings.Contains(out, "Fixes things.") {
 		t.Fatalf("out = %s", out)
 	}
 	if len(f.prompter.asked) != 0 || len(f.runner.calls) != 0 || f.targetContent() != oldBinary || len(f.leftovers()) != 0 {
@@ -140,21 +140,21 @@ func TestDryRun(t *testing.T) {
 	}
 }
 
-func TestNotesShownBeforeQuestion(t *testing.T) {
+func TestQuestionDefaultsToYes(t *testing.T) {
 	f := newFixture(t, linux)
 	out, err := f.run()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(f.prompter.asked) != 1 || !strings.Contains(f.prompter.asked[0], "1.2.0") || !strings.Contains(out, "Fixes things.") {
-		t.Fatalf("asked = %v", f.prompter.asked)
+	if len(f.prompter.asked) != 1 || !strings.Contains(f.prompter.asked[0], "[Y/n]") || !f.prompter.defaults[0] || strings.Contains(out, "Fixes things.") {
+		t.Fatalf("asked = %v defaults = %v\n%s", f.prompter.asked, f.prompter.defaults, out)
 	}
 }
 
 func TestReleaseNotesCannotInjectEscapes(t *testing.T) {
 	f := newFixture(t, linux)
-	f.notes = "ok\x1b[2J\x1b]0;pwned\x07 \u202egnp.exe"
-	out, err := f.run("--dry-run")
+	f.notes = "### Features\n\n* ok\x1b[2J\x1b]0;pwned\x07 \u202egnp.exe"
+	out, err := f.run("--notes")
 	if err != nil {
 		t.Fatal(err)
 	}

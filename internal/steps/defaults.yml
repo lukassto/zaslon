@@ -1,0 +1,45 @@
+# The look of a list of steps on a terminal: shapes, symbols, timings and
+# escape sequences. The wording belongs to the command that shows the steps.
+# Escape sequences are written as \u001b.
+
+# The space in front of every line, the width of the label column and the gap
+# after it.
+indent: "  "
+label_width: 13
+gap: ""
+# The progress bar.
+bar:
+  width: 18
+  filled: "█"
+  empty: "░"
+# The symbol in front of a step line.
+glyphs:
+  pending: "○"
+  skipped: "–"
+  ok: "✓"
+  warn: "!"
+  fail: "✗"
+# Shown instead of the symbols when the output is no colour terminal.
+plain_marks:
+  ok: "[ok]"
+  warn: "[warn]"
+  fail: "[fail]"
+animation:
+  # The running step cycles through these, one frame per tick.
+  spinner: ["◜", "◠", "◝", "◞", "◡", "◟"]
+  # A finished step shows these in turn before its final symbol.
+  finish: ["◯", "◉"]
+  tick: 70ms
+  finish_frame: 50ms
+# Escape sequences. {n} is a line count.
+style:
+  ok: "\u001b[32m"
+  warn: "\u001b[33m"
+  fail: "\u001b[31m"
+  dim: "\u001b[2m"
+  bold: "\u001b[1m"
+  hide_cursor: "\u001b[?25l"
+  show_cursor: "\u001b[?25h"
+  reset: "\u001b[0m"
+  cursor_up: "\u001b[{n}A"
+  clear_line: "\u001b[2K"

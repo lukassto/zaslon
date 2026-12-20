@@ -16,6 +16,7 @@ func (c Config) Validate() error {
 		c.validateAssets(),
 		c.validateCommands(),
 		c.PostInstall.validate(),
+		c.Notes.validate(),
 	)
 }
 

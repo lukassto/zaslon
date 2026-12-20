@@ -314,7 +314,7 @@ cli.usage.notify: |
              nothing and reads no credential.
 
 cli.usage.update: |
-  usage: zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation]
+  usage: zaslon update [--check] [--dry-run] [--yes] [--force] [--version X.Y.Z] [--skip-attestation] [--notes]
 
   Replaces this binary with a verified release. Run "zaslon update --help" for
   the flags and the checks. Only a person may run it.

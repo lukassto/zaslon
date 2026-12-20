@@ -163,3 +163,18 @@ post_install:
   # Doctor exit codes: failures, and warnings only.
   failure_exit_code: 2
   warning_exit_code: 1
+
+# How `zaslon update --notes` and the count line read the release notes. The
+# look of the step list is in internal/steps.
+notes:
+  # Used when the terminal width is not known.
+  default_width: 80
+  # Marks the end of a line that was cut to the width.
+  ellipsis: "…"
+  # Release note sections that count as new things and as fixes, as the
+  # release tool names them.
+  new_sections: [Features]
+  fixed_sections: [Bug Fixes]
+  entry_indent: "    "
+  # Scopes that are acronyms and show in capitals ("CLI:" and not "Cli:").
+  acronyms: [cli, ui, mcp, ci, api]

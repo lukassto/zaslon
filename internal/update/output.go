@@ -20,6 +20,8 @@ func (p printer) raw(s string) {
 	fmt.Fprintln(p.w, s)
 }
 
+func (p printer) blank() { fmt.Fprintln(p.w) }
+
 func (p printer) question(key string, kv ...string) string {
 	return p.text.Text(key, kv...)
 }

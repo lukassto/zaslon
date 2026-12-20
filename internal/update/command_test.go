@@ -31,10 +31,13 @@ func TestUpdateTarGz(t *testing.T) {
 	if left := f.leftovers(); len(left) != 1 || left[0] != "zaslon.bak" {
 		t.Fatalf("leftovers = %v", left)
 	}
-	for _, want := range []string{"Release notes for 1.2.0", "Fixes things.", "Updated to 1.2.0"} {
+	for _, want := range []string{"zaslon 1.0.0 to 1.2.0", "[ok]   Installed", "previous kept as zaslon.bak"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}
+	}
+	if strings.Contains(out, "Fixes things.") {
+		t.Errorf("the notes are shown only on request:\n%s", out)
 	}
 }
 
@@ -163,7 +166,7 @@ func TestGhMissingIsReportedNotFatal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
-	want := "Verified: sha256 of the archive, cosign signature of checksums.txt. NOT checked: GitHub attestation of the archive (gh is not installed)."
+	want := "[warn] Attestation  not checked (gh is not installed)"
 	if !strings.Contains(out, want) || f.targetContent() != newBinary {
 		t.Fatalf("output:\n%s", out)
 	}
@@ -173,7 +176,7 @@ func TestGhLoggedOutIsReportedNotFatal(t *testing.T) {
 	f := newFixture(t, linux)
 	f.failTool("gh", "auth", "You are not logged in")
 	out, err := f.run("--yes")
-	if err != nil || !strings.Contains(out, "NOT checked: GitHub attestation of the archive (gh is not logged in).") {
+	if err != nil || !strings.Contains(out, "[warn] Attestation  not checked (gh is not logged in)") {
 		t.Fatalf("err = %v\n%s", err, out)
 	}
 }
@@ -181,9 +184,13 @@ func TestGhLoggedOutIsReportedNotFatal(t *testing.T) {
 func TestEveryCheckPassedIsNamed(t *testing.T) {
 	f := newFixture(t, linux)
 	out, err := f.run("--yes")
-	want := "Verified: sha256 of the archive, cosign signature of checksums.txt, GitHub attestation of the archive."
-	if err != nil || !strings.Contains(out, want) || strings.Contains(out, "NOT checked") {
+	if err != nil || strings.Contains(out, "not checked") {
 		t.Fatalf("err = %v\n%s", err, out)
+	}
+	for _, want := range []string{"[ok]   Signature    cosign", "[ok]   Checksum     sha256", "[ok]   Attestation  GitHub"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
 	}
 }
 
@@ -195,7 +202,7 @@ func TestSkipAttestationNamesWhatIsStillVerified(t *testing.T) {
 	}
 	for _, want := range []string{
 		"WARNING: the GitHub attestation of the archive is NOT verified (--skip-attestation). Still verified: the cosign signature of checksums.txt and the SHA-256 of the archive.",
-		"NOT checked: GitHub attestation of the archive (skipped by request).",
+		"[warn] Attestation  not checked (skipped by request)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)

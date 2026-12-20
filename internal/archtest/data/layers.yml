@@ -27,6 +27,7 @@ packages:
   internal/fakesecret: {layer: base, may_import: []}
   internal/version:   {layer: leaf, may_import: []}
   internal/banner:    {layer: leaf, may_import: []}
+  internal/steps:     {layer: leaf, may_import: []}
   internal/osfs:      {layer: leaf, may_import: []}
   internal/zhome:     {layer: leaf, may_import: []}
   internal/testproc:  {layer: leaf, may_import: []}
@@ -73,7 +74,7 @@ packages:
   internal/rulestore: {layer: app, may_import: [internal/policy, internal/semver]}
   internal/notifysend: {layer: app, may_import: [internal/notify]}
   internal/notifydigest: {layer: app, may_import: [internal/approval, internal/audit, internal/notify]}
-  internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings]}
+  internal/update:    {layer: app, may_import: [internal/osfs, internal/semver, internal/settings, internal/steps]}
   internal/popup:     {layer: app, may_import: []}
   internal/uidata:    {layer: app, may_import: [internal/audit, internal/uiapi]}
   internal/mcpanalyst: {layer: app, may_import: [internal/uiapi]}
@@ -87,6 +88,7 @@ packages:
       - internal/audit
       - internal/auth
       - internal/banner
+      - internal/steps
       - internal/blast
       - internal/canary
       - internal/cmdsummary
