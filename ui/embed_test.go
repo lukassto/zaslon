@@ -48,3 +48,28 @@ func TestEmbedCoversTheModuleGraph(t *testing.T) {
 		t.Errorf("the module graph has only %d files, the walk is not following imports", len(seen))
 	}
 }
+
+// TestIndexNamesAnEmbeddedIcon keeps the tab icon served: a browser that finds
+// no icon link asks for /favicon.ico and gets a 404.
+func TestIndexNamesAnEmbeddedIcon(t *testing.T) {
+	index, err := fs.ReadFile(Files, "index.html")
+	if err != nil {
+		t.Fatalf("index.html is not embedded: %v", err)
+	}
+	icon := regexp.MustCompile(`<link rel="icon" href="([^"]+)"`).FindStringSubmatch(string(index))
+	if icon == nil {
+		t.Fatal("index.html names no icon")
+	}
+	svg, err := fs.ReadFile(Files, icon[1])
+	if err != nil {
+		t.Fatalf("%s is named but not embedded: %v", icon[1], err)
+	}
+	for _, want := range []string{"prefers-color-scheme:dark", "#fff", "#000"} {
+		if !strings.Contains(string(svg), want) {
+			t.Errorf("%s lacks %q: the icon must show on dark and light tab bars", icon[1], want)
+		}
+	}
+	if !strings.Contains(string(index), "<title>Zaslon Dashboard</title>") {
+		t.Error("the page title is not Zaslon Dashboard")
+	}
+}

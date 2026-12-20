@@ -23,6 +23,7 @@
     letter-spacing: var(--ls-01);
   }
   .z-sidebar__brand .z-logo {
+    color: var(--c-text);
     height: var(--sz-22);
     width: var(--sz-22);
   }
