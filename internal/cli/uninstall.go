@@ -15,6 +15,7 @@ func (c uninstallCmd) Run(_ context.Context, args []string) int {
 	fs.StringVar(&f.scope, "scope", string(settings.ScopeUser), "")
 	fs.BoolVar(&f.dryRun, "dry-run", false, "")
 	fs.BoolVar(&f.yes, "yes", false, "")
+	fs.BoolVar(&f.diff, "diff", false, "")
 	if done, code := c.parse(fs, args, "cli.usage.uninstall"); done {
 		return code
 	}
@@ -36,5 +37,6 @@ func (c uninstallCmd) Run(_ context.Context, args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	return c.apply(plan, f, "uninstall")
+	code, _ := c.apply(plan, f, "uninstall")
+	return code
 }

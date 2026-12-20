@@ -91,10 +91,10 @@ The refusal reads environment variables that the host sets, and a process can un
 ## init
 
 ```sh
-zaslon init [--scope user|project|local|managed] [--binary PATH] [--skill] [--dry-run] [--yes]
+zaslon init [--scope user|project|local|managed] [--binary PATH] [--skill] [--dry-run] [--diff] [--yes]
 ```
 
-Registers the PreToolUse and PostToolUse hooks in the host settings with `onFailure: block`, and the UserPromptSubmit hook (`hook prompt`) without matcher and without `onFailure`. The prompt hook is an observer: argument provenance uses it to learn values you typed yourself, and a failure there never blocks your prompt. `uninstall` removes all three, and `doctor` warns when the prompt hook is missing. It prints a unified diff first, writes a backup next to the file and asks for confirmation on a terminal.
+Registers the PreToolUse and PostToolUse hooks in the host settings with `onFailure: block`, and the UserPromptSubmit hook (`hook prompt`) without matcher and without `onFailure`. The prompt hook is an observer: argument provenance uses it to learn values you typed yourself, and a failure there never blocks your prompt. `uninstall` removes all three, and `doctor` warns when the prompt hook is missing. It shows what changes first, writes a backup next to the file and asks for confirmation on a terminal. On a colour terminal the change is a short summary: how many hooks go into the file, one dim line per event with its full command (every command that gets registered stays visible), the note that the agent can edit the file as one amber line, and the question `Add the hooks? [y/N]` with the same default. `--diff` shows the full unified diff there instead. Without a colour terminal the full unified diff is always printed and the question names the file. After the answer, each action gets a step line: the backup of an existing file (`Backed up`), the hooks (`Hooks added`) and, with `--skill`, the skill (`Skill added`). A last line names the next command, `zaslon doctor`. On a colour terminal the header shows the block Z mark with the version, the scope and the file (the home directory as `~`), the steps are listed up front, the running one spins and a failed one shows a cross with `failed`, the reason follows on standard error. Without a terminal, with `NO_COLOR` or with `TERM=dumb` every step is one plain line (`[ok]`, `[fail]`) without escape sequences. The questions, their defaults and the exit codes are the same in both looks.
 
 | Flag | Meaning |
 |---|---|
@@ -102,6 +102,7 @@ Registers the PreToolUse and PostToolUse hooks in the host settings with `onFail
 | `--binary PATH` | Absolute path of the binary to register. Default: the running binary. |
 | `--skill` | Also install the read-only `zaslon-learn` skill, see [agent skill](../agents/skill.md). It goes to the skills folder of the scope (`user` or `project` or `local`) and asks first. |
 | `--dry-run` | Print the diff, change nothing. |
+| `--diff` | Show the full unified diff on a colour terminal too. There the default is a short summary. |
 | `--yes` | Do not ask. Required when stdin is not a terminal. |
 
 `--scope managed` targets the system policy of the machine: Zaslon writes its own file `managed-settings.d/50-zaslon.json` in the managed settings directory (`/Library/Application Support/ClaudeCode` on macOS, `/etc/claude-code` on Linux, `C:\Program Files\ClaudeCode` on Windows). It also leaves the managed Zaslon config file `zaslon-managed.yml` to the administrator, see [managed config file](policy.md#managed-config-file): `init` never writes it. It prints the diff and the exact target path and writes only where the process can already write. It never runs `sudo` and never asks for a password. When it cannot write, it prints what an administrator has to do. `--dry-run` always works. The confirmation comes from the terminal, `--yes` does not replace it, and an agent session is refused.
@@ -109,10 +110,10 @@ Registers the PreToolUse and PostToolUse hooks in the host settings with `onFail
 ## uninstall
 
 ```sh
-zaslon uninstall [--scope user|project|local|managed] [--dry-run] [--yes]
+zaslon uninstall [--scope user|project|local|managed] [--dry-run] [--diff] [--yes]
 ```
 
-Removes every Zaslon hook from the host settings, with the same diff and backup as `init`. The flags mean the same, except that the confirmation always comes from the terminal and `--yes` does not replace it. `--scope managed` changes only `managed-settings.d/50-zaslon.json` and follows the rules of `init --scope managed`.
+Removes every Zaslon hook from the host settings, with the same summary or diff, backup and step lines as `init`, and the same `--diff` flag (`Backed up`, `Hooks removed`) and a closing line that says no hook is left in the file. The flags mean the same, except that the confirmation always comes from the terminal and `--yes` does not replace it. `--scope managed` changes only `managed-settings.d/50-zaslon.json` and follows the rules of `init --scope managed`.
 
 ## doctor
 
@@ -120,7 +121,7 @@ Removes every Zaslon hook from the host settings, with the same diff and backup 
 zaslon doctor [--json] [--update-check] [--timing] [--message-ids]
 ```
 
-Checks the host registration and Zaslon itself: policy (the rule files and the [wrappers file](policy.md#command-wrappers)), state directory, audit chain, binary and user. The user check warns when the process runs as root, because the policy is [stricter as root](policy.md#running-as-root). Each line is `ok`, `warn` or `FAIL`, with a fix for everything that is not ok.
+Checks the host registration and Zaslon itself: policy (the rule files and the [wrappers file](policy.md#command-wrappers)), state directory, audit chain, binary and user. The user check warns when the process runs as root, because the policy is [stricter as root](policy.md#running-as-root). Each line is `ok`, `warn` or `FAIL`, with a fix for everything that is not ok. On a colour terminal the output has the header with the block Z mark and one line per check, printed as the check finishes: a green check mark for a check that passed (its title only), an amber `!` for a warning and a red cross for a failure, each of the last two with its detail and a dim fix line below. The last line is the summary without the zero parts, for example `24 ok`, `23 ok, 1 warning` or `22 ok, 1 warning, 1 failure`. Without a terminal, with `NO_COLOR` or with `TERM=dumb` the output is the plain text with the `[ ok ]` badges and all details. `--json` is the same in both cases. The exit codes do not depend on the look.
 
 | Flag | Meaning |
 |---|---|
@@ -723,7 +724,7 @@ Every run is also appended to `runs.jsonl` in the state directory, which keeps t
 
 `windows list` shows the time permissions the popup created, `windows revoke ID` ends one and `windows revoke-all` ends all.
 
-`notifier install` builds `~/Applications/Zaslon.app`, a small helper that posts the popup's side notifications with the Zaslon icon, and `notifier remove` deletes it. Only you run these commands. The helper is compiled on your Mac with the system tools `osacompile`, `plutil` and `codesign`, signed ad hoc and never distributed. Without it, or when it fails, notifications go through `osascript` as before. See [the permission popup](../tutorials/permission-popup.md#notifications-with-the-zaslon-icon).
+`notifier install` and `notifier remove` show their one action as a step line in the same look as `init` (`Helper built`, `Helper gone`), with a failed step as a cross and the reason on standard error. `notifier install` builds `~/Applications/Zaslon.app`, a small helper that posts the popup's side notifications with the Zaslon icon, and `notifier remove` deletes it. Only you run these commands. The helper is compiled on your Mac with the system tools `osacompile`, `plutil` and `codesign`, signed ad hoc and never distributed. Without it, or when it fails, notifications go through `osascript` as before. See [the permission popup](../tutorials/permission-popup.md#notifications-with-the-zaslon-icon).
 
 The popup keeps its own files in `<config dir>/popup`, readable only by you. An optional `config.toml` and `tokens.toml` there are merged over the packaged defaults, and an unknown key is an error. Learn suggestions in the window are off by default: set `[learn] enabled = true` to let the window ask `zaslon learn --match` for a suggestion. The popup runs only on macOS and has no network code.
 

@@ -126,3 +126,27 @@ func TestRunContainsBrokenChecks(t *testing.T) {
 		t.Error("exit code must be 2")
 	}
 }
+
+func TestSummaryCompactOmitsZeroParts(t *testing.T) {
+	mk := func(ok, warn, fail int) Report {
+		var r Report
+		for range ok {
+			r.Entries = append(r.Entries, Entry{Result: Result{Status: OK}})
+		}
+		for range warn {
+			r.Entries = append(r.Entries, Entry{Result: Result{Status: Warn}})
+		}
+		for range fail {
+			r.Entries = append(r.Entries, Entry{Result: Result{Status: Fail}})
+		}
+		return r
+	}
+	for want, r := range map[string]Report{
+		"24 ok": mk(24, 0, 0), "23 ok, 1 warning": mk(23, 1, 0), "22 ok, 1 warning, 1 failure": mk(22, 1, 1),
+		"20 ok, 2 warnings, 2 failures": mk(20, 2, 2), "0 ok, 1 failure": mk(0, 0, 1),
+	} {
+		if got := SummaryCompact(r); got != want {
+			t.Errorf("SummaryCompact = %q, want %q", got, want)
+		}
+	}
+}

@@ -49,6 +49,9 @@ func (c doctorCmd) Run(ctx context.Context, args []string) int {
 	}
 	checks = append(checks, doctor.HostChecks(c.hostEnv(res.Config, hint, *messageIDs))...)
 	checks = append(checks, c.zaslonChecks(res)...)
+	if !*asJSON && c.stepScreen().Rich {
+		return c.runRich(ctx, checks, *messageIDs).ExitCode()
+	}
 	rep := doctor.RunWith(ctx, checks, *messageIDs)
 	if *asJSON {
 		if err := doctor.RenderJSON(c.Out, rep); err != nil {

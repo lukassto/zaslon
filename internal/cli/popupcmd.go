@@ -11,6 +11,7 @@ import (
 	"github.com/lukassto/zaslon/internal/popup"
 	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/secrets"
+	"github.com/lukassto/zaslon/internal/version"
 )
 
 // popupFolder is the name of the popup's state directory below the config root.
@@ -43,7 +44,7 @@ func (c popupCmd) popupEnv(ctx context.Context) popup.Env {
 	}
 	return popup.Env{
 		Getenv: c.Getenv, Now: c.Now, Home: c.Platform.Home, StateDir: state,
-		Stdin: c.In, Stdout: c.Out, Stderr: c.Err, Binary: c.Platform.Binary,
+		Stdin: c.In, Stdout: c.Out, Stderr: c.Err, Binary: c.Platform.Binary, Version: version.Version, Screen: c.stepScreen(),
 		Osascript: osascript, Afplay: afplay,
 		Matcher: c.popupMatcher(ctx), Reviewer: c.popupReviewer(),
 	}

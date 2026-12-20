@@ -136,16 +136,44 @@ func RenderText(w io.Writer, r Report, color bool) error {
 			b.WriteString(c.Text("render.fix") + clean(e.Fix) + "\n")
 		}
 	}
-	ok, warn, fail := r.Counts()
-	b.WriteString("\n" + c.Text("render.summary",
-		"ok", strconv.Itoa(ok),
-		"warn", strconv.Itoa(warn), "warn_word", plural(&c, warn, "word.warning", "word.warnings"),
-		"fail", strconv.Itoa(fail), "fail_word", plural(&c, fail, "word.failure", "word.failures")) + "\n")
+	b.WriteString("\n" + SummaryLine(r) + "\n")
 	if _, err := io.WriteString(w, b.String()); err != nil {
 		return fmt.Errorf("write the report: %w", err)
 	}
 	return nil
 }
+
+// SummaryLine is the counts of a report in one line, such as "12 ok, 1
+// warning, 0 failures". A renderer of its own uses it so that the wording lives
+// in one place.
+func SummaryLine(r Report) string {
+	c := MustDefaults()
+	ok, warn, fail := r.Counts()
+	return c.Text("render.summary",
+		"ok", strconv.Itoa(ok),
+		"warn", strconv.Itoa(warn), "warn_word", plural(&c, warn, "word.warning", "word.warnings"),
+		"fail", strconv.Itoa(fail), "fail_word", plural(&c, fail, "word.failure", "word.failures"))
+}
+
+// SummaryCompact is SummaryLine without the parts that are zero: "24 ok",
+// "23 ok, 1 warning", "22 ok, 1 warning, 1 failure". The ok part always stays.
+func SummaryCompact(r Report) string {
+	c := MustDefaults()
+	ok, warn, fail := r.Counts()
+	parts := []string{c.Text("render.part_ok", "count", strconv.Itoa(ok))}
+	if warn > 0 {
+		parts = append(parts, c.Text("render.part_warn", "count", strconv.Itoa(warn), "word", plural(&c, warn, "word.warning", "word.warnings")))
+	}
+	if fail > 0 {
+		parts = append(parts, c.Text("render.part_fail", "count", strconv.Itoa(fail), "word", plural(&c, fail, "word.failure", "word.failures")))
+	}
+	return strings.Join(parts, c.Text("render.parts_sep"))
+}
+
+// Clean is the text of a check made safe for a terminal: one line, free of
+// control and bidirectional characters. Text that came from files on disk goes
+// through it before a renderer prints it.
+func Clean(s string) string { return clean(s) }
 
 func plural(c *Config, n int, one, many string) string {
 	if n == 1 {

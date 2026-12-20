@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/lukassto/zaslon/internal/settings"
+	"github.com/lukassto/zaslon/internal/steps"
 )
 
 // skillName is the folder and the name of the shipped skill.
@@ -57,10 +58,26 @@ func (c initCmd) installSkill(f settingsFlags) int {
 	case !f.yes && !c.ttyAnswer("init", "cli.init.skill_confirm", "path", target):
 		return ExitFail
 	}
-	if err := c.FS.WriteFile(target, data, privateFileMode); err != nil {
+	return c.writeSkill(target, data)
+}
+
+// writeSkill writes the confirmed skill file and shows it as one step.
+func (c initCmd) writeSkill(target string, data []byte) int {
+	sv, err := c.stepView(stepSkill)
+	if err != nil {
 		return c.fail(err)
 	}
-	c.printf(c.Out, "cli.init.skill_done", "path", target)
+	if sv.Rich() {
+		c.line(c.Out, "")
+	}
+	sv.Begin()
+	defer sv.End()
+	if err := c.FS.WriteFile(target, data, privateFileMode); err != nil {
+		sv.Fail(c.Msg.Text("cli.setup.failed"))
+		sv.End()
+		return c.fail(err)
+	}
+	sv.Finish(stepSkill, steps.OK, c.tilde(target))
 	return ExitOK
 }
 

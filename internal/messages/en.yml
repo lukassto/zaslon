@@ -48,7 +48,7 @@ cli.usage.main: |
   Run "zaslon <command> -h" for the flags of a command.
 
 cli.usage.init: |
-  usage: zaslon init [--scope user|project|local|managed] [--binary PATH] [--skill] [--dry-run] [--yes]
+  usage: zaslon init [--scope user|project|local|managed] [--binary PATH] [--skill] [--dry-run] [--diff] [--yes]
 
   Registers the PreToolUse and PostToolUse hooks in the host settings. It
   prints a unified diff first, writes a backup next to the file and asks for
@@ -60,6 +60,7 @@ cli.usage.init: |
     --skill       also install the read-only zaslon-learn skill for agents into
                   the skills folder of the scope (user or project, asks first)
     --dry-run     print the diff and change nothing
+    --diff        show the full diff on a colour terminal too (the default there is a short summary)
     --yes         do not ask, required when stdin is not a terminal
 
   The managed scope is the system policy of this machine: Zaslon writes its
@@ -73,10 +74,10 @@ cli.usage.init: |
   refused.
 
 cli.usage.uninstall: |
-  usage: zaslon uninstall [--scope user|project|local|managed] [--dry-run] [--yes]
+  usage: zaslon uninstall [--scope user|project|local|managed] [--dry-run] [--diff] [--yes]
 
   Removes every Zaslon hook from the host settings. Same safety as init: diff,
-  backup, confirmation. The managed scope follows the rules of zaslon init
+  backup, confirmation. --diff shows the full diff on a colour terminal. The managed scope follows the rules of zaslon init
   --scope managed: it changes only managed-settings.d/50-zaslon.json, writes
   only where this process can already write, and needs a confirmation on the
   terminal.
@@ -365,9 +366,35 @@ cli.refuse_agent: >-
 
 cli.init.bad_scope: 'unknown scope "{scope}", use user, project, local or managed'
 cli.init.unchanged: "{path} already has the Zaslon hooks, nothing to do."
-cli.init.done: "Registered the Zaslon hooks in {path}. Run zaslon doctor to check the setup."
 cli.uninstall.unchanged: "{path} has no Zaslon hooks, nothing to do."
-cli.uninstall.done: "Removed the Zaslon hooks from {path}."
+cli.uninstall.done: "No Zaslon hooks left in {path}."
+cli.setup.header_init: "zaslon {version} · set up"
+cli.setup.header_uninstall: "zaslon {version} · uninstall"
+cli.setup.header_doctor: "zaslon {version} · doctor"
+cli.setup.header_detail: "{scope} scope · {path}"
+cli.doctor.header_detail: "{count} checks"
+cli.setup.plan_add_one: "adds {count} hook to {path}"
+cli.setup.plan_add_many: "adds {count} hooks to {path}"
+cli.setup.plan_remove_one: "removes {count} hook from {path}"
+cli.setup.plan_remove_many: "removes {count} hooks from {path}"
+cli.setup.plan_hook: "→ {command}"
+cli.setup.confirm_add: "Add the hooks? [y/N] "
+cli.setup.skipped: "skipped"
+cli.setup.failed: "failed"
+cli.setup.backup: "Back up"
+cli.setup.backup_done: "Backed up"
+cli.setup.backup_running: "copying the old file…"
+cli.setup.hooks_add: "Add hooks"
+cli.setup.hooks_add_done: "Hooks added"
+cli.setup.hooks_add_running: "writing…"
+cli.setup.hooks_remove: "Remove hooks"
+cli.setup.hooks_remove_done: "Hooks removed"
+cli.setup.hooks_remove_running: "writing…"
+cli.setup.skill: "Add skill"
+cli.setup.skill_done: "Skill added"
+cli.setup.skill_running: "writing…"
+cli.setup.init_next: "Check the setup with "
+cli.setup.init_next_command: "zaslon doctor"
 cli.managed.no_location: "no managed settings location is known for {goos}"
 cli.managed.target: "Target file: {path}"
 cli.managed.cannot_write: "This process cannot write {path}: {error}"
@@ -391,7 +418,6 @@ cli.settings.aborted: "Aborted, nothing was written."
 cli.settings.need_yes: >-
   zaslon: stdin is not a terminal, so nobody can confirm. Run this in a
   terminal yourself, or pass --yes after reading the diff with --dry-run.
-cli.settings.backup: "Backup of the old file: {path}"
 
 # ---- hook ----------------------------------------------------------------
 
@@ -1303,7 +1329,6 @@ cli.init.skill_scope: "the zaslon-learn skill cannot be installed for the scope 
 cli.init.skill_unchanged: "skill {path} is already up to date"
 cli.init.skill_dry_run: "would install the zaslon-learn skill to {path}"
 cli.init.skill_confirm: "Install the read-only zaslon-learn skill to {path}? [y/N] "
-cli.init.skill_done: "installed the zaslon-learn skill to {path}"
 
 # ---- doctor --timing ----------------------------------------------------------
 

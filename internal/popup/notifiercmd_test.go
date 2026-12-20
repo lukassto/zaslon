@@ -11,6 +11,8 @@ import (
 
 	"github.com/lukassto/zaslon/internal/popup/notifier"
 	"github.com/lukassto/zaslon/internal/popup/proc"
+	"github.com/lukassto/zaslon/internal/steps"
+	"github.com/lukassto/zaslon/internal/steps/stepstest"
 )
 
 // bundleMaker stands in for the macOS tools: osacompile creates the bundle files.
@@ -37,7 +39,7 @@ func TestNotifierInstallAndRemoveCommands(t *testing.T) {
 	if code := app.Run([]string{"notifier", "install"}); code != ExitOK || !notifier.Installed(dir) {
 		t.Fatalf("install: exit %d, installed %v, stderr %q", code, notifier.Installed(dir), r.errs.String())
 	}
-	if !strings.Contains(r.out.String(), dir) {
+	if !strings.Contains(r.out.String(), "~/Applications/"+notifier.AppName) {
 		t.Errorf("install output = %q", r.out.String())
 	}
 	r.out.Reset()
@@ -45,7 +47,7 @@ func TestNotifierInstallAndRemoveCommands(t *testing.T) {
 		t.Errorf("remove: exit %d", code)
 	}
 	r.out.Reset()
-	if code := app.Run([]string{"notifier", "remove"}); code != ExitOK || !strings.Contains(r.out.String(), "No notification helper") {
+	if code := app.Run([]string{"notifier", "remove"}); code != ExitOK || !strings.Contains(r.out.String(), "nothing to remove") {
 		t.Errorf("remove again: exit %d, out %q", code, r.out.String())
 	}
 	for _, args := range [][]string{{"notifier"}, {"notifier", "nope"}, {"notifier", "install", "x"}} {
@@ -119,5 +121,77 @@ func TestDoctorReportsTheNotifier(t *testing.T) {
 	app.Run([]string{"doctor"})
 	if !strings.Contains(r.out.String(), "FAIL  notification helper") {
 		t.Errorf("a foreign folder at the path passed: %s", r.out.String())
+	}
+}
+
+func TestNotifierStepLines(t *testing.T) {
+	r := newRig(t)
+	var calls []string
+	r.env.Process = bundleMaker(&calls)
+	r.env.Version = "1.2.3"
+	r.env.Screen = steps.Screen{Rich: true}
+	app, _ := New(r.env)
+	if code := app.Run([]string{"notifier", "install"}); code != ExitOK {
+		t.Fatalf("install: exit %d, stderr %q", code, r.errs.String())
+	}
+	out := r.out.String()
+	scr := strings.ReplaceAll(stepstest.Screen(out), r.env.Home, "<tmp>")
+	for _, want := range []string{"zaslon 1.2.3 · notification helper", "~/Applications/Zaslon.app", "✓ Helper built", "The first notification may ask once"} {
+		if !strings.Contains(scr, want) {
+			t.Errorf("screen lacks %q:\n%s", want, scr)
+		}
+	}
+	if !strings.Contains(out, "\x1b[?25l") || !strings.HasSuffix(strings.TrimRight(out, "\n"), "\x1b[?25h") && !strings.Contains(out, "\x1b[?25h") {
+		t.Error("the cursor was not hidden and restored")
+	}
+	dumpLook(t, "popup.txt", scr)
+
+	r.out.Reset()
+	if code := app.Run([]string{"notifier", "remove"}); code != ExitOK {
+		t.Fatalf("remove: exit %d", code)
+	}
+	scr = strings.ReplaceAll(stepstest.Screen(r.out.String()), r.env.Home, "<tmp>")
+	if !strings.Contains(scr, "✓ Helper gone") {
+		t.Errorf("remove screen:\n%s", scr)
+	}
+	dumpLook(t, "popup-remove.txt", scr)
+
+	r.env.Screen = steps.Screen{}
+	r.out.Reset()
+	app, _ = New(r.env)
+	app.Run([]string{"notifier", "install"})
+	if strings.ContainsRune(r.out.String(), '\x1b') || !strings.Contains(r.out.String(), "[ok]   Helper built") {
+		t.Errorf("plain output = %q", r.out.String())
+	}
+	dumpLook(t, "popup-plain.txt", strings.ReplaceAll(r.out.String(), r.env.Home, "<tmp>"))
+}
+
+func TestNotifierInstallFailureShowsTheCross(t *testing.T) {
+	r := newRig(t)
+	r.env.Process = func([]string, time.Duration) (proc.Result, error) {
+		return proc.Result{Code: 1, Stderr: "no compiler"}, nil
+	}
+	r.env.Screen = steps.Screen{Rich: true}
+	app, _ := New(r.env)
+	if code := app.Run([]string{"notifier", "install"}); code != ExitFailure {
+		t.Fatalf("exit %d", code)
+	}
+	scr := stepstest.Screen(r.out.String())
+	if !strings.Contains(scr, "✗ Build helper") || !strings.Contains(scr, "failed") || !strings.Contains(r.errs.String(), "no compiler") {
+		t.Errorf("screen:\n%s\nstderr %q", scr, r.errs.String())
+	}
+	if !strings.Contains(r.out.String(), "\x1b[?25h") {
+		t.Error("the cursor was not restored")
+	}
+}
+
+// dumpLook writes a screen for review when SETUP_LOOK_DIR names a folder. The
+// variable does not start with the prefix of the product variables.
+func dumpLook(t *testing.T, name, screen string) {
+	t.Helper()
+	if dir, ok := os.LookupEnv("SETUP_LOOK_DIR"); ok && dir != "" {
+		if err := stepstest.Dump(dir, name, screen); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

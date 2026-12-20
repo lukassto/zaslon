@@ -19,11 +19,21 @@ type Config struct {
 	Indent     string `yaml:"indent"`
 	LabelWidth int    `yaml:"label_width"`
 	Gap        string `yaml:"gap"`
+	RowGap     string `yaml:"row_gap"`
+	Mark       Mark   `yaml:"mark"`
 	Bar        Bar    `yaml:"bar"`
 	Glyphs     Glyphs `yaml:"glyphs"`
 	PlainMarks Marks  `yaml:"plain_marks"`
 	Animation  Anim   `yaml:"animation"`
 	Style      Style  `yaml:"style"`
+}
+
+// Mark is the block Z mark: three lines and the gap before the text beside it.
+type Mark struct {
+	Top    string `yaml:"top"`
+	Mid    string `yaml:"mid"`
+	Bottom string `yaml:"bottom"`
+	Gap    string `yaml:"gap"`
 }
 
 // Bar is the progress bar.
@@ -100,6 +110,9 @@ func (c Config) validateShapes() error {
 	var errs []error
 	if c.LabelWidth <= 0 || c.Bar.Width <= 0 {
 		errs = append(errs, errors.New("label_width and bar.width must be positive"))
+	}
+	if m := c.Mark; m.Top == "" || m.Mid == "" || m.Bottom == "" {
+		errs = append(errs, errors.New("mark needs top, mid and bottom"))
 	}
 	if c.Bar.Filled == "" || c.Bar.Empty == "" {
 		errs = append(errs, errors.New("bar needs filled and empty"))

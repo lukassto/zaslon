@@ -7,6 +7,16 @@
 indent: "  "
 label_width: 13
 gap: ""
+# The space between the label column and the detail of a row of a list that was
+# never animated, such as the checks of a diagnosis.
+row_gap: "  "
+# The block Z mark beside the title of a command, with the gap before the text
+# next to it.
+mark:
+  top: "▀▀▀▀█"
+  mid: " ▄▀ "
+  bottom: "█▄▄▄▄"
+  gap: "   "
 # The progress bar.
 bar:
   width: 18
