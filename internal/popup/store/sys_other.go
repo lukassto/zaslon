@@ -5,6 +5,7 @@ package store
 import (
 	"errors"
 	"os"
+	"time"
 )
 
 // errUnsupported is returned where the popup's state store cannot be trusted.
@@ -16,4 +17,4 @@ var errUnsupported = errors.New("the popup state store is not supported on this 
 func OwnedByUser(os.FileInfo) bool { return false }
 
 // lockExclusive always fails here, which keeps every write fail closed.
-func lockExclusive(*os.File) error { return errUnsupported }
+func lockExclusive(*os.File, time.Duration) error { return errUnsupported }

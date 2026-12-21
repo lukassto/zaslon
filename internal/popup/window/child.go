@@ -12,9 +12,9 @@ import (
 
 const maxStderrBytes = 8192
 
-// Child is a started window script. The hook reads its first stdout line and nothing else.
+// Child is a started window script. The hook reads the first two stdout lines (started, then the answer) and nothing else.
 type Child interface {
-	// FirstLine returns the first line ("" for no output at all); timedOut is true when none came in time.
+	// FirstLine returns the next line of stdout ("" at its end); timedOut is true when none came in time.
 	FirstLine(timeout time.Duration) (line string, timedOut bool)
 	// Finish waits for the exit and returns its code; ended is false (after a kill) when it does not end.
 	Finish(timeout time.Duration) (code int, ended bool)
@@ -55,10 +55,17 @@ func Spawn(args []string) (Child, error) {
 		_ = errFile.Close()
 		return nil, err //nolint:wrapcheck // only the failure is reported
 	}
-	c := &osChild{cmd: cmd, err: errFile, first: make(chan string, 1)}
+	c := &osChild{cmd: cmd, err: errFile, first: make(chan string, 2)}
 	go func() {
-		line, _ := bufio.NewReader(out).ReadString('\n')
-		c.first <- line
+		// At most two lines matter: the started marker, then the answer.
+		r := bufio.NewReader(out)
+		for range 2 {
+			line, err := r.ReadString('\n')
+			c.first <- line
+			if err != nil {
+				return
+			}
+		}
 	}()
 	return c, nil
 }

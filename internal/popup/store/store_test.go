@@ -6,6 +6,7 @@
 package store
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -203,7 +204,7 @@ func timeOf(sec float64) time.Time { return time.Unix(int64(sec), 0) }
 
 func TestSlotsAreExclusiveReleasedAndGoStale(t *testing.T) {
 	dir := t.TempDir()
-	clk := &clockBox{now: 2000000}
+	clk := &clockBox{now: float64(time.Now().Unix())}
 	s := NewSlots(dir, clk.read, 2, 600)
 	first, p0, err := s.Claim()
 	second, p1, err2 := s.Claim()
@@ -229,9 +230,28 @@ func TestSlotsAreExclusiveReleasedAndGoStale(t *testing.T) {
 	}
 }
 
+// A shutdown without a battery leaves slot files, and the clock may come back set
+// earlier than they are. Such a file is a leftover, not a live position.
+func TestSlotsFromBeforeAClockStepBackAreTakenOver(t *testing.T) {
+	dir := t.TempDir()
+	clk := &clockBox{now: float64(time.Now().Unix())}
+	s := NewSlots(dir, clk.read, 1, 600)
+	_, path, err := s.Claim()
+	if err != nil || path == "" {
+		t.Fatalf("claim: %q %v", path, err)
+	}
+	if slot, got, _ := s.Claim(); got != "" || slot != 0 {
+		t.Fatalf("a live position was taken over: %d %q", slot, got)
+	}
+	clk.now -= 3600 // the clock came back an hour earlier
+	if slot, got, _ := s.Claim(); got != path || slot != 0 {
+		t.Errorf("a slot file from the future blocked the position: %d %q", slot, got)
+	}
+}
+
 func TestSlotsAreNeverSharedByConcurrentClaims(t *testing.T) {
 	dir := t.TempDir()
-	clk := &clockBox{now: 2000000}
+	clk := &clockBox{now: float64(time.Now().Unix())}
 	s := NewSlots(dir, clk.read, 20, 600)
 	got := make(chan int, 20)
 	var wg sync.WaitGroup
@@ -315,5 +335,29 @@ func TestProjectWindowCoversNestedFolders(t *testing.T) {
 		if (want == "") == ok || (ok && got.Project != want) {
 			t.Errorf("FindProject(%q) = %q %v, want %q", project, got.Project, ok, want)
 		}
+	}
+}
+
+// A holder that is alive but stuck must not block a write for ever: the write
+// fails after the wait, so the hook still reports its answer.
+func TestStateLockWaitIsBounded(t *testing.T) {
+	dir := t.TempDir()
+	holder, err := os.OpenFile(filepath.Join(dir, lockFile), os.O_CREATE|os.O_RDWR, FileMode)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Close()
+	if err := lockExclusive(holder, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	w := Windows{dir: dir, clock: func() float64 { return 1 }, maxSecs: 60, lockWait: 80 * time.Millisecond}
+	start := time.Now()
+	err = w.AddProject("/p", 5)
+	if !errors.Is(err, ErrLockBusy) || time.Since(start) > 2*time.Second {
+		t.Errorf("err = %v after %v", err, time.Since(start))
+	}
+	_ = holder.Close() // the holder ends: the lock is free again
+	if err := w.AddProject("/p", 5); err != nil {
+		t.Errorf("after the holder ended: %v", err)
 	}
 }

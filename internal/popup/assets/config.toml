@@ -20,6 +20,10 @@ reminder_max_minutes = 0
 open_session = true
 # Extra seconds the hook waits for the first line of the window script.
 first_line_grace_seconds = 5
+# Seconds the hook waits for the window script to say its window is up. A script that does not
+# get there (no display after wake, a login screen) is killed and Claude Code's normal prompt
+# asks at once, instead of after wait_seconds.
+start_wait_seconds = 15
 # Show a quiet notification when a time window answers a request without a popup.
 notify_on_window_allow = false
 # Show a quiet notification when a project window answers a request without a popup.
