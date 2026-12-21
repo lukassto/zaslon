@@ -514,7 +514,11 @@ func TestHostActionIsPreparedByTheHookFromItsEnvironment(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t)
-			r.setEnv(tc.env)
+			env := map[string]string{"CLAUDE_PROJECT_DIR": r.project}
+			for k, v := range tc.env {
+				env[k] = v
+			}
+			r.setEnv(env)
 			if tc.config != "" {
 				if err := os.MkdirAll(r.env.StateDir, 0o700); err != nil {
 					t.Fatal(err)
@@ -564,6 +568,39 @@ func TestHostileSessionAndCwdNeverReachTheAction(t *testing.T) {
 		for _, arg := range step {
 			if strings.ContainsAny(arg, "\n") || strings.Contains(arg, "Calculator") || strings.Contains(arg, "--bad") {
 				t.Errorf("hostile value in %q", step)
+			}
+		}
+	}
+}
+
+// The reminder raises the window of the session's folder, and the header names it, even when
+// the call ran in another folder.
+func TestReminderOpensTheSessionFolderWhenTheCallRunsElsewhere(t *testing.T) {
+	r := newRig(t)
+	session, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.setEnv(map[string]string{"TERM_PROGRAM": "vscode", "CLAUDE_PROJECT_DIR": session})
+	r.hook("Bash", `{"command":"git push"}`)
+	req := r.runner.calls[0]
+	if req.Open == nil || len(req.Open.Steps) == 0 || req.Open.Steps[0][len(req.Open.Steps[0])-1] != session {
+		t.Fatalf("action %+v, want the session folder %s", req.Open, session)
+	}
+	if req.Project != filepath.Base(session) || !strings.Contains(req.PathFull, "\n") {
+		t.Errorf("header %q, tooltip %q", req.Project, req.PathFull)
+	}
+}
+
+func TestReminderRaisesOnlyTheAppWhenNoSessionFolderIsKnown(t *testing.T) {
+	r := newRig(t)
+	r.setEnv(map[string]string{"TERM_PROGRAM": "vscode"})
+	r.hook("Bash", `{"command":"git push"}`)
+	req := r.runner.calls[0]
+	for _, step := range req.Open.Steps {
+		for _, arg := range step {
+			if arg == r.project {
+				t.Errorf("the call's folder reached a program: %v", step)
 			}
 		}
 	}

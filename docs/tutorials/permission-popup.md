@@ -85,7 +85,7 @@ With `popup.open_session = true` (the default) the reminder has a second button,
 
 | Host | Button | What it does |
 |---|---|---|
-| VS Code | Open session | Raises the project window, then opens the session through the extension's URI handler. |
+| VS Code | Open session | Raises the window that has the session's folder open, then opens the session through the extension's URI handler. VS Code asks once whether the extension may open the link; choose "Do not ask again for this extension" to end the question. |
 | iTerm2 | Open session | Selects the session with the unique id of `ITERM_SESSION_ID`. |
 | WezTerm | Open session | Activates the pane with `wezterm cli`, when wezterm is at a configured absolute path, then brings the app forward. Otherwise Open WezTerm. |
 | Cursor, Windsurf, VS Code Insiders, VSCodium | Open Cursor and so on | Raises the project window. The URI scheme of their extension is not confirmed, so there is no exact session. |

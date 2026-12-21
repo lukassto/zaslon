@@ -55,6 +55,7 @@ type HostAction struct {
 // reminder can do for each.
 type Hosts struct {
 	BundleEnv       string                `toml:"bundle_env"`
+	ProjectDirEnv   string                `toml:"project_dir_env"`
 	PaneEnv         string                `toml:"pane_env"`
 	ItermEnv        string                `toml:"iterm_env"`
 	EnvPass         []string              `toml:"env_pass"`

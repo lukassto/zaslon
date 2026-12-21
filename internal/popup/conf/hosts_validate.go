@@ -20,7 +20,7 @@ const (
 
 // Placeholders are the only names a step may use. The hook fills each one from a
 // validated value; a step with a value that is missing or fails its check is not offered.
-var Placeholders = []string{"bundle_id", "scheme", "cwd", "session_id", "pane_id", "iterm_guid", "program"} //nolint:gochecknoglobals // read-only table, never modified
+var Placeholders = []string{"bundle_id", "scheme", "project_dir", "session_id", "pane_id", "iterm_guid", "program"} //nolint:gochecknoglobals // read-only table, never modified
 
 var (
 	bundlePattern      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,127}$`)
@@ -36,7 +36,7 @@ func (h Hosts) validate() error {
 	problems := make([]error, 0, 4+len(h.EnvPass)+len(h.Actions)+len(h.Apps))
 	problems = append(problems,
 		between("hosts.action_timeout_ms", h.ActionTimeoutMS, 1, maxActionTimeoutMS),
-		envName("hosts.bundle_env", h.BundleEnv), envName("hosts.pane_env", h.PaneEnv), envName("hosts.iterm_env", h.ItermEnv))
+		envName("hosts.bundle_env", h.BundleEnv), envName("hosts.project_dir_env", h.ProjectDirEnv), envName("hosts.pane_env", h.PaneEnv), envName("hosts.iterm_env", h.ItermEnv))
 	for _, n := range h.EnvPass {
 		problems = append(problems, envName("hosts.env_pass", n))
 	}
