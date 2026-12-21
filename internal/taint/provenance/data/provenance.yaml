@@ -8,6 +8,7 @@ limits:
   max_values: 200             # remembered per output
   max_entries: 512            # per session, the oldest is evicted first
   max_user: 256               # values the user typed, per session
+  max_user_tokens: 512        # words of the user's prompts, per session
   max_file_bytes: 262144      # of the state file
   max_value_bytes: 512        # a longer value is not a candidate
   max_project_file_bytes: 2097152  # of one project file read for twins
@@ -22,6 +23,16 @@ thresholds:
   min_package: 3
   min_command: 12
   min_email: 6
+
+# Words of the user's prompt. A package name or a command that the page showed
+# is not new when every word of it was typed by the user.
+tokens:
+  separators: "\"'`()<>[]{},;|&=@+:"
+  min: 3                      # shorter words are not kept
+  command_min: 6              # a command counts as typed when its words of this length were
+  # Words of a command that are not a value. Flags are skipped too. Unlisted
+  # words only make a command count as not typed, which is the strict side.
+  generic_words: [install, checkout, switch, update, upgrade, remove, uninstall, global, origin, branch, commit, remote, restore, rebase, merge, publish, corepack, docker, python3, python, source, create, delete, config, select, version]
 
 files:
   suffix: ".prov.json"        # next to the taint state of the session

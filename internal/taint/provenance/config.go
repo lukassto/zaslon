@@ -23,6 +23,7 @@ type Config struct {
 		MaxValues      int   `yaml:"max_values"`
 		MaxEntries     int   `yaml:"max_entries"`
 		MaxUser        int   `yaml:"max_user"`
+		MaxTokens      int   `yaml:"max_user_tokens"`
 		MaxFile        int64 `yaml:"max_file_bytes"`
 		MaxValue       int   `yaml:"max_value_bytes"`
 		MaxProjectFile int64 `yaml:"max_project_file_bytes"`
@@ -37,6 +38,19 @@ type Config struct {
 		Command int `yaml:"min_command"`
 		Email   int `yaml:"min_email"`
 	} `yaml:"thresholds"`
+	// Tokens controls how the words of the user's prompt are kept.
+	Tokens struct {
+		// Separators are the characters that cut a text into words, besides white space.
+		Separators string `yaml:"separators"`
+		// Min is the length below which a word is not kept.
+		Min int `yaml:"min"`
+		// CommandMin is the length from which a word of a command must have
+		// been typed by the user for the command to count as typed.
+		CommandMin int `yaml:"command_min"`
+		// GenericWords are program and subcommand names that a command needs
+		// whatever it is about, so the user does not have to have typed them.
+		GenericWords []string `yaml:"generic_words"`
+	} `yaml:"tokens"`
 	Files struct {
 		Suffix    string      `yaml:"suffix"`
 		LockName  string      `yaml:"lock_name"`
@@ -106,7 +120,8 @@ func (c Config) validate() error {
 	l := c.Limits
 	for name, v := range map[string]int{
 		"max_text_bytes": l.MaxText, "max_input_bytes": l.MaxInput, "max_values": l.MaxValues,
-		"max_entries": l.MaxEntries, "max_user": l.MaxUser, "max_value_bytes": l.MaxValue,
+		"max_entries": l.MaxEntries, "max_user": l.MaxUser, "max_user_tokens": l.MaxTokens,
+		"token_min": c.Tokens.Min, "token_command_min": c.Tokens.CommandMin, "max_value_bytes": l.MaxValue,
 		"max_tool": l.MaxTool, "fingerprint_bytes": l.FingerprintLen, "key_bytes": l.KeyLen,
 	} {
 		if v <= 0 {

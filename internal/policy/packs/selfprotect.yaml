@@ -353,7 +353,7 @@ rules:
     verdict: deny
     locked: true
     commands: [zaslon]
-    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear, ui]
+    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear, ui, hook]
     reason: "`zaslon {verb}` changes how the guard behaves. A person must run it outside the agent session."
     intent: "run zaslon {verb} from inside an agent session"
     alternative: Ask the user to run the command in their own terminal.
@@ -366,6 +366,7 @@ rules:
         - "./bin/zaslon update"
         - "zaslon ui"
         - "zaslon ui install"
+        - "echo '{}' | zaslon hook prompt"
       not_match:
         - "zaslon explain 'ls -la'"
         - "zaslon doctor"

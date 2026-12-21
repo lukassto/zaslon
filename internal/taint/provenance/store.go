@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/lukassto/zaslon/internal/taint"
 )
@@ -34,6 +35,9 @@ type file struct {
 	Seq     int      `json:"seq"`
 	Entries []entry  `json:"entries"`
 	User    []string `json:"user"`
+	// Tokens are keyed fingerprints of the words of the user's prompts. A
+	// version that does not know the field ignores it and keeps today's strictness.
+	Tokens []string `json:"tokens,omitempty"`
 	// Fetched has one fingerprint per fetch of an origin, repeated per fetch.
 	// A version that does not know the field ignores it and applies no stance.
 	Fetched []string `json:"fetched,omitempty"`
@@ -167,6 +171,50 @@ func (s *Store) NoteUser(session string, vals []Value) error {
 	})
 }
 
+// NoteTokens remembers the words of a prompt the user wrote. The caller must
+// only pass text that the host reported as typed by the human: nothing the
+// agent writes may reach this record.
+func (s *Store) NoteTokens(session string, words []string) error {
+	if len(words) == 0 {
+		return nil
+	}
+	return s.update(session, func(f *file, key []byte) {
+		for _, w := range words {
+			fp := s.fingerprint(key, kindToken, w)
+			if !slices.Contains(f.Tokens, fp) {
+				f.Tokens = append(f.Tokens, fp)
+			}
+		}
+		if over := len(f.Tokens) - s.cfg.Limits.MaxTokens; over > 0 {
+			f.Tokens = slices.Clone(f.Tokens[over:])
+		}
+	})
+}
+
+// typed reports whether the user wrote every significant word of a package
+// name or command. A value without such words is never typed.
+func (s *Store) typed(f file, key []byte, v Value) bool {
+	shortest := s.cfg.Tokens.Min
+	switch v.Kind {
+	case KindPackage:
+	case KindCommand:
+		shortest = s.cfg.Tokens.CommandMin
+	case KindURL, KindHost, KindIP, KindEmail, KindPath, kindToken:
+		return false
+	}
+	n := 0
+	for _, w := range words(v.Text, s.cfg.Tokens.Separators, shortest) {
+		if v.Kind == KindCommand && (strings.HasPrefix(w, "-") || slices.Contains(s.cfg.Tokens.GenericWords, w)) {
+			continue
+		}
+		n++
+		if !slices.Contains(f.Tokens, s.fingerprint(key, kindToken, w)) {
+			return false
+		}
+	}
+	return n > 0
+}
+
 // NoteFetched counts one fetch of an origin. A session that has no state yet
 // has no search result to match, so it gets no file from this: a fetch alone
 // must not create state.
@@ -213,6 +261,9 @@ func (s *Store) Match(session string, vals []Value) ([]Hit, error) {
 	for _, v := range vals {
 		fp := s.fingerprint(key, v.Kind, v.Text)
 		if slices.Contains(f.User, string(v.Kind)+":"+fp) {
+			continue
+		}
+		if s.typed(f, key, v) {
 			continue
 		}
 		for _, e := range f.Entries {

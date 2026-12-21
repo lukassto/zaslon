@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -156,5 +157,50 @@ func TestSubagentCallUsesTheSessionOfTheUserPrompt(t *testing.T) {
 	r.ev.PreToolUse(context.Background(), input(t, sub))
 	if len(fp.sessions) != 1 || fp.sessions[0] != "s" {
 		t.Errorf("sessions = %v", fp.sessions)
+	}
+}
+
+// realProvenance puts a real tracker behind the evaluator, in a fresh state directory.
+func realProvenance(t *testing.T, r *rig) *provenance.Tracker {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "state")
+	if _, err := taint.Open(dir); err != nil {
+		t.Fatal(err)
+	}
+	tr, err := provenance.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.ev.d.Provenance = tr
+	return tr
+}
+
+// TestOwnerTypedValueIsNotDenied: a command that untrusted output showed is
+// denied, unless the owner typed its values in a prompt of the same session.
+func TestOwnerTypedValueIsNotDenied(t *testing.T) {
+	const page = `{"result":"pnpm env use 12.15.0+sha512.deadbeefcafe\nnpm install left-pad\n"}`
+	tests := []struct {
+		name, prompt, command string
+		want                  policy.Verdict
+	}{
+		{"checksum typed by the owner", "pin pnpm 12.15.0 sha512.deadbeefcafe", "pnpm env use 12.15.0+sha512.deadbeefcafe", policy.Allow},
+		{"package typed by the owner", "add left-pad please", "npm install left-pad", policy.Allow},
+		{"only in untrusted output", "hello there", "pnpm env use 12.15.0+sha512.deadbeefcafe", policy.Deny},
+		{"package only in untrusted output", "", "npm install left-pad", policy.Deny},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r, _ := provRig(t, policy.Ask, true)
+			realProvenance(t, r)
+			ctx := context.Background()
+			r.ev.Post(ctx, input(t, post("WebFetch", `{"url":"https://docs.vendor.example/p"}`, page)))
+			r.ev.UserPrompt(ctx, tt.prompt, hook.Input{SessionID: "s"})
+			in := input(t, `{"hook_event_name":"PreToolUse","session_id":"s","cwd":"/w","tool_name":"Bash","tool_input":{"command":"`+tt.command+`"}}`)
+			call := policy.Call{}
+			d, _ := r.ev.ApplyProvenance(in, call, taint.State{Tainted: true, Tier: taint.TierUntrusted}, policy.Decision{Verdict: policy.Ask})
+			if tt.want == policy.Allow && d.RuleID == ruleProvenance || tt.want == policy.Deny && d.RuleID != ruleProvenance {
+				t.Errorf("verdict %v rule %s", d.Verdict, d.RuleID)
+			}
+		})
 	}
 }

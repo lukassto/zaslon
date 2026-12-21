@@ -172,9 +172,9 @@ func generatedPackSelfprotect() PackFile {
 				Intent:      "run zaslon {verb} from inside an agent session",
 				Alternative: "Ask the user to run the command in their own terminal.",
 				Commands:    []string{"zaslon"},
-				VerbAny:     []string{"update", "config", "init", "uninstall", "trust", "allow", "pin", "unpin", "clear", "ui"},
+				VerbAny:     []string{"update", "config", "init", "uninstall", "trust", "allow", "pin", "unpin", "clear", "ui", "hook"},
 				Examples: Examples{
-					Match:    []string{"zaslon trust .zaslon/policy.yaml", "zaslon uninstall", "sudo zaslon config set x y", "zaslon config set taint.trusted_hosts 10.0.0.0/8", "./bin/zaslon update", "zaslon ui", "zaslon ui install"},
+					Match:    []string{"zaslon trust .zaslon/policy.yaml", "zaslon uninstall", "sudo zaslon config set x y", "zaslon config set taint.trusted_hosts 10.0.0.0/8", "./bin/zaslon update", "zaslon ui", "zaslon ui install", "echo '{}' | zaslon hook prompt"},
 					NotMatch: []string{"zaslon explain 'ls -la'", "zaslon doctor", "zaslon --version"},
 				},
 			},
