@@ -32,6 +32,7 @@ func trustHarness(t *testing.T) (*harness, *mcp.TrustStore) {
 }
 
 func TestMCPTrustGrantsAndShowsTheLaunchLine(t *testing.T) {
+	t.Parallel()
 	h, st := trustHarness(t)
 	if code := h.run("mcp", "trust", "gh"); code != 0 {
 		t.Fatalf("trust: %d %s", code, h.errb)
@@ -66,6 +67,7 @@ func TestMCPTrustGrantsAndShowsTheLaunchLine(t *testing.T) {
 }
 
 func TestMCPTrustRefusals(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		setup func(h *harness)
@@ -101,6 +103,7 @@ func TestMCPTrustRefusals(t *testing.T) {
 }
 
 func TestMCPTrustDaysAndProjectRecords(t *testing.T) {
+	t.Parallel()
 	h, st := trustHarness(t)
 	proj := filepath.Join(h.env.Platform.Cwd, app.ProjectConfigName)
 	h.fs.files[proj] = []byte(`{"mcpServers":{"db":{"command":"db-mcp"}}}`)
@@ -122,6 +125,7 @@ func TestMCPTrustDaysAndProjectRecords(t *testing.T) {
 }
 
 func TestMCPTrustConfiguredOffersEachUntrustedServer(t *testing.T) {
+	t.Parallel()
 	h, st := trustHarness(t)
 	if code := h.run("mcp", "trust", "--configured"); code != 0 {
 		t.Fatalf("%d %s", code, h.errb)
@@ -136,6 +140,7 @@ func TestMCPTrustConfiguredOffersEachUntrustedServer(t *testing.T) {
 }
 
 func TestMCPUntrustAndPrune(t *testing.T) {
+	t.Parallel()
 	h, st := trustHarness(t)
 	if code := h.run("mcp", "trust", "--configured"); code != 0 {
 		t.Fatal(h.errb.String())
@@ -172,6 +177,7 @@ func TestMCPUntrustAndPrune(t *testing.T) {
 }
 
 func TestMCPListAndStatusShowTrust(t *testing.T) {
+	t.Parallel()
 	h, _ := trustHarness(t)
 	if code := h.run("mcp", "trust", "gh", "--expires", "5d"); code != 0 {
 		t.Fatal(h.errb.String())
@@ -201,6 +207,7 @@ func TestMCPListAndStatusShowTrust(t *testing.T) {
 }
 
 func TestDoctorChecksTrust(t *testing.T) {
+	t.Parallel()
 	h, st := trustHarness(t)
 	h.run("doctor")
 	h.mustContain("stdout", h.out.String(), "MCP trust records")
@@ -223,6 +230,7 @@ func TestDoctorChecksTrust(t *testing.T) {
 }
 
 func TestTrustEventsAreAuditedAndNeverCountAsAsks(t *testing.T) {
+	t.Parallel()
 	h, _ := trustHarness(t)
 	if code := h.run("mcp", "trust", "gh"); code != 0 {
 		t.Fatal(h.errb.String())
@@ -246,6 +254,7 @@ func TestTrustEventsAreAuditedAndNeverCountAsAsks(t *testing.T) {
 }
 
 func TestMCPTrustHonoursClaudeConfigDir(t *testing.T) {
+	t.Parallel()
 	h, st := trustHarness(t)
 	dir := filepath.Join(h.root, "work-account")
 	h.fs.files[filepath.Join(dir, hostUserConfigName)] = []byte(`{"mcpServers":{"gh":{"command":"account-mcp"}}}`)
@@ -268,6 +277,7 @@ func TestMCPTrustHonoursClaudeConfigDir(t *testing.T) {
 }
 
 func TestMCPTrustRefusesARelativeClaudeConfigDir(t *testing.T) {
+	t.Parallel()
 	h, st := trustHarness(t)
 	h.vars[envClaudeConfigDir] = ".claude-work"
 	if code := h.run("mcp", "trust", "gh"); code != 1 {

@@ -60,6 +60,7 @@ func listHarness(t *testing.T) (*harness, *taint.Store) {
 }
 
 func TestTaintListHidesOldSessionsAndShowsProjectAndFlag(t *testing.T) {
+	t.Parallel()
 	h, _ := listHarness(t)
 	if code := h.run("taint", "list"); code != 0 {
 		t.Fatalf("exit %d %s", code, h.errb)
@@ -81,6 +82,7 @@ func TestTaintListHidesOldSessionsAndShowsProjectAndFlag(t *testing.T) {
 }
 
 func TestTaintListNewestFirst(t *testing.T) {
+	t.Parallel()
 	h, store := listHarness(t)
 	markWith(t, store, "oldest-recent", "first", webSrc)
 	ageSession(t, h, "oldest-recent", 5*time.Hour)
@@ -94,6 +96,7 @@ func TestTaintListNewestFirst(t *testing.T) {
 }
 
 func TestTaintListNothingRecent(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	store, _ := taint.Open(h.vars["ZASLON_STATE_DIR"])
 	markWith(t, store, "ancient", "p", fileSrc)
@@ -106,6 +109,7 @@ func TestTaintListNothingRecent(t *testing.T) {
 }
 
 func TestTaintListTruncatesSources(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	store, _ := taint.Open(h.vars["ZASLON_STATE_DIR"])
 	for _, ref := range []string{"a", "b", "c", "d", "e"} {
@@ -123,6 +127,7 @@ func TestTaintListTruncatesSources(t *testing.T) {
 }
 
 func TestTaintListJSONHasEverySession(t *testing.T) {
+	t.Parallel()
 	h, _ := listHarness(t)
 	if code := h.run("taint", "list", "--json"); code != 0 {
 		t.Fatal(h.errb)
@@ -167,6 +172,7 @@ func TestTaintListJSONHasEverySession(t *testing.T) {
 }
 
 func TestTaintListRichShowsTheMark(t *testing.T) {
+	t.Parallel()
 	h, _ := listHarness(t)
 	h.env.Platform.StdoutTTY = true
 	h.vars["TERM"] = "xterm-256color"
@@ -178,6 +184,7 @@ func TestTaintListRichShowsTheMark(t *testing.T) {
 }
 
 func TestTaintStatusShowsTheProject(t *testing.T) {
+	t.Parallel()
 	h, _ := listHarness(t)
 	if code := h.run("taint", "status", "--session", "fresh-web"); code != 0 {
 		t.Fatal(h.errb)
@@ -186,6 +193,7 @@ func TestTaintStatusShowsTheProject(t *testing.T) {
 }
 
 func TestTaintClearByPrefix(t *testing.T) {
+	t.Parallel()
 	t.Run("a unique prefix of 8", func(t *testing.T) {
 		h, store := listHarness(t)
 		h.env.Tty = ttyWith("y\n")
@@ -253,6 +261,7 @@ func TestTaintClearByPrefix(t *testing.T) {
 // A secret that a session read blocks its egress. Clearing the session must
 // remove the stored fingerprints and the session-secret source with it.
 func TestTaintClearRemovesTheSessionSecret(t *testing.T) {
+	t.Parallel()
 	h, store := listHarness(t)
 	if err := store.UpdateSidecar("blocked-secret", ".fp", func([]byte) ([]byte, error) { return []byte("x"), nil }); err != nil {
 		t.Fatal(err)
@@ -270,6 +279,7 @@ func TestTaintClearRemovesTheSessionSecret(t *testing.T) {
 }
 
 func TestTaintClearPicker(t *testing.T) {
+	t.Parallel()
 	t.Run("pick, confirm, clear", func(t *testing.T) {
 		h, store := listHarness(t)
 		h.env.Tty = ttyWith("1\ny\n")
@@ -374,6 +384,7 @@ func TestTaintClearPicker(t *testing.T) {
 }
 
 func TestTaintCutAndLabels(t *testing.T) {
+	t.Parallel()
 	for in, want := range map[string]string{"abc": "abc", "abcdefghi": "abcdefghi", "abcdefghij": "abcdefgh~", "äöüäöüäöüä": "äöüäöüäö~"} {
 		if got := cut(in, 9); got != want {
 			t.Errorf("cut(%q) = %q, want %q", in, got, want)

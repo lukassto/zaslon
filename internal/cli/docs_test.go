@@ -16,6 +16,7 @@ var longFlag = regexp.MustCompile(`--[a-z][a-z-]*`)
 // TestCLIReferenceCoversEveryCommand fails when a registered command, or a
 // long flag of its usage text, is missing from docs/reference/cli.md.
 func TestCLIReferenceCoversEveryCommand(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "..", "docs", "reference", "cli.md"))
 	if err != nil {
 		t.Fatal(err)

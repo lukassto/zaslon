@@ -49,6 +49,7 @@ func (h *harness) export(path string, args ...string) int {
 }
 
 func TestExportBundleRoundTrip(t *testing.T) {
+	t.Parallel()
 	h, path := bundleHarness(t)
 	if code := h.export(path, "--verdict", "ask", "--out", "/out/b.json"); code != 0 {
 		t.Fatalf("export %d: %s", code, h.errb)
@@ -81,6 +82,7 @@ func TestExportBundleRoundTrip(t *testing.T) {
 }
 
 func TestVerifyExportFailsClosed(t *testing.T) {
+	t.Parallel()
 	h, path := bundleHarness(t)
 	if code := h.export(path, "--out", "/out/b.json"); code != 0 {
 		t.Fatalf("export %d: %s", code, h.errb)
@@ -113,6 +115,7 @@ func TestVerifyExportFailsClosed(t *testing.T) {
 }
 
 func TestVerifyExportReadsStandardInput(t *testing.T) {
+	t.Parallel()
 	h, path := bundleHarness(t)
 	if code := h.export(path, "--out", "-"); code != 0 {
 		t.Fatalf("export %d: %s", code, h.errb)
@@ -128,6 +131,7 @@ func TestVerifyExportReadsStandardInput(t *testing.T) {
 }
 
 func TestExportBundleRefusals(t *testing.T) {
+	t.Parallel()
 	h, path := bundleHarness(t)
 	if code := h.export(path, "--out", "/out/b.json"); code != 0 {
 		t.Fatal(code)
@@ -160,6 +164,7 @@ func TestExportBundleRefusals(t *testing.T) {
 }
 
 func TestExportBundleNeedsACoveringAnchor(t *testing.T) {
+	t.Parallel()
 	h, path := bundleHarness(t)
 	appendEntries(t, path, 3) // newer than the anchor
 	if code := h.export(path, "--out", "/out/b.json"); code != 1 {
@@ -172,6 +177,7 @@ func TestExportBundleNeedsACoveringAnchor(t *testing.T) {
 }
 
 func TestExportBundleRefusesABrokenLog(t *testing.T) {
+	t.Parallel()
 	h, path := bundleHarness(t)
 	raw := readFile(t, path)
 	writeReal(t, path, strings.Replace(raw, `"verdict":"ask"`, `"verdict":"allow"`, 1))
@@ -184,6 +190,7 @@ func TestExportBundleRefusesABrokenLog(t *testing.T) {
 // TestBundleHoldsNoSecret runs a call that carries a secret through the hook
 // and exports the log: the secret is in neither the log nor the bundle.
 func TestBundleHoldsNoSecret(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	secret, err := fakesecret.Expand("{{fake:github_pat}}")
 	if err != nil {

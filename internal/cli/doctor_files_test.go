@@ -9,6 +9,7 @@ import (
 )
 
 func TestDoctorListsEveryPolicyFile(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		files []policy.FileInfo
@@ -45,6 +46,7 @@ func TestDoctorListsEveryPolicyFile(t *testing.T) {
 }
 
 func TestDoctorReportsFileFacts(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		facts  []policy.FileFactStatus

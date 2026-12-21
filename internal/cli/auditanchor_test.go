@@ -61,6 +61,7 @@ func anchorHarness(t *testing.T) (*harness, *anchorExec, string) {
 }
 
 func TestKeygenAndSignedAnchorRoundTrip(t *testing.T) {
+	t.Parallel()
 	h, _, path := anchorHarness(t)
 	if code := h.run("audit", "keygen"); code != 0 {
 		t.Fatalf("keygen %d: %s", code, h.errb)
@@ -98,6 +99,7 @@ func copyAnchors(t *testing.T, h *harness, p string) {
 }
 
 func TestVerifyAnchorCatchesWhatPlainVerifyMisses(t *testing.T) {
+	t.Parallel()
 	h, _, path := anchorHarness(t)
 	if code := h.run("audit", "anchor", "--file", path, "--no-sign", "--to-file", "/anchors/a.jsonl"); code != 0 {
 		t.Fatalf("anchor %d: %s", code, h.errb)
@@ -114,6 +116,7 @@ func TestVerifyAnchorCatchesWhatPlainVerifyMisses(t *testing.T) {
 }
 
 func TestVerifyAnchorByHash(t *testing.T) {
+	t.Parallel()
 	h, _, path := anchorHarness(t)
 	h.run("audit", "verify", "--file", path)
 	var head string
@@ -133,6 +136,7 @@ func TestVerifyAnchorByHash(t *testing.T) {
 }
 
 func TestAnchorToCommandAndPrint(t *testing.T) {
+	t.Parallel()
 	h, ex, path := anchorHarness(t)
 	if code := h.run("audit", "anchor", "--file", path, "--no-sign", "--to-command", "logger -t zaslon"); code != 0 {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -146,6 +150,7 @@ func TestAnchorToCommandAndPrint(t *testing.T) {
 }
 
 func TestAnchorAndKeygenGuards(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"audit", "anchor", "--no-sign"}, {"audit", "keygen"}} {
 		t.Run("agent "+args[1], func(t *testing.T) {
 			h, _, _ := anchorHarness(t)
@@ -189,6 +194,7 @@ func TestAnchorAndKeygenGuards(t *testing.T) {
 }
 
 func TestShowStatsExport(t *testing.T) {
+	t.Parallel()
 	h, _, path := anchorHarness(t)
 	if code := h.run("audit", "show", "--file", path, "--verdict", "ask"); code != 0 {
 		t.Fatalf("show %d: %s", code, h.errb)
@@ -224,6 +230,7 @@ func TestShowStatsExport(t *testing.T) {
 }
 
 func TestShowFollowPrintsNewEntriesAndStops(t *testing.T) {
+	t.Parallel()
 	h, _, path := anchorHarness(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -256,6 +263,7 @@ func TestShowFollowPrintsNewEntriesAndStops(t *testing.T) {
 }
 
 func TestAuditViewHandlesBrokenChain(t *testing.T) {
+	t.Parallel()
 	h, _, path := anchorHarness(t)
 	raw := readFile(t, path)
 	writeReal(t, path, strings.Replace(raw, `"rule":"rb"`, `"rule":"xx"`, 1))
@@ -267,6 +275,7 @@ func TestAuditViewHandlesBrokenChain(t *testing.T) {
 }
 
 func TestDoctorReportsProtectionLevel(t *testing.T) {
+	t.Parallel()
 	h, _, _ := anchorHarness(t)
 	h.run("doctor")
 	h.mustContain("stdout", h.out.String(), "Audit log resists a rewrite", "there is no audit log yet")

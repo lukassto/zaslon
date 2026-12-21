@@ -39,6 +39,7 @@ func (h *harness) plantYes(args ...string) int {
 }
 
 func TestCanaryPlantListCheckRemove(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -85,6 +86,7 @@ func TestCanaryPlantListCheckRemove(t *testing.T) {
 }
 
 func TestCanaryRemoveOutcomes(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		prepare func(path string)
 		want    string
@@ -115,6 +117,7 @@ func TestCanaryRemoveOutcomes(t *testing.T) {
 }
 
 func TestCanaryRefusesAgentSessions(t *testing.T) {
+	t.Parallel()
 	h := canaryHarness(t, "y")
 	h.vars["CLAUDECODE"] = "1"
 	for _, args := range [][]string{{"plant", "--yes"}, {"list"}, {"check", "x"}, {"remove", "cn_aaaaaaaaaa", "--yes"}} {
@@ -129,6 +132,7 @@ func TestCanaryRefusesAgentSessions(t *testing.T) {
 }
 
 func TestCanaryRefusesCredentialDirectories(t *testing.T) {
+	t.Parallel()
 	for _, dir := range []string{".aws", ".ssh", ".kube", ".docker", ".ssh/sub", ".AWS"} {
 		t.Run(dir, func(t *testing.T) {
 			h := canaryHarness(t, "")
@@ -154,6 +158,7 @@ func TestCanaryRefusesCredentialDirectories(t *testing.T) {
 }
 
 func TestCanaryPlantConfirmation(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		answer string
 		tty    bool
@@ -191,6 +196,7 @@ func TestCanaryPlantConfirmation(t *testing.T) {
 }
 
 func TestCanaryStdinCannotAnswer(t *testing.T) {
+	t.Parallel()
 	h := canaryHarness(t, "")
 	h.env.Tty = nil
 	h.stdin("y\n")
@@ -200,6 +206,7 @@ func TestCanaryStdinCannotAnswer(t *testing.T) {
 }
 
 func TestCanaryUsageAndErrors(t *testing.T) {
+	t.Parallel()
 	h := canaryHarness(t, "")
 	tests := []struct {
 		args []string
@@ -227,6 +234,7 @@ func TestCanaryUsageAndErrors(t *testing.T) {
 }
 
 func TestCanaryWithoutRegistryInThisBinary(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for _, args := range [][]string{{"plant", "--yes"}, {"list"}, {"check", "x"}, {"remove", "cn_aaaaaaaaaa", "--yes"}} {
 		if code := h.run(append([]string{"canary"}, args...)...); code != ExitFail {
@@ -248,6 +256,7 @@ func (h *harness) openCanaryForTest() *app.Canary {
 }
 
 func TestCanaryListShowsADamagedRegistry(t *testing.T) {
+	t.Parallel()
 	h := canaryHarness(t, "")
 	h.plantYes("--kind", "api-key")
 	records, _ := filepath.Glob(filepath.Join(h.root, "state", "canary", "*.json"))
@@ -266,6 +275,7 @@ func TestCanaryListShowsADamagedRegistry(t *testing.T) {
 }
 
 func TestHookGivesPolicyAndEvaluatorTheSameRegistry(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -294,6 +304,7 @@ func TestHookGivesPolicyAndEvaluatorTheSameRegistry(t *testing.T) {
 }
 
 func TestDoctorCanaryCheck(t *testing.T) {
+	t.Parallel()
 	h := canaryHarness(t, "")
 	res, err := shared{Env: h.env}.resolve(nil)
 	if err != nil {
@@ -329,6 +340,7 @@ func TestDoctorCanaryCheck(t *testing.T) {
 }
 
 func TestWithWarning(t *testing.T) {
+	t.Parallel()
 	answer := []byte(`{"hookSpecificOutput":{"hookEventName":"PostToolUse","updatedToolOutput":{"stdout":"x"}}}` + "\n")
 	got := string(withWarning(answer, "careful"))
 	for _, want := range []string{`"updatedToolOutput":{"stdout":"x"}`, `"additionalContext":"careful"`, `"systemMessage":"careful"`} {
@@ -344,6 +356,7 @@ func TestWithWarning(t *testing.T) {
 }
 
 func TestWithin(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		dir, base string
 		want      bool

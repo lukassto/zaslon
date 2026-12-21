@@ -16,7 +16,6 @@ import (
 
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/update"
-	"github.com/lukassto/zaslon/internal/version"
 )
 
 // releaseServer is a fake GitHub with one release whose files the test sets.
@@ -150,13 +149,8 @@ func (s *releaseServer) serve(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(rel)
 }
 
-// asBinary makes the tests run as a release binary of this version.
-func asBinary(t *testing.T, v string) {
-	t.Helper()
-	old := version.Version
-	version.Version = v
-	t.Cleanup(func() { version.Version = old })
-}
+// asBinary makes the harness run as a release binary of this version.
+func (h *harness) asBinary(v string) { h.env.Version = v }
 
 type policyManifest = policy.Manifest
 

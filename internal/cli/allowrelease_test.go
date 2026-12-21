@@ -40,6 +40,7 @@ func (h *harness) releaseID() string {
 }
 
 func TestAllowReleaseDirectory(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	dir := filepath.Join(h.root, "project", "sub")
 	if code := h.run("allow", "--dir", dir, "--for", "2h"); code != ExitOK {
@@ -63,6 +64,7 @@ func TestAllowReleaseDirectory(t *testing.T) {
 }
 
 func TestAllowReleaseDefaultsAndSubagents(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	if code := h.run("allow", "--dir", ".", "--subagents"); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -74,6 +76,7 @@ func TestAllowReleaseDefaultsAndSubagents(t *testing.T) {
 }
 
 func TestAllowReleaseSessionStoresOnlyTheHash(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	if code := h.run("allow", "--session", "sess-plain-id"); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -89,6 +92,7 @@ func TestAllowReleaseSessionStoresOnlyTheHash(t *testing.T) {
 }
 
 func TestAllowReleaseStoresTheResolvedDirectoryToo(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.EvalLinks = func(p string) (string, error) {
 		if p == "/ws/link" {
@@ -104,6 +108,7 @@ func TestAllowReleaseStoresTheResolvedDirectoryToo(t *testing.T) {
 }
 
 func TestAllowReleaseRefusals(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		args  []string
@@ -150,6 +155,7 @@ func TestAllowReleaseRefusals(t *testing.T) {
 }
 
 func TestAllowReleaseCannotBeExtended(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.run("allow", "--session", "s")
 	id := h.releaseID()
@@ -161,6 +167,7 @@ func TestAllowReleaseCannotBeExtended(t *testing.T) {
 }
 
 func TestAllowReleaseUI(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	h.env.Tty = nil // a client has no terminal and asks no question
@@ -176,6 +183,7 @@ func TestAllowReleaseUI(t *testing.T) {
 }
 
 func TestAllowReleaseUIRefusals(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		setup func(*harness)
@@ -203,6 +211,7 @@ func TestAllowReleaseUIRefusals(t *testing.T) {
 }
 
 func TestAllowReleaseUIRateLimit(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	for i := range 10 {
@@ -233,6 +242,7 @@ type footJudge struct {
 func (j footJudge) Footprint(policy.Call) policy.Footprint { return j.fp }
 
 func TestExplainShowsTheRelease(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	cwd := h.env.Platform.Cwd
 	h.env.Engine = func(EngineInput) (app.Judge, error) {
@@ -263,6 +273,7 @@ func TestExplainShowsTheRelease(t *testing.T) {
 }
 
 func TestReleaseLowersAnAskInTheHook(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.judge.decide = func(policy.Call, taint.State) policy.Decision {
 		return policy.Decision{Verdict: policy.Ask, RuleID: testRule, Reason: "force push"}
@@ -291,6 +302,7 @@ func TestReleaseLowersAnAskInTheHook(t *testing.T) {
 // decoding it into its own Entry and encoding it again, so a field it does not
 // know would make `audit verify` of that binary call the log broken.
 func TestReleaseAuditLinesVerifyWithTheOldReader(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.run("allow", "--dir", "/ws/p")
 	h.run("allow", "--session", "s1")
@@ -347,6 +359,7 @@ type oldEntry struct {
 // TestAllowWithoutReleaseFlagsIsUnchanged pins the typed form: its output, its
 // file and its usage errors stay the ones 0.1.x had.
 func TestAllowWithoutReleaseFlagsIsUnchanged(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	if code := h.run("allow", "--command", "git push --force origin main", "--expires", "30m"); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -366,6 +379,7 @@ func TestAllowWithoutReleaseFlagsIsUnchanged(t *testing.T) {
 }
 
 func TestExpandHome(t *testing.T) {
+	t.Parallel()
 	sep := string(filepath.Separator)
 	const home = "HOME"
 	for _, tc := range []struct{ name, in, want string }{

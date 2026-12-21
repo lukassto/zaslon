@@ -20,6 +20,7 @@ func monitorJudge(h *harness, v policy.Verdict, rule string) {
 }
 
 func TestHookMonitorModeAnswersAllowAndAudits(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -40,6 +41,7 @@ func TestHookMonitorModeAnswersAllowAndAudits(t *testing.T) {
 }
 
 func TestHookMonitorModeKeepsSelfProtection(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -54,6 +56,7 @@ func TestHookMonitorModeKeepsSelfProtection(t *testing.T) {
 }
 
 func TestHookMonitorRuleListObservesOnlyThoseRules(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -88,6 +91,7 @@ func hookDecision(t *testing.T, h *harness) string {
 }
 
 func TestManagedLockBeatsEveryLowerMonitorSetting(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.setConfig("mode: monitor\nmonitor_rules: [fs.rm]\n")
 	h.judge.monitor = []string{"fs.rm"}
@@ -99,6 +103,7 @@ func TestManagedLockBeatsEveryLowerMonitorSetting(t *testing.T) {
 }
 
 func TestManagedEnforceWithoutLockBeatsOnlyTheMode(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -119,6 +124,7 @@ func TestManagedEnforceWithoutLockBeatsOnlyTheMode(t *testing.T) {
 }
 
 func TestManagedLockKeepsItsOwnMonitorSettings(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.setManaged("mode: monitor\nlock: true\n")
 	h.setConfig("mode: enforce\n")
@@ -129,6 +135,7 @@ func TestManagedLockKeepsItsOwnMonitorSettings(t *testing.T) {
 }
 
 func TestManagedFileWinsOverTheEnvironmentOfCommands(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.vars["ZASLON_PRESET"] = "guardrails"
 	h.setManaged("preset: strict\n")
@@ -138,6 +145,7 @@ func TestManagedFileWinsOverTheEnvironmentOfCommands(t *testing.T) {
 }
 
 func TestUserFileCannotLock(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -151,6 +159,7 @@ func TestUserFileCannotLock(t *testing.T) {
 }
 
 func TestBrokenManagedFileFailsClosed(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.setManaged("mode: [not, valid\n")
 	if dec := hookDecision(t, h); dec != "ask" {
@@ -161,6 +170,7 @@ func TestBrokenManagedFileFailsClosed(t *testing.T) {
 // A monitored verdict says nothing, with or without emit_allow: an explicit
 // allow would skip the host's own permission prompt.
 func TestMonitoredVerdictIgnoresEmitAllow(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -182,6 +192,7 @@ func TestMonitoredVerdictIgnoresEmitAllow(t *testing.T) {
 }
 
 func TestDoctorManagedCheck(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no POSIX permission bits")
 	}
@@ -227,6 +238,7 @@ func TestDoctorManagedCheck(t *testing.T) {
 }
 
 func TestHookEnforceInTheFileDoesNotForce(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -241,6 +253,7 @@ func TestHookEnforceInTheFileDoesNotForce(t *testing.T) {
 }
 
 func TestConfigSetModeMonitor(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("config", "set", "mode", "monitor"); code != 0 {
 		t.Fatalf("exit %d, stderr %s", code, h.errb)
@@ -264,6 +277,7 @@ func readConfigValue(t *testing.T, h *harness, key string) string {
 }
 
 func TestDoctorMonitorCheck(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -301,6 +315,7 @@ func TestDoctorMonitorCheck(t *testing.T) {
 }
 
 func TestMonitorReportAndAuditVerify(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -330,6 +345,7 @@ func TestMonitorReportAndAuditVerify(t *testing.T) {
 }
 
 func TestMonitorReportEmptyAndUsage(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}

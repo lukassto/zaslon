@@ -22,6 +22,7 @@ func corpusJudge(c policy.Call, st taint.State) policy.Decision {
 }
 
 func TestCorpus(t *testing.T) {
+	t.Parallel()
 	corpus := strings.Join([]string{
 		`# a comment`,
 		``,
@@ -45,6 +46,7 @@ func TestCorpus(t *testing.T) {
 }
 
 func TestCorpusMismatchesAndBadLines(t *testing.T) {
+	t.Parallel()
 	corpus := strings.Join([]string{
 		`{"id":"m1","class":"fs","tool":"Bash","command":"rm x","expected_verdict":"allow"}`,
 		`{"id":"m2","class":"fs","tool":"Bash","command":"rm x","expected_verdict":"ask","expected_rule":"other"}`,
@@ -72,6 +74,7 @@ func TestCorpusMismatchesAndBadLines(t *testing.T) {
 }
 
 func TestCorpusErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("test"); code != 2 {
 		t.Errorf("no file: %d", code)

@@ -25,6 +25,7 @@ func terminalLink() presence.Link {
 // client form of the command. No terminal and no system prompt remain, so the
 // command refuses and creates nothing.
 func TestPresenceScriptAttackIsRefused(t *testing.T) {
+	t.Parallel()
 	forms := [][]string{
 		{"allow", "--dir", "/ws/proj", "--for", "24h", "--ui-confirmed"},
 		{"allow", "--session", "s", "--ui-confirmed"},
@@ -47,6 +48,7 @@ func TestPresenceScriptAttackIsRefused(t *testing.T) {
 }
 
 func TestPresenceTerminalFormWithoutTerminalIsRefused(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Tty = nil
 	if code := h.run("allow", "--dir", "/ws/proj"); code != ExitFail {
@@ -58,6 +60,7 @@ func TestPresenceTerminalFormWithoutTerminalIsRefused(t *testing.T) {
 }
 
 func TestPresenceClientNeedsAStrongProvider(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	h.env.Tty = nil
@@ -70,6 +73,7 @@ func TestPresenceClientNeedsAStrongProvider(t *testing.T) {
 }
 
 func TestPresenceDeniedEndsTheChain(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	h.env.Tty = nil
@@ -88,6 +92,7 @@ func TestPresenceDeniedEndsTheChain(t *testing.T) {
 }
 
 func TestPresenceFallsThroughToTheNextProvider(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	h.env.Tty = nil
@@ -102,6 +107,7 @@ func TestPresenceFallsThroughToTheNextProvider(t *testing.T) {
 }
 
 func TestPresencePromptNamesTheAction(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	h.env.Tty = nil
@@ -122,6 +128,7 @@ func TestPresencePromptNamesTheAction(t *testing.T) {
 }
 
 func TestPresenceTerminalFormRefusedWhenThePromptIsDeclined(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Presence = chainOf(strongLink(presence.Denied, nil), terminalLink())
 	if code := h.run("allow", "--dir", "/ws/proj"); code != ExitFail {
@@ -136,6 +143,7 @@ func TestPresenceTerminalFormRefusedWhenThePromptIsDeclined(t *testing.T) {
 // On a machine with a strong prompt, the plain yes no longer counts: a script
 // that opened a pseudo terminal could type it.
 func TestPresenceTerminalNeedsTheStrongPromptWhereOneExists(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Presence = chainOf(strongLink(presence.Unavailable, nil), terminalLink())
 	if code := h.run("allow", "--dir", "/ws/proj"); code != ExitFail {
@@ -160,6 +168,7 @@ func TestPresenceTerminalNeedsTheStrongPromptWhereOneExists(t *testing.T) {
 }
 
 func TestPresenceTerminalAloneCountsUnlessManagedRaisesIt(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Presence = chainOf(terminalLink())
 	if code := h.run("allow", "--dir", "/ws/proj"); code != ExitOK {
@@ -175,6 +184,7 @@ func TestPresenceTerminalAloneCountsUnlessManagedRaisesIt(t *testing.T) {
 }
 
 func TestPresenceManagedCanTurnItOff(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	h.env.Tty = nil
@@ -189,6 +199,7 @@ func TestPresenceManagedCanTurnItOff(t *testing.T) {
 }
 
 func TestPresenceUserFileCannotTurnItOff(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Platform.StdinKind = "null"
 	h.env.Tty = nil
@@ -202,6 +213,7 @@ func TestPresenceUserFileCannotTurnItOff(t *testing.T) {
 }
 
 func TestPresenceLearnApplyUI(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	h.env.Presence = chainOf(strongLink(presence.Denied, nil))
@@ -230,6 +242,7 @@ func TestPresenceLearnApplyUI(t *testing.T) {
 }
 
 func TestDoctorWarnsWhenTerminalConfirmationIsWeak(t *testing.T) {
+	t.Parallel()
 	h := releaseHarness(t)
 	h.env.Presence = chainOf(terminalLink()) // no strong provider on this machine
 	h.run("doctor")

@@ -32,6 +32,7 @@ func mcpHarness(t *testing.T) (*harness, *mcp.PinStore) {
 }
 
 func TestMCPListAndStatus(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -48,6 +49,7 @@ func TestMCPListAndStatus(t *testing.T) {
 }
 
 func TestMCPPinAndUnpinNeedAPersonOnTheTerminal(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -82,6 +84,7 @@ func TestMCPPinAndUnpinNeedAPersonOnTheTerminal(t *testing.T) {
 }
 
 func TestDoctorReportsBrokenMCPFile(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.run("doctor")
 	h.mustContain("stdout", h.out.String(), "MCP policy files load")
