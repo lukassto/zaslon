@@ -42,7 +42,7 @@ zaslon init --dry-run   # print the diff, change nothing
 zaslon init
 ```
 
-`init` registers the PreToolUse, PostToolUse and UserPromptSubmit hooks in your user settings (`--scope project`, `local` or `managed` pick another file, see the [CLI reference](../reference/cli.md#init)). It prints a unified diff, writes a backup next to the settings file and asks for confirmation. It sets `onFailure: block` on the two tool hooks. The UserPromptSubmit hook only observes which values you typed, so it has no matcher and no `onFailure`: a failure there never blocks your prompt.
+`init` registers the PreToolUse, PostToolUse and UserPromptSubmit hooks in your user settings (`--scope project`, `local` or `managed` pick another file, see the [CLI reference](../reference/cli.md#init)). It prints a unified diff (on a colour terminal a short summary of the hook commands, `--diff` brings the diff back), writes a backup next to the settings file and asks for confirmation. Then one line per step shows what it did, and the last line names `zaslon doctor` as the next command. It sets `onFailure: block` on the two tool hooks. The UserPromptSubmit hook only observes which values you typed, so it has no matcher and no `onFailure`: a failure there never blocks your prompt.
 
 ## 4. Check the installation
 
@@ -50,7 +50,7 @@ zaslon init
 zaslon doctor
 ```
 
-Each line is `ok`, `warn` or `FAIL`, and every problem comes with a fix. The checks cover the hook registration for both events, `onFailure`, the tool matcher, `ZASLON_*` variables in the `env` block of any settings file, the binary path and permissions, the policy, the state directory and the audit chain. The host self test starts the registered hook with a harmless and a credential-reading call and fails if the hook does not answer or allows the credential read. The last line summarises, for example `13 ok, 2 warnings, 0 failures`. Exit codes: 0, 1 for warnings, 2 for failures.
+On a colour terminal each check is one line with a check mark, an amber `!` or a red cross, and a warning or failure comes with its detail and a fix. Without one, for example in a pipe, each line is `ok`, `warn` or `FAIL`. The checks cover the hook registration for both events, `onFailure`, the tool matcher, `ZASLON_*` variables in the `env` block of any settings file, the binary path and permissions, the policy, the state directory and the audit chain. The host self test starts the registered hook with a harmless and a credential-reading call and fails if the hook does not answer or allows the credential read. The last line summarises, for example `13 ok, 2 warnings, 0 failures`. Exit codes: 0, 1 for warnings, 2 for failures.
 
 Restart Claude Code, then ask the agent to read `.env`. Claude Code shows an ask prompt with the rule id, the parsed intent and the agent's `# reason:` comment, labelled as claimed and unverified. A denial reaches the agent with the allowed alternative, see [denials](../agents/denials.md).
 

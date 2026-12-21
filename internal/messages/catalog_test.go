@@ -146,7 +146,12 @@ func TestUsageTextsHaveNoPlaceholders(t *testing.T) {
 func dynamicKeys(t *testing.T) []string {
 	t.Helper()
 	keys := []string{
-		"cli.init.unchanged", "cli.init.done", "cli.uninstall.unchanged", "cli.uninstall.done",
+		"cli.init.unchanged", "cli.uninstall.unchanged", "cli.uninstall.done",
+		// Setup step lines: the wording of a step is chosen by its id, see setupStepKeys.
+		"cli.setup.backup", "cli.setup.backup_done", "cli.setup.backup_running", "cli.setup.hooks_add", "cli.setup.hooks_add_done", "cli.setup.hooks_add_running",
+		"cli.setup.hooks_remove", "cli.setup.hooks_remove_done", "cli.setup.hooks_remove_running", "cli.setup.skill", "cli.setup.skill_done", "cli.setup.skill_running",
+		"cli.setup.header_init", "cli.setup.header_uninstall",
+		"cli.setup.plan_add_one", "cli.setup.plan_add_many", "cli.setup.plan_remove_one", "cli.setup.plan_remove_many",
 		"cli.explain.step_match", "cli.explain.step_no_match",
 		// Approvals, learn and improve: keys chosen by a variable.
 		"cli.allow.confirm", "cli.allow.row", "cli.allow.row_expired", "cli.improve.confirm_open", "cli.init.skill_confirm",

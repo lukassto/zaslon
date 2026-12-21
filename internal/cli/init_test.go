@@ -51,7 +51,7 @@ func TestInitYesWritesAndBacksUp(t *testing.T) {
 	}
 	got := readFile(t, h.userSettings())
 	h.mustContain("settings", got, `"theme"`, h.env.Platform.Binary+" hook pre", `"onFailure":"block"`)
-	h.mustContain("stdout", h.out.String(), "Backup of the old file", "Registered", "zaslon doctor")
+	h.mustContain("stdout", h.out.String(), "Backed up", "Hooks added", "~/.claude/settings.json", "zaslon doctor")
 	entries, _ := filepath.Glob(h.userSettings() + ".zaslon-backup-*")
 	if len(entries) != 1 {
 		t.Errorf("backups = %v", entries)
@@ -185,7 +185,7 @@ func TestUninstall(t *testing.T) {
 	if code := h.run("uninstall", "--yes"); code != 0 {
 		t.Fatalf("%d %s", code, h.errb)
 	}
-	h.mustContain("stdout", h.out.String(), "Removed the Zaslon hooks")
+	h.mustContain("stdout", h.out.String(), "Hooks removed", "No Zaslon hooks left")
 	if strings.Contains(readFile(t, h.userSettings()), "hook pre") {
 		t.Error("hooks are still there")
 	}

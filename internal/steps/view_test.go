@@ -252,3 +252,70 @@ func TestConfigIsValidated(t *testing.T) {
 		t.Errorf("finish animation lasts %v, the look allows 150ms", cfg.Animation.Transition())
 	}
 }
+
+func TestHeaderRowAndTail(t *testing.T) {
+	cfg, err := DefaultConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rich := New(&bytes.Buffer{}, cfg, &fakeClock{}, Screen{Rich: true}, Options{}, nil)
+	plain := New(&bytes.Buffer{}, cfg, &fakeClock{}, Screen{}, Options{}, nil)
+
+	got := stepstest.Screen(strings.Join(rich.Header("zaslon 1.0.0 · set up", "user scope"), "\n"))
+	want := stepstest.Lines("", "  ▀▀▀▀█", "   ▄▀    zaslon 1.0.0 · set up", "  █▄▄▄▄   user scope")
+	if got != want {
+		t.Errorf("rich header:\n%s\nwant\n%s", got, want)
+	}
+	if got := plain.Header("zaslon 1.0.0 · set up", "user scope"); strings.Join(got, "|") != "zaslon 1.0.0 · set up|user scope" {
+		t.Errorf("plain header = %q", got)
+	}
+	for _, l := range plain.Header("t", "") {
+		if strings.ContainsRune(l, '\x1b') {
+			t.Errorf("escape in the plain header: %q", l)
+		}
+	}
+
+	rows := []struct {
+		st            Status
+		label, detail string
+		rich, plain   string
+	}{
+		{OK, "Policy", "", "  ✓ Policy", "  [ok]   Policy"},
+		{Warn, "Hooks", "one missing", "  ! Hooks   one missing", "  [warn] Hooks   one missing"},
+		{Fail, "Binary", "not found", "  ✗ Binary  not found", "  [fail] Binary  not found"},
+	}
+	for _, r := range rows {
+		if got := stepstest.Screen(rich.Row(r.st, r.label, r.detail, 6)); got != r.rich {
+			t.Errorf("rich row = %q, want %q", got, r.rich)
+		}
+		if got := plain.Row(r.st, r.label, r.detail, 6); got != r.plain {
+			t.Errorf("plain row = %q, want %q", got, r.plain)
+		}
+	}
+	if got := stepstest.Screen(rich.Tail("Check with ", "zaslon doctor")); got != "    Check with zaslon doctor" {
+		t.Errorf("rich tail = %q", got)
+	}
+	if got := plain.Tail("Check with ", "zaslon doctor"); got != "Check with zaslon doctor" {
+		t.Errorf("plain tail = %q", got)
+	}
+}
+
+func TestLabelAsWideAsTheDefaultColumnKeepsASpace(t *testing.T) {
+	cfg, _ := DefaultConfig()
+	v := New(&bytes.Buffer{}, cfg, &fakeClock{}, Screen{}, Options{}, []Step{{ID: "a", Label: "Hooks removed"}})
+	v.Finish("a", OK, "~/x")
+	if got := v.w.(*bytes.Buffer).String(); got != "  [ok]   Hooks removed ~/x\n" {
+		t.Errorf("line = %q", got)
+	}
+}
+
+func TestLabelColumnFitsTheLongestLabelOfTheList(t *testing.T) {
+	cfg, _ := DefaultConfig()
+	v := New(&bytes.Buffer{}, cfg, &fakeClock{}, Screen{}, Options{}, []Step{{ID: "a", Label: "Go", DoneLabel: "A much longer label"}, {ID: "b", Label: "Short"}})
+	v.Finish("a", OK, "x")
+	v.Finish("b", OK, "y")
+	want := "  [ok]   A much longer label x\n  [ok]   Short               y\n"
+	if got := v.w.(*bytes.Buffer).String(); got != want {
+		t.Errorf("got %q want %q", got, want)
+	}
+}

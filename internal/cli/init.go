@@ -3,11 +3,11 @@ package cli
 import (
 	"bufio"
 	"context"
-	"path/filepath"
 	"strings"
 
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/settings"
+	"github.com/lukassto/zaslon/internal/steps"
 )
 
 // settingsFlags are the flags init and uninstall share.
@@ -15,6 +15,8 @@ type settingsFlags struct {
 	scope       string
 	binary      string
 	dryRun, yes bool
+	// diff shows the full diff on a colour terminal too, where a short summary is the default.
+	diff bool
 	// skill also installs the zaslon-learn skill (init only).
 	skill bool
 }
@@ -63,6 +65,7 @@ func (c initCmd) Run(_ context.Context, args []string) int {
 	fs.StringVar(&f.binary, "binary", "", "")
 	fs.BoolVar(&f.dryRun, "dry-run", false, "")
 	fs.BoolVar(&f.yes, "yes", false, "")
+	fs.BoolVar(&f.diff, "diff", false, "")
 	fs.BoolVar(&f.skill, "skill", false, "")
 	if done, code := c.parse(fs, args, "cli.usage.init"); done {
 		return code
@@ -85,10 +88,14 @@ func (c initCmd) Run(_ context.Context, args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	if code := c.apply(plan, f, "init"); code != ExitOK || !f.skill {
-		return code
+	code, wrote := c.apply(plan, f, "init")
+	if code == ExitOK && f.skill {
+		code = c.installSkill(f)
 	}
-	return c.installSkill(f)
+	if code == ExitOK && wrote {
+		c.initNext()
+	}
+	return code
 }
 
 // planInit validates the binary and prepares the install.
@@ -121,26 +128,54 @@ func hostOptions(c config.Config, binary, goos string) settings.Options {
 // init and uninstall, so both have the same safety: a diff first, a prompt on
 // a terminal, a refusal without a terminal unless --yes was given, and a
 // backup of the old file. The managed scope has stricter rules, see
-// applyManaged.
-func (c shared) apply(plan *settings.Plan, f settingsFlags, cmd string) int {
+// applyManaged. The second result is true when the file was written. The end
+// line of init is left to the caller when it goes on, see initCmd.Run.
+func (c shared) apply(plan *settings.Plan, f settingsFlags, cmd string) (int, bool) {
 	if !plan.Changed {
 		c.printf(c.Out, "cli."+cmd+".unchanged", "path", plan.Path)
-		return ExitOK
+		return ExitOK, false
 	}
-	c.showPlan(plan, f.scope)
+	sv, err := c.stepView(c.setupSteps(plan, cmd)...)
+	if err != nil {
+		return c.fail(err), false
+	}
+	c.showHeader(sv, cmd, f.scope, plan.Path)
+	compact := c.showChange(sv, plan, f)
 	if f.dryRun {
 		c.printf(c.Out, "cli.settings.dry_run")
-		return ExitOK
+		return ExitOK, false
 	}
 	if settings.Scope(f.scope) == settings.ScopeManaged {
-		return c.applyManaged(plan, cmd)
+		return c.applyManaged(plan, cmd, sv)
 	}
-	// Uninstall removes the guard, so the person answers on the terminal and
-	// --yes cannot skip it. Init only adds protection and may be scripted.
-	if cmd == "uninstall" && !c.confirmWeakening(cmd) || cmd != "uninstall" && !f.yes && !c.confirm(plan.Path) {
-		return ExitFail
+	if !c.confirmed(sv, plan, f, cmd, compact) {
+		return ExitFail, false
 	}
-	return c.write(plan, cmd)
+	return c.write(plan, cmd, sv)
+}
+
+// showChange shows what the plan changes: the short summary on a colour
+// terminal, the full diff everywhere else and with --diff. It reports whether
+// the summary was shown.
+func (c shared) showChange(sv *steps.View, plan *settings.Plan, f settingsFlags) bool {
+	if sv.Rich() && !f.diff && c.showCompactPlan(sv, plan, f.scope) {
+		return true
+	}
+	c.showPlan(plan, f.scope)
+	return false
+}
+
+// confirmed asks the question of the command. Uninstall removes the guard, so
+// the person answers on the terminal and --yes cannot skip it. Init only adds
+// protection and may be scripted.
+func (c shared) confirmed(sv *steps.View, plan *settings.Plan, f settingsFlags, cmd string, compact bool) bool {
+	if cmd == "uninstall" {
+		if compact {
+			c.line(c.Out, "")
+		}
+		return c.confirmWeakening(cmd)
+	}
+	return f.yes || c.confirmInit(sv, plan.Path, compact)
 }
 
 // showPlan prints the target, the notes and the diff.
@@ -155,17 +190,13 @@ func (c shared) showPlan(plan *settings.Plan, scope string) {
 	c.line(c.Out, strings.TrimRight(plan.Diff, "\n"))
 }
 
-// write applies a confirmed plan.
-func (c shared) write(plan *settings.Plan, cmd string) int {
-	backup, err := plan.Apply(c.Now())
-	if err != nil {
-		return c.fail(err)
+// confirmInit asks the question of init: the short one after the short
+// summary, the one that names the file after the full diff.
+func (c shared) confirmInit(sv *steps.View, path string, compact bool) bool {
+	if compact {
+		return c.askAdd(sv)
 	}
-	if backup != "" {
-		c.printf(c.Out, "cli.settings.backup", "path", filepath.Clean(backup))
-	}
-	c.printf(c.Out, "cli."+cmd+".done", "path", plan.Path)
-	return ExitOK
+	return c.confirm(path)
 }
 
 // confirm asks on a terminal. Without one it refuses: a pipe or an agent

@@ -5,6 +5,7 @@ import (
 	"os"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // Clock tells the time.
@@ -87,6 +88,9 @@ type View struct {
 func New(w io.Writer, cfg Config, clock Clock, scr Screen, opts Options, list []Step) *View {
 	v := &View{w: w, cfg: cfg, clock: clock, scr: scr, opts: opts}
 	for _, s := range list {
+		// The label column fits the longest label of this list plus one space,
+		// so every detail lines up and has a space before it.
+		v.cfg.LabelWidth = max(v.cfg.LabelWidth, utf8.RuneCountInString(s.Label)+1, utf8.RuneCountInString(s.DoneLabel)+1)
 		v.steps = append(v.steps, state{spec: s})
 	}
 	return v
