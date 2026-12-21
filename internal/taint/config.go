@@ -19,7 +19,20 @@ type Config struct {
 		MaxTrustedUse int64 `yaml:"max_trusted_use_bytes"`
 		// TrustedUseGap is how long a recorded use stays unchanged.
 		TrustedUseGap time.Duration `yaml:"trusted_use_gap"`
+		// LastMarkGap is how long a repeated mark of a known source leaves the
+		// stored time of the last mark unchanged, so a loop of fetches costs a
+		// write a minute, not one per call.
+		LastMarkGap time.Duration `yaml:"last_mark_gap"`
 	} `yaml:"limits"`
+	Decay struct {
+		// After is how long a session must stay quiet before its taint drops.
+		// It is not in the data file: it is the user's taint.decay, given to
+		// [Open] with [WithDecay]. Zero means a taint never decays.
+		After time.Duration `yaml:"-"`
+		// NeverKinds are source kinds whose taint never decays. One mark of
+		// such a kind pins the session until a person clears it.
+		NeverKinds []string `yaml:"never_kinds"`
+	} `yaml:"decay"`
 	Files struct {
 		LockName      string `yaml:"lock_name"`
 		TmpPrefix     string `yaml:"tmp_prefix"`

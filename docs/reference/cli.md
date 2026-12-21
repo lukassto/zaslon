@@ -608,7 +608,7 @@ zaslon taint status [--session ID]
 zaslon taint clear (--session ID | --all) [--yes]
 ```
 
-Shows or ends the taint of agent sessions, see [untrusted content](../explanation/untrusted-content.md). Sessions appear by a hash of their id, with tier, sources and age, never with content.
+Shows or ends the taint of agent sessions, see [untrusted content](../explanation/untrusted-content.md). Sessions appear by a hash of their id, with tier, age, when the taint decays, and sources, never with content. The decay column reads `decays in 12m` or `does not decay: KIND`, where the reason is a source kind from the never-decay list, `disabled` (`taint.decay` is `0`) or `unknown-age` (a state file from before decay existed). See [a taint decays](../explanation/untrusted-content.md#a-taint-decays-after-a-quiet-period).
 
 | Subcommand or flag | Meaning |
 |---|---|

@@ -210,7 +210,7 @@ func (s shared) openTaint(c config.Config) app.TaintStore {
 	dir, err := s.stateDir(c)
 	if err == nil {
 		var store *taint.Store
-		if store, err = taint.Open(dir); err == nil {
+		if store, err = taint.Open(dir, taint.WithDecay(c.TaintDecay())); err == nil {
 			return store
 		}
 	}

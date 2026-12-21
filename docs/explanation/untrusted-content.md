@@ -24,7 +24,17 @@ The guard does not need to know whether a text is an attack, only that it came f
 | Semi-trusted | A file read from outside the project | Data, but lower suspicion. Never changes policy. Taints the session only under the `strict` preset. |
 | Untrusted | Web pages, issues, comments, MCP output (semi-trusted for a server that the [MCP policy](../reference/mcp.md#results-of-mcp-tools) lists with `result_tier: semi`), network fetches in Bash, a decoy credential value in a tool output | Taints the session. |
 
-A session keeps the highest tier it ever reached. Only a person clears it, with [`zaslon taint clear`](../reference/cli.md#taint).
+A session keeps the highest tier it ever reached until the taint decays or a person clears it, with [`zaslon taint clear`](../reference/cli.md#taint).
+
+### A taint decays after a quiet period
+
+In a long session almost every session meets untrusted content at some point, and the stricter rules would then apply for good. So the taint drops after `taint.decay` (default `30m`, `0` keeps it for the whole session, otherwise `5m` to `24h`) without a new untrusted source. Every new source, also one that was seen before, starts the period again. After the drop the session is clean: the normal bar applies, and the next untrusted source taints it again. The drop is written to the audit log as an event `taint_decay` with the reason `quiet-period` and the tier the session had. `zaslon taint list` shows when each session decays.
+
+Some taint never decays, until a person clears it: a source of the kinds listed under `decay.never_kinds` in `internal/taint/data/taint.yaml` (`session-secret`, a secret that left or tried to leave the session; `canary`, a decoy credential in an output; `hidden-text`, text hidden from the person), and a state file written before decay existed, because it has no time of its last mark. The record of denied paths is separate and keeps its own window.
+
+The drop lowers the bar, not the evidence. [Value provenance](#value-provenance) keeps its fingerprints and still raises an allow to ask for a value from the earlier untrusted output, but no longer turns an ask into a deny. The time of the last mark is stored with a tolerance of one minute.
+
+Subagents share the session id of their parent, so decay applies per session: a subagent that reads untrusted content taints, and refreshes, the whole session. Taint per agent is not tracked.
 
 ### Your own servers
 

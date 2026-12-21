@@ -44,10 +44,12 @@ func (e *Evaluator) recordProvenance(in hook.Input) string {
 }
 
 // ApplyProvenance raises the verdict of a call that uses a value copied from
-// untrusted output, and returns the hits for the audit log and `zaslon explain`. Only a tainted session is looked at: values are recorded
-// from untrusted output only, and a human who cleared the taint ended it.
+// untrusted output, and returns the hits for the audit log and `zaslon explain`. Only a session that is or was tainted is looked at: values are
+// recorded from untrusted output only, and a human who cleared the taint ended
+// it. A taint that decayed after a quiet period lowers the bar but not the
+// evidence, so a value from the earlier output still raises an allow to ask.
 func (e *Evaluator) ApplyProvenance(in hook.Input, call policy.Call, st taint.State, d policy.Decision) (policy.Decision, []provenance.Hit) {
-	if e.d.Provenance == nil || !st.Tainted {
+	if e.d.Provenance == nil || !st.Tainted && st.DecayedAt.IsZero() {
 		return d, nil
 	}
 	hits, err := e.d.Provenance.Check(in.SessionID, in.ToolName, call.ProjectDir, in.ToolInput)

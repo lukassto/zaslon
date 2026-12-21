@@ -98,6 +98,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	e.hiddenInInput(in)
 	st, err := e.d.Taint.Get(in.SessionID)
 	e.report(err)
+	e.recordDecay(in.SessionID, st)
 	// A classified tool is judged as its stand-in from here on, so every check
 	// below sees the command, path or URL the stand-in rules read. The audit
 	// entry keeps the tool as called.

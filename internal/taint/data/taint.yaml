@@ -13,6 +13,16 @@ limits:
   # A pattern that was recorded this recently is not written again, so a loop of
   # fetches costs one file read each and one write a minute.
   trusted_use_gap: 60s
+  # A repeated mark of a known source rewrites the state only when the stored
+  # time of the last mark is older than this. Decay timing is accurate to it.
+  last_mark_gap: 60s
+
+# Taint decays after a quiet period (taint.decay in the user config). A session
+# that ever got a source of one of these kinds keeps its taint until a person
+# clears it: a secret that left or tried to leave the session, a decoy
+# credential seen in an output, text hidden from the person.
+decay:
+  never_kinds: [session-secret, canary, hidden-text]
 
 files:
   lock_name: ".lock"

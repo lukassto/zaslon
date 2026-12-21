@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/settings"
@@ -166,6 +167,9 @@ func TestResolveErrorsNameTheKey(t *testing.T) {
 		{"blast entries zero", "blast:\n  max_entries: 0\n", nil, nil, "blast.max_entries", CodeOutOfRange},
 		{"blast git cap too large", "blast:\n  git_cap: 99999999\n", nil, nil, "blast.git_cap", CodeOutOfRange},
 		{"denied path window too short", "taint:\n  denied_path_window: 10s\n", nil, nil, "taint.denied_path_window", CodeOutOfRange},
+		{"decay too short", "taint:\n  decay: 1m\n", nil, nil, "taint.decay", CodeOutOfRange},
+		{"decay too long", "taint:\n  decay: 48h\n", nil, nil, "taint.decay", CodeOutOfRange},
+		{"decay not a duration", "taint:\n  decay: never\n", nil, nil, "taint.decay", CodeOutOfRange},
 		{"denied path window too long", "taint:\n  denied_path_window: 48h\n", nil, nil, "taint.denied_path_window", CodeOutOfRange},
 		{"denied path window not a duration", "taint:\n  denied_path_window: soon\n", nil, nil, "taint.denied_path_window", CodeOutOfRange},
 		{"flag unknown key", "", nil, map[string]string{"nope": "1"}, "nope", CodeUnknownKey},
@@ -304,5 +308,32 @@ func TestEveryPresetHasAnOverlay(t *testing.T) {
 	}
 	if _, err := PresetOverlay(""); err == nil {
 		t.Error("empty preset accepted")
+	}
+}
+
+func TestTaintDecay(t *testing.T) {
+	tests := []struct {
+		name, file string
+		want       time.Duration
+	}{
+		{"default", "", 30 * time.Minute},
+		{"zero turns decay off", "taint:\n  decay: \"0\"\n", 0},
+		{"lower bound", "taint:\n  decay: 5m\n", 5 * time.Minute},
+		{"upper bound", "taint:\n  decay: 24h\n", 24 * time.Hour},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			files := map[string]string{}
+			if tt.file != "" {
+				files[cfgPath] = tt.file
+			}
+			res, err := Resolve(Sources{FS: newMem(files), Path: cfgPath, Getenv: env(nil)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := res.Config.TaintDecay(); got != tt.want {
+				t.Errorf("TaintDecay() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
