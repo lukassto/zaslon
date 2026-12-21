@@ -6,6 +6,7 @@ import (
 )
 
 func TestIsPublicIP(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		host string
 		want bool
@@ -42,6 +43,7 @@ func TestIsPublicIP(t *testing.T) {
 }
 
 func TestEncodedLooking(t *testing.T) {
+	t.Parallel()
 	blob := strings.Repeat("A1b2C3Zx", 9)
 	tests := []struct {
 		name string
@@ -69,6 +71,7 @@ func TestEncodedLooking(t *testing.T) {
 }
 
 func TestEncodedPiece(t *testing.T) {
+	t.Parallel()
 	blob := strings.Repeat("A1b2C3Zx", 9)
 	tests := []struct {
 		name, tok string
@@ -108,6 +111,7 @@ func FuzzURLPieceAndHost(f *testing.F) {
 }
 
 func TestEncodedPieceSplitsAtEncodedSeparators(t *testing.T) {
+	t.Parallel()
 	const gitlab = "https://gitlab.example.com/api/v4/projects/Group1%2FSub-Group%2FProject-Name-With-A-Longer-Title%2Fservice-9/merge_requests"
 	const blob = "A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V2W3X4Y5Z6a7b8c9d0e1f2g3h4"
 	for _, tt := range []struct {

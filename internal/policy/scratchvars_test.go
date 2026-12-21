@@ -3,6 +3,7 @@ package policy
 import "testing"
 
 func TestScratchNames(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, src string
 		index     int
@@ -21,6 +22,7 @@ func TestScratchNames(t *testing.T) {
 	e := newEngine(t, Options{})
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			an := e.shell.Analyze(tc.src)
 			idx := tc.index
 			for i := range an.Commands {
@@ -36,6 +38,7 @@ func TestScratchNames(t *testing.T) {
 }
 
 func TestScratchVarOperand(t *testing.T) {
+	t.Parallel()
 	env := &pathEnv{scratchVars: []string{"tmp"}}
 	for val, want := range map[string]bool{
 		"$tmp": true, `"$tmp"`: true, "${tmp}": true, `"${tmp}"`: true,

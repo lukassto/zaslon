@@ -13,6 +13,7 @@ import (
 // TestRegistryRejectsBadSpecs builds one invalid rule of every kind and checks
 // that the error names the problem.
 func TestRegistryRejectsBadSpecs(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	d := &deps{cfg: e.cfg, lists: map[string][]string{}, targets: e.targets, access: e.access}
 	reg := DefaultRegistry()
@@ -66,6 +67,7 @@ func TestRegistryRejectsBadSpecs(t *testing.T) {
 // TestPolicyMatchers exercises the matcher kinds that no built-in rule uses
 // through a user policy.
 func TestPolicyMatchers(t *testing.T) {
+	t.Parallel()
 	user := `
 version: 1
 rules:
@@ -131,6 +133,7 @@ rules:
 }
 
 func TestOSFS(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target.txt")
 	if err := os.WriteFile(target, []byte("data"), 0o600); err != nil {
@@ -163,6 +166,7 @@ func TestOSFS(t *testing.T) {
 }
 
 func TestNewWithDefaultsUsesRealFileSystemAndShell(t *testing.T) {
+	t.Parallel()
 	e, err := New(Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -173,6 +177,7 @@ func TestNewWithDefaultsUsesRealFileSystemAndShell(t *testing.T) {
 }
 
 func TestHashSetAndDefaultTrust(t *testing.T) {
+	t.Parallel()
 	hs := HashSet{"abc": {}}
 	if !hs.Pinned("abc") || hs.Pinned("abd") {
 		t.Error("HashSet.Pinned is wrong")

@@ -9,6 +9,7 @@ import (
 )
 
 func TestBuiltInRulesCarryTheirBlastKind(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		cmd  string
@@ -26,6 +27,7 @@ func TestBuiltInRulesCarryTheirBlastKind(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.cmd, func(t *testing.T) {
+			t.Parallel()
 			d := e.Evaluate(bash(tt.cmd), taint.State{})
 			if d.Blast != tt.kind {
 				t.Errorf("Blast = %q, want %q (verdict %s, rule %s)", d.Blast, tt.kind, d.Verdict, d.RuleID)
@@ -35,6 +37,7 @@ func TestBuiltInRulesCarryTheirBlastKind(t *testing.T) {
 }
 
 func TestUserRuleWithAnUnknownBlastKindIsRefused(t *testing.T) {
+	t.Parallel()
 	spec := RuleSpec{ID: "user.x", Kind: "argv", Verdict: Ask, Reason: "r", Commands: []string{"rm"}, Blast: "nonsense"}
 	_, err := newMeta(&spec, &deps{cfg: &Config{}}, nil)
 	if err == nil || !strings.Contains(err.Error(), "unknown blast kind") {

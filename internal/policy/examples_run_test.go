@@ -33,6 +33,7 @@ func checkOne(t *testing.T, raw string) []RuleReport {
 }
 
 func TestCheckRules(t *testing.T) {
+	t.Parallel()
 	second := strings.TrimPrefix(goodPack, "version: 1\nrules:\n")
 	tests := []struct {
 		name   string
@@ -50,6 +51,7 @@ func TestCheckRules(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			reports := checkOne(t, tt.raw)
 			ok := len(reports) > 0
 			var errs []string
@@ -71,6 +73,7 @@ func TestCheckRules(t *testing.T) {
 }
 
 func TestCheckRulesRunsEveryExample(t *testing.T) {
+	t.Parallel()
 	raw := strings.Replace(goodPack, `match: ["terraform apply"]`, `match: ["terraform apply", "terraform apply -auto-approve"]`, 1)
 	r := checkOne(t, raw)[0]
 	if len(r.Examples) != 3 {
@@ -82,6 +85,7 @@ func TestCheckRulesRunsEveryExample(t *testing.T) {
 // the agent can read, and that the written fix suggestions are short, use no
 // placeholders and stay clear of secret-shaped text.
 func TestBuiltinTextsForTheAgent(t *testing.T) {
+	t.Parallel()
 	fixes := 0
 	for _, s := range loadAllSpecs(t) {
 		if s.Verdict == Allow {
@@ -112,6 +116,7 @@ func TestBuiltinTextsForTheAgent(t *testing.T) {
 }
 
 func TestMessageAndFixReachTheDecision(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	d := e.Evaluate(bash("git push --force origin main"), taint.State{})
 	if d.Message == "" || d.FixSuggestion == "" {
@@ -133,6 +138,7 @@ rules:
 `
 
 func TestExampleCallExpandsFakeSecrets(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	got := e.exampleCall("VAULT_TOKEN={{fake:vault_token}} deploy").Command
 	if strings.Contains(got, "{{") || !strings.HasPrefix(got, "VAULT_TOKEN=hv"+"s.") {
@@ -141,6 +147,7 @@ func TestExampleCallExpandsFakeSecrets(t *testing.T) {
 }
 
 func TestExamplesReportThePlaceholderForm(t *testing.T) {
+	t.Parallel()
 	for _, r := range checkOne(t, fakeSecretPack) {
 		if !r.Passed() {
 			t.Fatalf("rule %s: %v %+v", r.ID, r.Err, r.Examples)
@@ -154,6 +161,7 @@ func TestExamplesReportThePlaceholderForm(t *testing.T) {
 }
 
 func TestExamplesRejectAnUnknownFakeSecret(t *testing.T) {
+	t.Parallel()
 	bad := strings.Replace(fakeSecretPack, "{{fake:gitlab_pat}}", "{{fake:gitlab_typo}}", 1)
 	reports := checkOne(t, bad)
 	if len(reports) != 1 || reports[0].Err == nil || !strings.Contains(reports[0].Err.Error(), "gitlab_typo") {

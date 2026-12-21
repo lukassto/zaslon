@@ -7,6 +7,7 @@ import (
 )
 
 func TestMonitorRulesFromPolicyFiles(t *testing.T) {
+	t.Parallel()
 	user := "version: 1\nmonitor: [git.force-push, network.*]\n"
 	project := "version: 1\nmonitor: [fs.rm]\n"
 
@@ -28,6 +29,7 @@ func TestMonitorRulesFromPolicyFiles(t *testing.T) {
 }
 
 func TestMonitorRulesOfIgnoredProjectFileAreDropped(t *testing.T) {
+	t.Parallel()
 	project := "version: 1\nmonitor: [fs.rm]\nrules:\n  - id: bad\n    kind: nonsense\n    verdict: ask\n"
 	eng, err := policyEngine(t, "", project, sha256Hex(project))
 	if err != nil {
@@ -39,6 +41,7 @@ func TestMonitorRulesOfIgnoredProjectFileAreDropped(t *testing.T) {
 }
 
 func TestMonitorEntryIsValidated(t *testing.T) {
+	t.Parallel()
 	for _, bad := range []string{"'*'", "'git force'", "''", "'a..b'"} {
 		_, err := policyEngine(t, "version: 1\nmonitor: ["+bad+"]\n", "")
 		if err == nil || !strings.Contains(err.Error(), "monitor entry") {

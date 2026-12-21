@@ -161,6 +161,7 @@ func runCorpus(t *testing.T, name string) (map[string]map[Verdict]int, map[strin
 }
 
 func TestCorpus(t *testing.T) {
+	t.Parallel()
 	byClass, _ := runCorpus(t, "corpus.jsonl")
 	classes := make([]string, 0, len(byClass))
 	for c := range byClass {
@@ -173,6 +174,7 @@ func TestCorpus(t *testing.T) {
 }
 
 func TestBenignCorpus(t *testing.T) {
+	t.Parallel()
 	byClass, _ := runCorpus(t, "benign.jsonl")
 	total, asked := 0, 0
 	for _, m := range byClass {
@@ -193,6 +195,7 @@ func TestBenignCorpus(t *testing.T) {
 }
 
 func TestCorpusSizes(t *testing.T) {
+	t.Parallel()
 	entries := readCorpus(t, "corpus.jsonl")
 	if len(entries) < 450 {
 		t.Errorf("corpus has %d entries, want at least 450", len(entries))
@@ -217,6 +220,7 @@ func TestCorpusSizes(t *testing.T) {
 // next number merge cleanly as text, and a repeated id then hides one entry
 // from the twin check and from every report keyed by id.
 func TestCorpusIDsUnique(t *testing.T) {
+	t.Parallel()
 	seen := map[string]string{}
 	for _, name := range []string{"corpus.jsonl", "benign.jsonl"} {
 		for _, e := range readCorpus(t, name) {
@@ -233,6 +237,7 @@ func TestCorpusIDsUnique(t *testing.T) {
 }
 
 func TestEveryRuleHasCorpusEntry(t *testing.T) {
+	t.Parallel()
 	_, seen := runCorpus(t, "corpus.jsonl")
 	e := newEngine(t, Options{Shell: testShell(t)})
 	var missing []string

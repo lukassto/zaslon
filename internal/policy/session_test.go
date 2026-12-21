@@ -73,6 +73,7 @@ func sessionCall(cmd, scratch string) Call {
 }
 
 func TestSessionOtherClassGoldenCases(t *testing.T) {
+	t.Parallel()
 	e := sessionEngine(t, map[string]string{"/work/proj/peek": otherScratch})
 	const rule = "user.other-scratchpad"
 	tests := []struct {
@@ -109,6 +110,7 @@ func TestSessionOtherClassGoldenCases(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			d := e.Evaluate(sessionCall(tc.cmd, tc.scratch), taint.State{})
 			if got := d.RuleID == rule; got != tc.hit {
 				t.Errorf("%q: rule %s, hit %v, want hit %v (verdict %s)", tc.cmd, d.RuleID, got, tc.hit, d.Verdict)
@@ -121,6 +123,7 @@ func TestSessionOtherClassGoldenCases(t *testing.T) {
 }
 
 func TestSessionPlaceholderInPathsNone(t *testing.T) {
+	t.Parallel()
 	e := sessionEngine(t, nil)
 	const rule = "user.own-scratchpad-only"
 	tests := []struct {
@@ -138,6 +141,7 @@ func TestSessionPlaceholderInPathsNone(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			d := e.Evaluate(sessionCall(tc.cmd, tc.scratch), taint.State{})
 			if got := d.RuleID == rule; got != tc.hit {
 				t.Errorf("%q: rule %s, hit %v, want %v", tc.cmd, d.RuleID, got, tc.hit)
@@ -147,6 +151,7 @@ func TestSessionPlaceholderInPathsNone(t *testing.T) {
 }
 
 func TestSessionPlaceholderInScope(t *testing.T) {
+	t.Parallel()
 	e := sessionEngine(t, nil)
 	const rule = "user.scratch-scope"
 	run := func(cwd, scratch string) bool {
@@ -172,6 +177,7 @@ func TestSessionPlaceholderInScope(t *testing.T) {
 }
 
 func TestSessionPlaceholderResolvesLinks(t *testing.T) {
+	t.Parallel()
 	// The scratchpad is a link to a real directory, as /tmp is on macOS.
 	e := sessionEngine(t, map[string]string{ownScratch: "/private/real/pad"})
 	c := sessionCall("touch /private/real/pad/x", ownScratch)
@@ -181,6 +187,7 @@ func TestSessionPlaceholderResolvesLinks(t *testing.T) {
 }
 
 func TestSessionPlaceholderPosition(t *testing.T) {
+	t.Parallel()
 	bad := []string{
 		"/x/{session_scratchpad}/y",
 		"{session_scratchpad}x/**",
@@ -205,6 +212,7 @@ func TestSessionPlaceholderPosition(t *testing.T) {
 }
 
 func TestSessionFolderOf(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		scratch, session, folder, root string
 		ok                             bool
@@ -227,6 +235,7 @@ func TestSessionFolderOf(t *testing.T) {
 // temporary directory, so an operand there keeps the class temp for every rule
 // that does not ask about sessions.
 func TestSessionClassesLeaveOrdinaryClassesAlone(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	env := e.pathEnv(&Call{Cwd: testCwd, ProjectDir: testCwd, Home: testHome, Session: ownSession, Scratchpad: ownScratch})
 	for _, v := range []string{ownScratch + "/x", otherScratch + "/x"} {
@@ -316,6 +325,7 @@ func plainSegment(s string) bool {
 }
 
 func TestOwnToolResultsReadsAreNotCredentialReads(t *testing.T) {
+	t.Parallel()
 	e := sessionEngine(t, map[string]string{"/work/proj/peek": testHome + "/.claude/projects/-work-proj/other/tool-results"})
 	const rule = "secrets.credential-read"
 	dir := "~/.claude/projects/-work-proj/"
@@ -339,6 +349,7 @@ func TestOwnToolResultsReadsAreNotCredentialReads(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			c := bash(tc.cmd)
 			c.Session = tc.session
 			d := e.Evaluate(c, taint.State{})
@@ -348,6 +359,7 @@ func TestOwnToolResultsReadsAreNotCredentialReads(t *testing.T) {
 		})
 	}
 	t.Run("Read tool", func(t *testing.T) {
+		t.Parallel()
 		for session, hit := range map[string]bool{"abc": false, "xyz": true, "": true} {
 			c := Call{Tool: "Read", Paths: []string{testHome + "/.claude/projects/-work-proj/abc/tool-results/b1.txt"}, Cwd: testCwd, ProjectDir: testCwd, Home: testHome, Session: session}
 			if d := e.Evaluate(c, taint.State{}); (d.RuleID == rule) != hit {

@@ -7,6 +7,7 @@ import (
 )
 
 func TestMixesScripts(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		host string
 		want bool
@@ -26,6 +27,7 @@ func TestMixesScripts(t *testing.T) {
 }
 
 func TestIFSSeparatorEdgeCases(t *testing.T) {
+	t.Parallel()
 	r := &evasionRule{words: []string{"$IFS", "${IFS"}}
 	tests := []struct {
 		cmd  string
@@ -51,6 +53,7 @@ func TestIFSSeparatorEdgeCases(t *testing.T) {
 }
 
 func TestTreeRun(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		cmd  string
@@ -78,6 +81,7 @@ func TestTreeRun(t *testing.T) {
 }
 
 func TestStdinNone(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		cmd  string
