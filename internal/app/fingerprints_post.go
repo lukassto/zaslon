@@ -15,7 +15,7 @@ import (
 // reported, and the tokens of a credential file the agent read. Only a keyed
 // fingerprint is stored. A failure is a warning, because losing the record
 // silently lowers the guard for the rest of the session.
-func (e *Evaluator) remember(in hook.Input, found []string, res *PostResult) {
+func (e *Evaluator) remember(in hook.Input, found []span, res *PostResult) {
 	f := e.d.Fingerprints
 	if f == nil {
 		return
@@ -25,11 +25,8 @@ func (e *Evaluator) remember(in hook.Input, found []string, res *PostResult) {
 	texts := e.credentialTexts(in)
 	public := publicValues(texts, cfg)
 	for _, v := range found {
-		// The redactor reports every value of an environment dump, a public URL
-		// as well as a token, so a value the credential file rules call public is
-		// dropped here too.
-		if fingerprint.Eligible(v, fingerprint.ClassFinding, cfg) && !public[v] {
-			values = append(values, fingerprintValue{v, fingerprint.ClassFinding})
+		for _, tok := range findingValues(v, public, cfg) {
+			values = append(values, fingerprintValue{tok, fingerprint.ClassFinding})
 		}
 	}
 	for _, v := range credentialTokens(texts, cfg) {
@@ -51,6 +48,24 @@ func (e *Evaluator) remember(in hook.Input, found []string, res *PostResult) {
 			InputSHA256: audit.HashInput(in.ToolResponse), Preview: previewIDs(ids),
 		})
 	}
+}
+
+// findingValues returns what to record of a span the redactor reported. The
+// redactor reports every value of an environment dump, a path or a public URL as
+// well as a token, so a value that the credential file rules call public is
+// dropped, and an environment dump value is cut into its public parts and the
+// rest. Any other span is recorded whole when it is eligible.
+func findingValues(s span, public map[string]bool, cfg fingerprint.Config) []string {
+	if public[s.text] {
+		return nil
+	}
+	if s.rule == secrets.RuleEnvDumpValue {
+		return fingerprint.DumpValueTokens(s.text, cfg)
+	}
+	if fingerprint.Eligible(s.text, fingerprint.ClassFinding, cfg) {
+		return []string{s.text}
+	}
+	return nil
 }
 
 type fingerprintValue struct {

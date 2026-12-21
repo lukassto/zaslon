@@ -207,3 +207,61 @@ func TestPublicValues(t *testing.T) {
 		})
 	}
 }
+
+func TestDumpValueTokens(t *testing.T) {
+	cfg := testConfig(t)
+	s1, s2 := token(1, 32), token(2, 40)
+	tests := []struct {
+		name  string
+		value string
+		want  []string
+	}{
+		{"path with words", "/tmp/bambu/build-cache-directory/slicer", nil},
+		{"home path", "/Users/someone/Library/Developer/Xcode/DerivedData/App-abcdefghijkl/Pods", nil},
+		{"relative path", "../node_modules/react-native/scripts/xcode/with-environment.sh", nil},
+		{"public URL", "https://api-staging.example.org/v1/public-endpoint", nil},
+		{"host with port", "my-app2-staging.eu-west-1.example.org:8443", nil},
+		{"expansion", "${PODS_ROOT}/Pods/Target-Support-Files", nil},
+		{"real token", s1, []string{s1}},
+		{"short token of the finding class", "Qh8nT2vK5xLz", []string{"Qh8nT2vK5xLz"}},
+		{"word like token is a finding", "developer-onboarding-group", []string{"developer-onboarding-group"}},
+		{"URL with a random path segment", "https://hooks.example.org/services/" + s1, []string{s1}},
+		{"path with a random segment", "/var/run/" + s2 + "/sock", []string{s2}},
+		{"URL with user info stays whole", "https://user:" + s1 + "@example.org/", []string{"https://user:" + s1 + "@example.org/"}},
+		{"mixed path and token", "/tmp/build-cache-directory " + s1, []string{s1}},
+		{"too short is nothing", "abc", nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := DumpValueTokens(tc.value, cfg)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("tokens %q, want %q", got, tc.want)
+			}
+			for _, tok := range got {
+				if !strings.Contains(tc.value, tok) {
+					t.Errorf("token %q lies outside the value", tok)
+				}
+			}
+		})
+	}
+}
+
+// FuzzDumpValueTokens feeds arbitrary values. The result must lie inside the
+// value and be empty when the value would not be recorded whole.
+func FuzzDumpValueTokens(f *testing.F) {
+	for _, s := range []string{"", "/tmp/bambu/build-cache-directory", "https://example.org/" + token(1, 32), "${A}${", "`", "$(((", token(2, 40), "/a b/" + token(3, 20)} {
+		f.Add(s)
+	}
+	cfg := testConfig(f)
+	f.Fuzz(func(t *testing.T, value string) {
+		got := DumpValueTokens(value, cfg)
+		if len(got) > 0 && !Eligible(value, ClassFinding, cfg) {
+			t.Fatalf("recorded %q of an ineligible value", got)
+		}
+		for _, tok := range got {
+			if !strings.Contains(value, tok) {
+				t.Fatalf("token %q lies outside the value", tok)
+			}
+		}
+	})
+}

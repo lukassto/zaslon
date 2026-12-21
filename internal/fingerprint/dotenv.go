@@ -163,20 +163,53 @@ func hasPublicPrefix(key string, cfg Config) bool {
 // valueTokens returns the eligible tokens of a value after its public parts are
 // taken out.
 func valueTokens(value string, cfg Config) []string {
-	fields := strings.Fields(stripExpansions(value))
-	out := make([]string, 0, len(fields))
-	for _, field := range fields {
-		out = append(out, fieldTokens(field, cfg)...)
-	}
-	return out
+	toks, _ := cutValue(value, ClassCredentialFile, cfg)
+	return toks
 }
 
-// fieldTokens handles one white-space free part of a value. A URL, a host or a
-// path is read segment by segment: the host is public, a path segment is checked
-// alone, so a random segment (a webhook key) stays recorded. Everything else
-// keeps the plain rule.
-func fieldTokens(field string, cfg Config) []string {
-	plain := func() []string { return Tokens(field, ClassCredentialFile, cfg) }
+// cutValue cuts a value into its public parts and the rest. It returns the
+// eligible tokens of the rest, judged by class, and whether any part was public
+// by shape. The path segments of a URL or a path always follow the credential
+// file rule, which skips words, because a segment such as "build-cache" is no
+// secret in any class.
+func cutValue(value string, class Class, cfg Config) (toks []string, public bool) {
+	stripped := stripExpansions(value)
+	public = stripped != value
+	fields := strings.Fields(stripped)
+	toks = make([]string, 0, len(fields))
+	for _, field := range fields {
+		t, pub := fieldTokens(field, class, cfg)
+		toks = append(toks, t...)
+		public = public || pub
+	}
+	return toks, public
+}
+
+// DumpValueTokens returns what to record of a value that the secret redactor
+// reported inside an environment dump. The redactor reports every value of such
+// a dump that looks random, a path or a URL host as well as a token, and a
+// fingerprint of a path denies every later command that names it. A value with
+// no public part is recorded whole, as before. A value with one is recorded as
+// its remaining tokens: a random path segment (a webhook key) stays, and so does
+// any other part that is not public by shape. The result never holds text
+// outside the value, and nothing when the value is not eligible as a finding.
+func DumpValueTokens(value string, cfg Config) []string {
+	if !Eligible(value, ClassFinding, cfg) {
+		return nil
+	}
+	toks, public := cutValue(value, ClassFinding, cfg)
+	if !public {
+		return []string{value}
+	}
+	return slices.DeleteFunc(toks, func(tok string) bool { return !strings.Contains(value, tok) })
+}
+
+// fieldTokens handles one white-space free part of a value and reports whether
+// it is public by shape. A URL, a host or a path is read segment by segment: the
+// host is public, a path segment is checked alone, so a random segment (a
+// webhook key) stays recorded. Everything else keeps the plain rule of class.
+func fieldTokens(field string, class Class, cfg Config) (toks []string, public bool) {
+	plain := func() []string { return Tokens(field, class, cfg) }
 	segs := func(path string) []string {
 		var out []string
 		for seg := range strings.SplitSeq(path, "/") {
@@ -188,17 +221,17 @@ func fieldTokens(field string, cfg Config) []string {
 		host, path, _ := strings.Cut(rest, "/")
 		// User info, a query or a fragment can carry a secret.
 		if strings.ContainsAny(rest, "@?#") || !hostShaped(host, cfg) {
-			return plain()
+			return plain(), false
 		}
-		return segs(path)
+		return segs(path), true
 	}
 	switch {
 	case hostShaped(field, cfg):
-		return nil
+		return nil, true
 	case pathShaped(field):
-		return segs(field)
+		return segs(field), true
 	}
-	return plain()
+	return plain(), false
 }
 
 // hostShaped reports whether s is a DNS name with an optional port, none of whose

@@ -233,3 +233,40 @@ func TestDotenvPublicValuesAreNotFingerprinted(t *testing.T) {
 		t.Errorf("the secret of the same file was not denied: %q", d.Verdict)
 	}
 }
+
+// An environment dump holds paths and URLs next to a token, and the redactor
+// reports all of them. Only the token is recorded: a command that names a path
+// is no egress, and one that names the token still is.
+func TestEnvDumpPublicValuesAreNotFingerprinted(t *testing.T) {
+	secret, err := fakesecret.Expand("{{fake:bearer_token}}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		cachePath = "/tmp/bambu/build-cache/slicer-profiles-directory"
+		homePath  = "/Users/someone/Library/Developer/Xcode/DerivedData/DerivedData/App-abcdefghijkl/Build"
+		apiURL    = "https://api-staging.example.org/v1/public-endpoint"
+	)
+	keyPath := "/var/run/" + secret + "/sock"
+	tests := []struct {
+		name    string
+		dump    string
+		mention string
+		want    string
+	}{
+		{"cache path", "HOME=/home/dev\nBAMBU=" + cachePath + "\nLANG=C\n", "ls " + cachePath, hook.VerdictAllow},
+		{"home path", "HOME=/home/dev\nDERIVED=" + homePath + "\nLANG=C\n", "ls " + homePath, hook.VerdictAllow},
+		{"URL", "HOME=/home/dev\nAPI=" + apiURL + "\nLANG=C\n", "curl " + apiURL, hook.VerdictAllow},
+		{"token", "HOME=/home/dev\nSVC=" + secret + "\nLANG=C\n", "echo " + secret, hook.VerdictDeny},
+		{"secret in a path", "HOME=/home/dev\nSVC=" + keyPath + "\nLANG=C\n", "echo " + secret, hook.VerdictDeny},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newFPRig(t, policy.Allow)
+			r.post(t, bashPost(strings.ReplaceAll(tc.dump, "\\n", "\n")))
+			if d := r.pre(t, "Bash", bashIn(tc.mention)); d.Verdict != tc.want {
+				t.Errorf("got %q, want %q: %+v", d.Verdict, tc.want, d)
+			}
+		})
+	}
+}

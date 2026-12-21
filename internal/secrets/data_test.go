@@ -73,7 +73,7 @@ func TestConstantsMirrorTheData(t *testing.T) {
 	if limits.MaxInput != MaxInput {
 		t.Errorf("MaxInput = %d, data says %d", MaxInput, limits.MaxInput)
 	}
-	if limits.SystemRules.Oversize != RuleOversize || limits.SystemRules.ScanLimit != RuleScanLimit {
+	if limits.SystemRules.Oversize != RuleOversize || limits.SystemRules.ScanLimit != RuleScanLimit || limits.SystemRules.EnvDumpValue != RuleEnvDumpValue {
 		t.Errorf("system rule ids %q, %q differ from the constants", limits.SystemRules.Oversize, limits.SystemRules.ScanLimit)
 	}
 	ph := limits.Placeholder
