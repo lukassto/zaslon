@@ -68,6 +68,7 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`audit`](#audit) | Verify, anchor, sign, view and export the audit log. |
 | [`monitor`](#monitor) | Summarise what observed-only rules would have stopped. |
 | [`allow`](#allow) | Approve one kind of ask for a limited time. |
+| [`grant`](#grant) | Let the agent write named repository files below one directory for a limited time. |
 | [`learn`](#learn) | Suggest approvals from the asks you let run. |
 | [`improve`](#improve) | Prepare an anonymised rule feedback report. |
 | [`trust`](#trust) | Pin policy files. |
@@ -84,9 +85,9 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`banner`](#banner) | Print the start screen once. |
 | [`version`](#version) | Print the version. |
 
-Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `learn --apply`, `learn --dismiss`, `learn --undismiss`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
+Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `grant add`, `learn --apply`, `learn --dismiss`, `learn --undismiss`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
 
-The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. After the yes, each of these commands needs a [proof of human presence](#proof-of-human-presence). See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
+The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `grant add`, `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. After the yes, each of these commands needs a [proof of human presence](#proof-of-human-presence). See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
 
 ## init
 
@@ -354,6 +355,26 @@ Creates a typed, expiring approval, see [approvals](approvals.md). An approval l
 Creating and extending an approval show the scope and ask on the terminal. An agent session is refused. `list`, `revoke` and `prune` only show or remove. A release never lowers a deny, a guard rule, a private key, cloud credential or secret rule, a call of a session that saw untrusted content, or a subagent call without `--subagents`.
 
 With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. On success it holds the release: `{"schema":1,"release":{"id":"ab12cd34","scope":"dir","expires":"2026-12-01T13:00:00Z","subagents":false}}`. A refusal has the form of the errors of `zaslon learn`: `{"schema":1,"error":{"code":"refused_agent","message":"..."}}` and exit code 1. The codes are `refused_agent`, `refused_stdin`, `refused_hook`, `factor_required`, `presence_required`, `presence_denied`, `audit_unavailable`, `rate_limited`, `store_full` and `internal`.
+
+## grant
+
+```sh
+zaslon grant add GLOB... --under DIR [--for DURATION | --forever]
+zaslon grant list
+zaslon grant revoke ID
+```
+
+Creates a scoped owner grant, see [scoped grants](approvals.md#scoped-grants). Nothing is granted by default. A grant names path globs and one directory. For a write to a path that a glob covers below that directory, the verdict of the rules that the grant configuration lists is lowered, and every other rule still judges the call. Example: `zaslon grant add 'AGENTS.md' '.husky/*' --under ~/work/worktrees --for 2h`.
+
+| Flag | Meaning |
+|---|---|
+| `--under DIR` | The directory the grant holds below. It must exist, `..` is refused, and links are resolved. The root, the home directory, a parent of it and every directory that holds or lies inside the files of Zaslon or of the host (configuration, state, binary, the host settings) are refused. |
+| `--for D` | Lifetime such as `30m` or `2h`. Default `2h`, at most `168h`. |
+| `--forever` | No expiry. Needs a terminal and two separate confirmations: a yes, then the scope typed out. It is refused without a terminal, and no flag skips the questions. Not with `--for`. |
+
+A glob is a path relative to the scope. `*` and `?` match inside one segment and `**` matches any number of segments. It is matched against the end of the path of a write, so `AGENTS.md` covers the file in every project below the scope. A glob never starts with `/` or `~` and never holds `..`.
+
+`list` prints the scope, the globs, the rules each grant relaxes, the expiry and the creation time, and removes expired grants from the file. `revoke` removes one grant. Creating a grant shows what it allows and asks on the terminal, then needs a [proof of human presence](#proof-of-human-presence). An agent session is refused. Creation, revocation and every use are audit entries with the event `grant` and a reason of the form `created:ID`, `revoked:ID` or `used:ID`. They hold rule ids and hashes, never a path or a glob.
 
 ## learn
 

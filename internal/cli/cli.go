@@ -26,6 +26,7 @@ func registry(e Env) []entry {
 		{"audit", auditCmd{shared: s}},
 		{"monitor", monitorCmd{shared: s}},
 		{"allow", allowCmd{shared: s}},
+		{"grant", grantCmd{shared: s}},
 		{"learn", learnCmd{shared: s}},
 		{"improve", improveCmd{shared: s}},
 		{"trust", trustCmd{shared: s}},

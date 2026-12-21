@@ -54,6 +54,16 @@ func (h HashSet) Pinned(sha256Hex string) bool {
 // PinnedAt implements [TrustStore].
 func (h HashSet) PinnedAt(_, sha256Hex string) bool { return h.Pinned(sha256Hex) }
 
+// GrantChecker says whether an owner grant lets a write pass a rule, see
+// internal/grant. It is defined here, where it is consumed.
+type GrantChecker interface {
+	// Covers reports whether an active grant covers a write to a path for the
+	// rule. forms are the spellings of the path that the guard checks: as
+	// written and with links resolved. Every one of them must be covered. An
+	// implementation that cannot tell answers false.
+	Covers(rule string, forms []string, fold bool) bool
+}
+
 // Options configures [New]. Every field is optional.
 type Options struct {
 	// FS is the file system. Nil means [OSFS].
@@ -104,6 +114,10 @@ type Options struct {
 	// escalate or relax, which is the behaviour of library use and of tests
 	// that do not care about the machine.
 	Context ctxfacts.Provider
+	// Grants lets a person's scoped grant relax the path rules that the grant
+	// configuration lists, for a write to a path the grant covers. Nil means no
+	// grants. A session that saw untrusted content never uses them.
+	Grants GrantChecker
 	// Registry replaces the default rule kinds. Tests use it; nil means the defaults.
 	Registry Registry
 

@@ -34,6 +34,8 @@ type unit struct {
 	creds Credentials
 	// canary is the decoy registry of this call, nil when none is wired.
 	canary CanaryChecker
+	// grants is what relaxes a path rule for a write, nil when no grant may.
+	grants GrantChecker
 	// probes asks for context facts, nil when no provider is wired.
 	probes *probeCtx
 

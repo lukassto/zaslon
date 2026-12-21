@@ -35,6 +35,7 @@ const (
 	idMCP      = "zaslon.mcp"
 	idMCPTrust = "zaslon.mcp-trust"
 	idRules    = "zaslon.rules"
+	idGrants   = "zaslon.grants"
 )
 
 // maxUpdateBody bounds the release document of the update check.
@@ -94,6 +95,7 @@ func (c doctorCmd) zaslonChecks(res config.Resolved) []doctor.Check {
 		checks = append(checks, c.check(idUpdate, func(ctx context.Context) doctor.Result { return c.updateResult(ctx, cfg) }))
 	}
 	checks = append(checks, c.check(idAuth, func(ctx context.Context) doctor.Result { return c.authResult(ctx, res.Config) }))
+	checks = append(checks, c.check(idGrants, func(context.Context) doctor.Result { return c.grantsResult(cfg) }))
 	checks = append(checks, c.check(idMCP, func(context.Context) doctor.Result { return c.mcpResult(cfg) }))
 	checks = append(checks, c.check(idMCPTrust, func(context.Context) doctor.Result { return c.trustResult(cfg) }))
 	checks = append(checks, c.rulesChecks(cfg)...)
@@ -315,4 +317,31 @@ func trimV(s string) string {
 		return s[1:]
 	}
 	return s
+}
+
+// grantsResult reads the grants file. A file that cannot be trusted is a
+// warning: no grant applies, which only keeps the rules at their verdicts.
+func (c doctorCmd) grantsResult(cfg config.Config) doctor.Result {
+	gc, err := c.grantConfig()
+	if err != nil {
+		return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.grants.broken.fix")}
+	}
+	store, err := c.grantStore(cfg, gc)
+	if err != nil {
+		return doctor.Result{Status: doctor.Fail, Detail: c.errDetail(err), Fix: c.Msg.Text("doctor.zaslon.grants.broken.fix")}
+	}
+	list, err := store.List()
+	if err != nil {
+		return c.result(doctor.Warn, "zaslon.grants.broken", "path", c.grantPath(cfg, gc), "error", c.errText(err))
+	}
+	if len(list) == 0 {
+		return c.result(doctor.OK, "zaslon.grants.none")
+	}
+	active := 0
+	for _, g := range list {
+		if g.Active(c.Now()) {
+			active++
+		}
+	}
+	return c.result(doctor.OK, "zaslon.grants.ok", "count", itoa(active), "expired", itoa(len(list)-active))
 }

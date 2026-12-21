@@ -244,6 +244,9 @@ type pathsMatcher struct {
 	pats   []pathPat
 	access string
 	negate bool
+	// rule is the id of the rule that owns the matcher. A grant relaxes the
+	// matcher of the rule it names, never a matcher that excludes paths.
+	rule string
 }
 
 func (p pathsMatcher) match(m *matchCtx) bool {
@@ -263,13 +266,29 @@ func (p pathsMatcher) find(m *matchCtx) (bool, string) {
 		if p.access == "read" && a.write || p.access == "write" && !a.write {
 			continue
 		}
-		for _, v := range env.variants(a.path) {
-			for _, pp := range p.pats {
-				if pp.matchesIn(v, env) {
-					return true, a.path
-				}
+		forms := env.variants(a.path)
+		if !p.anyMatch(forms, env) || p.granted(m.u, a, forms) {
+			continue
+		}
+		return true, a.path
+	}
+	return false, ""
+}
+
+func (p pathsMatcher) anyMatch(forms []string, env *pathEnv) bool {
+	for _, v := range forms {
+		for _, pp := range p.pats {
+			if pp.matchesIn(v, env) {
+				return true
 			}
 		}
 	}
-	return false, ""
+	return false
+}
+
+// granted says that an owner grant lets this write pass the rule. It looks at
+// writes only, at the rule that owns the matcher, and asks for every form of
+// the path, so a link that leads out of the granted directory is not covered.
+func (p pathsMatcher) granted(u *unit, a access, forms []string) bool {
+	return u.grants != nil && !p.negate && a.write && p.rule != "" && u.grants.Covers(p.rule, forms, u.env.fold)
 }

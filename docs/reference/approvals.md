@@ -93,6 +93,18 @@ The file stays readable by 0.1.x as long as it holds no release. With a release 
 
 `zaslon explain` says when an active release would lower the ask it explains, and names the release. A session release matches only when you pass `--session`.
 
+## Scoped grants
+
+A grant lets the agent write a few kinds of repository files that Zaslon asks or denies about otherwise, because they steer later sessions: the config files of tools (`.husky/pre-commit`) and the instruction files of a project (`AGENTS.md`, `CLAUDE.md`). Those rules stay on for everything else. A person creates a grant with [`zaslon grant`](cli.md#grant): globs, one directory and a lifetime.
+
+What a grant lowers is a list in the binary: the rule `persistence.config-file-write`, and `selfprotect.guard-file-write` for the instruction files only. It lowers the verdict of those rules for a write to a path the grant covers, and no other rule. A write is judged in every form of its path (as written and with links resolved), and all of them must lie below the scope, so a link out of the scope is not covered. The following stay as they are, whatever the grant says:
+
+- every secret, credential, network and cloud rule, and every other rule of the guard: the host settings and hooks, the Zaslon configuration, state and binary, the shell start-up files and the git hooks
+- a read, and every call of a session that saw untrusted content
+- the grants file itself, which the guard protects like the approvals file
+
+A grant expires after at most seven days unless it is `--forever`, which needs two confirmations on a terminal. The grants file is read as a whole: a file that does not parse, has an unknown field or holds a grant that does not match its id counts as no grants, and `zaslon doctor` warns. A grant runs only through `zaslon grant`, which refuses to run in an agent session and is denied by the guard when an agent tries it.
+
 ## Classifying a tool
 
 A tool that `internal/app/tools.yml` does not list asks with the rule `zaslon.unknown-tool`, because the engine has no rule for its input. When you let the same tool run again and again, `zaslon learn` suggests a classification instead of an approval. It never suggests a plain allow. A classification says what kind of calls the tool makes, and from then on the guard judges its calls as a listed tool of that class, by the same rules, so a rule can still ask or deny.

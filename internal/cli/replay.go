@@ -122,7 +122,7 @@ func redactText(s string) string {
 // must not open, and optionally with another user policy file.
 func (c replayCmd) replayJudge(cfg config.Config, userPolicy string) (app.Judge, error) {
 	if userPolicy == "" {
-		return c.engineWith(cfg, false, nil)
+		return c.engineWith(cfg, false, nil, nil)
 	}
 	trustPath, err := c.trustPath(cfg)
 	if err != nil {
