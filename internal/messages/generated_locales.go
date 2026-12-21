@@ -8,6 +8,8 @@ package messages
 func generatedLocales() map[string]map[string]string {
 	return map[string]map[string]string{
 		"de": {
+			"app.lift.hint":                                          "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear --session {session}",
+			"app.lift.hint_pick":                                     "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)",
 			"app.probation.signal.earlier_untrusted":                 "die Session hatte nicht vertrauenswürdige Inhalte gesehen.",
 			"app.probation.signal.larger_blast":                      "ein Aufruf hatte einen größeren Wirkungsradius als die vorherigen.",
 			"app.probation.signal.new_host":                          "ein Aufruf ging an einen Host, den sie vorher nicht abdeckte.",
@@ -1018,6 +1020,8 @@ func generatedLocales() map[string]map[string]string {
 			"ui.time.now":                                            "gerade eben",
 		},
 		"ru": {
+			"app.lift.hint":                                          "Владелец может снять блокировку этой сессии в своём терминале: zaslon taint clear --session {session}",
+			"app.lift.hint_pick":                                     "Владелец может снять это в своём терминале: zaslon taint clear (покажет последние сессии на выбор)",
 			"app.probation.signal.earlier_untrusted":                 "сессия видела недоверенное содержимое.",
 			"app.probation.signal.larger_blast":                      "вызов имел больший радиус воздействия, чем предыдущие.",
 			"app.probation.signal.new_host":                          "вызов пошёл на хост, который оно раньше не покрывало.",

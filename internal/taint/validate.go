@@ -9,7 +9,7 @@ import (
 // Validate checks every value of c. Constructors call it, so a Store never
 // runs with a limit of zero or a rule that cannot match.
 func (c Config) Validate() error {
-	for _, check := range []func() error{c.checkLimits, c.checkFiles, c.checkLocks, c.checkPaths, c.checkClassify, c.checkDecay} {
+	for _, check := range []func() error{c.checkLimits, c.checkFiles, c.checkLocks, c.checkList, c.checkPaths, c.checkClassify, c.checkDecay} {
 		if err := check(); err != nil {
 			return err
 		}
@@ -145,6 +145,14 @@ func (c Config) checkDecay() error {
 		if k == "" || len(k) > c.Limits.MaxKind {
 			return fail("cfg_decay_kind", "name", k)
 		}
+	}
+	return nil
+}
+
+func (c Config) checkList() error {
+	l := c.List
+	if l.RecentWindow <= 0 || l.BlockedWindow <= 0 || l.SecretKind == "" || l.MinPrefix <= 0 || l.MinPrefix > len(SessionID("")) {
+		return fail("cfg_list")
 	}
 	return nil
 }

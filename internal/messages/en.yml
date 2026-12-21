@@ -242,22 +242,28 @@ cli.usage.canary: |
   Output shows references such as canary:ab12cd34, ids and paths, never a value.
 
 cli.usage.taint: |
-  usage: zaslon taint list
+  usage: zaslon taint list [--all] [--json]
          zaslon taint status [--session ID]
-         zaslon taint clear (--session ID | --all) [--yes]
+         zaslon taint clear [--session ID | --all] [--yes]
 
   Shows or ends the taint of agent sessions: the mark that untrusted content
   (web pages, MCP output, network fetches) entered a session. Sessions appear
-  by a hash of their id, with tier, sources and age, never with content.
+  by a hash of their id, with project, tier, sources and age, never with content.
 
-    list          every session that has state, newest first
+    list          the sessions that were active in the last 24 hours, newest
+                  first, with the project and a flag for a session that a call
+                  was held back in during the last hour ("blocked") or that holds
+                  a secret it read ("secret")
     status        one session, or the only one when --session is not given
-    clear         forget the state of one session or of all. Only a person may
-                  run it: it refuses inside an agent session and asks on the
-                  terminal.
-    --session ID  the session id the host uses, or the first 16 or more digits of
-                  the session hash that `zaslon ui` shows
-    --all         every session
+    clear         forget the state of one session or of all, with the secret
+                  fingerprints of the session. Only a person may run it: it
+                  refuses inside an agent session and asks on the terminal.
+                  Without --session it lists the recent untrusted or blocked
+                  sessions and lets you pick one.
+    --session ID  the session id the host uses, or the first 8 or more digits of
+                  the session hash that `list` and `zaslon ui` show
+    --all         list: every session, however old. clear: every session
+    --json        list: every session as JSON, with the fields of the table
     --yes         do not ask, for use in scripts outside an agent
 
 cli.usage.hook: |
@@ -541,10 +547,25 @@ cli.audit.advice: >-
   rewritten as a whole proves little without a hash kept elsewhere.
 cli.trust.pinned: "Pinned {path} (sha256 {hash})"
 cli.taint.none: "No session has taint state."
+cli.taint.none_recent: "No session was active in the last {window}. Older sessions with state: {count}. Show them with: zaslon taint list --all"
+cli.taint.hidden: "Older than {window} and not shown: {count}. Show them with: zaslon taint list --all"
+cli.taint.list_title: "zaslon taint list"
+cli.taint.list_detail: "{shown} of {total} sessions, newest first"
+cli.taint.flag_blocked: "blocked"
+cli.taint.flag_secret: "secret"
+cli.taint.match: "  {id}  {project}  {tier}  {age} ago"
+cli.taint.ambiguous_prefix: "{count} sessions start with this id, type more digits:\n{matches}"
+cli.taint.pick_need_session: "taint clear needs --session ID or --all here: it can only list the sessions to pick from on a terminal. `zaslon taint list` shows them."
+cli.taint.pick_none: "No session that is untrusted or blocked was active in the last {window}. `zaslon taint list --all` shows every session."
+cli.taint.pick_title: "zaslon taint clear"
+cli.taint.pick_detail: "{count} sessions that are untrusted or blocked, newest first"
+cli.taint.pick_head: "Sessions that are untrusted or blocked ({count}), newest first:"
+cli.taint.pick_more: "{count} more: zaslon taint list"
+cli.taint.pick_prompt: "Number of the session to clear (empty to cancel): "
+cli.taint.pick_chosen: "Selected {id}  {project}  {tier}  {age} ago"
 cli.taint.clean: "This session has no taint state."
-cli.taint.header: "SESSION       TIER       AGE   DECAY                           SOURCES"
-cli.taint.row: "{id}  {tier}  {age}  {decay}  {sources}"
-cli.taint.status_head: "session: {id}\ntier: {tier}\nlast marked: {age} ago\ndecay: {decay}"
+cli.taint.header: "SESSION       PROJECT         TIER       LAST  FLAG            DECAY                           SOURCES"
+cli.taint.status_head: "session: {id}\nproject: {project}\ntier: {tier}\nlast marked: {age} ago\ndecay: {decay}"
 cli.taint.decay_in: "decays in {in}"
 cli.taint.decay_never: "does not decay: {why}"
 cli.taint.decay_none: "-"
@@ -929,11 +950,20 @@ app.fingerprint.denied_message: >-
   The session is now marked as untrusted.
 app.fingerprint.denied_fix: >-
   Remove the secret from the call. If the value is no secret (a name or a group,
-  for example), the user can release the values this session read in their own
-  terminal: `zaslon taint list` shows the session, `zaslon taint clear --session
-  ID` releases it. The session goes on, a new one is not needed. If the user
-  really wants a secret sent, they can run the command themselves outside the
-  agent.
+  for example), the owner can release the values this session read in their own
+  terminal, see the last line. The session goes on, a new one is not needed. If
+  the user really wants a secret sent, they can run the command themselves
+  outside the agent.
+# The last line of an ask or deny that the taint caused: the exact command for
+# the owner, who runs it in their own terminal. The agent cannot run it, the
+# self-protection rule denies `zaslon taint clear` inside a session.
+app.lift.hint: >-
+  The owner can lift this in their own terminal: zaslon taint clear --session
+  {session}
+app.lift.hint_pick: >-
+  The owner can lift this in their own terminal: zaslon taint clear (it lists
+  the recent sessions to pick from)
+
 app.fingerprint.unavailable: >-
   zaslon could not check this {tool} call against the secrets read in this
   session, because its record is damaged. Allow it only if the call carries no

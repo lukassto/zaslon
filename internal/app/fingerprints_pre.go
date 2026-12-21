@@ -45,7 +45,7 @@ func (e *Evaluator) egressGuard(in hook.Input, call policy.Call, d policy.Decisi
 // markSessionSecret taints the session and writes the audit entry of a hit.
 func (e *Evaluator) markSessionSecret(in hook.Input, ids []string) {
 	for _, id := range ids[:min(len(ids), maxAuditIDs)] {
-		e.report(e.d.Taint.Mark(in.SessionID, taint.Source{Kind: sourceKindSessionSecret, Ref: id, Tier: taint.TierUntrusted}))
+		e.report(e.d.Taint.Mark(in.SessionID, taint.Source{Kind: sourceKindSessionSecret, Ref: id, Tier: taint.TierUntrusted}, e.projectMark(in)...))
 	}
 	e.record(audit.Entry{
 		Event: eventFingerprint, Session: in.SessionID, Tool: in.ToolName,

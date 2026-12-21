@@ -50,28 +50,11 @@ func (s *Store) ClearID(id string) error {
 // sessions clears nothing and fails, so a release never reaches a session the
 // person did not mean.
 func (s *Store) Release(ref string) (string, error) {
-	ref = strings.ToLower(ref)
-	if len(ref) < minReleasePrefix || !isHex(ref) {
-		return "", fail("bad_session_id")
-	}
-	entries, err := s.List()
+	id, err := s.Resolve(ref, minReleasePrefix)
 	if err != nil {
 		return "", err
 	}
-	var found string
-	for _, e := range entries {
-		if !strings.HasPrefix(e.ID, ref) {
-			continue
-		}
-		if found != "" {
-			return "", ErrAmbiguousSession
-		}
-		found = e.ID
-	}
-	if found == "" {
-		return "", ErrNoSession
-	}
-	return found, s.ClearID(found)
+	return id, s.ClearID(id)
 }
 
 // isFileID reports whether id looks like the name [SessionID] makes.

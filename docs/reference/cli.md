@@ -603,20 +603,23 @@ A canary is a decoy credential file with fake, secret-shaped values that no legi
 ## taint
 
 ```sh
-zaslon taint list
+zaslon taint list [--all] [--json]
 zaslon taint status [--session ID]
-zaslon taint clear (--session ID | --all) [--yes]
+zaslon taint clear [--session ID | --all] [--yes]
 ```
 
-Shows or ends the taint of agent sessions, see [untrusted content](../explanation/untrusted-content.md). Sessions appear by a hash of their id, with tier, age, when the taint decays, and sources, never with content. The decay column reads `decays in 12m` or `does not decay: KIND`, where the reason is a source kind from the never-decay list, `disabled` (`taint.decay` is `0`) or `unknown-age` (a state file from before decay existed). See [a taint decays](../explanation/untrusted-content.md#a-taint-decays-after-a-quiet-period).
+Shows or ends the taint of agent sessions, see [untrusted content](../explanation/untrusted-content.md). Sessions appear by a hash of their id, with the project, tier, time since the last mark (`LAST`), a flag, when the taint decays, and sources, never with content. The project is the name of the project directory that the session worked in. A state file written before Zaslon kept it shows `-`.
+
+`list` shows the sessions that were last marked within 24 hours, newest first, and says how many older ones it left out. The `FLAG` column reads `blocked` when a call of the session was asked or denied because of the taint within the last hour, and `secret` when the session holds a secret it read (a source of kind `session-secret`). The two can appear together as `blocked,secret`. A session with many sources shows the least trusted three and `+N more`. The agent's denial text names the exact command, with the session id, that lifts its block, see [denials](../agents/denials.md). The decay column reads `decays in 12m` or `does not decay: KIND`, where the reason is a source kind from the never-decay list, `disabled` (`taint.decay` is `0`) or `unknown-age` (a state file from before decay existed). See [a taint decays](../explanation/untrusted-content.md#a-taint-decays-after-a-quiet-period).
 
 | Subcommand or flag | Meaning |
 |---|---|
-| `list` | Every session that has state, newest first. |
+| `list` | The sessions active in the last 24 hours, newest first. |
 | `status` | One session, or the only one when `--session` is not given. |
-| `clear` | Forget the state of one session or of all. Asks on the terminal. |
-| `--session ID` | The session id the host uses, or the first 16 or more digits of the session hash that [`zaslon ui`](#ui) shows. The hash is looked up only when no session has the id as given, and a prefix that fits more than one session clears none. |
-| `--all` | Every session. |
+| `clear` | Forget the state of one session or of all, together with the files kept next to it: the secret fingerprints of the session (the `session-secret` sources that block outbound calls), the provenance record, the announced redaction labels and the denied paths. Asks on the terminal. Without `--session` and `--all` it lists the recent untrusted or blocked sessions, newest first and numbered with project and age, lets you pick one and asks to confirm. That needs a terminal: without one it requires `--session` or `--all`, and `--yes` cannot pick. |
+| `--session ID` | The session id the host uses, or the first 8 or more digits of the session hash that `list` and [`zaslon ui`](#ui) show. The hash is looked up only when no session has the id as given. A prefix that fits more than one session is an error that lists the matches and clears none. |
+| `--all` | `list`: every session, however old. `clear`: every session. |
+| `--json` | `list`: every session as JSON, whatever its age, with `session` (the hash), `project`, `tier`, `last_at`, `last_seconds`, `blocked`, `blocked_at`, `secret`, `recent`, `decay` and `sources`. |
 | `--yes` | Skip the long question. The short confirmation on the terminal stays. |
 
 ## mcp

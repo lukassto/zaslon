@@ -255,7 +255,9 @@ func (u unavailableTaint) Get(string) (taint.State, error) {
 	return taint.State{Tainted: true, Tier: taint.TierUntrusted}, u.err
 }
 
-func (u unavailableTaint) Mark(string, taint.Source) error { return u.err }
+func (u unavailableTaint) Mark(string, taint.Source, ...taint.MarkOption) error { return u.err }
+
+func (u unavailableTaint) Block(string) error { return u.err }
 
 // newBlast builds the blast radius line from the config. It is nil when the
 // feature is off or the composition root gave no file system, so a test or a

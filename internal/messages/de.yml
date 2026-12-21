@@ -86,6 +86,8 @@ ui.draft.refuse.project: "Das Projektverzeichnis dieses Aufrufs lässt sich nich
 ui.draft.refuse.program: "Das Programm dieses Aufrufs steht erst zur Laufzeit fest, daher lässt sich keine Übereinstimmung entwerfen."
 
 # ---- why an approval was suspended (shown on the cards) --------------------------
+app.lift.hint: "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear --session {session}"
+app.lift.hint_pick: "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)"
 app.probation.signal.outside_project: "ein Aufruf kam aus einem anderen Projekt als dem, für das sie erstellt wurde."
 app.probation.signal.new_remote: "ein Aufruf kam aus einem Repository mit einem anderen Git-Remote als der erste Aufruf, den sie abdeckte."
 app.probation.signal.earlier_untrusted: "die Session hatte nicht vertrauenswürdige Inhalte gesehen."

@@ -65,6 +65,14 @@ type State struct {
 	Last time.Time
 	// Pinned is the first source kind of the session that never decays, or "".
 	Pinned string
+	// Project is the base name of the project directory the session worked in,
+	// or "" when no mark carried one. It helps a person tell sessions apart in
+	// `zaslon taint list`. A state written before it was kept has none.
+	Project string
+	// Blocked is when a call of the session last got an ask or deny because of
+	// the taint, or zero. A person looks at it to find the session that holds
+	// work back.
+	Blocked time.Time
 	// DecayedAt is when the taint of the session dropped after a quiet period,
 	// or zero. The mark stays so that value provenance keeps looking at the
 	// session: only the bar drops, not the evidence.

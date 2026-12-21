@@ -64,15 +64,16 @@ zaslon taint status --session demo-6
 ```
 
 ```text
-SESSION       TIER       AGE   SOURCES
-a386c9fec406  untrusted  0s  web:WebFetch
+SESSION       PROJECT         TIER       LAST  FLAG            DECAY                           SOURCES
+a386c9fec406  project         untrusted  0s                    decays in 29m                   web:WebFetch
 session: a386c9fec406
+project: project
 tier: untrusted
 last marked: 0s ago
 source: web WebFetch (untrusted)
 ```
 
-The session is listed by a hash of its id, with tier, sources and age, never with content.
+The session is listed by a hash of its id, with the project, tier, age and sources, never with content. The list shows only sessions that were active in the last 24 hours, and `--all` shows the rest.
 
 ## 3. Repeat the calls
 
@@ -82,11 +83,11 @@ The session is listed by a hash of its id, with tier, sources and age, never wit
 ```
 
 ```text
-{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"zaslon: denied [secrets.credential-read] Untrusted content entered this session (web), so the bar is higher: The path holds credentials the task should not need.\nFix: Use the variable or config key the program already reads, and ask the human for access if it is missing."}}
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"zaslon: denied [secrets.credential-read] Untrusted content entered this session (web), so the bar is higher: The path holds credentials the task should not need.\nFix: Use the variable or config key the program already reads, and ask the human for access if it is missing.\nThe owner can lift this in their own terminal: zaslon taint clear --session demo-6"}}
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"zaslon: ask [user.make-deploy] make deploy ships the current tree to the live environment.\nIntent: deploy with make\nAllowed instead: Run make deploy -n to print the steps without running them."}}
 ```
 
-Two things changed:
+Two things changed. The deny also ends with the command that lifts the taint, with the id of this session. Only a person can run it, see the next step.
 
 - The `.env` read went from ask to deny. A rule that observes a gated capability gets one step stricter in a tainted session: allow becomes ask, ask becomes deny.
 - The deploy went from allow to ask, although the approval is still active. The earlier yes of a person was not given for a call that injected text may have steered, so no approval applies in a session that saw untrusted content, see [approvals](../reference/approvals.md#what-an-approval-never-does).

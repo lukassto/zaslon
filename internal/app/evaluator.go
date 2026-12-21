@@ -125,6 +125,9 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		Message:     d.Message, FixSuggestion: d.FixSuggestion,
 		Trigger: e.trigger(d, polRule, polTrigger, hits),
 	}
+	if heldByTaint(d) {
+		out.Lift = e.liftText(in.SessionID)
+	}
 	blastKind := d.Blast
 	reason := provenanceReason(hits)
 	if reason == "" && appr.Release != "" {
@@ -133,6 +136,9 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	observed := e.d.Monitor.Observes(d)
 	if !observed {
 		e.recordDenied(in.SessionID, call, d)
+		if out.Lift != "" {
+			e.blocked(in.SessionID)
+		}
 	}
 	entry := audit.Entry{
 		Event: "pre", Session: in.SessionID, Tool: orig.ToolName,

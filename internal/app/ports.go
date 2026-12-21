@@ -26,7 +26,9 @@ type TaintStore interface {
 	// pessimistic state, see the taint package.
 	Get(session string) (taint.State, error)
 	// Mark records that untrusted content entered the session.
-	Mark(session string, src taint.Source) error
+	Mark(session string, src taint.Source, opts ...taint.MarkOption) error
+	// Block records that a call of the session was held back by its taint.
+	Block(session string) error
 }
 
 // Provenance follows single values from untrusted output into later calls.

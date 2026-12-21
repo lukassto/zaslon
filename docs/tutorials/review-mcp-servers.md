@@ -172,9 +172,10 @@ zaslon taint status --session demo-m
 ```
 
 ```text
-SESSION       TIER       AGE   SOURCES
-cc02e8f3b293  untrusted  3s  mcp:mcp__github__list_issues
+SESSION       PROJECT         TIER       LAST  FLAG            DECAY                           SOURCES
+cc02e8f3b293  project         untrusted  3s                    decays in 29m                   mcp:mcp__github__list_issues
 session: cc02e8f3b293
+project: project
 tier: untrusted
 last marked: 3s ago
 source: mcp mcp__github__list_issues (untrusted)

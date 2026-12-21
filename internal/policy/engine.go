@@ -5,11 +5,15 @@ import (
 	"github.com/lukassto/zaslon/internal/taint"
 )
 
+// RuleTaintGate is the id of the step that raises a verdict because the
+// session saw untrusted content. It appears in the trace of the decision.
+const RuleTaintGate = "taint.gate"
+
 // Rule ids the engine itself reports. They are identifiers, not wording.
 const (
 	idDefaultAllow = "default.allow"
 	idInternal     = "engine.internal"
-	idTaintGate    = "taint.gate"
+	idTaintGate    = RuleTaintGate
 	idPolicy       = "policy.project"
 )
 

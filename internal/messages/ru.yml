@@ -88,6 +88,8 @@ ui.draft.refuse.project: "Каталог проекта этого вызова 
 ui.draft.refuse.program: "Программа этого вызова известна только во время выполнения, поэтому условие составить нельзя."
 
 # ---- why an approval was suspended (shown on the cards) --------------------------
+app.lift.hint: "Владелец может снять блокировку этой сессии в своём терминале: zaslon taint clear --session {session}"
+app.lift.hint_pick: "Владелец может снять это в своём терминале: zaslon taint clear (покажет последние сессии на выбор)"
 app.probation.signal.outside_project: "вызов пришёл из другого проекта, не из того, для которого оно создано."
 app.probation.signal.new_remote: "вызов пришёл из репозитория с другим git remote, чем у первого вызова, который оно покрывало."
 app.probation.signal.earlier_untrusted: "сессия видела недоверенное содержимое."

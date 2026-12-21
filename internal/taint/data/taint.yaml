@@ -24,6 +24,13 @@ limits:
 decay:
   never_kinds: [session-secret, canary, hidden-text]
 
+# What `zaslon taint list` shows by default and how a person names a session.
+list:
+  recent_window: 24h    # older sessions need --all
+  blocked_window: 1h    # a block this recent flags the session as blocked
+  secret_kind: session-secret  # a source of this kind flags the session as holding a secret
+  min_prefix: 8         # shortest id prefix `taint clear --session` accepts
+
 files:
   lock_name: ".lock"
   tmp_prefix: ".tmp-"

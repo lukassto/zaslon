@@ -22,6 +22,9 @@ type fileV1 struct {
 	Last      time.Time `json:"last,omitzero"`
 	Pinned    string    `json:"pinned,omitempty"`
 	DecayedAt time.Time `json:"decayed_at,omitzero"`
+	// Project and Blocked are optional too, see [State].
+	Project string    `json:"project,omitempty"`
+	Blocked time.Time `json:"blocked,omitzero"`
 }
 
 // decode validates raw state file content. Anything surprising is an error,
@@ -55,7 +58,7 @@ func (s *Store) check(f fileV1) (State, error) {
 	if !f.Tainted && (tier != TierTrusted || len(f.Sources) > 0 || f.Pinned != "") || len(f.Pinned) > lim.MaxKind {
 		return State{}, corrupt("inconsistent")
 	}
-	return State{Tainted: f.Tainted, Tier: tier, Sources: f.Sources, Last: f.Last, Pinned: f.Pinned, DecayedAt: f.DecayedAt}, nil
+	return State{Tainted: f.Tainted, Tier: tier, Sources: f.Sources, Last: f.Last, Pinned: f.Pinned, DecayedAt: f.DecayedAt, Project: f.Project, Blocked: f.Blocked}, nil
 }
 
 // worstTier is the highest tier of the file and its sources. A source tier out of range is corrupt.
@@ -71,7 +74,7 @@ func worstTier(f fileV1) (Tier, error) {
 }
 
 func (s *Store) encode(st State) ([]byte, error) {
-	data, err := json.Marshal(fileV1{Version: formatVersion, Tainted: st.Tainted, Tier: st.Tier, Sources: st.Sources, Last: st.Last, Pinned: st.Pinned, DecayedAt: st.DecayedAt})
+	data, err := json.Marshal(fileV1{Version: formatVersion, Tainted: st.Tainted, Tier: st.Tier, Sources: st.Sources, Last: st.Last, Pinned: st.Pinned, DecayedAt: st.DecayedAt, Project: st.Project, Blocked: st.Blocked})
 	if err != nil {
 		return nil, wrap("encode", err)
 	}
