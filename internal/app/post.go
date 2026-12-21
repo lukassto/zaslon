@@ -57,7 +57,7 @@ func (e *Evaluator) Post(ctx context.Context, in hook.Input) PostResult {
 			res.Warning = joinWarnings(res.Warning, e.recordProvenance(in))
 		}
 	}
-	var found []string
+	var found []span
 	replacement, counts, out := e.redact(in, &res, &found)
 	e.remember(in, found, &res)
 	e.hiddenInOutput(in, counts, &res)

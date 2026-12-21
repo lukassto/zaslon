@@ -18,6 +18,8 @@ const (
 	RuleOversize = "oversize-unscanned"
 	// RuleScanLimit marks the rest of a chunk after a rule hit its match cap.
 	RuleScanLimit = "scan-limit"
+	// RuleEnvDumpValue marks a random looking value of an environment dump.
+	RuleEnvDumpValue = "env-dump-value"
 )
 
 // Finding locates one redacted span. It deliberately carries no text: a
