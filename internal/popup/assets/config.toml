@@ -142,10 +142,15 @@ NotebookEdit = "notebook_path"
 #
 # The reminder offers the first action of the row whose values are all valid. An action is a list
 # of programs run one after the other without a shell, with {placeholders} filled by the hook:
-# bundle_id and scheme (from the row), cwd, session_id, pane_id, iterm_guid (from the hook input
+# bundle_id and scheme (from the row), project_dir (the folder of the Claude Code session, see project_dir_env), session_id, pane_id, iterm_guid (from the hook input
 # and environment, checked strictly) and program (the first existing file of the action's list).
 # No value, no action. The window only runs what the hook prepared, and only after a click or key.
 bundle_env = "__CFBundleIdentifier"
+# The variable that names the folder the Claude Code session was started in. The hook gets it from
+# the host. Without it the folder is derived from the transcript path and checked against the disk.
+# The folder of one call (cwd) is never used to open a window: it may be a folder that no window
+# has open, and the app would open a new window for it.
+project_dir_env = "CLAUDE_PROJECT_DIR"
 pane_env = "WEZTERM_PANE"
 iterm_env = "ITERM_SESSION_ID"
 # Variables of the hook's environment that the programs of an action receive.
@@ -154,18 +159,20 @@ env_pass = ["HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL", "WEZTERM_UNIX
 action_timeout_ms = 5000
 
 # VS Code opens the exact Claude Code session through its URI handler. The first step raises the
-# window of the project, the second selects the session.
+# window that has the session's folder open, the second selects the session. VS Code itself asks
+# once whether the Claude Code extension may open the link ("Allow an extension to open this URI?");
+# its option "Do not ask again for this extension" ends the question.
 [hosts.actions.vscode_session]
 label = "session"
 steps = [
-  ["/usr/bin/open", "-b", "{bundle_id}", "{cwd}"],
+  ["/usr/bin/open", "-b", "{bundle_id}", "{project_dir}"],
   ["/usr/bin/open", "{scheme}://anthropic.claude-code/open?session={session_id}"],
 ]
 
 # Raise the window of the project in the app.
 [hosts.actions.window_app]
 label = "app"
-steps = [["/usr/bin/open", "-b", "{bundle_id}", "{cwd}"]]
+steps = [["/usr/bin/open", "-b", "{bundle_id}", "{project_dir}"]]
 
 # Bring the app forward.
 [hosts.actions.app]

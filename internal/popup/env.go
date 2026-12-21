@@ -53,6 +53,8 @@ type Env struct {
 	// Executable says whether a path is an existing executable file; nil means
 	// the real file system. Used to find the programs a host action needs.
 	Executable func(string) bool
+	// Dir says whether a path is an existing folder; nil means the real file system.
+	Dir func(string) bool
 	// Signals delivers the signals that end the hook (the host stopping it); nil means the
 	// real SIGTERM, SIGINT and SIGHUP. Exit replaces ending the process after such a signal (tests).
 	// HookTimeout returns the timeout of the registered popup hook for a project
@@ -60,6 +62,13 @@ type Env struct {
 	HookTimeout func(projectDir string) (time.Duration, bool)
 	Signals     <-chan os.Signal
 	Exit        func(int)
+}
+
+func (e Env) isDir() func(string) bool {
+	if e.Dir != nil {
+		return e.Dir
+	}
+	return func(path string) bool { info, err := os.Stat(path); return err == nil && info.IsDir() }
 }
 
 func (e Env) executable() func(string) bool {

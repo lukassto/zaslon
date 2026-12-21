@@ -165,7 +165,7 @@ func TestEveryHostRow(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			h := resolver(t, tc.env, tc.existing...).Resolve(Input{SessionID: session, Cwd: project}, true)
+			h := resolver(t, tc.env, tc.existing...).Resolve(Input{SessionID: session, ProjectDir: project}, true)
 			if h.Key != tc.key || h.Name != tc.display {
 				t.Fatalf("host %q (%q), want %q (%q)", h.Key, h.Name, tc.key, tc.display)
 			}
@@ -185,7 +185,7 @@ func TestEveryHostRow(t *testing.T) {
 }
 
 func TestItermSelectsTheSessionByItsUniqueID(t *testing.T) {
-	h := resolver(t, map[string]string{"ITERM_SESSION_ID": "w0t1p2:" + guid}).Resolve(Input{SessionID: session, Cwd: project}, true)
+	h := resolver(t, map[string]string{"ITERM_SESSION_ID": "w0t1p2:" + guid}).Resolve(Input{SessionID: session, ProjectDir: project}, true)
 	if h.Open == nil || h.Open.Kind != "session" || len(h.Open.Steps) != 1 {
 		t.Fatalf("action %+v", h.Open)
 	}
@@ -213,14 +213,14 @@ func TestPrecedence(t *testing.T) {
 		{"a set test needs a value", map[string]string{"WEZTERM_PANE": ""}, ""},
 	}
 	for _, tc := range tests {
-		if got := resolver(t, tc.env).Resolve(Input{SessionID: session, Cwd: project}, true).Key; got != tc.want {
+		if got := resolver(t, tc.env).Resolve(Input{SessionID: session, ProjectDir: project}, true).Key; got != tc.want {
 			t.Errorf("%s: host %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }
 
 func TestOpenSessionOffKeepsTheNameAndDropsTheAction(t *testing.T) {
-	h := resolver(t, map[string]string{"TERM_PROGRAM": "vscode"}).Resolve(Input{SessionID: session, Cwd: project}, false)
+	h := resolver(t, map[string]string{"TERM_PROGRAM": "vscode"}).Resolve(Input{SessionID: session, ProjectDir: project}, false)
 	if h.Name != "VS Code" || h.Open != nil {
 		t.Errorf("host %+v", h)
 	}
@@ -233,21 +233,21 @@ func TestHostileInputGivesNoExactAction(t *testing.T) {
 		in   Input
 		kind string
 	}{
-		{"valid", Input{SessionID: session, Cwd: project}, "session"},
-		{"session with a slash", Input{SessionID: "../../x", Cwd: project}, "app"},
-		{"session with a newline", Input{SessionID: "abc\ndef", Cwd: project}, "app"},
-		{"session with a query", Input{SessionID: "abc&x=1", Cwd: project}, "app"},
-		{"session with a space", Input{SessionID: "abc def", Cwd: project}, "app"},
-		{"session starting with a hyphen", Input{SessionID: "-abc", Cwd: project}, "app"},
-		{"session too long", Input{SessionID: strings.Repeat("a", 65), Cwd: project}, "app"},
-		{"empty session", Input{SessionID: "", Cwd: project}, "app"},
-		{"cwd with a newline", Input{SessionID: session, Cwd: "/work/proj\n--evil"}, "app"},
-		{"cwd relative", Input{SessionID: session, Cwd: "work/proj"}, "app"},
-		{"cwd with NUL", Input{SessionID: session, Cwd: "/work/p\x00roj"}, "app"},
-		{"cwd with escape", Input{SessionID: session, Cwd: "/work/\x1b[2Jproj"}, "app"},
-		{"cwd root", Input{SessionID: session, Cwd: "/"}, "app"},
-		{"cwd empty", Input{SessionID: session, Cwd: ""}, "app"},
-		{"cwd invalid utf8", Input{SessionID: session, Cwd: "/work/\xff"}, "app"},
+		{"valid", Input{SessionID: session, ProjectDir: project}, "session"},
+		{"session with a slash", Input{SessionID: "../../x", ProjectDir: project}, "app"},
+		{"session with a newline", Input{SessionID: "abc\ndef", ProjectDir: project}, "app"},
+		{"session with a query", Input{SessionID: "abc&x=1", ProjectDir: project}, "app"},
+		{"session with a space", Input{SessionID: "abc def", ProjectDir: project}, "app"},
+		{"session starting with a hyphen", Input{SessionID: "-abc", ProjectDir: project}, "app"},
+		{"session too long", Input{SessionID: strings.Repeat("a", 65), ProjectDir: project}, "app"},
+		{"empty session", Input{SessionID: "", ProjectDir: project}, "app"},
+		{"cwd with a newline", Input{SessionID: session, ProjectDir: "/work/proj\n--evil"}, "app"},
+		{"cwd relative", Input{SessionID: session, ProjectDir: "work/proj"}, "app"},
+		{"cwd with NUL", Input{SessionID: session, ProjectDir: "/work/p\x00roj"}, "app"},
+		{"cwd with escape", Input{SessionID: session, ProjectDir: "/work/\x1b[2Jproj"}, "app"},
+		{"cwd root", Input{SessionID: session, ProjectDir: "/"}, "app"},
+		{"cwd empty", Input{SessionID: session, ProjectDir: ""}, "app"},
+		{"cwd invalid utf8", Input{SessionID: session, ProjectDir: "/work/\xff"}, "app"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -325,7 +325,7 @@ func TestValidators(t *testing.T) {
 
 func TestEnvironmentOfTheActionIsAnAllowList(t *testing.T) {
 	r := resolver(t, map[string]string{"TERM_PROGRAM": "ghostty", "HOME": "/Users/x", "SECRET_TOKEN": "s", "WEZTERM_UNIX_SOCKET": "/tmp/s", "USER": ""})
-	h := r.Resolve(Input{SessionID: session, Cwd: project}, true)
+	h := r.Resolve(Input{SessionID: session, ProjectDir: project}, true)
 	want := map[string]string{"HOME": "/Users/x", "WEZTERM_UNIX_SOCKET": "/tmp/s"}
 	if !reflect.DeepEqual(h.Open.Env, want) || h.Open.TimeoutMS != 5000 {
 		t.Errorf("env %v timeout %d", h.Open.Env, h.Open.TimeoutMS)
@@ -348,12 +348,12 @@ actions = ["app"]
 	}
 	env := map[string]string{"__CFBundleIdentifier": "com.todesktop.230313mzl4w4u92"}
 	r := Resolver{Cfg: c.Hosts, Getenv: func(k string) string { return env[k] }}
-	h := r.Resolve(Input{SessionID: session, Cwd: project}, true)
+	h := r.Resolve(Input{SessionID: session, ProjectDir: project}, true)
 	if h.Key != "cursor" || h.Open.Kind != "session" || h.Open.Steps[1][1] != "cursor://anthropic.claude-code/open?session="+session {
 		t.Errorf("cursor with the scheme enabled: %+v", h)
 	}
 	env = map[string]string{"TERM_PROGRAM": "zed"}
-	if h := r.Resolve(Input{Cwd: project}, true); h.Name != "Zed" || h.Open.Steps[0][2] != "dev.zed.Zed" {
+	if h := r.Resolve(Input{ProjectDir: project}, true); h.Name != "Zed" || h.Open.Steps[0][2] != "dev.zed.Zed" {
 		t.Errorf("a new row needs no code: %+v", h)
 	}
 }

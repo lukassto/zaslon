@@ -60,7 +60,8 @@ func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 		}
 	}
 	offer, report := s.offer(h, raw)
-	req := s.presenter.Build(h, present.Context{Root: root, Shape: shape, Windows: s.open(root, now), Learn: offer, Host: s.hosts.Resolve(hosts.Input{SessionID: h.SessionID, Cwd: h.Cwd}, s.cfg.Popup.OpenSession)})
+	sroot := hosts.SessionRoot(s.env.Getenv(s.cfg.Hosts.ProjectDirEnv), h.Cwd, h.TranscriptPath, s.env.isDir())
+	req := s.presenter.Build(h, present.Context{Root: root, Shape: shape, Windows: s.open(root, now), Learn: offer, SessionRoot: sroot, Host: s.hosts.Resolve(hosts.Input{SessionID: h.SessionID, ProjectDir: sroot}, s.cfg.Popup.OpenSession)})
 	req = s.withEvent(h.SessionID, call, req)
 	req, slot := s.withSlot(req)
 	meta.Slot = slot

@@ -30,7 +30,8 @@ type Host struct {
 // Input is what the hook knows about the request.
 type Input struct {
 	SessionID string
-	Cwd       string
+	// ProjectDir is the folder the session was started in, already checked by [SessionRoot].
+	ProjectDir string
 }
 
 // Resolver finds the host. Getenv reads the hook's environment, Executable says
@@ -106,8 +107,8 @@ func (r Resolver) values(app conf.HostApp, in Input) map[string]string {
 	if app.Scheme != "" {
 		v["scheme"] = app.Scheme
 	}
-	if dir, ok := Cwd(in.Cwd); ok {
-		v["cwd"] = dir
+	if dir, ok := Cwd(in.ProjectDir); ok {
+		v["project_dir"] = dir
 	}
 	if id, ok := SessionID(in.SessionID); ok {
 		v["session_id"] = id
