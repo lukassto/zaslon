@@ -18,7 +18,7 @@ func (e *Engine) commandTexts(u *unit) []contentText {
 	c := u.cmd
 	var out []contentText
 	for _, rd := range c.Redirects {
-		if rd.Dynamic || !e.writes(rd.Op) {
+		if rd.Dynamic || rd.IsDescriptor() || !e.writes(rd.Op) {
 			continue
 		}
 		out = e.appendText(out, u, rd.Target, rd.Op != ">" && rd.Op != ">|")

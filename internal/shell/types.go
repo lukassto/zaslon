@@ -1,5 +1,7 @@
 package shell
 
+import "strings"
+
 // Redirect is one redirection of a command.
 type Redirect struct {
 	// Op is the operator as written: "<", ">", ">>", ">|", "<>", "<&", ">&",
@@ -147,4 +149,19 @@ type Analysis struct {
 	// Notes explain Dynamic, Unparseable and Obscured in one short line each,
 	// for "zaslon explain". They never contain the command text.
 	Notes []string
+}
+
+// IsDescriptor reports whether the redirect duplicates or closes a file
+// descriptor (2>&1, >&2, 3<&0, 2>&-, 1>&3-) instead of naming a file. The
+// operators ">&" and "<&" also take a file name (>& out writes the file out),
+// so only a target of digits, "-", or digits followed by "-" is a descriptor.
+func (r Redirect) IsDescriptor() bool {
+	if !isDup(r.Op) || r.Dynamic {
+		return false
+	}
+	t := strings.TrimSuffix(r.Target, "-")
+	if t == "" {
+		return r.Target == "-"
+	}
+	return strings.Trim(t, "0123456789") == ""
 }
