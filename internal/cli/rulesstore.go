@@ -7,7 +7,6 @@ import (
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/rulestore"
-	"github.com/lukassto/zaslon/internal/version"
 )
 
 // rulesStore opens the bundle store in the state directory of the config.
@@ -19,7 +18,7 @@ func (s shared) rulesStore(c config.Config) (rulestore.Store, error) {
 	if err != nil {
 		return rulestore.Store{}, err
 	}
-	return rulestore.At(s.FS, dir, version.Version, s.Now), nil
+	return rulestore.At(s.FS, dir, s.binaryVersion(), s.Now), nil
 }
 
 // installedRules loads the installed bundle for an engine. A bundle that does

@@ -37,6 +37,7 @@ func (w *graceWorld) release(t *testing.T, name string) {
 }
 
 func TestGraceSameTerminalWithinTheWindowAsksOnce(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.release(t, "a")
 	w.now = w.now.Add(4 * time.Minute)
@@ -48,6 +49,7 @@ func TestGraceSameTerminalWithinTheWindowAsksOnce(t *testing.T) {
 }
 
 func TestGraceExpires(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.release(t, "a")
 	w.now = w.now.Add(5*time.Minute + time.Second)
@@ -58,6 +60,7 @@ func TestGraceExpires(t *testing.T) {
 }
 
 func TestGraceIsNotExtendedByUse(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.release(t, "a")
 	for range 4 { // a use every minute for four minutes
@@ -72,6 +75,7 @@ func TestGraceIsNotExtendedByUse(t *testing.T) {
 }
 
 func TestGraceNeedsTheSameTerminal(t *testing.T) {
+	t.Parallel()
 	for _, other := range []string{"", "tty=ttys002;sid=10;uid=501;boot=b1", "tty=ttys001;sid=11;uid=501;boot=b1", "tty=ttys001;sid=10;uid=0;boot=b1", "tty=ttys001;sid=10;uid=501;boot=b2"} {
 		w := newGraceWorld(t)
 		w.release(t, "a")
@@ -84,6 +88,7 @@ func TestGraceNeedsTheSameTerminal(t *testing.T) {
 }
 
 func TestGraceNoTerminalNoWindow(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.binding = "" // the Bash tool of an agent has no controlling terminal
 	w.release(t, "a")
@@ -97,6 +102,7 @@ func TestGraceNoTerminalNoWindow(t *testing.T) {
 }
 
 func TestGraceSwitchedOffAndCappedByTheManagedFile(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.setManaged("presence:\n  grace: 0s\n")
 	w.release(t, "a")
@@ -127,6 +133,7 @@ func TestGraceSwitchedOffAndCappedByTheManagedFile(t *testing.T) {
 }
 
 func TestGraceNeverFromAWeakProof(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.env.Presence = chainOf(terminalLink())
 	w.release(t, "a")
@@ -136,6 +143,7 @@ func TestGraceNeverFromAWeakProof(t *testing.T) {
 }
 
 func TestGraceDeniedPromptOpensNothing(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.env.Presence = chainOf(strongLink(presence.Denied, nil))
 	if code := w.run("allow", "--session", "a"); code == ExitOK {
@@ -149,6 +157,7 @@ func TestGraceDeniedPromptOpensNothing(t *testing.T) {
 // A client passes the token of its window through a descriptor. The token is
 // held by the client, the record on disk holds only its hash.
 func TestGraceTokenOfAnApprovalClient(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.env.Platform.StdinKind = "null"
 	w.env.Tty = nil
@@ -204,6 +213,7 @@ func TestGraceTokenOfAnApprovalClient(t *testing.T) {
 }
 
 func TestGraceFlagNeedsAClientCall(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	for _, args := range [][]string{
 		{"allow", "--session", "a", "--grace-fd", "3"},
@@ -216,6 +226,7 @@ func TestGraceFlagNeedsAClientCall(t *testing.T) {
 }
 
 func TestGraceTokenWithoutClientDescriptorSupport(t *testing.T) {
+	t.Parallel()
 	w := newGraceWorld(t)
 	w.env.Platform.StdinKind = "null"
 	w.env.Tty = nil

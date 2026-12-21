@@ -64,6 +64,7 @@ func (h *harness) errorCode() string {
 }
 
 func TestLearnSuggestJSONGolden(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	if code := h.run("learn", "--suggest", "--format", "json"); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -77,6 +78,7 @@ func TestLearnSuggestJSONGolden(t *testing.T) {
 }
 
 func TestLearnSuggestJSONIsEmptyListNotNull(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	h.run("learn", "--suggest", "--format", "json")
 	h2 := newHarness(t)
@@ -88,6 +90,7 @@ func TestLearnSuggestJSONIsEmptyListNotNull(t *testing.T) {
 }
 
 func TestLearnMatch(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	h.stdin(forceCall)
@@ -107,6 +110,7 @@ func TestLearnMatch(t *testing.T) {
 }
 
 func TestLearnMatchNoMatchCases(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		setup func(*harness)
@@ -152,6 +156,7 @@ func TestLearnMatchNoMatchCases(t *testing.T) {
 }
 
 func TestLearnMatchHoldsBackWhatSuggestHolds(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.asking()
 	h.env.Platform.StdinKind = "null"
@@ -170,6 +175,7 @@ func TestLearnMatchHoldsBackWhatSuggestHolds(t *testing.T) {
 }
 
 func TestLearnMatchBadInput(t *testing.T) {
+	t.Parallel()
 	for _, in := range []string{"", "not json", `[]`, `{"tool_name":"Bash"}`, `{"tool_name":"Bash","session_id":"s","tool_input":"x"}`, forceCall + forceCall} {
 		h := uiHarness(t)
 		h.stdin(in)
@@ -180,6 +186,7 @@ func TestLearnMatchBadInput(t *testing.T) {
 }
 
 func TestLearnMatchSeesAppendedEntriesThroughTheIndex(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.asking()
 	askAndRun(t, h.auditPath(), learnShape, false, daysBefore(2)...)
@@ -197,6 +204,7 @@ func TestLearnMatchSeesAppendedEntriesThroughTheIndex(t *testing.T) {
 }
 
 func TestLearnApplyUI(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	h.stdin("")
@@ -231,6 +239,7 @@ func TestLearnApplyUI(t *testing.T) {
 }
 
 func TestLearnApplyUIRefusals(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		setup func(*harness)
@@ -268,6 +277,7 @@ func TestLearnApplyUIRefusals(t *testing.T) {
 }
 
 func TestLearnApplyUIHookParentOnlyByName(t *testing.T) {
+	t.Parallel()
 	for cmd, want := range map[string]bool{
 		"/usr/local/bin/zaslon hook pre": true, "zaslon hook post --timeout 2s": true, "/Applications/Popup.app/Contents/MacOS/Popup": false,
 		"zaslon doctor": false, "": false, "/bin/zsh -c zaslon-hook": false,
@@ -279,6 +289,7 @@ func TestLearnApplyUIHookParentOnlyByName(t *testing.T) {
 }
 
 func TestLearnApplyUIRechecksEvidenceFromTheLog(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	// A planted index that vouches for a pattern the log does not hold.
@@ -298,6 +309,7 @@ func TestLearnApplyUIRechecksEvidenceFromTheLog(t *testing.T) {
 }
 
 func TestLearnApplyUIPlantedIndexCannotCreateAMatchOrAnApproval(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.asking()
 	h.env.Platform.StdinKind = "null"
@@ -324,6 +336,7 @@ func TestLearnApplyUIPlantedIndexCannotCreateAMatchOrAnApproval(t *testing.T) {
 }
 
 func TestLearnApplyUIRateLimit(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	// Six different patterns with evidence.
 	for i := 0; i < 6; i++ {
@@ -357,6 +370,7 @@ func TestLearnApplyUIRateLimit(t *testing.T) {
 }
 
 func TestLearnApplyTerminalPathStillWorksAndJSONNeedsTheFlag(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	if code := h.run("learn", "--apply", id, "--format", "json"); code != ExitUsage {
@@ -374,6 +388,7 @@ func TestLearnApplyTerminalPathStillWorksAndJSONNeedsTheFlag(t *testing.T) {
 }
 
 func TestLearnDismiss(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	h.vars["CLAUDECODE"] = "1"
@@ -416,6 +431,7 @@ func TestLearnDismiss(t *testing.T) {
 }
 
 func TestLearnDismissForAWhile(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	if code := h.run("learn", "--dismiss", id, "--for", "24h", "--format", "json"); code != ExitOK {
@@ -452,6 +468,7 @@ func TestLearnedApprovalLowersAnAskAndStopsWhenRulesChange(t *testing.T) {
 }
 
 func TestLearnedApprovalNeverLowersATaintedSessionOrAGuardRule(t *testing.T) {
+	t.Parallel()
 	h := uiHarness(t)
 	id := h.suggestionID()
 	if code := h.run("learn", "--apply", id, "--ui-confirmed", "--format", "json"); code != ExitOK {
@@ -481,6 +498,7 @@ func TestLearnedApprovalNeverLowersATaintedSessionOrAGuardRule(t *testing.T) {
 }
 
 func TestParseMatchInput(t *testing.T) {
+	t.Parallel()
 	good := []string{forceCall, `{"hook_event_name":"PreToolUse","tool_name":"WebFetch","tool_input":{"url":"https://example.com"},"session_id":"s","cwd":"/x","project_dir":"/y"}`}
 	for _, in := range good {
 		if _, err := parseMatchInput(strings.NewReader(in)); err != nil {

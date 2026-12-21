@@ -103,6 +103,7 @@ func (h *notifyHarness) askOnce(rule string) {
 }
 
 func TestHookQueuesNothingWithoutNotifySettings(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.askOnce("bash.rm")
 	if got := h.outbox(); len(got) != 0 {
@@ -114,6 +115,7 @@ func TestHookQueuesNothingWithoutNotifySettings(t *testing.T) {
 }
 
 func TestHookQueuesAnAskAndNothingFreeTextOfTheHost(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	h.askOnce("bash.rm")
@@ -130,6 +132,7 @@ func TestHookQueuesAnAskAndNothingFreeTextOfTheHost(t *testing.T) {
 }
 
 func TestHookQueuesNoEventForADenyOrAnAllow(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	h.judge.decide = func(policy.Call, taint.State) policy.Decision {
@@ -146,6 +149,7 @@ func TestHookQueuesNoEventForADenyOrAnAllow(t *testing.T) {
 }
 
 func TestHookQueuesARedactionWithoutTheLabelsOrTheOutput(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	h.stdin(postWithSecret("s", ""))
@@ -158,6 +162,7 @@ func TestHookQueuesARedactionWithoutTheLabelsOrTheOutput(t *testing.T) {
 }
 
 func TestLocalNotifierKeepsItsMeaningNextToTheQueue(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	h.vars["ZASLON_NOTIFY_COMMAND"] = "/usr/local/bin/tell"
@@ -175,6 +180,7 @@ func TestLocalNotifierKeepsItsMeaningNextToTheQueue(t *testing.T) {
 }
 
 func TestOutboxFailureDoesNotChangeTheVerdict(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	if err := os.WriteFile(filepath.Join(h.root, "state"), []byte("a file where the state directory should be"), 0o600); err != nil {
@@ -185,6 +191,7 @@ func TestOutboxFailureDoesNotChangeTheVerdict(t *testing.T) {
 }
 
 func TestNotifyFlushSendsTheQueue(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	address := h.configure()
 	h.askOnce("bash.rm")
@@ -206,6 +213,7 @@ func TestNotifyFlushSendsTheQueue(t *testing.T) {
 }
 
 func TestNotifyFlushCarriesNoCanaryEvenWithAHostileRuleAndProject(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	secret, err := fakesecret.Expand("{{fake:github_pat}}")
@@ -222,6 +230,7 @@ func TestNotifyFlushCarriesNoCanaryEvenWithAHostileRuleAndProject(t *testing.T) 
 }
 
 func TestNotifyFlushAnnouncesAReleaseThatEndsSoon(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	ac, err := approval.DefaultConfig()
@@ -244,6 +253,7 @@ func TestNotifyFlushAnnouncesAReleaseThatEndsSoon(t *testing.T) {
 }
 
 func TestNotifyWithoutSettings(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	for _, sub := range []string{"flush", "status"} {
 		if code := h.run("notify", sub); code != ExitOK {
@@ -260,6 +270,7 @@ func TestNotifyWithoutSettings(t *testing.T) {
 }
 
 func TestNotifyWithoutAWorldSaysSo(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("notify", "status"); code != ExitFail {
 		t.Errorf("exit %d", code)
@@ -268,6 +279,7 @@ func TestNotifyWithoutAWorldSaysSo(t *testing.T) {
 }
 
 func TestNotifyRefusesABrokenSettingsFileWithoutQuotingASecret(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	secret, _ := fakesecret.Expand("{{fake:gitlab_pat}}")
 	h.write(h.settingsPath(), "version: 1\nchannels:\n  phone: {type: slack, enabled: true, url: "+secret+"}\n", 0o600)
@@ -284,6 +296,7 @@ func TestNotifyRefusesABrokenSettingsFileWithoutQuotingASecret(t *testing.T) {
 }
 
 func TestNotifyTest(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		args   []string
@@ -328,6 +341,7 @@ func TestNotifyTest(t *testing.T) {
 }
 
 func TestNotifyTestJSON(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name   string
 		status int
@@ -352,6 +366,7 @@ func TestNotifyTestJSON(t *testing.T) {
 }
 
 func TestNotifyStatus(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	h.askOnce("bash.rm")
@@ -369,6 +384,7 @@ func TestNotifyStatus(t *testing.T) {
 }
 
 func TestNotifyUsage(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	for _, args := range [][]string{{"notify"}, {"notify", "bogus"}, {"notify", "flush", "extra"}, {"notify", "status", "extra"}} {
 		h.configure()
@@ -383,6 +399,7 @@ func TestNotifyUsage(t *testing.T) {
 }
 
 func TestProtectedPathsHoldNotifySettings(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	s := shared{Env: h.env}
 	paths, err := s.protectedPaths(s.defaults(), "/trust.json")
@@ -400,6 +417,7 @@ func TestProtectedPathsHoldNotifySettings(t *testing.T) {
 }
 
 func TestNotifyNeedsNoQueueWithoutARandomSource(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.configure()
 	h.env.Notify.Rand = nil

@@ -25,6 +25,7 @@ func fakeChecker(seen *[]string) RuleChecker {
 }
 
 func TestRulesAllPass(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -44,6 +45,7 @@ func TestRulesAllPass(t *testing.T) {
 }
 
 func TestRulesSingleFileFailures(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.fs.files["/p.yml"] = []byte("x")
 	h.env.Rules = func(RuleCheckInput) ([]policy.RuleReport, error) {
@@ -62,6 +64,7 @@ func TestRulesSingleFileFailures(t *testing.T) {
 }
 
 func TestRulesUsageErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.Rules = fakeChecker(new([]string))
 	h.fs.files["/empty/readme.txt"] = []byte("x")
@@ -78,6 +81,7 @@ func TestRulesUsageErrors(t *testing.T) {
 // The examples run with the user wrapper table, like the hook, so a rule for
 // the command behind a wrapper can be checked with `zaslon test --rules`.
 func TestRulesCheckerGetsTheWrapperTable(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}

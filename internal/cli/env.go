@@ -230,7 +230,10 @@ type Env struct {
 	// Skills holds the agent skills shipped with the binary, one folder per
 	// skill. `zaslon init --skill` copies one into the host's skills folder.
 	Skills fs.FS
-	Msg    messages.Messages
+	// Version is the version of the running binary for the rules commands. Empty
+	// means [version.Version]; tests set it so they need no global.
+	Version string
+	Msg     messages.Messages
 }
 
 // NotifyWorld is the outside world of the remote notifications. The zero value

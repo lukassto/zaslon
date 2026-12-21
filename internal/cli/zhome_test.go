@@ -28,6 +28,7 @@ func (h *harness) useZaslonHome() string {
 }
 
 func TestZaslonHomeConfigResolutionOrder(t *testing.T) {
+	t.Parallel()
 	skipNoPosix(t)
 	h := newHarness(t)
 	zh := h.useZaslonHome()
@@ -49,6 +50,7 @@ func TestZaslonHomeConfigResolutionOrder(t *testing.T) {
 }
 
 func TestZaslonHomeFilesLiveBelowIt(t *testing.T) {
+	t.Parallel()
 	skipNoPosix(t)
 	h := newHarness(t)
 	zh := h.useZaslonHome()
@@ -66,6 +68,7 @@ func TestZaslonHomeFilesLiveBelowIt(t *testing.T) {
 }
 
 func TestZaslonHomeHookReadsItsConfig(t *testing.T) {
+	t.Parallel()
 	skipNoPosix(t)
 	h := newHarness(t)
 	zh := h.useZaslonHome()
@@ -79,9 +82,11 @@ func TestZaslonHomeHookReadsItsConfig(t *testing.T) {
 }
 
 func TestInvalidZaslonHomeFailsClosed(t *testing.T) {
+	t.Parallel()
 	skipNoPosix(t)
 	for _, code := range []string{zhome.CodeRelative, zhome.CodeOwner, zhome.CodeWritable, zhome.CodeMissing, zhome.CodeLink} {
 		t.Run(code, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.env.Platform.ZaslonHomeErr = &zhome.Error{Code: code, Value: "/x/z"}
 			h.stdin(pre("ls"))
@@ -111,6 +116,7 @@ func TestInvalidZaslonHomeFailsClosed(t *testing.T) {
 }
 
 func TestZaslonHomeDoctorOK(t *testing.T) {
+	t.Parallel()
 	skipNoPosix(t)
 	h := newHarness(t)
 	zh := h.useZaslonHome()
@@ -119,6 +125,7 @@ func TestZaslonHomeDoctorOK(t *testing.T) {
 }
 
 func TestZaslonHomeIsProtected(t *testing.T) {
+	t.Parallel()
 	skipNoPosix(t)
 	h := newHarness(t)
 	zh := h.useZaslonHome()
@@ -142,6 +149,7 @@ func TestZaslonHomeIsProtected(t *testing.T) {
 }
 
 func TestZaslonHomeKeepsTheRealHomeForTilde(t *testing.T) {
+	t.Parallel()
 	skipNoPosix(t)
 	h := newHarness(t)
 	h.useZaslonHome()
@@ -159,6 +167,7 @@ func TestZaslonHomeKeepsTheRealHomeForTilde(t *testing.T) {
 }
 
 func TestHomeRefusedWording(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	err := (&homeRefused{msg: h.env.Msg, err: &zhome.Error{Code: zhome.CodeRelative, Value: "rel"}})
 	if !strings.Contains(err.Error(), "absolute") || !errors.Is(err, err.err) {

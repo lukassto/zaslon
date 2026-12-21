@@ -14,6 +14,7 @@ import (
 )
 
 func TestScanText(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -28,6 +29,7 @@ func TestScanText(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.stdin(tt.in)
 			if code := h.run("scan-text"); code != tt.code {
@@ -62,6 +64,7 @@ type failingReader struct{}
 func (failingReader) Read([]byte) (int, error) { return 0, errBoom }
 
 func TestBannerCommand(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("banner"); code != 0 || h.out.Len() == 0 {
 		t.Errorf("exit %d, out %q", code, h.out)
@@ -72,6 +75,7 @@ func TestBannerCommand(t *testing.T) {
 }
 
 func TestRedact(t *testing.T) {
+	t.Parallel()
 	secret := "AKIA" + "QWERTYUIOP" + "ASDFGH"
 	h := newHarness(t)
 	h.stdin("a " + secret + " b\n")
@@ -102,6 +106,7 @@ func TestRedact(t *testing.T) {
 }
 
 func TestExplain(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.judge.decide = func(policy.Call, taint.State) policy.Decision {
 		return policy.Decision{Verdict: policy.Ask, RuleID: "git.force-push", Reason: "force push", Intent: "force-push", Alternative: "use --force-with-lease"}
@@ -118,6 +123,7 @@ func TestExplain(t *testing.T) {
 }
 
 func TestExplainAllListsUnmatchedSteps(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("explain", "--all", "ls"); code != 0 {
 		t.Fatal(code)
@@ -127,6 +133,7 @@ func TestExplainAllListsUnmatchedSteps(t *testing.T) {
 }
 
 func TestExplainToolCalls(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		args  []string
 		check func(t *testing.T, c policy.Call, st taint.State)
@@ -182,6 +189,7 @@ func TestExplainToolCalls(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			if code := h.run(append([]string{"explain"}, tt.args...)...); code != 0 {
 				t.Fatalf("exit %d: %s", code, h.errb)
@@ -192,6 +200,7 @@ func TestExplainToolCalls(t *testing.T) {
 }
 
 func TestExplainErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for _, args := range [][]string{
 		{"explain"},
@@ -220,18 +229,21 @@ func TestExplainErrors(t *testing.T) {
 }
 
 func TestExplainUnresolvedCommandName(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.run("explain", "$UNKNOWN_CMD arg")
 	h.mustContain("stdout", h.out.String(), "not resolvable")
 }
 
 func TestDoctorWarnsWhenRunningAsRoot(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		root   bool
 		status string
 	}{{"regular user", false, "ok"}, {"root", true, "warn"}} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.env.Platform.Root = tc.root
 			h.run("doctor", "--json")
@@ -259,6 +271,7 @@ func TestDoctorWarnsWhenRunningAsRoot(t *testing.T) {
 }
 
 func TestDoctor(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -300,6 +313,7 @@ func TestDoctor(t *testing.T) {
 }
 
 func TestDoctorText(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	code := h.run("doctor")
 	if code != doctor.ExitFailures {
@@ -310,6 +324,7 @@ func TestDoctorText(t *testing.T) {
 }
 
 func TestDoctorPolicyAndStateFailures(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.Engine = nil
 	blocker := filepath.Join(h.root, "blocker")
@@ -329,6 +344,7 @@ func TestDoctorPolicyAndStateFailures(t *testing.T) {
 }
 
 func TestDoctorAuditStates(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -349,6 +365,7 @@ func TestDoctorAuditStates(t *testing.T) {
 }
 
 func TestDoctorUpdateCheck(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		fetch fakeFetcher
@@ -362,6 +379,7 @@ func TestDoctorUpdateCheck(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			*h.fetch = tt.fetch
 			if tt.nilF {
@@ -379,6 +397,7 @@ func TestDoctorUpdateCheck(t *testing.T) {
 }
 
 func TestDoctorWithBrokenConfig(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -392,6 +411,7 @@ func TestDoctorWithBrokenConfig(t *testing.T) {
 }
 
 func TestDoctorFlagsAndWriteErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("doctor", "x"); code != 2 {
 		t.Errorf("extra arg: %d", code)
@@ -406,6 +426,7 @@ func TestDoctorFlagsAndWriteErrors(t *testing.T) {
 }
 
 func TestDoctorUsesConfiguredHostSettings(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.vars["ZASLON_DOCTOR_CLAUDE_COMMAND"] = "claude"
 	h.vars["ZASLON_DOCTOR_MIN_CLAUDE_VERSION"] = "9.0.0"
@@ -414,6 +435,7 @@ func TestDoctorUsesConfiguredHostSettings(t *testing.T) {
 }
 
 func TestNotifyTimeoutIsBounded(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -433,6 +455,7 @@ func TestNotifyTimeoutIsBounded(t *testing.T) {
 }
 
 func TestExplainPrintsTheContextFactsThatDecided(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.judge.decide = func(policy.Call, taint.State) policy.Decision {
 		return policy.Decision{Verdict: policy.Ask, RuleID: "git.reset-hard-dirty", Reason: "reset", Facts: []policy.ContextFact{
@@ -448,6 +471,7 @@ func TestExplainPrintsTheContextFactsThatDecided(t *testing.T) {
 }
 
 func TestExplainCwdPlacesTheCall(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.vars["CLAUDE_PROJECT_DIR"] = "/real/project"
 	// An absolute path needs a drive letter on Windows, so build it natively.

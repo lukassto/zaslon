@@ -8,7 +8,6 @@ import (
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/policy"
 	"github.com/lukassto/zaslon/internal/rulestore"
-	"github.com/lukassto/zaslon/internal/version"
 )
 
 // rulesCmd is `zaslon rules status|list|update|rollback`: the signed rules
@@ -60,9 +59,9 @@ func (c rulesCmd) status(args []string) int {
 		return c.fail(err)
 	}
 	if !ok || st.Version == "" {
-		c.printf(c.Out, "cli.rules.status_builtin", "binary", version.Version)
+		c.printf(c.Out, "cli.rules.status_builtin", "binary", c.binaryVersion())
 	} else {
-		c.printf(c.Out, "cli.rules.status_installed", "version", st.Version, "age", c.ageText(st.InstalledAt), "binary", version.Version)
+		c.printf(c.Out, "cli.rules.status_installed", "version", st.Version, "age", c.ageText(st.InstalledAt), "binary", c.binaryVersion())
 		if st.Previous != "" {
 			c.printf(c.Out, "cli.rules.status_previous", "version", st.Previous)
 		}

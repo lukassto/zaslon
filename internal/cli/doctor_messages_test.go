@@ -82,6 +82,7 @@ func doctorKeyUses(t *testing.T) []doctorKeyUse {
 // Every key the doctor can emit has its text in the catalogue: a missing key
 // shows up as "[missing message key]" in front of the person.
 func TestDoctorMessageKeysExist(t *testing.T) {
+	t.Parallel()
 	cat, err := messages.Default()
 	if err != nil {
 		t.Fatal(err)
@@ -108,6 +109,7 @@ func TestDoctorMessageKeysExist(t *testing.T) {
 // (every check, host and Zaslon's own) decodes without a translation to exactly
 // that report, titles, details and fixes included.
 func TestDoctorMessageIDsDecodeToTheTerminalReport(t *testing.T) {
+	t.Parallel()
 	type entry struct{ ID, Title, Status, Detail, Fix string }
 	h := newHarness(t) // one home, so both reports name the same paths
 	read := func(args ...string) []entry {
@@ -150,6 +152,7 @@ func TestDoctorMessageIDsDecodeToTheTerminalReport(t *testing.T) {
 // TestDoctorChecksOfZaslonAreMarkedToo: the joined item sentences keep their
 // own marks, so each item can be worded on its own.
 func TestDoctorChecksOfZaslonAreMarkedToo(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.PolicyFiles = func(EngineInput) ([]policy.FileInfo, error) {
 		return []policy.FileInfo{{Path: "/u/pol.d/a.yml", Authority: policy.AuthorityUser, Loaded: true, Rules: 3}}, nil

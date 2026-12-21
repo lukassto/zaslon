@@ -37,6 +37,7 @@ func ttyWith(answer string) func() (io.ReadCloser, error) {
 }
 
 func TestTaintListAndStatus(t *testing.T) {
+	t.Parallel()
 	h, _ := taintHarness(t)
 	if code := h.run("taint", "list"); code != 0 {
 		t.Fatalf("list: %d %s", code, h.errb)
@@ -66,6 +67,7 @@ func TestTaintListAndStatus(t *testing.T) {
 }
 
 func TestTaintStatusOnlySessionAndEmpty(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("taint", "list"); code != 0 || !strings.Contains(h.out.String(), "No session has taint state") {
 		t.Errorf("empty list: %d %s", code, h.out)
@@ -81,6 +83,7 @@ func TestTaintStatusOnlySessionAndEmpty(t *testing.T) {
 }
 
 func TestTaintListShowsDamagedState(t *testing.T) {
+	t.Parallel()
 	h, store := taintHarness(t)
 	dir := h.vars["ZASLON_STATE_DIR"]
 	_ = store
@@ -97,6 +100,7 @@ func TestTaintListShowsDamagedState(t *testing.T) {
 }
 
 func TestTaintClear(t *testing.T) {
+	t.Parallel()
 	t.Run("one session after a yes on the terminal", func(t *testing.T) {
 		h, store := taintHarness(t)
 		h.env.Tty = ttyWith("y\n")
@@ -181,6 +185,7 @@ func TestTaintClear(t *testing.T) {
 }
 
 func TestTaintClearRefusesInAgentSession(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"} {
 		t.Run(name, func(t *testing.T) {
 			h, store := taintHarness(t)
@@ -203,6 +208,7 @@ func TestTaintClearRefusesInAgentSession(t *testing.T) {
 }
 
 func TestTaintUsageAndErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for name, args := range map[string][]string{
 		"no subcommand":   {"taint"},
@@ -224,6 +230,7 @@ func TestTaintUsageAndErrors(t *testing.T) {
 }
 
 func TestTaintStateDirFailures(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	delete(h.vars, "ZASLON_STATE_DIR")
 	h.env.StateDir = func() (string, error) { return "", errBoom }
@@ -244,6 +251,7 @@ func TestTaintStateDirFailures(t *testing.T) {
 }
 
 func TestTaintAge(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	c := taintCmd{shared: shared{Env: h.env}}
 	now := h.env.Now()
@@ -255,6 +263,7 @@ func TestTaintAge(t *testing.T) {
 }
 
 func TestTaintClearStoreErrors(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -270,6 +279,7 @@ func TestTaintClearStoreErrors(t *testing.T) {
 }
 
 func TestTaintListShowsDecay(t *testing.T) {
+	t.Parallel()
 	h, store := taintHarness(t)
 	if err := store.Mark("raw-session-secret", taint.Source{Kind: "session-secret", Ref: "x", Tier: taint.TierUntrusted}); err != nil {
 		t.Fatal(err)
@@ -286,6 +296,7 @@ func TestTaintListShowsDecay(t *testing.T) {
 }
 
 func TestTaintListDecayDisabled(t *testing.T) {
+	t.Parallel()
 	h, _ := taintHarness(t)
 	h.vars["ZASLON_TAINT_DECAY"] = "0"
 	if code := h.run("taint", "list"); code != 0 {

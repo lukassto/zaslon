@@ -10,6 +10,7 @@ import (
 )
 
 func TestConfigListGetSetPath(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -41,6 +42,7 @@ func TestConfigListGetSetPath(t *testing.T) {
 }
 
 func TestConfigErrors(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -63,6 +65,7 @@ func TestConfigErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			if code := h.run(tt.args...); code != tt.code {
 				t.Fatalf("exit %d, want %d", code, tt.code)
@@ -94,6 +97,7 @@ func TestConfigErrors(t *testing.T) {
 }
 
 func TestConfigHelp(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for _, a := range []string{"-h", "--help", "help"} {
 		if code := h.run("config", a); code != 0 || !strings.Contains(h.out.String(), "zaslon config get KEY") {
@@ -105,6 +109,7 @@ func TestConfigHelp(t *testing.T) {
 // Every command that changes guard files refuses under an agent, whatever the
 // config says.
 func TestAgentRefusal(t *testing.T) {
+	t.Parallel()
 	for _, v := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"} {
 		for _, args := range [][]string{{"config", "list"}, {"config", "set", "preset", "strict"}, {"config", "get", "preset"}, {"config", "path"}, {"trust", "/p/policy.yml"}} {
 			t.Run(v+" "+strings.Join(args, " "), func(t *testing.T) {
@@ -124,6 +129,7 @@ func TestAgentRefusal(t *testing.T) {
 }
 
 func TestAgentRefusalSurvivesConfigEditsAndBreakage(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -146,6 +152,7 @@ func TestAgentRefusalSurvivesConfigEditsAndBreakage(t *testing.T) {
 }
 
 func TestTrust(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -177,6 +184,7 @@ func TestTrust(t *testing.T) {
 }
 
 func TestTrustSeveralFilesPinsEachUnderItsPath(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -203,6 +211,7 @@ func TestTrustSeveralFilesPinsEachUnderItsPath(t *testing.T) {
 }
 
 func TestAuditVerify(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	path := filepath.Join(h.root, "audit.jsonl")
 	log, err := audit.Open(path)
@@ -235,6 +244,7 @@ func TestAuditVerify(t *testing.T) {
 }
 
 func TestAuditVerifyDefaultPathAndErrors(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("audit", "verify"); code != 1 {
 		t.Errorf("no log: %d", code)

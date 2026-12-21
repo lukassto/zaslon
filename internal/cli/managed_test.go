@@ -65,6 +65,7 @@ func systemHarness(t *testing.T, tty string) *harness {
 }
 
 func TestManagedDryRunAlwaysWorks(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -81,6 +82,7 @@ func TestManagedDryRunAlwaysWorks(t *testing.T) {
 }
 
 func TestManagedWithoutRightsPrintsAdminInstructions(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the expected text names the Linux managed directory")
 	}
@@ -100,6 +102,7 @@ func TestManagedWithoutRightsPrintsAdminInstructions(t *testing.T) {
 }
 
 func TestManagedInstallAndUninstall(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -136,6 +139,7 @@ func TestManagedInstallAndUninstall(t *testing.T) {
 }
 
 func TestManagedConfirmationComesFromTheTerminal(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -173,6 +177,7 @@ func TestManagedConfirmationComesFromTheTerminal(t *testing.T) {
 }
 
 func TestManagedRefusesAnAgent(t *testing.T) {
+	t.Parallel()
 	for _, cmd := range []string{"init", "uninstall"} {
 		h := systemHarness(t, "y\n")
 		h.vars["CLAUDECODE"] = "1"
@@ -193,6 +198,7 @@ func TestManagedRefusesAnAgent(t *testing.T) {
 }
 
 func TestManagedUnknownPlatform(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.Platform.GOOS = "plan9"
 	for _, cmd := range []string{"init", "uninstall"} {

@@ -35,6 +35,7 @@ func (h *harness) asking() {
 func (h *harness) approvalsFile() string { return h.root + "/state/approvals.json" }
 
 func TestAllowCreatesAnApprovalAfterConfirmation(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -53,6 +54,7 @@ func TestAllowCreatesAnApprovalAfterConfirmation(t *testing.T) {
 }
 
 func TestAllowRefusals(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		args  []string
@@ -76,6 +78,7 @@ func TestAllowRefusals(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.asking()
 			if tt.setup != nil {
@@ -93,6 +96,7 @@ func TestAllowRefusals(t *testing.T) {
 }
 
 func TestAllowExtendRevokePrune(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.asking()
 	h.run("allow", "--command", "git push --force origin main")
@@ -120,6 +124,7 @@ func TestAllowExtendRevokePrune(t *testing.T) {
 }
 
 func TestAllowListHidesExpiredUnlessAsked(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.asking()
 	h.run("allow", "--command", "git push --force origin main", "--expires", "1m")
@@ -133,6 +138,7 @@ func TestAllowListHidesExpiredUnlessAsked(t *testing.T) {
 }
 
 func TestAllowListShowsTheProbation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.asking()
 	h.run("allow", "--command", "git push --force origin main", "--expires", "1h")
@@ -217,6 +223,7 @@ func daysBefore(n int) []time.Time {
 const learnShape = "Bash git push --force origin <arg>"
 
 func TestLearnSuggestsAndAppliesOnlyOnConfirmation(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -255,6 +262,7 @@ func TestLearnSuggestsAndAppliesOnlyOnConfirmation(t *testing.T) {
 }
 
 func TestLearnPoisoningAndGuardCases(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 12, 1, 11, 0, 0, 0, time.UTC)
 	same := []time.Time{}
 	for i := 0; i < 30; i++ {
@@ -271,6 +279,7 @@ func TestLearnPoisoningAndGuardCases(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			tt.write(t, h.auditPath())
 			h.run("learn")
@@ -281,6 +290,7 @@ func TestLearnPoisoningAndGuardCases(t *testing.T) {
 }
 
 func TestLearnNeedsALog(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("learn"); code != ExitFail {
 		t.Errorf("exit %d", code)
@@ -290,6 +300,7 @@ func TestLearnNeedsALog(t *testing.T) {
 // --- improve ---
 
 func TestImproveShowsTheReportAndOpensOnlyAfterConfirmation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	askAndRun(t, h.auditPath(), "Bash aws s3 sync <path> <url:acme.example.com>", false, daysBefore(6)...)
 	var opened []string
@@ -322,6 +333,7 @@ func TestImproveShowsTheReportAndOpensOnlyAfterConfirmation(t *testing.T) {
 }
 
 func TestImproveSkipsKnownAndTooFew(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	askAndRun(t, h.auditPath(), learnShape, false, daysBefore(2)...)
 	h.run("improve")
@@ -329,6 +341,7 @@ func TestImproveSkipsKnownAndTooFew(t *testing.T) {
 }
 
 func TestImproveMissed(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.asking()
 	if code := h.run("improve", "--missed", "mytool frobnicate /home/lukas/secret-project/build --everything"); code != ExitOK {
@@ -345,6 +358,7 @@ func TestImproveMissed(t *testing.T) {
 // --- init --skill ---
 
 func TestInitSkill(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -377,6 +391,7 @@ func TestInitSkill(t *testing.T) {
 // policy accepts for a literal shape, names the shape with a placeholder in a
 // comment, and says that a run after an ask is no proof of approval.
 func TestLearnAllowExactSnippets(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	askAndRun(t, h.auditPath(), "Bash git reset --hard", false, daysBefore(3)...)
 	if code := h.run("learn", "--suggest", "--format", "allow-exact"); code != ExitOK {

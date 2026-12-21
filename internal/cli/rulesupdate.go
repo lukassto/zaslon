@@ -9,7 +9,6 @@ import (
 	"github.com/lukassto/zaslon/internal/rulestore"
 	"github.com/lukassto/zaslon/internal/try"
 	"github.com/lukassto/zaslon/internal/update"
-	"github.com/lukassto/zaslon/internal/version"
 )
 
 const (
@@ -43,7 +42,7 @@ func (c rulesCmd) update(ctx context.Context, args []string) int {
 		return c.fail(err)
 	}
 	defer cleanup()
-	found, err := dl.Check(ctx, baselineOf(st), fl.pin)
+	found, err := dl.Check(ctx, c.baselineOf(st), fl.pin)
 	if err != nil {
 		return c.rulesFail(err)
 	}
@@ -63,11 +62,11 @@ func (c rulesCmd) update(ctx context.Context, args []string) int {
 
 // baselineOf is the version a release must be newer than: the installed
 // bundle, or the binary when none is installed.
-func baselineOf(st rulestore.State) string {
+func (c rulesCmd) baselineOf(st rulestore.State) string {
 	if st.Version != "" {
 		return st.Version
 	}
-	return version.Version
+	return c.binaryVersion()
 }
 
 // rulesUpdateFlags are the flags of `zaslon rules update`.
@@ -115,12 +114,12 @@ func (c rulesCmd) relation(store rulestore.Store, found update.CheckResult, chec
 		return c.fail(errors.New(c.Msg.Text("cli.rules.err_downgrade", "version", latest, "current", found.Current.String()))), true
 	case update.RelationUnknown:
 	}
-	return c.fail(errors.New(c.Msg.Text("cli.rules.err_unknown_version", "current", version.Version))), true
+	return c.fail(errors.New(c.Msg.Text("cli.rules.err_unknown_version", "current", c.binaryVersion()))), true
 }
 
 // install checks the downloaded bundle, shows the diff, asks and installs.
 func (c rulesCmd) install(cfg config.Config, store rulestore.Store, raw []byte) int {
-	next, err := policy.ReadBundle(raw, version.Version)
+	next, err := policy.ReadBundle(raw, c.binaryVersion())
 	if err != nil {
 		return c.fail(errors.New(c.rulesError(err)))
 	}
@@ -253,7 +252,7 @@ func (c rulesCmd) downloader(res config.Resolved) (*update.Rules, func(), error)
 	}
 	r, err := update.NewRules(cfg, update.RulesDeps{
 		HTTP: w.HTTP, FS: update.OSFS{}, Runner: w.Runner, Finder: w.Finder,
-		Clock: clock{now: c.Now}, Env: c.Getenv, StageDir: stage, CurrentVersion: version.Version,
+		Clock: clock{now: c.Now}, Env: c.Getenv, StageDir: stage, CurrentVersion: c.binaryVersion(),
 	})
 	if err != nil {
 		cleanup()

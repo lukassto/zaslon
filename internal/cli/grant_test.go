@@ -30,6 +30,7 @@ func answers(lines ...string) func() (io.ReadCloser, error) {
 }
 
 func TestGrantAddListRevoke(t *testing.T) {
+	t.Parallel()
 	h, scope := grantHarness(t)
 	if code := h.run("grant", "add", "AGENTS.md", ".husky/*", "--under", scope, "--for", "2h"); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -69,6 +70,7 @@ func between(t *testing.T, s, from, to string) string {
 }
 
 func TestGrantListPrunesExpired(t *testing.T) {
+	t.Parallel()
 	h, scope := grantHarness(t)
 	h.run("grant", "add", "a.md", "--under", scope, "--for", "1h")
 	h.env.Now = func() time.Time { return time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC) }
@@ -77,6 +79,7 @@ func TestGrantListPrunesExpired(t *testing.T) {
 }
 
 func TestGrantRefusals(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		args  func(scope string) []string
@@ -118,6 +121,7 @@ func TestGrantRefusals(t *testing.T) {
 }
 
 func TestGrantRefusesTheHomeAndTheFilesOfTheGuard(t *testing.T) {
+	t.Parallel()
 	h, _ := grantHarness(t)
 	for _, dir := range []string{
 		h.env.Platform.Home,
@@ -138,6 +142,7 @@ func TestGrantRefusesTheHomeAndTheFilesOfTheGuard(t *testing.T) {
 }
 
 func TestGrantForever(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		tty  func() (io.ReadCloser, error)
@@ -176,6 +181,7 @@ func TestGrantForever(t *testing.T) {
 }
 
 func TestGrantForeverNeedsTheTerminalEvenWithoutAnyFlagToSkipIt(t *testing.T) {
+	t.Parallel()
 	h, scope := grantHarness(t)
 	h.env.Tty = nil
 	h.stdin("y\n" + scope + "\n")
@@ -188,6 +194,7 @@ func TestGrantForeverNeedsTheTerminalEvenWithoutAnyFlagToSkipIt(t *testing.T) {
 }
 
 func TestDoctorWarnsAboutAGrantsFileItCannotTrust(t *testing.T) {
+	t.Parallel()
 	h, _ := grantHarness(t)
 	h.fs.files[h.grantsFile()] = []byte("{")
 	h.run("doctor")

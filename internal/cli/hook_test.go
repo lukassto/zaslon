@@ -40,6 +40,7 @@ func permission(t *testing.T, s string) (decision, reason string) {
 }
 
 func TestHookPre(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		input    string
@@ -57,6 +58,7 @@ func TestHookPre(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.judge.decide = func(policy.Call, taint.State) policy.Decision {
 				return policy.Decision{Verdict: tt.verdict, RuleID: "r.id", Reason: "because", Alternative: "use ls"}
@@ -80,6 +82,7 @@ func TestHookPre(t *testing.T) {
 }
 
 func TestHookPreMapsTheCallAndRecordsAudit(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -107,6 +110,7 @@ func TestHookPreMapsTheCallAndRecordsAudit(t *testing.T) {
 }
 
 func TestHookPreReadsTaintState(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.stdin(`{"hook_event_name":"PostToolUse","session_id":"s1","tool_name":"WebFetch","tool_input":{"url":"https://x.example"},"tool_response":{"result":"hi"}}`)
 	if code := h.run("hook", "post"); code != 0 {
@@ -121,6 +125,7 @@ func TestHookPreReadsTaintState(t *testing.T) {
 }
 
 func TestHookAuditDisabled(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.vars["ZASLON_AUDIT_ENABLED"] = "false"
 	h.stdin(pre("ls"))
@@ -131,6 +136,7 @@ func TestHookAuditDisabled(t *testing.T) {
 }
 
 func TestHookPost(t *testing.T) {
+	t.Parallel()
 	secret := "AKIA" + "QWERTYUIOP" + "ASDFGH"
 	bash := func(out string) string {
 		b, _ := json.Marshal(map[string]any{
@@ -162,6 +168,7 @@ func TestHookPost(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.stdin(tt.input)
 			if code := h.run("hook", "post"); code != 0 {
@@ -178,6 +185,7 @@ func TestHookPost(t *testing.T) {
 }
 
 func TestHookConfigProblemsFailClosed(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -198,6 +206,7 @@ func TestHookConfigProblemsFailClosed(t *testing.T) {
 }
 
 func TestHookPostRedactsWithAnInvalidConfig(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -241,6 +250,7 @@ func TestHookPostRedactsWithAnInvalidConfig(t *testing.T) {
 }
 
 func TestHookWithoutEngineFailsClosed(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.Engine = nil
 	h.stdin(pre("ls"))
@@ -252,6 +262,7 @@ func TestHookWithoutEngineFailsClosed(t *testing.T) {
 }
 
 func TestHookEngineErrorFailsClosed(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.Engine = func(EngineInput) (judgeT, error) { return nil, errBoom }
 	h.stdin(pre("ls"))
@@ -264,6 +275,7 @@ func TestHookEngineErrorFailsClosed(t *testing.T) {
 }
 
 func TestHookInputCap(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -281,6 +293,7 @@ func TestHookInputCap(t *testing.T) {
 }
 
 func TestHookTimeoutFlag(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.judge.decide = func(policy.Call, taint.State) policy.Decision {
 		select {} // never answers
@@ -296,6 +309,7 @@ func TestHookTimeoutFlag(t *testing.T) {
 }
 
 func TestHookUsage(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	for _, args := range [][]string{{"hook"}, {"hook", "--timeout", "1s"}, {"hook", "pre", "--bad"}} {
 		if code := h.run(args...); code != 2 {
@@ -313,6 +327,7 @@ func TestHookUsage(t *testing.T) {
 }
 
 func TestHookNotifies(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -341,6 +356,7 @@ func TestHookNotifies(t *testing.T) {
 }
 
 func TestHookWithUnusableStateDir(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -361,6 +377,7 @@ func TestHookWithUnusableStateDir(t *testing.T) {
 }
 
 func TestCappedReader(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		in      string
@@ -416,6 +433,7 @@ func postWithSecret(session, extra string) string {
 }
 
 func TestHookNotifiesOfARedactionInTheBackground(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -463,6 +481,7 @@ func TestHookNotifiesOfARedactionInTheBackground(t *testing.T) {
 }
 
 func TestHookNotifyOnSelectsTheEvents(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -504,6 +523,7 @@ func TestHookNotifyOnSelectsTheEvents(t *testing.T) {
 }
 
 func TestHookRedactionWithoutACommandOrDetacherDoesNothing(t *testing.T) {
+	t.Parallel()
 	// An absolute path on every platform: a relative command is a config error.
 	tell := filepath.Join(t.TempDir(), "tell")
 	h := newHarness(t)
@@ -538,6 +558,7 @@ func TestHookRedactionWithoutACommandOrDetacherDoesNothing(t *testing.T) {
 // and announces itself only when notify.on lists redaction: the default stays
 // ask and deny.
 func TestHookRedactionOfABaseParityRuleFollowsNotifyOn(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}

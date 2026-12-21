@@ -22,6 +22,7 @@ func captureWrappers(h *harness) *[]byte {
 }
 
 func TestHookPassesTheDefaultWrappersFile(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -36,6 +37,7 @@ func TestHookPassesTheDefaultWrappersFile(t *testing.T) {
 }
 
 func TestHookWithoutWrappersFileHasNoTable(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -52,6 +54,7 @@ func TestHookWithoutWrappersFileHasNoTable(t *testing.T) {
 }
 
 func TestHookAsksWhenTheNamedWrappersFileIsMissing(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -67,6 +70,7 @@ func TestHookAsksWhenTheNamedWrappersFileIsMissing(t *testing.T) {
 }
 
 func TestHookUsesTheNamedWrappersFile(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -83,6 +87,7 @@ func TestHookUsesTheNamedWrappersFile(t *testing.T) {
 }
 
 func TestWrappersFileMustBeAbsolute(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("config", "set", "shell.wrappers_file", "relative.yml"); code == 0 {
 		t.Error("a relative path was accepted")

@@ -22,6 +22,7 @@ func answerTTY(h *harness, text string) {
 }
 
 func TestMigrateCheckReportsAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -38,6 +39,7 @@ func TestMigrateCheckReportsAndWritesNothing(t *testing.T) {
 }
 
 func TestMigrateDryRunShowsADiff(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -53,6 +55,7 @@ func TestMigrateDryRunShowsADiff(t *testing.T) {
 }
 
 func TestMigrateWritesBackupAndMigratedFile(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -81,6 +84,7 @@ func TestMigrateWritesBackupAndMigratedFile(t *testing.T) {
 }
 
 func TestMigrateNeedsAPersonOnTheTerminal(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -93,6 +97,7 @@ func TestMigrateNeedsAPersonOnTheTerminal(t *testing.T) {
 	}
 	for name, setup := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.setConfig(v0Config)
 			setup(h)
@@ -107,6 +112,7 @@ func TestMigrateNeedsAPersonOnTheTerminal(t *testing.T) {
 }
 
 func TestMigrateRefusesInAnAgentSession(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.setConfig(v0Config)
 	answerTTY(h, "y\n")
@@ -123,6 +129,7 @@ func TestMigrateRefusesInAnAgentSession(t *testing.T) {
 }
 
 func TestMigrateRefusesANewerFileAndNamesIt(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -139,6 +146,7 @@ func TestMigrateRefusesANewerFileAndNamesIt(t *testing.T) {
 }
 
 func TestMigrateLeavesAnInvalidFileAlone(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -155,6 +163,7 @@ func TestMigrateLeavesAnInvalidFileAlone(t *testing.T) {
 }
 
 func TestMigrateCurrentAndMissingFiles(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -172,6 +181,7 @@ func TestMigrateCurrentAndMissingFiles(t *testing.T) {
 }
 
 func TestMigrateReportsABrokenPolicyFile(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -184,6 +194,7 @@ func TestMigrateReportsABrokenPolicyFile(t *testing.T) {
 }
 
 func TestMigrateUsageAndWriteFailures(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -210,6 +221,7 @@ func TestMigrateUsageAndWriteFailures(t *testing.T) {
 }
 
 func TestMigrateWarnsThatAProjectPolicyNeedsANewPin(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	answerTTY(h, "y\n")
 	c := migrateCmd{shared: shared{Env: h.env}}
@@ -224,6 +236,7 @@ func TestMigrateWarnsThatAProjectPolicyNeedsANewPin(t *testing.T) {
 }
 
 func TestNewerConfigFailsTheHookClosed(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -239,6 +252,7 @@ func TestNewerConfigFailsTheHookClosed(t *testing.T) {
 }
 
 func TestV0ConfigWorksInTheHookAndIsNotRewritten(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	delete(h.vars, "ZASLON_STATE_DIR") // the harness would merge it into the file under test
 	h.setConfig(v0Config)
@@ -250,6 +264,7 @@ func TestV0ConfigWorksInTheHookAndIsNotRewritten(t *testing.T) {
 }
 
 func TestConfigSetStampsAnOldFile(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -268,6 +283,7 @@ func TestConfigSetStampsAnOldFile(t *testing.T) {
 }
 
 func TestLicensesPrintsTheEmbeddedNotices(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("licenses"); code != ExitOK || h.out.String() != notices.Text() {
 		t.Fatalf("code %d, %d bytes", code, h.out.Len())
@@ -285,6 +301,7 @@ func TestLicensesPrintsTheEmbeddedNotices(t *testing.T) {
 }
 
 func TestUpdateIsWiredAndPassesFlagsThrough(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("update", "--help"); code != ExitOK || !strings.Contains(h.out.String(), "--skip-attestation") {
 		t.Fatalf("help: %d\n%s", code, h.out)
@@ -298,6 +315,7 @@ func TestUpdateIsWiredAndPassesFlagsThrough(t *testing.T) {
 }
 
 func TestUpdateRefusesInAnAgentSession(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.vars["CLAUDECODE"] = "1"
 	if code := h.run("update", "--check"); code != ExitFail {
@@ -307,6 +325,7 @@ func TestUpdateRefusesInAnAgentSession(t *testing.T) {
 }
 
 func TestUpdateNeedsToKnowItsBinary(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.Platform.Binary = ""
 	if code := h.run("update", "--check"); code != ExitFail {
@@ -316,6 +335,7 @@ func TestUpdateNeedsToKnowItsBinary(t *testing.T) {
 }
 
 func TestUpdateSettingsMapOnlyWhatAPersonSet(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -347,6 +367,7 @@ func TestUpdateSettingsMapOnlyWhatAPersonSet(t *testing.T) {
 }
 
 func TestUpdateFailureNeverReportsSuccess(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	c := updateCmd{shared: shared{Env: h.env}}
 	if code := c.updateFailure(errors.New("x")); code != ExitFail {
@@ -355,6 +376,7 @@ func TestUpdateFailureNeverReportsSuccess(t *testing.T) {
 }
 
 func TestMigrateLooksAtPolicyDirectoriesAndParentPolicies(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}

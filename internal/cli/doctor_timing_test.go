@@ -8,6 +8,7 @@ import (
 )
 
 func TestDoctorTimingPrintsPhases(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.Engine = func(in EngineInput) (app.Judge, error) {
 		in.Timing("tables")
