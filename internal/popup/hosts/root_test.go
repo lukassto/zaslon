@@ -59,16 +59,16 @@ func TestSlugReplacesEveryOtherCharacterLikeClaudeCode(t *testing.T) {
 // The window to raise is the session's, whatever folder the call runs in.
 func TestVSCodeActionOpensTheSessionFolderNotTheCallFolder(t *testing.T) {
 	env := map[string]string{"TERM_PROGRAM": "vscode"}
-	h := resolver(t, env).Resolve(Input{SessionID: session, ProjectDir: "/Users/me/snippets"}, true)
+	h := withLink(t, env).Resolve(Input{SessionID: session, ProjectDir: "/Users/me/snippets"}, true)
 	want := [][]string{
 		open("/usr/bin/open", "-b", "com.microsoft.VSCode", "/Users/me/snippets"),
 		open("/usr/bin/open", "vscode://anthropic.claude-code/open?session="+session),
 	}
-	if h.Open == nil || h.Open.Kind != "session" || len(h.Open.Steps) != 2 || h.Open.Steps[0][3] != want[0][3] {
+	if h.Open == nil || h.Open.Kind != "session" || len(h.Open.Steps) != 3 || h.Open.Steps[0][3] != want[0][3] {
 		t.Fatalf("steps %+v", h.Open)
 	}
 	// Without a verified session folder no window is raised by path: only the app comes forward.
-	none := resolver(t, env).Resolve(Input{SessionID: session}, true)
+	none := withLink(t, env).Resolve(Input{SessionID: session}, true)
 	if none.Open == nil || len(none.Open.Steps) != 1 || len(none.Open.Steps[0]) != 3 {
 		t.Errorf("steps without a folder %+v", none.Open)
 	}

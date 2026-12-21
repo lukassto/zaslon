@@ -113,6 +113,9 @@ func (r Resolver) values(app conf.HostApp, in Input) map[string]string {
 	if id, ok := SessionID(in.SessionID); ok {
 		v["session_id"] = id
 	}
+	if id, ok := SessionUUID(in.SessionID); ok {
+		v["session_uuid"] = id
+	}
 	if pane, ok := PaneID(r.Getenv(r.Cfg.PaneEnv)); ok {
 		v["pane_id"] = pane
 	}
