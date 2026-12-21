@@ -33,6 +33,17 @@ values:
   separators: " \t\r\n\"'=:,;<>()[]{}"
   # Characters that join words inside one token, for skip_words.
   word_joiners: "-_./"
+  # Rules for a credential file of KEY=VALUE lines (dotenv, "export KEY=VALUE", INI). A line
+  # that does not parse that way keeps the plain token rule above.
+  dotenv:
+    # A key with one of these prefixes names a value that the build ships to every browser
+    # or app user, so it is no secret. Its value is not fingerprinted. Matched on the key
+    # as written, case sensitive.
+    public_prefixes: [NEXT_PUBLIC_, EXPO_PUBLIC_, VITE_, PUBLIC_, REACT_APP_, NUXT_PUBLIC_, GATSBY_]
+    # Schemes of a plain URL. Its host is not fingerprinted when the URL has no user info,
+    # no query and no fragment; its path segments still are, because a webhook URL keeps its
+    # secret in the path.
+    url_schemes: [http, https, ws, wss]
 
 # Tools whose input can carry a value out of the session.
 tools:

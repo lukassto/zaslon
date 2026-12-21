@@ -50,6 +50,10 @@ type Config struct {
 		CredentialFile Threshold `yaml:"credential_file"`
 		Separators     string    `yaml:"separators"`
 		WordJoiners    string    `yaml:"word_joiners"`
+		Dotenv         struct {
+			PublicPrefixes []string `yaml:"public_prefixes"`
+			URLSchemes     []string `yaml:"url_schemes"`
+		} `yaml:"dotenv"`
 	} `yaml:"values"`
 	Tools struct {
 		Outbound         []string `yaml:"outbound"`

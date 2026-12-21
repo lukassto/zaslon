@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/lukassto/zaslon/internal/audit"
+	"github.com/lukassto/zaslon/internal/fakesecret"
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/policy"
@@ -202,5 +203,33 @@ func TestNoFingerprintsConfiguredChangesNothing(t *testing.T) {
 	}
 	if _, err := NewFingerprints(nil, rand.Reader); err == nil {
 		t.Error("NewFingerprints accepted nil files")
+	}
+}
+
+// A site's .env.production holds public values next to a secret. Reading it
+// records the secret only: a command that mentions a public value is no egress,
+// and one that mentions the secret still is.
+func TestDotenvPublicValuesAreNotFingerprinted(t *testing.T) {
+	secret, err := fakesecret.Expand("{{fake:bearer_token}}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const publicURL = "https://api-staging.example.org/v1/public"
+	const publicKey = "site-Id0123456789abcdefXYZ"
+	content := "NEXT_PUBLIC_API_URL=" + publicURL + "\n" +
+		"NEXT_PUBLIC_SITE_ID=" + publicKey + "\n" +
+		"export NODE_BINARY=$(command -v node)\n" +
+		"API_SECRET=" + secret + "\n"
+	r := newFPRig(t, policy.Allow)
+	path := filepath.Join(r.home, "site", ".env.production")
+	r.post(t, `{"hook_event_name":"PostToolUse","session_id":"`+fpSess+`","cwd":"/work/proj","tool_name":"Read","tool_input":{"file_path":`+jsonString(path)+`},`+
+		`"tool_response":{"file":{"content":`+jsonString(content)+`}}}`)
+	for _, v := range []string{publicURL, publicKey, "NEXT_PUBLIC_API_URL", "api-staging.example.org"} {
+		if d := r.pre(t, "Bash", bashIn("python3 edit.py # "+v)); d.Verdict != hook.VerdictAllow {
+			t.Errorf("a public value %q was denied: %q %+v", v, d.Verdict, d)
+		}
+	}
+	if d := r.pre(t, "Bash", bashIn("python3 edit.py # "+secret)); d.Verdict != hook.VerdictDeny {
+		t.Errorf("the secret of the same file was not denied: %q", d.Verdict)
 	}
 }
