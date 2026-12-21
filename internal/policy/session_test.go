@@ -368,3 +368,65 @@ func TestOwnToolResultsReadsAreNotCredentialReads(t *testing.T) {
 		}
 	})
 }
+
+func TestOwnTaskOutputReadsAreNotCredentialReads(t *testing.T) {
+	sub := testHome + "/.claude/projects/-work-proj/"
+	tasks := scratchRoot + "/" + ownSession + "/tasks/"
+	e := sessionEngine(t, map[string]string{
+		tasks + "a1.output":                                 sub + ownSession + "/subagents/agent-a1.jsonl",
+		tasks + "other.output":                              sub + "sess-other/subagents/agent-a1.jsonl",
+		tasks + "prefix.output":                             sub + ownSession + "-2/subagents/agent-a1.jsonl",
+		tasks + "main.output":                               sub + ownSession + ".jsonl",
+		tasks + "deep.output":                               sub + ownSession + "/subagents/x/agent-a1.jsonl",
+		tasks + "aws.output":                                testHome + "/.aws/credentials",
+		scratchRoot + "/sess-other/tasks/a1.output":         sub + "sess-other/subagents/agent-a1.jsonl",
+		"/work/proj/peek":                                   sub + ownSession + "/subagents/agent-a1.jsonl",
+		"/private/tmp/claude-1000/-work-proj/" + ownSession: scratchRoot + "/" + ownSession,
+	})
+	const rule = "secrets.credential-read"
+	tests := []struct {
+		name, cmd, scratch string
+		hit                bool
+	}{
+		{"no-match: own subagent output", "cat " + tasks + "a1.output", ownScratch, false},
+		{"no-match: tail of own subagent output", "tail -n 50 " + tasks + "a1.output", ownScratch, false},
+		{"no-match: sed of own subagent output", "sed -n 1,40p " + tasks + "a1.output", ownScratch, false},
+		{"no-match: own shell output, a plain file", "cat " + tasks + "b9.output", ownScratch, false},
+		{"no-match: the temp directory spelled with its real path", "cat /private" + tasks + "b9.output", ownScratch, false},
+		{"match: output of another session", "cat " + scratchRoot + "/sess-other/tasks/a1.output", ownScratch, true},
+		{"match: link to another session", "cat " + tasks + "other.output", ownScratch, true},
+		{"match: link to a session id with the same start", "cat " + tasks + "prefix.output", ownScratch, true},
+		{"match: link to the main transcript", "cat " + tasks + "main.output", ownScratch, true},
+		{"match: link deeper than the subagents folder", "cat " + tasks + "deep.output", ownScratch, true},
+		{"match: parent steps into another session", "cat " + tasks + "../../sess-other/tasks/a1.output", ownScratch, true},
+		{"match: link from outside the tasks folder", "cat peek", ownScratch, true},
+		{"match: the transcript read directly", "cat " + sub + ownSession + "/subagents/agent-a1.jsonl", ownScratch, true},
+		{"match: no scratchpad known", "cat " + tasks + "a1.output", "", true},
+		{"no-match: variable path is not a catalogue path", "cat $X/tasks/a1.output", ownScratch, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := bash(tc.cmd)
+			c.Session, c.Scratchpad = ownSession, tc.scratch
+			d := e.Evaluate(c, taint.State{})
+			if got := d.RuleID == rule; got != tc.hit {
+				t.Errorf("%q: rule %s verdict %s, want hit %v (%s)", tc.cmd, d.RuleID, d.Verdict, tc.hit, d.Reason)
+			}
+		})
+	}
+	t.Run("link to a credential file is judged by that file", func(t *testing.T) {
+		c := bash("cat " + tasks + "aws.output")
+		c.Session, c.Scratchpad = ownSession, ownScratch
+		if d := e.Evaluate(c, taint.State{}); d.Verdict == Allow {
+			t.Errorf("verdict %s, want a stricter one", d.Verdict)
+		}
+	})
+	t.Run("Read tool", func(t *testing.T) {
+		for session, hit := range map[string]bool{ownSession: false, "sess-other": true, "": true} {
+			c := Call{Tool: "Read", Paths: []string{tasks + "a1.output"}, Cwd: testCwd, ProjectDir: testCwd, Home: testHome, Session: session, Scratchpad: ownScratch}
+			if d := e.Evaluate(c, taint.State{}); (d.RuleID == rule) != hit {
+				t.Errorf("session %q: rule %s, want hit %v", session, d.RuleID, hit)
+			}
+		}
+	})
+}
