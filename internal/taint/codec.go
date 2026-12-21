@@ -3,6 +3,7 @@ package taint
 import (
 	"encoding/json"
 	"strconv"
+	"time"
 )
 
 // formatVersion is the version of the on-disk layout below. It belongs to the
@@ -16,6 +17,11 @@ type fileV1 struct {
 	Tainted bool     `json:"tainted"`
 	Tier    Tier     `json:"tier"`
 	Sources []Source `json:"sources"`
+	// Last, Pinned and DecayedAt are optional: a file without them is an older
+	// one and never decays.
+	Last      time.Time `json:"last,omitzero"`
+	Pinned    string    `json:"pinned,omitempty"`
+	DecayedAt time.Time `json:"decayed_at,omitzero"`
 }
 
 // decode validates raw state file content. Anything surprising is an error,
@@ -46,10 +52,10 @@ func (s *Store) check(f fileV1) (State, error) {
 		return State{}, err
 	}
 	// A file that says "clean" but carries a tier or sources contradicts itself.
-	if !f.Tainted && (tier != TierTrusted || len(f.Sources) > 0) {
+	if !f.Tainted && (tier != TierTrusted || len(f.Sources) > 0 || f.Pinned != "") || len(f.Pinned) > lim.MaxKind {
 		return State{}, corrupt("inconsistent")
 	}
-	return State{Tainted: f.Tainted, Tier: tier, Sources: f.Sources}, nil
+	return State{Tainted: f.Tainted, Tier: tier, Sources: f.Sources, Last: f.Last, Pinned: f.Pinned, DecayedAt: f.DecayedAt}, nil
 }
 
 // worstTier is the highest tier of the file and its sources. A source tier out of range is corrupt.
@@ -65,7 +71,7 @@ func worstTier(f fileV1) (Tier, error) {
 }
 
 func (s *Store) encode(st State) ([]byte, error) {
-	data, err := json.Marshal(fileV1{Version: formatVersion, Tainted: st.Tainted, Tier: st.Tier, Sources: st.Sources})
+	data, err := json.Marshal(fileV1{Version: formatVersion, Tainted: st.Tainted, Tier: st.Tier, Sources: st.Sources, Last: st.Last, Pinned: st.Pinned, DecayedAt: st.DecayedAt})
 	if err != nil {
 		return nil, wrap("encode", err)
 	}

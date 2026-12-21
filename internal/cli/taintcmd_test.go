@@ -269,3 +269,28 @@ func TestTaintClearStoreErrors(t *testing.T) {
 		t.Error("an unwritable state directory must fail")
 	}
 }
+
+func TestTaintListShowsDecay(t *testing.T) {
+	h, store := taintHarness(t)
+	if err := store.Mark("raw-session-secret", taint.Source{Kind: "session-secret", Ref: "x", Tier: taint.TierUntrusted}); err != nil {
+		t.Fatal(err)
+	}
+	if code := h.run("taint", "list"); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	h.mustContain("stdout", h.out.String(), "DECAY", "decays in 29m", "does not decay: session-secret")
+	h.out.Reset()
+	if code := h.run("taint", "status", "--session", "raw-session-one"); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	h.mustContain("stdout", h.out.String(), "decay: decays in 29m")
+}
+
+func TestTaintListDecayDisabled(t *testing.T) {
+	h, _ := taintHarness(t)
+	h.vars["ZASLON_TAINT_DECAY"] = "0"
+	if code := h.run("taint", "list"); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	h.mustContain("stdout", h.out.String(), "does not decay: disabled")
+}

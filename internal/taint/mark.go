@@ -3,6 +3,7 @@ package taint
 import (
 	"errors"
 	"io/fs"
+	"slices"
 )
 
 // Mark records that content from src entered the session. It is idempotent per
@@ -34,12 +35,28 @@ func (s *Store) Mark(session string, src Source) error {
 		return err
 	}
 	now := s.deps.Clock.Now()
-	if !merge(&st, src, now.UTC(), s.cfg.Limits.MaxSources) {
+	prev := st.Last
+	changed := merge(&st, src, now.UTC(), s.cfg.Limits.MaxSources)
+	changed = s.pin(&st, src.Kind) || changed
+	if !changed && !prev.IsZero() && now.Sub(prev) < s.cfg.Limits.LastMarkGap {
 		// Nothing changed. Refresh the modification time so that Prune keeps
 		// the state of a session that is still active.
 		return wrap("write", s.deps.FS.Touch(path, now))
 	}
+	// Every mark restarts the quiet period of the decay.
+	st.Last = now.UTC()
 	return s.write(path, st)
+}
+
+// pin records the first source kind that never decays and reports whether it
+// changed st. The kind is kept apart from the source list because a full
+// list evicts sources, and eviction must not make a taint decay.
+func (s *Store) pin(st *State, kind string) bool {
+	if st.Pinned != "" || !slices.Contains(s.cfg.Decay.NeverKinds, kind) {
+		return false
+	}
+	st.Pinned = kind
+	return true
 }
 
 // baseState is the state a Mark builds on: the stored one, a clean one for a

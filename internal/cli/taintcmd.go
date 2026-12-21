@@ -19,6 +19,8 @@ const shortID = 12
 const (
 	tierWidth = 9
 	ageWidth  = 4
+	// decayWidth fits "does not decay: session-secret".
+	decayWidth = 30
 )
 
 func padRight(s string, n int) string {
@@ -62,7 +64,7 @@ func (c taintCmd) openStore() (*taint.Store, int) {
 	if err != nil {
 		return nil, c.fail(err)
 	}
-	store, err := taint.Open(dir)
+	store, err := taint.Open(dir, taint.WithDecay(res.Config.TaintDecay()))
 	if err != nil {
 		return nil, c.fail(err)
 	}
@@ -98,7 +100,7 @@ func (c taintCmd) list(args []string) int {
 	}
 	c.printf(c.Out, "cli.taint.header")
 	for _, e := range entries {
-		c.printf(c.Out, "cli.taint.row", "id", e.ID[:shortID], "tier", padRight(tierLabel(e), tierWidth), "age", padRight(c.age(e), ageWidth), "sources", sourceList(e))
+		c.printf(c.Out, "cli.taint.row", "id", e.ID[:shortID], "tier", padRight(tierLabel(e), tierWidth), "age", padRight(c.age(e), ageWidth), "decay", padRight(c.decayText(store, e), decayWidth), "sources", sourceList(e))
 	}
 	return ExitOK
 }
@@ -138,12 +140,12 @@ func (c taintCmd) status(args []string) int {
 			return c.usageError("cli.usage.taint", c.Msg.Text("cli.taint.ambiguous", "count", itoa(len(entries))))
 		}
 	}
-	c.printStatus(e)
+	c.printStatus(store, e)
 	return ExitOK
 }
 
-func (c taintCmd) printStatus(e taint.Entry) {
-	c.printf(c.Out, "cli.taint.status_head", "id", e.ID[:shortID], "tier", tierLabel(e), "age", c.age(e))
+func (c taintCmd) printStatus(store *taint.Store, e taint.Entry) {
+	c.printf(c.Out, "cli.taint.status_head", "id", e.ID[:shortID], "tier", tierLabel(e), "age", c.age(e), "decay", c.decayText(store, e))
 	if e.Err != nil {
 		c.printf(c.Out, "cli.taint.status_damaged", "error", e.Err.Error())
 	}
@@ -258,9 +260,29 @@ func sourceList(e taint.Entry) string {
 	return strings.Join(parts, ", ")
 }
 
+// decayText says when the taint of a session drops or why it does not. A
+// damaged state never decays, and a state without taint has nothing to drop.
+func (c taintCmd) decayText(store *taint.Store, e taint.Entry) string {
+	if e.Err != nil {
+		return c.Msg.Text("cli.taint.decay_never", "why", taint.NeverUnknownAge)
+	}
+	plan, ok := store.DecayPlan(e.State)
+	switch {
+	case !ok:
+		return c.Msg.Text("cli.taint.decay_none")
+	case plan.Never != "":
+		return c.Msg.Text("cli.taint.decay_never", "why", plan.Never)
+	}
+	return c.Msg.Text("cli.taint.decay_in", "in", humanDuration(max(plan.In, 0)))
+}
+
 // age renders the time since the session was last marked in the largest whole unit.
 func (c taintCmd) age(e taint.Entry) string {
-	d := max(c.Now().Sub(e.Modified), 0)
+	return humanDuration(max(c.Now().Sub(e.Modified), 0))
+}
+
+// humanDuration renders d in the largest whole unit.
+func humanDuration(d time.Duration) string {
 	switch {
 	case d >= 24*time.Hour:
 		return itoa(int(d/(24*time.Hour))) + "d"

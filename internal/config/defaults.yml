@@ -161,6 +161,11 @@ taint:
   # asks for this long, so the same change through another tool is no way
   # around the denial.
   denied_path_window: 30m
+  # How long a session must stay without new untrusted content before its
+  # taint drops and the normal bar applies again. A new source starts the
+  # period again. 0 keeps the taint for the whole session. A secret that left
+  # or tried to leave the session, a decoy credential and hidden text never decay.
+  decay: 30m
 blast:
   # Add a line of numbers to the prompt of an ask or deny, such as how many
   # files a delete would remove. Rules that have no measurement are not touched.
