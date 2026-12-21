@@ -67,9 +67,19 @@ func lineTokens(line string, cfg Config) []string {
 	// A comment can hold a secret too, so it keeps the plain rule.
 	out := Tokens(comment, ClassCredentialFile, cfg)
 	if hasPublicPrefix(key, cfg) {
-		return out
+		return withinPlain(out, plain())
 	}
-	return append(out, valueTokens(value, cfg)...)
+	return withinPlain(append(out, valueTokens(value, cfg)...), plain())
+}
+
+// withinPlain keeps the tokens that lie inside one of the plain tokens of the
+// line. A part of a value can be eligible alone while the plain token around it
+// is not, for example when an unclosed expansion joins it to other text, and the
+// dotenv rules never record more than the plain rule would.
+func withinPlain(toks, plain []string) []string {
+	return slices.DeleteFunc(toks, func(tok string) bool {
+		return !slices.ContainsFunc(plain, func(p string) bool { return strings.Contains(p, tok) })
+	})
 }
 
 // splitAssignment splits "KEY=rest" and "export KEY=rest". The key must look like
