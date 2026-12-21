@@ -161,6 +161,9 @@ func FuzzCredentialTokens(f *testing.F) {
 	f.Add("K=\"\\")
 	f.Add("K=${")
 	f.Add("export \t\n=")
+	// A stripped expansion leaves a part that is eligible alone while the plain
+	// token around it is not.
+	f.Add("K=`aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`0000127`89ABαCX")
 	cfg := testConfig(f)
 	f.Fuzz(func(t *testing.T, text string) {
 		plain := strings.Join(Tokens(text, ClassCredentialFile, cfg), "\n")
