@@ -71,7 +71,7 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) hook(tool, input string) string {
 	r.t.Helper()
-	return r.hookRaw(`{"hook_event_name":"PermissionRequest","session_id":"s-1","cwd":` + jsonString(r.project) + `,"tool_name":"` + tool + `","tool_input":` + input + `}`)
+	return r.hookRaw(`{"hook_event_name":"PermissionRequest","session_id":"7f3a1c2e-aaaa-bbbb-cccc-0123456789ab","cwd":` + jsonString(r.project) + `,"tool_name":"` + tool + `","tool_input":` + input + `}`)
 }
 
 func jsonString(s string) string { b, _ := json.Marshal(s); return string(b) }
@@ -505,7 +505,7 @@ func TestHostActionIsPreparedByTheHookFromItsEnvironment(t *testing.T) {
 		label  string
 		close  string
 	}{
-		{"vscode", map[string]string{"TERM_PROGRAM": "vscode", "HOME": "/Users/x"}, "", "Waiting in VS Code", "session", "Open session", "Close"},
+		{"vscode", map[string]string{"TERM_PROGRAM": "vscode", "HOME": "/Users/x"}, "", "Waiting in VS Code", "app", "Open VS Code", "Close"},
 		{"ghostty", map[string]string{"TERM_PROGRAM": "ghostty"}, "", "Waiting in Ghostty", "app", "Open Ghostty", "Close"},
 		{"cursor", map[string]string{"TERM_PROGRAM": "vscode", "__CFBundleIdentifier": "com.todesktop.230313mzl4w4u92"}, "", "Waiting in Cursor", "app", "Open Cursor", "Close"},
 		{"unknown host", map[string]string{"TERM_PROGRAM": "unheard"}, "", "Waiting in Claude Code", "", "", "OK"},
@@ -546,11 +546,8 @@ func TestHostActionIsPreparedByTheHookFromItsEnvironment(t *testing.T) {
 					t.Errorf("program %q", step[0])
 				}
 			}
-			if tc.name == "vscode" {
-				last := req.Open.Steps[len(req.Open.Steps)-1]
-				if last[1] != "vscode://anthropic.claude-code/open?session=s-1" || req.Open.Env["HOME"] != "/Users/x" {
-					t.Errorf("last step %q env %v", last, req.Open.Env)
-				}
+			if tc.name == "vscode" && req.Open.Env["HOME"] != "/Users/x" {
+				t.Errorf("env %v", req.Open.Env)
 			}
 		})
 	}

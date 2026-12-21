@@ -14,6 +14,7 @@ const (
 
 var (
 	sessionPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,63}$`)
+	uuidPattern    = regexp.MustCompile(`^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$`)
 	panePattern    = regexp.MustCompile(`^[0-9]{1,9}$`)
 	// ITERM_SESSION_ID is "w0t0p0:" and the unique id of the session, a UUID.
 	itermPattern = regexp.MustCompile(`^(?:w[0-9]{1,4}t[0-9]{1,4}p[0-9]{1,4}:)?([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$`)
@@ -23,6 +24,12 @@ var (
 // digits and hyphens, at most 64 characters.
 func SessionID(id string) (string, bool) {
 	return id, sessionPattern.MatchString(id)
+}
+
+// SessionUUID returns id when it is a UUID, the form of a Claude Code session id and the only one the
+// VS Code extension opens by link. It is the raw id of the hook input, never a key derived from it.
+func SessionUUID(id string) (string, bool) {
+	return id, uuidPattern.MatchString(id)
 }
 
 // PaneID returns id when it is a pane number.

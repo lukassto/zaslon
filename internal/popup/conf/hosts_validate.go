@@ -20,7 +20,7 @@ const (
 
 // Placeholders are the only names a step may use. The hook fills each one from a
 // validated value; a step with a value that is missing or fails its check is not offered.
-var Placeholders = []string{"bundle_id", "scheme", "project_dir", "session_id", "pane_id", "iterm_guid", "program"} //nolint:gochecknoglobals // read-only table, never modified
+var Placeholders = []string{"bundle_id", "scheme", "project_dir", "session_id", "session_uuid", "pane_id", "iterm_guid", "program"} //nolint:gochecknoglobals // read-only table, never modified
 
 var (
 	bundlePattern      = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,127}$`)

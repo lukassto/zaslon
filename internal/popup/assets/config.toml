@@ -142,7 +142,7 @@ NotebookEdit = "notebook_path"
 #
 # The reminder offers the first action of the row whose values are all valid. An action is a list
 # of programs run one after the other without a shell, with {placeholders} filled by the hook:
-# bundle_id and scheme (from the row), project_dir (the folder of the Claude Code session, see project_dir_env), session_id, pane_id, iterm_guid (from the hook input
+# bundle_id and scheme (from the row), project_dir (the folder of the Claude Code session, see project_dir_env), session_id (a plain id), session_uuid (a UUID, or none), pane_id, iterm_guid (from the hook input
 # and environment, checked strictly) and program (the first existing file of the action's list).
 # No value, no action. The window only runs what the hook prepared, and only after a click or key.
 bundle_env = "__CFBundleIdentifier"
@@ -166,7 +166,12 @@ action_timeout_ms = 5000
 label = "session"
 steps = [
   ["/usr/bin/open", "-b", "{bundle_id}", "{project_dir}"],
-  ["/usr/bin/open", "{scheme}://anthropic.claude-code/open?session={session_id}"],
+  # VS Code hands a link to the window that is active when it arrives, and raising the window of
+  # the folder takes a moment. The link comes after a short pause, so the window that owns the
+  # session gets it. Without the pause another window may get it and report "Couldn't open that
+  # session here". The link needs the raw session id (a UUID); anything else gets no link.
+  ["/bin/sleep", "1"],
+  ["/usr/bin/open", "{scheme}://anthropic.claude-code/open?session={session_uuid}"],
 ]
 
 # Raise the window of the project in the app.
@@ -224,7 +229,15 @@ steps = [
 label = "app"
 steps = [["/usr/bin/open", "hermes://launch"]]
 
-# VS Code. The exact session works through the extension's URI handler.
+# VS Code. The default only raises the window that has the session's folder open: that window is
+# the session's own, so its Claude Code panel is right there. The extension's link
+# (vscode://anthropic.claude-code/open?session=...) is not offered by default, because VS Code
+# hands a link to the window it knows as active when the link arrives (the router of its main
+# process sends it to the most recently focused window, or to the window named by a numeric
+# windowId parameter that no program outside VS Code can know). Raising a window and focusing it
+# are not one step, so the link can reach the window that was active before and open a stray new
+# session there ("Couldn't open that session here"). To get the link anyway, put "vscode_session"
+# first in actions; it waits one second after raising the window.
 [hosts.apps.vscode]
 name = "VS Code"
 rank = 15
@@ -235,7 +248,7 @@ match = [
   { var = "TERM_PROGRAM", equals = "vscode" },
   { var = "CLAUDE_CODE_ENTRYPOINT", equals = "claude-vscode" },
 ]
-actions = ["vscode_session", "window_app", "app"]
+actions = ["window_app", "app"]
 
 # The VS Code forks are found by the bundle id the system gives the app, and only raise the
 # project window: the URI scheme of their Claude Code extension is not confirmed. To offer the
