@@ -902,3 +902,33 @@ func TestPipedScriptNeedsALiteralSource(t *testing.T) {
 		}
 	}
 }
+
+func TestRedirectIsDescriptor(t *testing.T) {
+	tests := []struct {
+		r    Redirect
+		want bool
+	}{
+		{Redirect{Op: ">&", FD: "2", Target: "1"}, true},
+		{Redirect{Op: ">&", Target: "2"}, true},
+		{Redirect{Op: "<&", FD: "3", Target: "0"}, true},
+		{Redirect{Op: ">&", FD: "2", Target: "-"}, true},
+		{Redirect{Op: ">&", FD: "1", Target: "3-"}, true},
+		{Redirect{Op: ">&", Target: "out"}, false},
+		{Redirect{Op: ">&", Target: "1x"}, false},
+		{Redirect{Op: ">&", Target: "$FD", Dynamic: true}, false},
+		{Redirect{Op: ">&", Target: ""}, false},
+		{Redirect{Op: ">", Target: "1"}, false},
+		{Redirect{Op: "&>", Target: "1"}, false},
+	}
+	for _, tt := range tests {
+		if got := tt.r.IsDescriptor(); got != tt.want {
+			t.Errorf("%+v: IsDescriptor = %v, want %v", tt.r, got, tt.want)
+		}
+	}
+	a := analyze("ls 2>&1 3>& 1 2>&-")
+	for _, r := range a.Commands[0].Redirects {
+		if !r.IsDescriptor() {
+			t.Errorf("parsed %+v is a descriptor", r)
+		}
+	}
+}

@@ -101,7 +101,7 @@ func toSet(items []string) map[string]struct{} {
 func commandAccesses(c *shell.Command, d *accessData, maxPath int) []access {
 	var out []access
 	for _, r := range c.Redirects {
-		if r.Target == "" || slices.Contains(d.f.HarmlessPaths, r.Target) {
+		if r.Target == "" || r.IsDescriptor() || slices.Contains(d.f.HarmlessPaths, r.Target) {
 			continue
 		}
 		if slices.Contains(d.f.WriteRedirects, r.Op) {

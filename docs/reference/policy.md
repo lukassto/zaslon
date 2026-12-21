@@ -252,6 +252,8 @@ A program is started with one argument that is not known, a command line with on
 
 A sed script is read by a parser for GNU sed. Its `e` command runs the shell text behind it, `w` and `W` and the `w` flag of `s` write a file and `r` and `R` read one. These file accesses are judged like the redirects `>` and `<`. The `e` command without text and the `e` flag of `s` run the pattern space, which is not known, and a script the parser does not understand asks as `failclosed.dynamic-command`. A script from `-f` is not read, and the code of an editor scripting language (`vim -c 'py3 ...'`) is not followed.
 
+A redirect that duplicates or closes a file descriptor (`2>&1`, `>&2`, `3<&0`, `2>&-`) names no file, so no rule reads it as a file access. With a file name after it, `>&` writes that file, like `&>`.
+
 ### Interpreter output and Windows fetchers
 
 The output of a one-liner (`python3 -c`, `node -e`, `perl -e`, `ruby -e`, `php -r`, `lua -e`, `awk 'BEGIN{...}'`) piped into a shell asks as `remote_code.text-to-shell`, like `echo ... | sh`, because the script is not visible as a command. When the code holds a token that turns data into text (`pack`, `unpack`, `b64decode`, `unhexlify`, `bytes.fromhex`, `fromCharCode`, `Buffer.from`, `atob`, `chr(`, `base64`, `base64_decode`, `xxd` and a few more, the list `decode_primitives` in the `remote_code` pack), `remote_code.decoded-output-to-shell` denies. The tokens are matched as whole words in the code string, which is not parsed, so `package` does not count as `pack`. A script file (`python3 gen.py | sh`) is not inline code and is not judged by these two rules.
