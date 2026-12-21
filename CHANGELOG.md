@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.1](https://github.com/lukassto/zaslon/compare/v0.4.0...v0.4.1) (2026-12-21)
+
+
+### Features
+
+* **cli:** calm zaslon update output with a progress bar and notes on request ([#124](https://github.com/lukassto/zaslon/issues/124)) ([0eac45a](https://github.com/lukassto/zaslon/commit/0eac45a7d8ad66c2d1c3108dcfec334390684f55))
+* **cli:** step lines for init, uninstall, doctor and popup install ([#125](https://github.com/lukassto/zaslon/issues/125)) ([6bc65ed](https://github.com/lukassto/zaslon/commit/6bc65ed4451c60b86b4ecdd2a7c90d87812f93f2))
+
+
+### Chores
+
+* release the terminal look as a patch ([#127](https://github.com/lukassto/zaslon/issues/127)) ([a57cde5](https://github.com/lukassto/zaslon/commit/a57cde526b7d429e83972abb297c1c4d2e0d4151))
+
 ## [0.4.0](https://github.com/lukassto/zaslon/compare/v0.3.1...v0.4.0) (2026-12-20)
 
 
