@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -202,5 +203,32 @@ func TestOwnerTypedValueIsNotDenied(t *testing.T) {
 				t.Errorf("verdict %v rule %s", d.Verdict, d.RuleID)
 			}
 		})
+	}
+}
+
+func TestProvenanceTriggerNamesKindAndPlaceNotText(t *testing.T) {
+	h1, h2 := hit(provenance.KindURL), hit(provenance.KindHost)
+	h1.Nth, h2.Nth = 2, 1
+	r, _ := provRig(t, policy.Allow, true, h1, h2)
+	got := r.ev.PreToolUse(context.Background(), input(t, bashCall))
+	want := []hook.TriggerValue{{Kind: "URL", Nth: 2, Origin: "WebFetch"}, {Kind: "host name", Nth: 1, Origin: "WebFetch"}}
+	if got.Trigger == nil || !slices.Equal(got.Trigger.Values, want) {
+		t.Fatalf("trigger = %+v", got.Trigger)
+	}
+}
+
+func TestPolicyPartSurvivesOnlyWhileItsRuleDecides(t *testing.T) {
+	pt := policy.Trigger{Part: 2, Parts: 3, Segment: "git push --force"}
+	r, _ := provRig(t, policy.Ask, false)
+	r.judge.d = policy.Decision{Verdict: policy.Ask, RuleID: "git.force-push", Reason: "x", Trigger: pt}
+	got := r.ev.PreToolUse(context.Background(), input(t, bashCall))
+	if got.Trigger == nil || got.Trigger.Part != 2 || got.Trigger.Parts != 3 || got.Trigger.Segment != pt.Segment {
+		t.Errorf("trigger = %+v", got.Trigger)
+	}
+	r, _ = provRig(t, policy.Ask, true, hit(provenance.KindURL))
+	r.judge.d = policy.Decision{Verdict: policy.Ask, RuleID: "git.force-push", Reason: "x", Trigger: pt}
+	got = r.ev.PreToolUse(context.Background(), input(t, bashCall))
+	if got.RuleID != ruleProvenance || got.Trigger == nil || got.Trigger.Segment != "" {
+		t.Errorf("provenance decision kept the part of another rule: %+v", got.Trigger)
 	}
 }

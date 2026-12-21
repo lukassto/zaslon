@@ -68,11 +68,11 @@ func (r *pipeRule) Evaluate(u *unit) Outcome {
 	if u.kind != unitShell {
 		return Outcome{}
 	}
-	if src, snk, ok := r.findPipe(u.an); ok && !r.substOnly {
-		return r.outcome(pipeFacts(src, snk))
+	if h, ok := r.findPipe(u.an); ok && !r.substOnly {
+		return atCommand(r.outcome(pipeFacts(h.src, h.snk)), h.at)
 	}
-	if src, snk, ok := r.findSubst(u.an); ok && !r.pipeOnly {
-		return r.outcome(pipeFacts(src, snk))
+	if h, ok := r.findSubst(u.an); ok && !r.pipeOnly {
+		return atCommand(r.outcome(pipeFacts(h.src, h.snk)), h.at)
 	}
 	return Outcome{}
 }
@@ -92,8 +92,16 @@ func pipeFacts(src, snk string) func(string) string {
 
 func name(c *shell.Command) string { return lowerBase(c.Name) }
 
-// findPipe looks for a source before a sink in the same pipeline.
-func (r *pipeRule) findPipe(an *shell.Analysis) (string, string, bool) {
+// pipeHit is a source and a sink that a pipe rule found: their names and the
+// index of the sink in Analysis.Commands.
+type pipeHit struct {
+	src, snk string
+	at       int
+}
+
+// findPipe looks for a source before a sink in the same pipeline. It also
+// returns the index of the sink in an.Commands.
+func (r *pipeRule) findPipe(an *shell.Analysis) (pipeHit, bool) {
 	for _, pl := range an.Pipelines {
 		for j, idx := range pl {
 			snk := &an.Commands[idx]
@@ -102,12 +110,12 @@ func (r *pipeRule) findPipe(an *shell.Analysis) (string, string, bool) {
 			}
 			for _, prev := range pl[:j] {
 				if r.isSource(&an.Commands[prev]) {
-					return name(&an.Commands[prev]), name(snk), true
+					return pipeHit{name(&an.Commands[prev]), name(snk), idx}, true
 				}
 			}
 		}
 	}
-	return "", "", false
+	return pipeHit{}, false
 }
 
 // isSource reports whether a command produces the text the rule is about: a
@@ -172,8 +180,9 @@ func (r *pipeRule) readsStdin(c *shell.Command) bool {
 }
 
 // findSubst looks for a source inside a substitution next to a sink whose
-// program text could not be resolved.
-func (r *pipeRule) findSubst(an *shell.Analysis) (string, string, bool) {
+// program text could not be resolved. It also returns the index of the sink in
+// an.Commands.
+func (r *pipeRule) findSubst(an *shell.Analysis) (pipeHit, bool) {
 	src := ""
 	for i := range an.Commands {
 		c := &an.Commands[i]
@@ -183,13 +192,13 @@ func (r *pipeRule) findSubst(an *shell.Analysis) (string, string, bool) {
 		}
 	}
 	if src == "" {
-		return "", "", false
+		return pipeHit{}, false
 	}
 	for i := range an.Commands {
 		c := &an.Commands[i]
 		if _, ok := r.sinks[name(c)]; ok && (c.Dynamic || len(c.DynamicArgs) > 0) {
-			return src, name(c), true
+			return pipeHit{src, name(c), i}, true
 		}
 	}
-	return "", "", false
+	return pipeHit{}, false
 }

@@ -105,6 +105,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	in, unk := e.classify(in, BuildCall(in, e.d.Call), st)
 	call := BuildCall(in, e.d.Call)
 	d := e.judge(in, call, st)
+	polRule, polTrigger := d.RuleID, d.Trigger
 	if d.RuleID == ruleUnknownTool {
 		d.Reason = e.unknownReason(in, unk)
 	}
@@ -122,6 +123,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		Intent:      d.Intent,
 		Alternative: d.Alternative,
 		Message:     d.Message, FixSuggestion: d.FixSuggestion,
+		Trigger: e.trigger(d, polRule, polTrigger, hits),
 	}
 	blastKind := d.Blast
 	reason := provenanceReason(hits)

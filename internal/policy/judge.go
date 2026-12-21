@@ -17,8 +17,11 @@ func (e *Engine) judge(u *unit, st taint.State, tr *tracer) Outcome {
 			matched = append(matched, o)
 		}
 	}
-	res := reduce(matched)
-	return e.gate(res, st, tr)
+	res := e.gate(reduce(matched), st, tr)
+	if res.matched() {
+		res.Trigger = triggerOf(u, res.Cmd)
+	}
+	return res
 }
 
 // reduce picks the winning outcome of one unit and collects all capabilities.

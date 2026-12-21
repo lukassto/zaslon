@@ -69,6 +69,18 @@ type ContextFact struct {
 	Known bool
 }
 
+// Trigger says which part of a compound shell line a rule matched, so that the
+// agent repeats only the harmless rest. The zero value names nothing.
+type Trigger struct {
+	// Part counts the top level parts of the line from 1, Parts is how many
+	// there are. Both are 0 for the text of a command inside a substitution,
+	// which has no number.
+	Part, Parts int
+	// Segment is the source text of the part: all commands of a pipeline joined
+	// with " | ". It may hold a secret, so a caller shows it redacted.
+	Segment string
+}
+
 // Decision is the verdict for one call with everything needed to explain it.
 type Decision struct {
 	Verdict Verdict
@@ -89,6 +101,9 @@ type Decision struct {
 	// Blast is the measurement kind of the deciding rule, empty when it has
 	// none. The app layer turns it into a line of numbers.
 	Blast string
+	// Trigger names the part of a compound shell line that the deciding rule
+	// matched. It is the zero value for a call that has one part.
+	Trigger Trigger
 	// Refs are the references of the decoys behind a canary rule, for the audit
 	// log. They are short hashes, never values.
 	Refs []string

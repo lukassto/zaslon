@@ -150,3 +150,26 @@ func provenanceNote(hits []provenance.Hit) string {
 	}
 	return strings.Join(parts, " ")
 }
+
+// trigger collects what caused the final decision, for the text the agent
+// reads. The part of a compound command belongs to the policy rule that matched
+// it: a later guard that replaced the rule leaves it out. Values are named by
+// kind, place in the call and origin tool, never by their characters, because
+// they came from untrusted content. The audit entry never gets either.
+func (e *Evaluator) trigger(d policy.Decision, polRule string, pol policy.Trigger, hits []provenance.Hit) *hook.Trigger {
+	t := &hook.Trigger{}
+	if d.RuleID == polRule {
+		t.Part, t.Parts, t.Segment = pol.Part, pol.Parts, pol.Segment
+	}
+	if d.RuleID == ruleProvenance {
+		for _, h := range hits {
+			if h.Kind != kindUnavailable {
+				t.Values = append(t.Values, hook.TriggerValue{Kind: e.kindLabel(h.Kind), Nth: h.Nth, Origin: h.Tool})
+			}
+		}
+	}
+	if t.Segment == "" && len(t.Values) == 0 {
+		return nil
+	}
+	return t
+}
