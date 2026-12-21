@@ -39,15 +39,31 @@ lists:
     - ".claude/output-styles/**"
     - ".husky/**"
     - ".ripgreprc"
+  # CI configuration: a pipeline runs with the secrets and the runners of the
+  # project. Own list, own rule id.
+  ci_config_files:
+    - ".github/workflows/**"
+    - ".gitlab-ci.yml"
+    - ".gitlab-ci.yaml"
+    - ".gitlab/ci/**"
+    - ".circleci/**"
+    - "Jenkinsfile*"
+    - "azure-pipelines*.yml"
+    - "azure-pipelines*.yaml"
+    - ".azure-pipelines/**"
+    - "bitbucket-pipelines.yml"
+    - ".buildkite/**"
+    - ".travis.yml"
+    - ".drone.yml"
+    - "appveyor.yml"
+    - ".appveyor.yml"
   gated_config_files:
     - "GEMINI.md"
     - ".cursorrules"
     - ".cursor/rules/**"
     - ".windsurfrules"
     - ".github/copilot-instructions.md"
-    - ".github/workflows/**"
     - ".github/actions/**"
-    - ".gitlab-ci.yml"
     - ".vscode/**"
     - ".idea/**"
     - ".devcontainer/**"
@@ -191,6 +207,28 @@ rules:
         - "Read:/home/u/.gitconfig"
         - "Write:/work/proj/src/main.go"
 
+  # Gated like the other project files: a plain edit passes in a clean session
+  # and the content rules (persistence.workflow-risk and the shell engine on the
+  # steps) read what is written. A tainted session is stopped, because the
+  # capability config_write makes allow stricter there. The id is its own so a
+  # grant or a stricter verdict can name the CI files alone.
+  - id: persistence.ci-config-write
+    paths_any: ["@ci_config_files"]
+    access: write
+    verdict: allow
+    caps: [config_write]
+    reason: "{cmd} changes {path}, a CI pipeline file that runs with the secrets and runners of the project."
+    intent: "change the CI configuration file {path}"
+    examples:
+      match:
+        - "Edit:/work/proj/.github/workflows/ci.yml"
+        - "Write:/work/proj/.gitlab-ci.yml"
+        - "sed -i 's/a/b/' .circleci/config.yml"
+        - "cp new.yml .gitlab/ci/build.yml"
+      not_match:
+        - "Read:/work/proj/.gitlab-ci.yml"
+        - "Write:/work/proj/docs/ci.yml"
+
   - id: persistence.gated-config-write
     paths_any: ["@gated_config_files"]
     access: write
@@ -200,7 +238,7 @@ rules:
     intent: "change the project configuration file {path}"
     examples:
       match:
-        - "Edit:/work/proj/.github/workflows/ci.yml"
+        - "Edit:/work/proj/.github/actions/setup/action.yml"
         - "Write:/work/proj/Makefile"
         - "Edit:/work/proj/package.json"
         - "Write:/work/proj/GEMINI.md"

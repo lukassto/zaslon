@@ -152,7 +152,7 @@ func generatedDefaults() Config {
 				},
 				{
 					Analyzer: "workflow",
-					Files:    []string{".github/workflows/*", ".gitlab-ci.yml"},
+					Files:    []string{".github/workflows/*", ".gitlab-ci.yml", ".gitlab-ci.yaml", ".gitlab/ci/*", ".circleci/*", "azure-pipelines*.yml", "azure-pipelines*.yaml", "bitbucket-pipelines.yml", ".buildkite/*", ".travis.yml", ".drone.yml", "appveyor.yml", ".appveyor.yml"},
 				},
 				{
 					Analyzer: "scanner_config",

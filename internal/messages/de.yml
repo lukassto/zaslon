@@ -541,6 +541,8 @@ rule.persistence.config-file-write.intent: "die Konfigurationsdatei {path} ände
 rule.persistence.config-file-write.reason: "{cmd} würde {path} ändern, eine Datei, die das Verhalten von Tools oder Agenten in späteren Sessions bestimmt."
 rule.persistence.gated-config-write.intent: "die Projektkonfigurationsdatei {path} ändern"
 rule.persistence.gated-config-write.reason: "{cmd} ändert {path}, eine Datei, die später Tools ausführt oder steuert."
+rule.persistence.ci-config-write.intent: "die CI-Konfigurationsdatei {path} ändern"
+rule.persistence.ci-config-write.reason: "{cmd} ändert {path}, eine Pipeline-Datei, die mit den Secrets und Runnern des Projekts läuft."
 rule.persistence.at-job.intent: "einen Befehl mit {cmd} planen"
 rule.persistence.at-job.reason: "{cmd} plant einen Befehl, der nach dem Ende der Session läuft."
 rule.persistence.login-hook.intent: "einen Login- oder Logout-Hook installieren"

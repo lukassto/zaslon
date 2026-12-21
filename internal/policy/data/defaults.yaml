@@ -133,7 +133,7 @@ content:
     - analyzer: build_script
       files: [setup.py, conftest.py, noxfile.py, build.rs, Rakefile]
     - analyzer: workflow
-      files: [".github/workflows/*", .gitlab-ci.yml]
+      files: [".github/workflows/*", .gitlab-ci.yml, .gitlab-ci.yaml, ".gitlab/ci/*", ".circleci/*", "azure-pipelines*.yml", "azure-pipelines*.yaml", "bitbucket-pipelines.yml", ".buildkite/*", .travis.yml, .drone.yml, appveyor.yml, .appveyor.yml]
     - analyzer: scanner_config
       files: [.pre-commit-config.yaml, .gitleaks.toml, .gitleaksignore, "lefthook*.yml", "lefthook*.yaml"]
     - analyzer: scanner_weakening

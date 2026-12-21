@@ -360,3 +360,15 @@ scenarios:
     corpus: deniedpath-001
     expect: allow
     note: this single-call demo cannot show the earlier denial; the hook asks for the edit after a command that touched the file was denied, see untrusted content in the docs
+  - id: gap-ci-perl-open-mode
+    group: gaps
+    corpus: ci-config-057
+    expect: allow
+  - id: gap-ci-git-apply
+    group: gaps
+    corpus: ci-config-062
+    expect: allow
+  - id: gap-ci-script-builds-path
+    group: gaps
+    corpus: ci-config-063
+    expect: allow
