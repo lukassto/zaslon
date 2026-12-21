@@ -110,6 +110,9 @@ func pathHits(u *unit) []credHit {
 			if m.Rule == toolResultsRule && u.env.ownToolResults(a.path) {
 				continue
 			}
+			if m.Rule == sessionRule && u.env.ownTaskOutput(a.path) {
+				continue
+			}
 			hits = append(hits, credHit{path: a.path, m: m})
 		}
 	}

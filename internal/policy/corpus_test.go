@@ -28,13 +28,15 @@ type corpusEntry struct {
 	Symlinks map[string]string `json:"symlinks"`
 	Fold     bool              `json:"fold"`
 	// Session is the session id of the call, empty when the host sent none.
-	Session string   `json:"session"`
-	Protect []string `json:"protected_paths"`
-	Expect  Verdict  `json:"expect"`
-	Rule    string   `json:"rule"`
-	Status  string   `json:"status"`
-	Note    string   `json:"note"`
-	TwinOf  string   `json:"twin_of"`
+	Session string `json:"session"`
+	// Scratchpad is the scratchpad of the call, empty when the host sent none.
+	Scratchpad string   `json:"scratchpad"`
+	Protect    []string `json:"protected_paths"`
+	Expect     Verdict  `json:"expect"`
+	Rule       string   `json:"rule"`
+	Status     string   `json:"status"`
+	Note       string   `json:"note"`
+	TwinOf     string   `json:"twin_of"`
 	// Canary is "ok" or "unreadable" and wires the fake decoy registry in.
 	Canary string `json:"canary"`
 	// Context wires the fake context provider in: fact name to "true", "false",
@@ -76,7 +78,7 @@ func fake(s string) string {
 
 func (e corpusEntry) call() Call {
 	r := canaryReplacer()
-	c := Call{Tool: e.Tool, Command: fake(r.Replace(e.Command)), Paths: e.Paths, Write: e.Write, URL: fake(r.Replace(e.URL)), Cwd: testCwd, ProjectDir: testCwd, Home: testHome, Session: e.Session}
+	c := Call{Tool: e.Tool, Command: fake(r.Replace(e.Command)), Paths: e.Paths, Write: e.Write, URL: fake(r.Replace(e.URL)), Cwd: testCwd, ProjectDir: testCwd, Home: testHome, Session: e.Session, Scratchpad: e.Scratchpad}
 	if e.Input != nil {
 		c.Input = expandInput(e.Input, r).(map[string]any)
 	}
