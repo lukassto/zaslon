@@ -468,3 +468,64 @@ func TestFormatAskDenyOfACommandNamesTheOtherToolWay(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatAskLiftLine(t *testing.T) {
+	const lift = "The owner can lift this in their own terminal: zaslon taint clear --session 3f2c9a10-1111-4222-8333-444455556666"
+	tests := []struct {
+		name string
+		d    Decision
+		want string
+	}{
+		{
+			"deny with a fix",
+			Decision{Verdict: "deny", RuleID: "secrets.session-secret-egress", Reason: "blocked.", FixSuggestion: "Remove the secret.", Lift: lift},
+			"zaslon: denied [secrets.session-secret-egress] blocked.\nFix: Remove the secret.\n" + lift,
+		},
+		{
+			"deny without a fix",
+			Decision{Verdict: "deny", RuleID: "a.b", Reason: "no.", Lift: lift},
+			"zaslon: denied [a.b] no.\nNo allowed alternative. Ask the human.\n" + lift,
+		},
+		{
+			"ask with an alternative",
+			Decision{Verdict: "ask", RuleID: "zaslon.provenance", Reason: "planted.", Alternative: "Name it yourself.", Lift: lift},
+			"zaslon: ask [zaslon.provenance] planted.\nAllowed instead: Name it yourself.\n" + lift,
+		},
+		{
+			"ask without a fix",
+			Decision{Verdict: "ask", RuleID: "a.b", Reason: "maybe.", Lift: lift},
+			"zaslon: ask [a.b] maybe.\n" + lift,
+		},
+		{
+			"no lift, no line",
+			Decision{Verdict: "deny", RuleID: "a.b", Reason: "no.", FixSuggestion: "Do x."},
+			"zaslon: denied [a.b] no.\nFix: Do x.",
+		},
+		{
+			"control characters in the lift are dropped",
+			Decision{Verdict: "deny", RuleID: "a.b", Reason: "no.", FixSuggestion: "Do x.", Lift: "run:\nzaslon taint clear\x1b[31m"},
+			"zaslon: denied [a.b] no.\nFix: Do x.\nrun: zaslon taint clear[31m",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := FormatReason(tc.d, ""); got != tc.want {
+				t.Errorf("got:\n%s\nwant:\n%s", got, tc.want)
+			}
+		})
+	}
+}
+
+// The lift line is kept whole: a long fix is shortened to make room for it.
+func TestFormatAskLiftLineStaysWithinTheLimit(t *testing.T) {
+	c := MustDefaults()
+	lift := "The owner can lift this in their own terminal: zaslon taint clear --session " + strings.Repeat("a", 100)
+	d := Decision{Verdict: "deny", RuleID: "a.b", Reason: "no.", FixSuggestion: strings.Repeat("word ", 300), Lift: lift}
+	got := c.FormatReason(d, "")
+	if !strings.HasSuffix(got, lift) {
+		t.Errorf("the lift line was cut:\n%s", got)
+	}
+	if n := utf8.RuneCountInString(got); n > c.Denial.MaxRunes+len(lift)+c.Denial.MinFixRunes {
+		t.Errorf("%d runes, limit %d", n, c.Denial.MaxRunes)
+	}
+}

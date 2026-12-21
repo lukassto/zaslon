@@ -32,6 +32,11 @@ type fakeTaint struct {
 	getErr  error
 	markErr error
 	marks   []taint.Source
+	// blocks lists the session of every Block, in order.
+	blocks   []string
+	blockErr error
+	// projects lists the project of every Mark, in order.
+	projects []string
 	// sessions lists the session id of every Get and Mark, in order.
 	sessions []string
 }
@@ -41,8 +46,14 @@ func (f *fakeTaint) Get(session string) (taint.State, error) {
 	return f.st, f.getErr
 }
 
-func (f *fakeTaint) Mark(session string, s taint.Source) error {
+func (f *fakeTaint) Block(session string) error {
+	f.blocks = append(f.blocks, session)
+	return f.blockErr
+}
+
+func (f *fakeTaint) Mark(session string, s taint.Source, opts ...taint.MarkOption) error {
 	f.sessions = append(f.sessions, session)
+	f.projects = append(f.projects, taint.ProjectOf(opts...))
 	if f.markErr != nil {
 		return f.markErr
 	}

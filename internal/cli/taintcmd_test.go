@@ -126,10 +126,10 @@ func TestTaintClear(t *testing.T) {
 			t.Error("the other session must stay")
 		}
 	})
-	t.Run("a hash too short to tell sessions apart clears nothing", func(t *testing.T) {
+	t.Run("a hash shorter than the minimum clears nothing", func(t *testing.T) {
 		h, store := taintHarness(t)
 		h.env.Tty = ttyWith("y\n")
-		if code := h.run("taint", "clear", "--session", taint.SessionID("raw-session-one")[:8]); code != 0 {
+		if code := h.run("taint", "clear", "--session", taint.SessionID("raw-session-one")[:7]); code != 0 {
 			t.Fatalf("code %d %s", code, h.errb)
 		}
 		if l, _ := store.List(); len(l) != 2 {
@@ -207,7 +207,6 @@ func TestTaintUsageAndErrors(t *testing.T) {
 	for name, args := range map[string][]string{
 		"no subcommand":   {"taint"},
 		"unknown":         {"taint", "wipe"},
-		"clear without":   {"taint", "clear"},
 		"clear both":      {"taint", "clear", "--all", "--session", "x"},
 		"clear extra":     {"taint", "clear", "--all", "x"},
 		"clear bad flag":  {"taint", "clear", "--nope"},

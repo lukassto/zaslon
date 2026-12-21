@@ -44,6 +44,11 @@ type Decision struct {
 	// "would delete 214 files". It is empty when the rule has no measurement or
 	// the measurement failed. It is shown on a line of its own after the cause.
 	Blast string
+	// Lift is the line that tells the owner how to lift the taint that held
+	// the call back, with the command to run in their own terminal. It is
+	// empty when the taint is not the cause. The text is shown on a line of
+	// its own at the end, after the fix.
+	Lift string
 	// NoOpinion makes the hook answer with nothing at all, whatever
 	// Options.EmitAllow says. A verdict that was observed only must leave the
 	// decision to the host: an explicit allow would skip the host's own
@@ -72,6 +77,7 @@ const (
 	maxAltRunes     = 300
 	maxNoticeRunes  = 600
 	maxBlastRunes   = 200
+	maxLiftRunes    = 300
 	// maxAgentTypeRunes keeps an agent type to a name.
 	maxAgentTypeRunes = 60
 )
@@ -192,15 +198,19 @@ func (c *Config) FormatAsk(d Decision, ac AskContext) string {
 	if blast := Sanitize(d.Blast, maxBlastRunes); blast != "" && head != "" {
 		head += "\n" + c.Text("denial.label_blast") + blast
 	}
+	lift := ""
+	if l := Sanitize(d.Lift, maxLiftRunes); l != "" {
+		lift = "\n" + l
+	}
 	switch {
 	case head == "":
 		return ""
 	case fix != "":
-		return head + "\n" + label + c.fitFix(head, label, fix)
+		return head + "\n" + label + c.fitFix(head+lift, label, fix) + lift
 	case d.Verdict == VerdictDeny:
-		return head + "\n" + c.Text("denial.no_fix")
+		return head + "\n" + c.Text("denial.no_fix") + lift
 	}
-	return head
+	return head + lift
 }
 
 // formatHead renders the lines before the fix: outcome, rule id and cause,

@@ -82,7 +82,7 @@ func (s *Store) decay(path string) (State, error) {
 	if !s.decayDue(cur, now) {
 		return cur, nil
 	}
-	clean := State{Last: cur.Last, DecayedAt: now.UTC()}
+	clean := State{Last: cur.Last, DecayedAt: now.UTC(), Project: cur.Project, Blocked: cur.Blocked}
 	if err := s.write(path, clean); err != nil {
 		return cur, err
 	}

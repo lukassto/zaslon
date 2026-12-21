@@ -48,6 +48,12 @@ A fetch from a trusted host does not taint the session, but the secret egress gu
 
 While a session is tainted, a rule that observes a gated capability gets one step stricter: allow becomes ask, ask becomes deny. The gated capabilities are `credential_read`, `net_upload` and `config_write`. So `cat .env` is ask in a clean session and deny in a tainted one, and so is uploading a file to a new host. The preset sets from which tier on this applies, see [presets](../reference/policy.md#presets). If the state file cannot be read, the session counts as untrusted. Check a call with `zaslon explain --taint untrusted`.
 
+## Find and lift a blocked session
+
+The agent does not know its own session id, so a denial that taint caused names the command for it: `zaslon taint clear --session ID`, with the full id from the hook input. The owner copies it into a terminal outside the agent. The agent cannot run it: the `selfprotect` rule `zaslon-taint-clear` denies the command, whatever the id.
+
+Without the message, `zaslon taint list` shows the sessions that were active in the last 24 hours, newest first, with the project and a `blocked` or `secret` flag, see [the command](../reference/cli.md#taint). `zaslon taint clear` without `--session` lists the recent untrusted or blocked sessions and lets the owner pick one. Clearing a session also removes the secret fingerprints that blocked its outbound calls.
+
 ## A denial is no hint to use another tool
 
 A denied command that would have changed files is no reason for the agent to make the same changes with the editor tools. When a call is denied, Zaslon remembers the paths it would have read or written: the literal paths of a shell command (relative ones resolved against the working directory of the call, redirects and heredocs included, links in both forms) and the path of a denied `Read`, `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call. For `taint.denied_path_window` after the denial (default `30m`), a `Read`, `Edit`, `Write`, `MultiEdit` or `NotebookEdit` call on one of those paths in the same session gets ask with the rule id `zaslon.denied-path-followup`. The message says that a denied call touched the path and that the person decides. Paths are compared without regard to case. A command on the same path goes through the normal rules, because it was denied the first time.

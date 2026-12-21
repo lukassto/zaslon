@@ -51,7 +51,7 @@ func hiddenCount(v any) int {
 // because losing it would lower the guard.
 func (e *Evaluator) markHidden(in hook.Input) bool {
 	src := taint.Source{Kind: sourceKindHidden, Ref: in.ToolName, Tier: taint.TierUntrusted}
-	if err := e.d.Taint.Mark(in.SessionID, src); err != nil {
+	if err := e.d.Taint.Mark(in.SessionID, src, e.projectMark(in)...); err != nil {
 		e.report(err)
 		return false
 	}

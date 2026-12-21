@@ -57,7 +57,7 @@ func (e *Evaluator) canaryFound(in hook.Input, refs []string, res *PostResult) {
 	failed := false
 	for _, ref := range refs {
 		src := taint.Source{Kind: sourceKindCanary, Ref: ref, Tier: taint.TierUntrusted}
-		if err := e.d.Taint.Mark(in.SessionID, src); err != nil {
+		if err := e.d.Taint.Mark(in.SessionID, src, e.projectMark(in)...); err != nil {
 			e.report(err)
 			failed = true
 		}
