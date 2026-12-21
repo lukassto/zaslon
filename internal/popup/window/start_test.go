@@ -75,7 +75,7 @@ func TestStartedThenTimeoutMarkerBecomesTheReminder(t *testing.T) {
 	r, _ := runnerFor(t, &child.fakeChild, &fakePlayer{}, nil)
 	r.Spawn = func([]string) (Child, error) { return child, nil }
 	res := r.Ask(sampleRequest(t, true), 300)
-	if res.Reason != ReasonTimeoutReminder || child.killed {
+	if res.Reason != ReasonTimeoutReminder || child.killed || child.finishRun {
 		t.Errorf("result %+v killed %v", res, child.killed)
 	}
 }

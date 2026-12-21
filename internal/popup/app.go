@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/popup/assets"
@@ -40,6 +41,17 @@ const (
 type App struct {
 	env Env
 	m   text.Catalog
+
+	mu     sync.Mutex
+	runID  string
+	live   *liveRun
+	closed bool
+}
+
+// liveRun is what the signal handler needs to record a hook the host ended.
+type liveRun struct {
+	meta    RunMeta
+	started time.Time
 }
 
 // New loads the message catalog and returns the app.
@@ -108,6 +120,8 @@ func (a *App) Hook() (code int) {
 		}
 	}()
 	started := a.env.Now()
+	a.runID = store.NewRunID()
+	defer a.watchSignals()()
 	outcome, reason := Outcome{Behavior: Fallback}, window.ReasonError
 	func() {
 		defer func() {
@@ -128,6 +142,9 @@ func (a *App) Hook() (code int) {
 			a.warn(a.m.T("warn_hook_failed", "reason", clip(err.Error())))
 		}
 	}()
+	if !a.finish() {
+		return ExitOK // the host ended this hook and the signal handler wrote the record
+	}
 	a.record(outcome, reason, started)
 	if out := Render(outcome); out != "" {
 		fmt.Fprintln(a.env.Stdout, out)
@@ -189,7 +206,7 @@ func (a *App) service(cfg conf.Config, tok *look.Tokens) *service {
 		cfg: cfg, m: a.m, rules: bashread.NewShapeRules(cfg.Shape), windows: a.windowStore(cfg),
 		events: store.NewEvents(e.StateDir, e.clock), slots: store.NewSlots(e.StateDir, e.clock, cfg.Popup.StackMax, cfg.Popup.StackStaleMinutes*60), step: tok.Size.WindowOffset, runner: runner, matcher: e.Matcher, env: e, warn: a.warn,
 		presenter: present.NewPresenter(a.m, cfg, e.Home).WithReviewer(e.Reviewer), hosts: resolver,
-		notify: a.notifyFunc(),
+		notify: a.notifyFunc(), begin: a.begin,
 	}
 }
 
@@ -213,7 +230,7 @@ func (a *App) record(o Outcome, reason string, started time.Time) {
 	if elapsed == 0 {
 		elapsed = max(0, int(a.env.Now().Sub(started)/time.Millisecond))
 	}
-	run := store.Run{Reason: reason, Behavior: string(o.Behavior), Call: o.Meta.Call, Session: o.Meta.Session, Tool: o.Meta.Tool, Subagent: o.Meta.Subagent, Slot: o.Meta.Slot, ButtonIndex: res.ButtonIndex, ElapsedMS: elapsed, ExitCode: res.ExitCode, Stderr: res.Stderr, Window: res.Window, Learn: res.Learn}
+	run := store.Run{ID: a.runID, Reason: reason, Behavior: string(o.Behavior), Call: o.Meta.Call, Session: o.Meta.Session, Tool: o.Meta.Tool, Subagent: o.Meta.Subagent, Slot: o.Meta.Slot, ButtonIndex: res.ButtonIndex, ElapsedMS: elapsed, ExitCode: res.ExitCode, Stderr: res.Stderr, Window: res.Window, Learn: res.Learn}
 	if res.Sound != nil {
 		run.Sound = soundMap(res.Sound)
 	}

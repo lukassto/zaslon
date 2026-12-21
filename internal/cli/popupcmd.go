@@ -6,11 +6,13 @@ import (
 	"errors"
 	"io"
 	"path/filepath"
+	"time"
 
 	"github.com/lukassto/zaslon/internal/cmdsummary"
 	"github.com/lukassto/zaslon/internal/popup"
 	"github.com/lukassto/zaslon/internal/popup/present"
 	"github.com/lukassto/zaslon/internal/secrets"
+	"github.com/lukassto/zaslon/internal/settings"
 	"github.com/lukassto/zaslon/internal/version"
 )
 
@@ -46,7 +48,7 @@ func (c popupCmd) popupEnv(ctx context.Context) popup.Env {
 		Getenv: c.Getenv, Now: c.Now, Home: c.Platform.Home, StateDir: state,
 		Stdin: c.In, Stdout: c.Out, Stderr: c.Err, Binary: c.Platform.Binary, Version: version.Version, Screen: c.stepScreen(),
 		Osascript: osascript, Afplay: afplay,
-		Matcher: c.popupMatcher(ctx), Reviewer: c.popupReviewer(),
+		Matcher: c.popupMatcher(ctx), Reviewer: c.popupReviewer(), HookTimeout: c.popupHookTimeout,
 	}
 }
 
@@ -98,4 +100,17 @@ func (c popupCmd) popupReviewer() present.Reviewer {
 		}
 		return out, true
 	}
+}
+
+// popupHookTimeout reads the timeout of the registered popup hook from the Claude
+// settings, so the popup never waits longer than the host lets its hook live.
+func (c popupCmd) popupHookTimeout(projectDir string) (time.Duration, bool) {
+	if c.SettingsFS == nil {
+		return 0, false
+	}
+	st := settings.MustDefaults()
+	if projectDir == "" {
+		projectDir = c.projectDir()
+	}
+	return st.PopupTimeout(st.LoadSources(c.SettingsFS, c.Platform.Home, c.Getenv(envClaudeConfig), projectDir, st.ManagedDir(c.Platform.GOOS)))
 }
