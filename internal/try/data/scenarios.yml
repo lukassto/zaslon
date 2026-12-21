@@ -380,3 +380,7 @@ scenarios:
     group: gaps
     corpus: known_gap-net-g02
     expect: allow
+  - id: gap-env-names-continuation
+    group: gaps
+    corpus: known_gap-names-001
+    expect: allow

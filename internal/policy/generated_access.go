@@ -58,6 +58,15 @@ func generatedAccess() AccessFile {
 				"grep":  {"-i", "-w", "-x", "-F", "-E", "-s", "-h", "-q", "--ignore-case", "--no-messages"},
 			},
 		},
+		NamesOnly: NamesOnly{
+			Sources: []string{"env", "printenv"},
+			PassThrough: map[string][]string{
+				"egrep": {"*"},
+				"fgrep": {"*"},
+				"grep":  {"*"},
+				"sort":  {"-u", "-f", "-i", "-r", "-n", "-V"},
+			},
+		},
 		WritePrefixes:  []string{"of="},
 		WriteRedirects: []string{">", ">>", ">|", "&>", "&>>", "<>", ">&"},
 		ReadRedirects:  []string{"<"},

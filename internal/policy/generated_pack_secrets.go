@@ -90,8 +90,8 @@ func generatedPackSecrets() PackFile {
 				FixSuggestion: "Check that a secret exists without printing it, for example test -n \"$NAME\".",
 				Check:         "command",
 				Examples: Examples{
-					Match:    []string{"printenv", "env", "gh auth token", "kubectl get secret db --template={{.data}}", "kubectl get cm,secret -o yaml", "argocd admin initial-password -n argocd", "vault login -method=oidc", "bao login -method=userpass username=a"},
-					NotMatch: []string{"echo hello", "git status", "kubectl get secret", "vault login -no-print -method=oidc", "argocd app list"},
+					Match:    []string{"printenv", "env", "gh auth token", "kubectl get secret db --template={{.data}}", "kubectl get cm,secret -o yaml", "argocd admin initial-password -n argocd", "vault login -method=oidc", "bao login -method=userpass username=a", "env | cut -d= -f2", "env | cut -d= -f1", "env | tee /tmp/e | cut -d= -f1"},
+					NotMatch: []string{"echo hello", "git status", "kubectl get secret", "vault login -no-print -method=oidc", "argocd app list", "env | grep -i \"^UV_\" | sed 's/=.*//'", "env | cut -s -d= -f1"},
 				},
 			},
 			{
