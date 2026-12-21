@@ -22,12 +22,17 @@ func (e *Evaluator) remember(in hook.Input, found []string, res *PostResult) {
 	}
 	cfg := f.cfg
 	var values []fingerprintValue
+	texts := e.credentialTexts(in)
+	public := publicValues(texts, cfg)
 	for _, v := range found {
-		if fingerprint.Eligible(v, fingerprint.ClassFinding, cfg) {
+		// The redactor reports every value of an environment dump, a public URL
+		// as well as a token, so a value the credential file rules call public is
+		// dropped here too.
+		if fingerprint.Eligible(v, fingerprint.ClassFinding, cfg) && !public[v] {
 			values = append(values, fingerprintValue{v, fingerprint.ClassFinding})
 		}
 	}
-	for _, v := range e.credentialTokens(in) {
+	for _, v := range credentialTokens(texts, cfg) {
 		values = append(values, fingerprintValue{v, fingerprint.ClassCredentialFile})
 	}
 	if len(values) == 0 {
@@ -89,8 +94,9 @@ func (f *Fingerprints) openSet(old []byte) (*fingerprint.Set, error) {
 	return fingerprint.Unmarshal(old, f.cfg)
 }
 
-// credentialTokens returns the tokens of a credential file that the agent read.
-func (e *Evaluator) credentialTokens(in hook.Input) []string {
+// credentialTexts returns the strings of the output of a Read of a credential
+// file, or nil for any other call.
+func (e *Evaluator) credentialTexts(in hook.Input) []string {
 	f := e.d.Fingerprints
 	if !f.readsFiles(in.ToolName) {
 		return nil
@@ -109,9 +115,26 @@ func (e *Evaluator) credentialTokens(in hook.Input) []string {
 		return nil
 	}
 	collectStrings(v, &texts)
+	return texts
+}
+
+// credentialTokens returns the tokens of the credential file texts to record.
+func credentialTokens(texts []string, cfg fingerprint.Config) []string {
 	var out []string
 	for _, t := range texts {
-		out = append(out, fingerprint.Tokens(t, fingerprint.ClassCredentialFile, f.cfg)...)
+		out = append(out, fingerprint.CredentialTokens(t, cfg)...)
+	}
+	return out
+}
+
+// publicValues returns the values of the credential file texts that are public,
+// as a set.
+func publicValues(texts []string, cfg fingerprint.Config) map[string]bool {
+	out := map[string]bool{}
+	for _, t := range texts {
+		for _, v := range fingerprint.PublicValues(t, cfg) {
+			out[v] = true
+		}
 	}
 	return out
 }
