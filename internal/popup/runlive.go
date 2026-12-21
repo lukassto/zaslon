@@ -75,7 +75,6 @@ func (a *App) hostEnded() {
 		a.env.Exit(ExitOK)
 		return
 	}
-	// Hand the signal back to the system, which ends the process as it would have.
 	signal.Reset(syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
-	_ = syscall.Kill(os.Getpid(), syscall.SIGTERM)
+	endProcess()
 }

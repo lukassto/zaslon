@@ -76,8 +76,9 @@ const MS_PER_SECOND = 1000;
 // move. A step of the wall clock must never end the wait of a window that just opened. Time
 // asleep does not count (the clock stops with the Mac), so a window left open over a night still
 // waits when the person returns. The hook's own wait (Go timers, same stopped clock) agrees.
+const PROCESS_INFO = $.NSProcessInfo.processInfo;
 function uptimeMs() {
-  return Number($.NSProcessInfo.processInfo.systemUptime) * MS_PER_SECOND;
+  return Number(PROCESS_INFO.systemUptime) * MS_PER_SECOND;
 }
 const SECONDS_PER_MINUTE = 60;
 const SHOWN_LOG_MS = 250;
