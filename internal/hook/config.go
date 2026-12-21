@@ -37,6 +37,15 @@ type Config struct {
 		// NoCommandRules are rule ids whose ask does not repeat the command,
 		// because the command carries a value that untrusted output planted.
 		NoCommandRules []string `yaml:"no_command_rules"`
+		// MaxSegmentRunes is the length of the part of a compound command that a
+		// denial names. A longer part is cut and ends in "...".
+		MaxSegmentRunes int `yaml:"max_segment_runes"`
+		// MaxValues is how many values a denial names.
+		MaxValues int `yaml:"max_values"`
+		// NoValueRulePrefixes are rule id prefixes of secret rules. Their denials
+		// never show the text of a part of the command, because it may hold the
+		// secret, and never name a value.
+		NoValueRulePrefixes []string `yaml:"no_value_rule_prefixes"`
 	} `yaml:"denial"`
 	// Events maps the command line event ("pre") to the host event name.
 	Events map[string]string `yaml:"events"`
@@ -83,6 +92,10 @@ func (c *Config) validate() error {
 	}
 	if c.Denial.MaxRunes <= 0 || c.Denial.MinFixRunes <= 0 || c.Denial.MaxCommandRunes <= 0 {
 		errs = append(errs, errors.New("denial.max_runes, denial.min_fix_runes and denial.max_command_runes must be positive"))
+	}
+	d := &c.Denial
+	if d.MaxSegmentRunes <= 0 || d.MaxValues <= 0 {
+		errs = append(errs, errors.New("denial.max_segment_runes and denial.max_values must be positive"))
 	}
 	if c.Timeout.Env == "" {
 		errs = append(errs, errors.New("timeout.env is empty"))

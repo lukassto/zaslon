@@ -42,6 +42,8 @@ extend-ignore-re = [
 ]
 
 [default.extend-words]
+# The ordinal ending of 2nd, written in internal/hook/trigger.go.
+nd = "nd"
 # A deliberately misspelled key in a loader test.
 comands = "comands"
 # Typosquatting examples in the policy reference: names that imitate popular packages.

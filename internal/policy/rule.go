@@ -38,6 +38,19 @@ type Outcome struct {
 	Refs []string
 	// Facts are the context facts the rule tested.
 	Facts []ContextFact
+	// Cmd is 1 plus the index in Analysis.Commands of the command a rule of a
+	// whole shell line blames, 0 when it names none. A rule of a command unit
+	// needs no Cmd: the unit is the command.
+	Cmd int
+	// Trigger names the part of a compound command line that the outcome
+	// blames, filled in by the engine.
+	Trigger Trigger
+}
+
+// atCommand marks an outcome of a whole-line rule with the command it blames.
+func atCommand(o Outcome, index int) Outcome {
+	o.Cmd = index + 1
+	return o
 }
 
 func (o Outcome) matched() bool { return o.Verdict != "" }

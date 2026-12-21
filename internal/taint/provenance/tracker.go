@@ -111,6 +111,7 @@ func (t *Tracker) Check(session, tool, projectDir string, input map[string]any) 
 		leaves, codeCall = t.withoutDataHeredocs(leaves)
 	}
 	vals := t.x.ExtractLeaves(leaves)
+	all := slices.Clone(vals)
 	if shell && !codeCall && !t.x.p.execCtx.MatchString(strings.Join(leaves, "\n")) {
 		vals = slices.DeleteFunc(vals, func(v Value) bool { return networkKind(v.Kind) })
 	}
@@ -118,6 +119,7 @@ func (t *Tracker) Check(session, tool, projectDir string, input map[string]any) 
 	if err != nil || len(hits) == 0 {
 		return hits, err
 	}
+	numberHits(hits, all)
 	if hits, err = t.researchAllowed(session, tool, hits); err != nil || len(hits) == 0 {
 		return hits, err
 	}

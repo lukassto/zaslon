@@ -22,6 +22,15 @@ denial:
   # An ask of these rules leaves the command out: it holds the value that a
   # tool output planted, and the answer must not carry that value back.
   no_command_rules: [zaslon.provenance]
+  # The part of a compound command that caused a denial is named up to this
+  # length.
+  max_segment_runes: 160
+  # A value that caused a denial is named by its kind and its place in the
+  # call, never by its characters: it came from untrusted content. At most
+  # max_values are named. Secret rules, listed in no_value_rule_prefixes, name
+  # no value and show no text of the part.
+  max_values: 5
+  no_value_rule_prefixes: ["secrets.", "canary."]
 
 # The hook subcommand on the command line and the host event it serves.
 events:

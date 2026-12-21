@@ -105,7 +105,7 @@ func (e *Engine) finish(best Outcome, tr *tracer) Decision {
 	d := Decision{
 		RedirectRule: redirectRule,
 		Verdict:      best.Verdict, RuleID: best.RuleID, Reason: best.Why,
-		Intent: best.Intent, Alternative: best.Alternative, Message: best.Message, FixSuggestion: best.FixSuggestion, Refs: best.Refs, Blast: best.Blast, Facts: best.Facts,
+		Intent: best.Intent, Alternative: best.Alternative, Message: best.Message, FixSuggestion: best.FixSuggestion, Refs: best.Refs, Blast: best.Blast, Facts: best.Facts, Trigger: best.Trigger,
 	}
 	if d.Verdict == "" {
 		d.Verdict, d.RuleID = Allow, idDefaultAllow

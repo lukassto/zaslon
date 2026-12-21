@@ -56,6 +56,10 @@ type Decision struct {
 	UpdatedInput *UpdatedInput
 	// Notice is shown to the human next to an UpdatedInput.
 	Notice string
+	// Trigger names what caused the verdict, nil when nothing is known. It
+	// holds the text of a part of the agent's own command, which
+	// [Config.FormatAsk] redacts, and never any text of an untrusted value.
+	Trigger *Trigger
 }
 
 // Limits for text that ends up in a message. They keep a prompt readable and
@@ -217,6 +221,9 @@ func (c *Config) formatHead(d Decision, id, reason string, ac AskContext) string
 	}
 	if reason != "" {
 		head.WriteString(" " + reason)
+	}
+	for _, line := range c.triggerLines(d, id) {
+		head.WriteString("\n" + line)
 	}
 	if d.Verdict == VerdictDeny && ac.Shell {
 		// One fact in one place: a denied command is no hint to make the same
