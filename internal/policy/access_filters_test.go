@@ -8,6 +8,7 @@ import (
 )
 
 func TestFilterValuesAreNoReads(t *testing.T) {
+	t.Parallel()
 	d, err := newAccessData(generatedAccess())
 	if err != nil {
 		t.Fatal(err)
@@ -28,6 +29,7 @@ func TestFilterValuesAreNoReads(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			var got []string
 			for _, a := range commandAccesses(&tc.cmd, d, 4096) {
 				got = append(got, a.path)

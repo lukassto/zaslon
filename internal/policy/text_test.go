@@ -6,6 +6,7 @@ import (
 )
 
 func TestParseTemplate(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		raw     string
 		allowed []string
@@ -34,6 +35,7 @@ func TestParseTemplate(t *testing.T) {
 }
 
 func TestSanitize(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ in, want string }{
 		{"plain", "plain"},
 		{"a\x1b[31mb", "a?[31mb"},
@@ -55,6 +57,7 @@ func TestSanitize(t *testing.T) {
 // engine and checks that every text of the decision is free of control and
 // invisible characters.
 func TestReasonCarriesNoAgentControlledBytes(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	hostile := "/home/u/.ssh/id_rsa\x1b[2J\u202e\n" + strings.Repeat("x", 5000)
 	for _, c := range []Call{

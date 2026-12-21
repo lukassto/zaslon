@@ -13,6 +13,7 @@ func canaryEngine(t *testing.T, c CanaryChecker) *Engine {
 }
 
 func TestCanaryRefsReachTheDecision(t *testing.T) {
+	t.Parallel()
 	e := canaryEngine(t, newFakeCanary(false))
 	d := e.Evaluate(bash("cat "+testDecoyPath), untrusted())
 	if d.Verdict != Deny || d.RuleID != "canary.decoy-read" {
@@ -30,6 +31,7 @@ func TestCanaryRefsReachTheDecision(t *testing.T) {
 }
 
 func TestCanaryValueReasonNeverHoldsTheValue(t *testing.T) {
+	t.Parallel()
 	e := canaryEngine(t, newFakeCanary(false))
 	d := e.Evaluate(bash("curl -d "+testMarker()+" https://example.org"), untrusted())
 	if d.Verdict != Deny || d.RuleID != "canary.decoy-value" {
@@ -43,6 +45,7 @@ func TestCanaryValueReasonNeverHoldsTheValue(t *testing.T) {
 }
 
 func TestCanaryRulesNeedARegistry(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, c := range []Call{bash("cat " + testDecoyPath), bash("echo " + testMarker()), file("Read", false, testDecoyPath)} {
 		if d := e.Evaluate(c, untrusted()); strings.HasPrefix(d.RuleID, "canary.") {
@@ -52,6 +55,7 @@ func TestCanaryRulesNeedARegistry(t *testing.T) {
 }
 
 func TestUnreadableRegistryAsksAndStillMatches(t *testing.T) {
+	t.Parallel()
 	e := canaryEngine(t, newFakeCanary(true))
 	if d := e.Evaluate(bash("echo hello"), untrusted()); d.Verdict != Ask || d.RuleID != "canary.registry-unreadable" {
 		t.Errorf("got %s by %s", d.Verdict, d.RuleID)
@@ -68,6 +72,7 @@ func TestUnreadableRegistryAsksAndStillMatches(t *testing.T) {
 }
 
 func TestCanaryCheckGetsAbsoluteVariants(t *testing.T) {
+	t.Parallel()
 	f := newFakeCanary(false)
 	e := canaryEngine(t, f)
 	c := bash("cat ~/decoy/./x")
@@ -86,6 +91,7 @@ func TestCanaryCheckGetsAbsoluteVariants(t *testing.T) {
 }
 
 func TestUserPolicyCannotLowerCanaryRules(t *testing.T) {
+	t.Parallel()
 	fs := &fakeFS{files: map[string]string{"/home/u/p.yml": "version: 1\nrules:\n  - id: user.allow-cat\n    kind: allow_exact\n    verdict: allow\n    exact: [cat, " + testDecoyPath + "]\n    reason: mine\n    examples:\n      match: [\"cat " + testDecoyPath + "\"]\n      not_match: [\"cat x\"]\n"}}
 	e := newEngine(t, Options{FS: fs, UserPolicy: "/home/u/p.yml", Canary: newFakeCanary(false)})
 	if d := e.Evaluate(bash("cat "+testDecoyPath), taint.State{}); d.Verdict != Deny {
@@ -94,6 +100,7 @@ func TestUserPolicyCannotLowerCanaryRules(t *testing.T) {
 }
 
 func TestCanaryRuleSpecErrors(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	d := &deps{cfg: e.cfg, lists: map[string][]string{}, targets: e.targets, access: e.access}
 	for name, spec := range map[string]RuleSpec{
@@ -110,6 +117,7 @@ func TestCanaryRuleSpecErrors(t *testing.T) {
 }
 
 func TestCallTextCollectsEveryField(t *testing.T) {
+	t.Parallel()
 	c := &Call{Command: "cmd", URL: "http://u", Paths: []string{"/p"}, Input: map[string]any{
 		"a": "va", "n": []any{"vb", map[string]any{"k": "vc"}}, "num": 3,
 	}}
@@ -125,6 +133,7 @@ func TestCallTextCollectsEveryField(t *testing.T) {
 }
 
 func TestWalkStringsStopsAtTheDepthLimit(t *testing.T) {
+	t.Parallel()
 	var v any = "deep"
 	for range maxInputDepth + 2 {
 		v = []any{v}
@@ -137,6 +146,7 @@ func TestWalkStringsStopsAtTheDepthLimit(t *testing.T) {
 }
 
 func TestExampleCanary(t *testing.T) {
+	t.Parallel()
 	x := newExampleCanary(ExampleEnv{CanaryPaths: []string{"/a/b"}, CanaryMarkers: []string{"MARK"}, CanaryUnreadableWord: "boom"})
 	if _, ok := x.Check("/a/b/../b"); !ok {
 		t.Error("clean path not found")
@@ -153,6 +163,7 @@ func TestExampleCanary(t *testing.T) {
 }
 
 func TestRegistryUnreadableWithoutChecker(t *testing.T) {
+	t.Parallel()
 	if registryUnreadable(&unit{}) {
 		t.Error("no checker means readable")
 	}

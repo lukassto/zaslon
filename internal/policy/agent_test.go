@@ -94,6 +94,7 @@ func as(c Call, id, typ string) Call {
 }
 
 func TestAgentGateGoldenCases(t *testing.T) {
+	t.Parallel()
 	e := agentEngine(t, agentRules)
 	write := file("Write", true, "/w/x")
 	read := file("Read", false, "/w/x")
@@ -128,6 +129,7 @@ func TestAgentGateGoldenCases(t *testing.T) {
 }
 
 func TestAgentFactIsKnownWithoutProbesAndInTheTrace(t *testing.T) {
+	t.Parallel()
 	e := agentEngine(t, agentRules)
 	d := e.Evaluate(as(bash("glab api /projects"), "a1", "implementer"), taint.State{})
 	if len(d.Facts) != 1 || d.Facts[0].Name != ctxfacts.FactSubagent || !d.Facts[0].Known || d.Facts[0].Value != "true" || d.Facts[0].Detail != "implementer" {
@@ -136,6 +138,7 @@ func TestAgentFactIsKnownWithoutProbesAndInTheTrace(t *testing.T) {
 }
 
 func TestAgentGateValidation(t *testing.T) {
+	t.Parallel()
 	const rule = `
 version: 1
 rules:
@@ -178,6 +181,7 @@ rules:
 }
 
 func TestAPackRuleCannotCarryAnAgentGate(t *testing.T) {
+	t.Parallel()
 	b, err := newBaseEngine(Options{FS: &fakeFS{}, Shell: testShell(t), Credentials: testCreds(t)})
 	if err != nil {
 		t.Fatal(err)
@@ -190,6 +194,7 @@ func TestAPackRuleCannotCarryAnAgentGate(t *testing.T) {
 }
 
 func TestProbeMemoSeparatesAgents(t *testing.T) {
+	t.Parallel()
 	// A second rule asking the same fact for another agent must not read the
 	// answer of the first. The call is one, so build two units of two calls.
 	e := agentEngine(t, agentRules)
@@ -208,6 +213,7 @@ func TestProbeMemoSeparatesAgents(t *testing.T) {
 // TestDocsExampleOfTheSubagentMerge keeps the example in docs/reference/policy.md
 // loadable and its verdicts true.
 func TestDocsExampleOfTheSubagentMerge(t *testing.T) {
+	t.Parallel()
 	doc, err := os.ReadFile("../../docs/reference/policy.md")
 	if err != nil {
 		t.Fatal(err)
@@ -244,6 +250,7 @@ func TestDocsExampleOfTheSubagentMerge(t *testing.T) {
 // like Bash (tool_aliases of the defaults). The inline examples of a rule are
 // Bash calls, so the Monitor side of the table uses the same rule.
 func TestToolAliasMonitorFollowsBash(t *testing.T) {
+	t.Parallel()
 	doc := "version: 1\nrules:\n  - id: user.alias\n    tools: [Bash]\n    commands: [deploy-tool]\n    verdict: ask\n    reason: x\n" +
 		"    examples:\n      match: [\"deploy-tool now\"]\n      not_match: [\"other-tool now\"]\n"
 	e := agentEngine(t, doc)

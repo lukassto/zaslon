@@ -6,6 +6,7 @@ import (
 )
 
 func TestOSFSDoesNotResolveLinksOnWindows(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS != "windows" {
 		t.Skip("links are resolved on this system")
 	}

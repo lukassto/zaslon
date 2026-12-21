@@ -20,6 +20,7 @@ const (
 )
 
 func TestConfigContentVerdicts(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		call Call
@@ -60,6 +61,7 @@ func TestConfigContentVerdicts(t *testing.T) {
 		{"compose project mount", contentCall("Write", writeIn(compFile, "services:\n  a:\n    ports: [\"80:80\"]\n    volumes:\n      - ./a:/a\n      - data:/d\n    cap_drop:\n      - ALL\n")), Allow, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			e := newEngine(t, Options{})
 			v := e.Evaluate(tc.call, taint.State{})
 			if v.Verdict != tc.want || (tc.rule != "" && v.RuleID != tc.rule) {

@@ -9,6 +9,7 @@ import (
 // sources: every list, every rule, every sentence. A failure means the YAML
 // changed without `make generate`.
 func TestGeneratedTablesEqualSource(t *testing.T) {
+	t.Parallel()
 	src, err := SourceTables()
 	if err != nil {
 		t.Fatal(err)
@@ -25,6 +26,7 @@ func TestGeneratedTablesEqualSource(t *testing.T) {
 // TestGeneratedTablesAreFresh checks that two calls share nothing, because the
 // config overlay and the engine write into what they get.
 func TestGeneratedTablesAreFresh(t *testing.T) {
+	t.Parallel()
 	a, b := generatedTables(), generatedTables()
 	a.Defaults.Packs[0] = "changed"
 	a.Lists.Lists["system_dirs"] = nil
@@ -37,6 +39,7 @@ func TestGeneratedTablesAreFresh(t *testing.T) {
 // tables and one from the YAML sources and requires the same rules and the
 // same verdict, rule and reason for every line of the development corpora.
 func TestGeneratedAndSourceEnginesAgree(t *testing.T) {
+	t.Parallel()
 	src, err := SourceTables()
 	if err != nil {
 		t.Fatal(err)

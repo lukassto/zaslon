@@ -11,6 +11,7 @@ func testCodeCalls() *codeCalls {
 }
 
 func TestCodeCallPaths(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		code string
@@ -35,6 +36,7 @@ func TestCodeCallPaths(t *testing.T) {
 	c := testCodeCalls()
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := c.paths(tc.code); !slices.Equal(got, tc.want) {
 				t.Errorf("paths(%q) = %q, want %q", tc.code, got, tc.want)
 			}

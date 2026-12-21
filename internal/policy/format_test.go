@@ -10,12 +10,14 @@ import (
 )
 
 func TestFileFormatChainIsComplete(t *testing.T) {
+	t.Parallel()
 	if err := FileFormat().Validate(); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestNewerUserPolicyFailsTheLoadAndNamesTheFile(t *testing.T) {
+	t.Parallel()
 	_, err := policyEngine(t, strings.Replace(userRules, "version: 1", "version: 2", 1), "")
 	var ne *migrate.NewerError
 	if !errors.As(err, &ne) || ne.File != userPath || ne.Found != 2 || ne.Known != FormatVersion {
@@ -24,6 +26,7 @@ func TestNewerUserPolicyFailsTheLoadAndNamesTheFile(t *testing.T) {
 }
 
 func TestNewerProjectPolicyIsIgnoredWithANote(t *testing.T) {
+	t.Parallel()
 	newer := strings.Replace(projectRules, "version: 1", "version: 2", 1)
 	e, err := policyEngine(t, "", newer, sha256Hex(newer))
 	if err != nil {
@@ -39,6 +42,7 @@ func TestNewerProjectPolicyIsIgnoredWithANote(t *testing.T) {
 }
 
 func TestPolicyWithoutVersionIsRefused(t *testing.T) {
+	t.Parallel()
 	_, err := policyEngine(t, strings.Replace(userRules, "version: 1\n", "", 1), "")
 	var ve *migrate.VersionError
 	if !errors.As(err, &ve) {
@@ -47,6 +51,7 @@ func TestPolicyWithoutVersionIsRefused(t *testing.T) {
 }
 
 func TestMigrationDoesNotChangeThePin(t *testing.T) {
+	t.Parallel()
 	// the pin is the hash of the bytes on disk, and loading never rewrites them
 	hash := sha256Hex(projectRules)
 	e, err := policyEngine(t, "", projectRules, hash)
@@ -75,6 +80,7 @@ func FuzzDecodePolicyFile(f *testing.F) {
 }
 
 func TestUserPolicyRejectsNullListEntries(t *testing.T) {
+	t.Parallel()
 	for _, entry := range []string{"~", "null"} {
 		src := "version: 1\nrules:\n  - id: user.a\n    commands: [rm, " + entry + "]\n    verdict: ask\n    reason: \"{cmd} is not wanted.\"\n    intent: run it\n    examples: {match: [rm x], not_match: [ls]}\n"
 		_, err := policyEngine(t, src, "")
@@ -85,6 +91,7 @@ func TestUserPolicyRejectsNullListEntries(t *testing.T) {
 }
 
 func TestUserPolicyRejectsRulesWithoutExamples(t *testing.T) {
+	t.Parallel()
 	src := "version: 1\nrules:\n  - id: user.a\n    commands: [rm]\n    verdict: ask\n    reason: \"{cmd} is not wanted.\"\n    intent: run it\n"
 	_, err := policyEngine(t, src, "")
 	if err == nil || !strings.Contains(err.Error(), "needs at least one match and one not_match example") {

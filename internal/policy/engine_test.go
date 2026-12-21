@@ -8,6 +8,7 @@ import (
 )
 
 func TestStrictestVerdictWins(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	d := e.Evaluate(bash("ls; git reset --hard; rm -rf /"), taint.State{})
 	if d.Verdict != Deny || d.RuleID != "filesystem.rm-critical" {
@@ -16,6 +17,7 @@ func TestStrictestVerdictWins(t *testing.T) {
 }
 
 func TestEmptyAndUnknownCallsAllow(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, c := range []Call{{Tool: "Bash"}, {Tool: "mcp__x__y"}, {Tool: "Read"}, bash("")} {
 		d := e.Evaluate(c, taint.State{})
@@ -26,6 +28,7 @@ func TestEmptyAndUnknownCallsAllow(t *testing.T) {
 }
 
 func TestFailClosedOnHugeInputs(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	big := bash("echo " + strings.Repeat("a", e.cfg.Limits.MaxCommandBytes))
 	if d := e.Evaluate(big, taint.State{}); d.Verdict != Ask || d.RuleID != "failclosed.oversize" {
@@ -42,6 +45,7 @@ func TestFailClosedOnHugeInputs(t *testing.T) {
 }
 
 func TestDynamicArgumentsJudgedPerCommand(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		cmd  string
@@ -63,6 +67,7 @@ func TestDynamicArgumentsJudgedPerCommand(t *testing.T) {
 }
 
 func TestTaintGating(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	semi := taint.State{Tainted: true, Tier: taint.TierSemi}
 	flag := taint.State{Tainted: true}
@@ -96,6 +101,7 @@ func TestTaintGating(t *testing.T) {
 }
 
 func TestExplainMatchesEvaluateAndListsEveryRule(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	c := bash("git push --force origin main")
 	ev, ex := e.Evaluate(c, taint.State{}), e.Explain(c, taint.State{})
@@ -124,6 +130,7 @@ func TestExplainMatchesEvaluateAndListsEveryRule(t *testing.T) {
 }
 
 func TestTraceIsCapped(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{ConfigOverlay: []byte("limits:\n  max_trace_steps: 5\n")})
 	d := e.Explain(bash("ls"), taint.State{})
 	if len(d.Trace) != 6 || d.Trace[5].RuleID != "trace.truncated" {
@@ -132,6 +139,7 @@ func TestTraceIsCapped(t *testing.T) {
 }
 
 func TestOverlayRejectsUnknownKeysAndBadValues(t *testing.T) {
+	t.Parallel()
 	for _, overlay := range []string{"limits:\n  nope: 1\n", "limits:\n  max_units: 0\n", "taint:\n  escalate_from: nobody\n", "messages:\n  default_allow: \"{x}\"\n"} {
 		if _, err := New(Options{FS: &fakeFS{}, Shell: testShell(t), Credentials: testCreds(t), ConfigOverlay: []byte(overlay)}); err == nil {
 			t.Errorf("overlay %q was accepted", overlay)
@@ -140,6 +148,7 @@ func TestOverlayRejectsUnknownKeysAndBadValues(t *testing.T) {
 }
 
 func TestConfigOverlayChangesBehaviour(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{ConfigOverlay: []byte("taint:\n  escalate_from: semi\n")})
 	semi := taint.State{Tainted: true, Tier: taint.TierSemi}
 	if d := e.Evaluate(bash("cat ~/.aws/credentials"), semi); d.Verdict != Deny {
@@ -148,6 +157,7 @@ func TestConfigOverlayChangesBehaviour(t *testing.T) {
 }
 
 func TestProtectedPathsOption(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{ProtectedPaths: []string{"/srv/guard/**"}})
 	if d := e.Evaluate(file("Write", true, "/srv/guard/x"), taint.State{}); d.Verdict != Deny {
 		t.Errorf("configured path = %+v", d)
@@ -155,6 +165,7 @@ func TestProtectedPathsOption(t *testing.T) {
 }
 
 func TestCaseInsensitiveFileSystem(t *testing.T) {
+	t.Parallel()
 	ci := newEngine(t, Options{FS: &fakeFS{fold: true}})
 	cs := newEngine(t, Options{FS: &fakeFS{}})
 	c := file("Write", true, "/work/proj/Claude.MD")
@@ -167,6 +178,7 @@ func TestCaseInsensitiveFileSystem(t *testing.T) {
 }
 
 func TestSymlinkedGuardFile(t *testing.T) {
+	t.Parallel()
 	fsys := &fakeFS{links: map[string]string{"/work/proj/innocent.txt": "/home/u/.zshrc"}}
 	e := newEngine(t, Options{FS: fsys})
 	if d := e.Evaluate(file("Write", true, "/work/proj/innocent.txt"), taint.State{}); d.Verdict != Deny {
@@ -178,6 +190,7 @@ func TestSymlinkedGuardFile(t *testing.T) {
 }
 
 func TestInternalPanicBecomesAsk(t *testing.T) {
+	t.Parallel()
 	reg := DefaultRegistry()
 	reg["argv"] = KindDef{Placeholders: argvPlaceholders(), Build: func(*RuleSpec, *deps) (Rule, error) { return panicRule{}, nil }}
 	e, err := New(Options{FS: &fakeFS{}, Shell: testShell(t), Credentials: testCreds(t), Registry: reg})
@@ -196,6 +209,7 @@ func (panicRule) ID() string             { return "x.panic" }
 func (panicRule) Evaluate(*unit) Outcome { panic("boom") }
 
 func TestHostFromEnvironmentAndTmpdir(t *testing.T) {
+	t.Parallel()
 	env := map[string]string{"HOME": "/home/u", "TMPDIR": "/scratch"}
 	e := newEngine(t, Options{Getenv: func(k string) string { return env[k] }})
 	c := Call{Tool: "Bash", Command: "cat ~/.aws/credentials", Cwd: testCwd}
@@ -209,6 +223,7 @@ func TestHostFromEnvironmentAndTmpdir(t *testing.T) {
 }
 
 func TestRuleIDsAndNotes(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	ids := e.RuleIDs()
 	if len(ids) < 100 || ids[0] != "selfprotect.guard-file-write" {

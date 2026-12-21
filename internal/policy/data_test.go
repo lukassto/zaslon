@@ -10,6 +10,7 @@ import (
 // TestEmbeddedFilesParseStrictly decodes every embedded data file with unknown
 // keys rejected, and checks that a file with a typo in a key would fail.
 func TestEmbeddedFilesParseStrictly(t *testing.T) {
+	t.Parallel()
 	entries, err := fs.Glob(dataFiles, "*/*.yaml")
 	if err != nil || len(entries) == 0 {
 		t.Fatalf("no embedded files: %v", err)
@@ -50,6 +51,7 @@ func loadConfig(overlay []byte) (*Config, error) {
 }
 
 func TestEveryPackFileIsListedAndEveryListedPackExists(t *testing.T) {
+	t.Parallel()
 	cfg, err := loadConfig(nil)
 	if err != nil {
 		t.Fatal(err)
@@ -93,6 +95,7 @@ func fillerPattern() *regexp.Regexp {
 }
 
 func TestRuleTextsAreComplete(t *testing.T) {
+	t.Parallel()
 	ascii := regexp.MustCompile(`^[\x20-\x7e]*$`)
 	for _, s := range loadAllSpecs(t) {
 		if s.Reason == "" || s.Intent == "" && s.Verdict != Allow && !strings.HasPrefix(s.ID, "selfprotect.configured") {
@@ -116,6 +119,7 @@ func TestRuleTextsAreComplete(t *testing.T) {
 }
 
 func TestEveryRuleCarriesExamples(t *testing.T) {
+	t.Parallel()
 	seen := map[string]bool{}
 	for _, s := range loadAllSpecs(t) {
 		if seen[s.ID] {
@@ -132,6 +136,7 @@ func TestEveryRuleCarriesExamples(t *testing.T) {
 }
 
 func TestEngineMessagesAreFilledFromConfig(t *testing.T) {
+	t.Parallel()
 	cfg, err := loadConfig(nil)
 	if err != nil {
 		t.Fatal(err)

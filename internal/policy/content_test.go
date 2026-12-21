@@ -38,6 +38,7 @@ const (
 const prTarget = "on:\n  pull_request_target:\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n"
 
 func TestContentVerdicts(t *testing.T) {
+	t.Parallel()
 	big := strings.Repeat("a", 300000)
 	for _, tc := range []struct {
 		name  string
@@ -172,6 +173,7 @@ func TestContentVerdicts(t *testing.T) {
 		{"case of the file name", contentCall("Write", writeIn(testCwd+"/PIP.CONF", "index-url = http://x.example.net/\n")), nil, Deny, regRule},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			e := newEngine(t, Options{FS: &fakeFS{files: tc.files}})
 			d := e.Evaluate(tc.call, taint.State{})
 			if d.Verdict != tc.want || (tc.rule != "" && d.RuleID != tc.rule) {
@@ -182,6 +184,7 @@ func TestContentVerdicts(t *testing.T) {
 }
 
 func TestContentShellWrites(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		cmd  string
@@ -205,6 +208,7 @@ func TestContentShellWrites(t *testing.T) {
 		{"echo of a variable is not known", `echo "$LINE" >> .npmrc`, Allow, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			e := newEngine(t, Options{})
 			d := e.Evaluate(bash(tc.cmd), taint.State{})
 			if d.Verdict != tc.want || (tc.rule != "" && d.RuleID != tc.rule) {
@@ -215,6 +219,7 @@ func TestContentShellWrites(t *testing.T) {
 }
 
 func TestScannerSedDelete(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		cmd  string
 		want Verdict
@@ -234,6 +239,7 @@ func TestScannerSedDelete(t *testing.T) {
 }
 
 func TestWorkflowSteps(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	a, ok := e.content.matching(flowFile)[0].(*workflowAnalyzer)
 	if !ok {
@@ -261,6 +267,7 @@ func TestWorkflowSteps(t *testing.T) {
 }
 
 func TestMatchesFile(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		pats []string
 		path string
@@ -280,6 +287,7 @@ func TestMatchesFile(t *testing.T) {
 }
 
 func TestStaticText(t *testing.T) {
+	t.Parallel()
 	sh := testShell(t)
 	for _, tc := range []struct {
 		cmd, want string
@@ -322,6 +330,7 @@ func (f *fakeAnalyzer) Analyze(in contentText) contentResult {
 }
 
 func TestContentSetRouting(t *testing.T) {
+	t.Parallel()
 	hit := &fakeAnalyzer{check: "fake", res: contentResult{Findings: []contentFinding{{Check: "fake", Verdict: Ask, Class: classLifecycle, Subject: "s"}}, Scripts: []string{"ls"}}}
 	other := &fakeAnalyzer{check: "other"}
 	s := &contentSet{cfg: ContentCfg{MaxBytes: 10}, entries: []contentEntry{
@@ -368,10 +377,12 @@ func contractInputs() []contentText {
 // TestContentAnalyzerContract holds every analyser to the same rules: pure,
 // deterministic, bounded, of its own check, and never carrying a password.
 func TestContentAnalyzerContract(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, ent := range e.content.entries {
 		a := ent.analyzer
 		t.Run(a.Check(), func(t *testing.T) {
+			t.Parallel()
 			for _, in := range contractInputs() {
 				in.path = strings.ReplaceAll(ent.files[0], "*", "x")
 				res := a.Analyze(in)
@@ -398,6 +409,7 @@ func TestContentAnalyzerContract(t *testing.T) {
 }
 
 func TestContentFormatsNeedAKnownAnalyzer(t *testing.T) {
+	t.Parallel()
 	c := ContentCfg{MaxBytes: 1, MaxFindings: 1, Fields: ContentFields{Whole: "a", New: "b", Old: "c", Edits: "d"}, Formats: []ContentFormat{{Analyzer: "nope", Files: []string{"x"}}}}
 	if err := c.validate(); err == nil {
 		t.Error("an unknown analyser must fail the validation")

@@ -40,6 +40,7 @@ func checkVerdicts(t *testing.T, e *Engine, tests []struct {
 }
 
 func TestAssignsNoneExemptsAcceptedValues(t *testing.T) {
+	t.Parallel()
 	e := wrapperRuleEngine(t, `
 version: 1
 rules:
@@ -71,6 +72,7 @@ rules:
 }
 
 func TestAssignsNoneCombinesWithAssignsAny(t *testing.T) {
+	t.Parallel()
 	e := wrapperRuleEngine(t, `
 version: 1
 rules:
@@ -127,6 +129,7 @@ rules:
 `
 
 func TestWrapperOptionRules(t *testing.T) {
+	t.Parallel()
 	// The first rule uses a launcher that only the table knows, so its examples
 	// cannot be written for the plain analyzer: it is checked below.
 	e := wrapperRuleEngine(t, wrapperOptsRules)
@@ -159,6 +162,7 @@ func TestWrapperOptionRules(t *testing.T) {
 }
 
 func TestWrapperFlagsAnyAloneAndAcrossWrappers(t *testing.T) {
+	t.Parallel()
 	e := wrapperRuleEngine(t, `
 version: 1
 rules:
@@ -182,6 +186,7 @@ rules:
 }
 
 func TestWrappersAnyScopesWrapperOptions(t *testing.T) {
+	t.Parallel()
 	e := wrapperRuleEngine(t, `
 version: 1
 rules:

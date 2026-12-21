@@ -11,6 +11,7 @@ import (
 // start a program. A script that edits a file with those words in its text is a
 // repository edit, and the same words in a call stay denied.
 func TestAllowInterpreterCallGate(t *testing.T) {
+	t.Parallel()
 	const rule = "selfprotect.zaslon-allow-interpreter"
 	e := newEngine(t, Options{})
 	tests := []struct {
@@ -48,6 +49,7 @@ func TestAllowInterpreterCallGate(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			d := e.Evaluate(bash(tt.cmd), taint.State{})
 			if tt.deny && (d.Verdict != Deny || d.RuleID != rule) {
 				t.Errorf("verdict %s by %s, want deny by %s", d.Verdict, d.RuleID, rule)

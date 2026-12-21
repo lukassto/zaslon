@@ -17,6 +17,7 @@ func grepCall(path, pattern string) Call {
 // TestHomeSecretSearchTool covers the two matchers behind the Grep rule: the
 // class of the search root and the text searched for.
 func TestHomeSecretSearchTool(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		name string
@@ -47,6 +48,7 @@ func TestHomeSecretSearchTool(t *testing.T) {
 
 // TestOperandsAll checks that every pattern needs an operand of its own.
 func TestOperandsAll(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		cmd  string

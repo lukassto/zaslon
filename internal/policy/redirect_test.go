@@ -36,6 +36,7 @@ func rewriteOf(e *Engine, rule, cmd string) (Rewrite, error) {
 }
 
 func TestRewriteRefusesOtherCommandNames(t *testing.T) {
+	t.Parallel()
 	e := redirectEngine(t)
 	tests := []struct{ name, rule, cmd string }{
 		{"chmod rule, other command", ruleChmod, "0 'A\u0544'"},
@@ -46,6 +47,7 @@ func TestRewriteRefusesOtherCommandNames(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := rewriteOf(e, tt.rule, tt.cmd)
 			var re *RedirectError
 			if !errors.As(err, &re) {
@@ -58,6 +60,7 @@ func TestRewriteRefusesOtherCommandNames(t *testing.T) {
 // A rewrite the policy would deny is never offered: the operand trips an
 // evasion rule that judges the rewritten command as it judged the original.
 func TestRewriteRefusesWhatThePolicyDenies(t *testing.T) {
+	t.Parallel()
 	e := redirectEngine(t)
 	tests := []struct {
 		name, rule, cmd string
@@ -70,6 +73,7 @@ func TestRewriteRefusesWhatThePolicyDenies(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			rw, err := rewriteOf(e, tt.rule, tt.cmd)
 			if err != nil {
 				return
@@ -85,6 +89,7 @@ func TestRewriteRefusesWhatThePolicyDenies(t *testing.T) {
 }
 
 func TestRewriteTable(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the redirect rewrite builds POSIX shell commands for POSIX paths")
 	}
@@ -109,6 +114,7 @@ func TestRewriteTable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			rw, err := rewriteOf(e, tt.rule, tt.cmd)
 			if err != nil {
 				t.Fatalf("Rewrite(%q): %v", tt.cmd, err)
@@ -124,6 +130,7 @@ func TestRewriteTable(t *testing.T) {
 }
 
 func TestRewriteRefusals(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the redirect rewrite builds POSIX shell commands for POSIX paths")
 	}
@@ -161,6 +168,7 @@ func TestRewriteRefusals(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := rewriteOf(e, tt.rule, tt.cmd)
 			var re *RedirectError
 			if !errors.As(err, &re) {
@@ -176,6 +184,7 @@ func TestRewriteRefusals(t *testing.T) {
 // TestRewriteVerifiesItself shows the check the rewrite runs on its own output:
 // whatever the operands are, the rewritten text analyses to exactly the planned words.
 func TestRewriteVerifiesItself(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the redirect rewrite builds POSIX shell commands for POSIX paths")
 	}
@@ -194,6 +203,7 @@ func TestRewriteVerifiesItself(t *testing.T) {
 }
 
 func TestQuoteWord(t *testing.T) {
+	t.Parallel()
 	tests := map[string]string{
 		"build": "build", "a b": "'a b'", "": "''", "it's": `'it'\''s'`, "a;b": "'a;b'", "$HOME": "'$HOME'",
 		"-x": "-x", "a=b": "a=b", "x*": "'x*'", "a\nb": "'a\nb'", "ü": "'ü'",
@@ -206,6 +216,7 @@ func TestQuoteWord(t *testing.T) {
 }
 
 func TestSafeWord(t *testing.T) {
+	t.Parallel()
 	for w, want := range map[string]bool{"a": true, "a b": true, "~x": false, "{a,b}": false, "a\x00": false, "a\u202eb": false, "a\tb": false} {
 		if got := safeWord(w); got != want {
 			t.Errorf("safeWord(%q) = %v, want %v", w, got, want)
@@ -214,6 +225,7 @@ func TestSafeWord(t *testing.T) {
 }
 
 func TestRedirectSpecsAreValidAndNeverOnDeny(t *testing.T) {
+	t.Parallel()
 	e := redirectEngine(t)
 	for _, id := range []string{ruleRm, ruleReset, rulePush, ruleChmod, "git.clean-force", "git.checkout-discard", "git.checkout-dot"} {
 		spec, ok := e.RedirectSpec(id)
@@ -229,6 +241,7 @@ func TestRedirectSpecsAreValidAndNeverOnDeny(t *testing.T) {
 }
 
 func TestRedirectSpecValidate(t *testing.T) {
+	t.Parallel()
 	bad := []RedirectSpec{
 		{Operands: "bogus", Note: "n"},
 		{Operands: RedirectOperandsValues, Note: "n"},
@@ -245,6 +258,7 @@ func TestRedirectSpecValidate(t *testing.T) {
 }
 
 func TestPolicyFileCannotCarryRedirect(t *testing.T) {
+	t.Parallel()
 	e := redirectEngine(t)
 	err := e.checkKind(&RuleSpec{ID: "user.x", Verdict: Ask, Redirect: RedirectSpec{Operands: RedirectOperandsAny, Note: "n"}})
 	if err == nil {
@@ -255,6 +269,7 @@ func TestPolicyFileCannotCarryRedirect(t *testing.T) {
 // TestRedirectedCommandsAreAllowed is the property the app relies on: the
 // engine itself accepts every rewrite the built-in specs produce.
 func TestRedirectedCommandsAreAllowed(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the redirect rewrite builds POSIX shell commands for POSIX paths")
 	}

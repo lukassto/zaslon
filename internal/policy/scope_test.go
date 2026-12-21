@@ -45,6 +45,7 @@ func inDirs(cmd, cwd, project string) Call {
 }
 
 func TestAppliesInGoldenCases(t *testing.T) {
+	t.Parallel()
 	e := scopeEngine(t, scopedRules, nil)
 	const api, tree = "glab api /projects", "/home/u/ws/acme"
 	tests := []struct {
@@ -76,6 +77,7 @@ func TestAppliesInGoldenCases(t *testing.T) {
 }
 
 func TestNotAppliesInLeavesTheRuleOutOnlyWhenEverythingIsExcluded(t *testing.T) {
+	t.Parallel()
 	body := strings.Replace(scopedRules, `applies_in: ["~/ws/acme"]`, `not_applies_in: ["~/sandbox", "/srv/play"]`, 1)
 	body = strings.Replace(body, "~/ws/acme/app", "~/work", 1)
 	body = strings.Replace(body, "~/ws/other", "~/sandbox/x", 1)
@@ -103,6 +105,7 @@ func TestNotAppliesInLeavesTheRuleOutOnlyWhenEverythingIsExcluded(t *testing.T) 
 }
 
 func TestFileScopeAndRuleScopeBothHold(t *testing.T) {
+	t.Parallel()
 	body := `
 version: 1
 applies_in: ["~/ws"]
@@ -155,6 +158,7 @@ rules:
 }
 
 func TestScopeLoadErrors(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, body, want string
 	}{
@@ -190,6 +194,7 @@ func TestScopeLoadErrors(t *testing.T) {
 func cutInCwd(s string) string { return strings.SplitN(s, "      in_cwd:", 2)[0] }
 
 func TestBuiltInRulesIgnoreAScopeInAPolicyFile(t *testing.T) {
+	t.Parallel()
 	body := `
 version: 1
 applies_in: ["/nowhere"]
@@ -246,6 +251,7 @@ rules:
 }
 
 func TestAPackRuleCannotCarryAScope(t *testing.T) {
+	t.Parallel()
 	b, err := newBaseEngine(Options{FS: &fakeFS{}, Shell: testShell(t), Credentials: testCreds(t)})
 	if err != nil {
 		t.Fatal(err)
@@ -259,6 +265,7 @@ func TestAPackRuleCannotCarryAScope(t *testing.T) {
 }
 
 func TestScopeFollowsLinksOnTheStrictSide(t *testing.T) {
+	t.Parallel()
 	const tree = "/home/u/ws/acme"
 	links := map[string]string{
 		"/tmp/via":               tree,                   // a link into the tree
@@ -307,6 +314,7 @@ func TestScopeFollowsLinksOnTheStrictSide(t *testing.T) {
 }
 
 func TestScopeWithoutHomeIsStrict(t *testing.T) {
+	t.Parallel()
 	e := scopeEngine(t, scopedRules, nil)
 	c := Call{Tool: "Bash", Command: "glab api /projects", Cwd: "/tmp/x", ProjectDir: "/tmp/x"} // no Home
 	if d := e.Evaluate(c, taint.State{}); d.Verdict != Ask {
@@ -323,6 +331,7 @@ func TestScopeWithoutHomeIsStrict(t *testing.T) {
 }
 
 func TestScopeOfFileTools(t *testing.T) {
+	t.Parallel()
 	body := `
 version: 1
 rules:

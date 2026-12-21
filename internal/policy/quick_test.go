@@ -7,6 +7,7 @@ import (
 )
 
 func TestQuickRejectDecisions(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		name, cmd string
@@ -61,6 +62,7 @@ func TestQuickRejectDecisions(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			if got := e.quick.skip(tc.cmd); got != tc.skip {
 				t.Errorf("skip(%q) = %v, want %v", tc.cmd, got, tc.skip)
 			}
@@ -78,6 +80,7 @@ func TestQuickRejectDoesNotAllocate(t *testing.T) {
 
 // TestUserRuleWordForcesAnalysis shows that a word a user rule names is never skipped.
 func TestUserRuleWordForcesAnalysis(t *testing.T) {
+	t.Parallel()
 	fs := &fakeFS{files: map[string]string{"/home/u/.config/zaslon/policy.yml": `version: 1
 rules:
   - id: user.no-date
@@ -102,6 +105,7 @@ rules:
 // reject: the match example of every built-in rule that judges a command line
 // passes the scan and reaches the analysis.
 func TestEveryRuleIsReachable(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	n := 0
 	for _, s := range loadAllSpecs(t) {
@@ -124,6 +128,7 @@ func TestEveryRuleIsReachable(t *testing.T) {
 // TestQuickRejectKeepsEveryVerdict runs both development corpora with the
 // quick reject on and off. A single different verdict fails the test.
 func TestQuickRejectKeepsEveryVerdict(t *testing.T) {
+	t.Parallel()
 	on := &engines{t: t, cache: map[string]*Engine{}}
 	off := &engines{t: t, cache: map[string]*Engine{}, overlay: []byte("quick_reject:\n  enabled: false\n")}
 	skipped := 0
@@ -146,6 +151,7 @@ func TestQuickRejectKeepsEveryVerdict(t *testing.T) {
 // every line bash rejects asks as unparseable and its benign twin keeps its
 // verdict.
 func TestOperatorOnlyLinesAsk(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, cmd := range []string{"&", ";", "&&", "|", "||", "|&", ";;", "& &", "&;", "; &", "pwd &&", "&& pwd", "pwd ;; date"} {
 		d := e.Evaluate(bash(cmd), taint.State{})

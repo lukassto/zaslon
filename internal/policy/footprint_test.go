@@ -17,6 +17,7 @@ func flat(fp Footprint) []string {
 }
 
 func TestFootprint(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{FS: &fakeFS{links: map[string]string{"/work/proj/out": "/etc", "/work/proj/in": "/work/proj/deep"}}})
 	tests := []struct {
 		name  string
@@ -51,6 +52,7 @@ func TestFootprint(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			fp := e.Footprint(tt.call)
 			if fp.Known != tt.known {
 				t.Fatalf("known = %v, want %v (places %v)", fp.Known, tt.known, fp.Places)
@@ -83,6 +85,7 @@ func flatTouched(fp Footprint) []string {
 // ones it names, not the directory it works in, and the literal ones even
 // when another part of the call is computed.
 func TestFootprintTouched(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{FS: &fakeFS{links: map[string]string{"/work/proj/in": "/work/proj/deep"}}})
 	tests := []struct {
 		name string
@@ -102,6 +105,7 @@ func TestFootprintTouched(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got := flatTouched(e.Footprint(tt.call))
 			for _, want := range tt.has {
 				if !slices.Contains(got, want) {
@@ -126,6 +130,7 @@ func repeat(s string, n int) string {
 }
 
 func TestFootprintSeesCommandsTheQuickRejectSkips(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	fp := e.Footprint(bash("ls /etc"))
 	if !fp.Known || !slices.Contains(flat(fp), "/etc") {
@@ -157,6 +162,7 @@ func FuzzFootprint(f *testing.F) {
 }
 
 func TestFootprintReportsWhatTheCallRuns(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		name         string
@@ -179,6 +185,7 @@ func TestFootprintReportsWhatTheCallRuns(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			fp := e.Footprint(tt.call)
 			for _, c := range tt.cmds {
 				if !slices.Contains(fp.Commands, c) {

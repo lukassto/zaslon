@@ -9,6 +9,7 @@ import (
 // A recursive delete below a variable that the line does not set is a
 // different path when the variable is empty: $WT/dist becomes /dist.
 func TestRecursiveDeleteBelowUnsetVariable(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		cmd  string
