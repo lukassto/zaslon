@@ -77,6 +77,12 @@ type Config struct {
 		DefaultTimeoutSecs  int      `yaml:"default_timeout_seconds"`
 		MinOnFailureVersion string   `yaml:"min_on_failure_version"`
 		BinaryNames         []string `yaml:"binary_names"`
+		// Popup describes the permission popup hook, which the person registers
+		// by hand: its host event and the words after the binary.
+		Popup struct {
+			Event string   `yaml:"event"`
+			Words []string `yaml:"words"`
+		} `yaml:"popup"`
 		// ExecFormGOOS lists the platforms where the hook is written in exec
 		// form (command and args, no shell), because the host picks the shell
 		// there (Git Bash or PowerShell) and no quoting suits both.
@@ -144,7 +150,7 @@ func (c *Config) validate() error {
 		"files.managed_dropin_file": c.Files.ManagedDropinFile, "files.backup_infix": c.Files.BackupInfix,
 		"files.backup_time_layout": c.Files.BackupTimeLayout, "hook.type": c.Hook.Type,
 		"hook.command_word": c.Hook.CommandWord, "hook.on_failure_block": c.Hook.OnFailureBlock,
-		"hook.matcher.value": c.Hook.Matcher.Value,
+		"hook.matcher.value": c.Hook.Matcher.Value, "hook.popup.event": c.Hook.Popup.Event,
 	} {
 		if v == "" {
 			errs = append(errs, fmt.Errorf("%s is empty", name))
@@ -163,6 +169,9 @@ func (c *Config) validateNumbers() []error {
 	var errs []error
 	if c.Hook.DefaultTimeoutSecs <= 0 {
 		errs = append(errs, errors.New("hook.default_timeout_seconds must be positive"))
+	}
+	if len(c.Hook.Popup.Words) == 0 {
+		errs = append(errs, errors.New("hook.popup.words must not be empty"))
 	}
 	if c.Files.BackupAttempts <= 0 || c.Diff.MaxCells <= 0 || c.Diff.ContextLines < 0 {
 		errs = append(errs, errors.New("files.backup_attempts, diff.max_cells and diff.context_lines must be positive"))

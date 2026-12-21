@@ -68,6 +68,7 @@ func TestLimitsAreAcceptedAndOneBeyondFailsClosed(t *testing.T) {
 		{"action timeout", "action_timeout_ms", "hosts", "30000", "30001"},
 		{"first line grace", "first_line_grace_seconds", "popup", "60", "61"},
 		{"start wait", "start_wait_seconds", "popup", "120", "0"},
+		{"hook margin", "hook_timeout_margin_seconds", "popup", "120", "121"},
 		{"stderr chars", "log_stderr_chars", "popup", "2000", "2001"},
 		{"sound wait", "sound_wait_seconds", "popup", "60", "0"},
 		{"stack max", "stack_max", "popup", "20", "0"},

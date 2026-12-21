@@ -20,6 +20,9 @@ const (
 // Run is one hook run as last-run.json and runs.jsonl hold it. It holds no
 // request text: the call and the session are hashes, the tool is its name.
 type Run struct {
+	// ID names the run, so the record written before the window opens is replaced by
+	// the final one and a run that never ended stays visible as "pending".
+	ID          string         `json:"id,omitempty"`
 	Timestamp   string         `json:"timestamp"`
 	Reason      string         `json:"reason"`
 	Behavior    string         `json:"behavior,omitempty"`
@@ -57,12 +60,37 @@ func appendHistory(dir string, r Run, keep int) error {
 	w := Windows{dir: dir}
 	return w.lockedBy(historyLock, func() error {
 		lines := historyLines(dir)
-		lines = append(lines, line)
+		lines = withLine(lines, r.ID, line)
 		if keep > 0 && len(lines) > keep {
 			lines = lines[len(lines)-keep:]
 		}
 		return WriteAtomic(dir, HistoryFile, append(bytes.Join(lines, []byte("\n")), '\n'))
 	})
+}
+
+// withLine adds a run, or replaces the earlier record of the same run.
+func withLine(lines [][]byte, id string, line []byte) [][]byte {
+	if id != "" {
+		for i := len(lines) - 1; i >= 0; i-- {
+			var head struct {
+				ID string `json:"id"`
+			}
+			if json.Unmarshal(lines[i], &head) == nil && head.ID == id {
+				lines[i] = line
+				return lines
+			}
+		}
+	}
+	return append(lines, line)
+}
+
+// NewRunID is a fresh name for a run, "" when no randomness is available.
+func NewRunID() string {
+	id, err := newID()
+	if err != nil {
+		return ""
+	}
+	return id
 }
 
 func historyLines(dir string) [][]byte {

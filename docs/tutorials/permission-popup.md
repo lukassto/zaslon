@@ -38,7 +38,9 @@ Zaslon does not edit your Claude settings for the popup. Add a `PermissionReques
 
 The hook first waits at most `popup.start_wait_seconds` (15 by default) for the window to come up. If it does not, for example because the display was asleep, the hook gives up at once and Claude Code shows its own prompt. Time the Mac spends asleep does not count towards the wait.
 
-Keep the timeout above `popup.wait_seconds` plus `popup.first_line_grace_seconds`. They are 300 and 5 seconds by default, so 330 leaves a margin and the hook is never cut off while the window still waits. `zaslon popup doctor` does not read your Claude settings, so it cannot check this for you. Do not add `onFailure: block`. The hook is built to fail closed: on any error, timeout or Close, it prints nothing and exits 0, and Claude Code shows its own prompt. Blocking on failure would turn a popup problem into a stopped agent.
+The reminder is the same window, drawn when the wait ends, and it does not depend on the hook: the hook answers and ends, and the window stays until you close it, the tool call ran or the turn ended.
+
+Keep the timeout above `popup.wait_seconds` plus `popup.first_line_grace_seconds` plus `popup.hook_timeout_margin_seconds`. They are 300, 5 and 10 seconds by default, so 330 leaves a margin and the hook is never cut off while the window still waits. Zaslon reads the timeout of this entry from your Claude settings. If it is shorter, the window waits only the timeout minus the margin (80 s for a timeout of 90), so the reminder still comes up before Claude Code ends the hook and shows its own prompt. `zaslon popup doctor` reports a timeout that is too short for `wait_seconds`, and the fix is a larger `timeout` here or a lower `popup.wait_seconds`. `zaslon init` does not write this entry, so the value is yours to keep in step. Do not add `onFailure: block`. The hook is built to fail closed: on any error, timeout or Close, it prints nothing and exits 0, and Claude Code shows its own prompt. Blocking on failure would turn a popup problem into a stopped agent.
 
 ## Optional: the event hook
 

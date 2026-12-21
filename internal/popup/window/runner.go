@@ -18,9 +18,13 @@ const (
 	ReasonCancelled       = "cancelled"
 	ReasonDialogError     = "dialog_error"
 	ReasonStartTimeout    = "start_timeout"
-	ReasonParseError      = "parse_error"
-	ReasonWindowAllowed   = "window_allowed"
-	ReasonError           = "error"
+	// ReasonPending marks a run whose window is open; ReasonHostCancelled one whose hook
+	// the host ended (the person answered in the host, or its own timeout).
+	ReasonPending       = "pending"
+	ReasonHostCancelled = "host_cancelled"
+	ReasonParseError    = "parse_error"
+	ReasonWindowAllowed = "window_allowed"
+	ReasonError         = "error"
 )
 
 const finishSeconds = 5

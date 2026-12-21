@@ -129,7 +129,7 @@ func (a *App) checks() []Check {
 	if osa.OK {
 		checks = append(checks, a.checkScript(cfg, tok))
 	}
-	return append(checks, a.checkLearn(cfg), a.checkSounds(tok), a.checkMark(tok), a.checkNotifier(), a.checkEvents(), a.checkState(), a.lastRun(), a.recentRuns(cfg))
+	return append(checks, a.checkLearn(cfg), a.checkSounds(tok), a.checkMark(tok), a.checkNotifier(), a.checkHookTimeout(cfg), a.checkEvents(), a.checkState(), a.lastRun(), a.recentRuns(cfg))
 }
 
 func (a *App) checkOsascript() Check {
@@ -351,4 +351,25 @@ func shortHash(h string) string {
 // isWav reports whether the bytes start like a RIFF WAVE file.
 func isWav(raw []byte) bool {
 	return len(raw) > 12 && string(raw[:4]) == "RIFF" && string(raw[8:12]) == "WAVE"
+}
+
+// checkHookTimeout compares the timeout of the registered hook with the wait. A hook that the
+// host ends before the window's wait is over never shows its reminder in time.
+func (a *App) checkHookTimeout(cfg conf.Config) Check {
+	m, name := a.m, a.m.T("doctor_hook_timeout")
+	wait := strconv.Itoa(cfg.Popup.WaitSeconds)
+	if a.env.HookTimeout == nil {
+		return good(name, m.T("doctor_hook_timeout_unknown", "wait", wait))
+	}
+	timeout, ok := a.env.HookTimeout("")
+	if !ok {
+		return good(name, m.T("doctor_hook_timeout_unknown", "wait", wait))
+	}
+	secs := int(timeout / time.Second)
+	need := cfg.Popup.WaitSeconds + cfg.Popup.FirstLineGrace + cfg.Popup.HookMargin
+	if secs >= need {
+		return good(name, m.T("doctor_hook_timeout_ok", "timeout", strconv.Itoa(secs), "wait", wait))
+	}
+	s := &service{cfg: cfg, env: a.env}
+	return bad(name, m.T("doctor_hook_timeout_short", "timeout", strconv.Itoa(secs), "configured", wait, "margin", strconv.Itoa(cfg.Popup.HookMargin), "wait", strconv.Itoa(s.waitSeconds("")), "need", strconv.Itoa(need)))
 }

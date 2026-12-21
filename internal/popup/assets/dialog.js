@@ -3,7 +3,7 @@
 // timeout marker when the wait is over. After the marker the script does not exit: the
 // window turns into a reminder ("Waiting in VS Code") that never prints again and exits
 // by itself (or, with req.reminder off, the window just closes). No network, no sockets, writes
-// nothing; the one file it removes is req.slot_file, its stacking position, when the reminder ends. It
+// nothing; the one file it removes is req.slot_file, its stacking position, when the window ends. It
 // reads, in the reminder, two event timestamp files (the session's and the request's own call). The reminder may start the
 // programs of req.open_action (prepared by the hook, run without a shell, only after a click or
 // Cmd-Return on the armed button; see runOpen). The sound is played by the hook (afplay), not here.
@@ -54,6 +54,7 @@
 ObjC.import("AppKit");
 ObjC.import("QuartzCore");
 ObjC.import("stdlib");
+ObjC.import("unistd");
 
 // Technical constants only: nothing here describes how the window looks.
 const HEX_RADIX = 16;
@@ -2926,6 +2927,12 @@ function requestFocus(app, ui, how) {
 }
 
 function printLine(text) {
+  // The hook that started this script reads stdout. Once it has ended (the host ended it, or it
+  // answered at the timeout and went away) the script has no parent but launchd, and a write
+  // to the closed pipe would kill it with SIGPIPE: the reminder must never die of that.
+  if (Number($.getppid()) <= 1) {
+    return;
+  }
   const handle = $.NSFileHandle.fileHandleWithStandardOutput;
   handle.writeData($(text + "\n").dataUsingEncoding($.NSUTF8StringEncoding));
 }
@@ -2933,6 +2940,8 @@ function printLine(text) {
 // The last moments: the window leaves, before the process prints its answer or exits.
 function leave(ui, req, app, kind) {
   state.leaving = kind;
+  // The position goes back with the window, also when the hook that made it was ended by the host.
+  releaseSlot(req);
   const start = uptimeMs();
   const ms = span(T.animation.exit_ms);
   while (uptimeMs() - start < ms) {
@@ -2973,8 +2982,9 @@ function latestEvent(path) {
 // The wait is over: print the marker (once, the only line besides the answer) and turn
 // into the reminder. The hook returns now and does not wait for this process.
 function enterReminder(ui, req) {
-  printLine(req.timeout_marker);
+  // The reminder is drawn first: the hook may be gone, and nothing that follows may stop it.
   showReminder(ui, req);
+  printLine(req.timeout_marker);
 }
 
 function showReminder(ui, req) {
@@ -3240,6 +3250,7 @@ function run(argv) {
   let retried = false;
   const probes = Array.isArray(req.probe_ms) ? req.probe_ms.map(Number) : [];
   let probed = 0;
+  let nextCallCheck = 0;
   while (state.answer === null) {
     const busy = animating(ui, uptimeMs());
     const event = nextEvent(app, busy ? FRAME_SECONDS : POLL_SECONDS);
@@ -3285,6 +3296,18 @@ function run(argv) {
         return $.exit(0);
       }
       return CANCEL;
+    }
+    if (state.mode === "ask" && now >= nextCallCheck) {
+      nextCallCheck = now + EVENT_POLL_MS;
+      // The tool call of this request ran (the person answered in the host first), or the turn
+      // ended (a denied call): the window has no question left, so it closes without an answer.
+      // A call that still waits writes no event, so its window stays up until the wait is over
+      // and turns into the reminder.
+      if (Math.max(latestEvent(req.event_file), latestEvent(req.call_event_file)) > req.event_since) {
+        endInputLog(req);
+        leave(ui, req, app, "deny");
+        return CANCEL;
+      }
     }
     if (state.mode === "review") {
       if (state.closeRequested || now - state.startedAt >= req.review_max_minutes * SECONDS_PER_MINUTE * MS_PER_SECOND || (autoCloseMs > 0 && now - state.startedAt >= autoCloseMs)) {

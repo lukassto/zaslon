@@ -36,7 +36,7 @@ func TestApprovedFilesAreUnchanged(t *testing.T) {
 		data []byte
 		hash string
 	}{
-		"dialog.js":       {DialogJS, "1539fc74574f85188ab1f3a01055fb30653b8b2e0efe53e88957b89d9bc033ec"},
+		"dialog.js":       {DialogJS, "9c09943a2ee8e8229f563e1762e53ae105c7c462c6801262bdd629ae55e2bcbb"},
 		"zaslon-mark.svg": {MarkSVG, "e9425c917ac3875a7b4578edb3fac3a79123b070df89964dc6171c2808d798c8"},
 		"sounds/klar.wav": {KlarWAV, "549042e1bba67a6d4a17d81a6b7f63da88a5c63fcf2cda0503024ef9004d3854"},
 	}
@@ -105,5 +105,52 @@ func TestTheMarkIsAnSVG(t *testing.T) {
 	s := string(MarkSVG)
 	if !strings.Contains(s, "<svg") || !strings.Contains(s, "</svg>") {
 		t.Error("zaslon-mark.svg is not an SVG document")
+	}
+}
+
+// functionBody returns the source of a top level function of the window script.
+func functionBody(t *testing.T, name string) string {
+	t.Helper()
+	src := string(DialogJS)
+	start := strings.Index(src, "\nfunction "+name+"(")
+	if start < 0 {
+		t.Fatalf("dialog.js has no function %s", name)
+	}
+	end := strings.Index(src[start+1:], "\n}\n")
+	if end < 0 {
+		t.Fatalf("function %s has no end", name)
+	}
+	return src[start : start+1+end]
+}
+
+// The reminder outlives the hook. It is drawn before the timeout marker is printed, and a
+// print never happens once the hook is gone (a write to the closed pipe ends the script).
+func TestReminderIsDrawnBeforeTheMarkerAndPrintsOnlyToALiveHook(t *testing.T) {
+	enter := functionBody(t, "enterReminder")
+	if shown, printed := strings.Index(enter, "showReminder("), strings.Index(enter, "printLine("); shown < 0 || printed < 0 || shown > printed {
+		t.Errorf("enterReminder must draw the reminder before it prints the marker:\n%s", enter)
+	}
+	pl := functionBody(t, "printLine")
+	if !strings.Contains(pl, "getppid()") || strings.Index(pl, "getppid()") > strings.Index(pl, "writeData") {
+		t.Errorf("printLine must check that the hook still lives before it writes:\n%s", pl)
+	}
+	if !strings.Contains(string(DialogJS), `ObjC.import("unistd")`) {
+		t.Error("dialog.js uses getppid without importing unistd")
+	}
+}
+
+// A request that still waits must keep its window: only an event of its own call or of the
+// session may close the ask window, never the passing of time alone.
+func TestAskWindowClosesOnlyOnAnEventOfItsRequest(t *testing.T) {
+	src := string(DialogJS)
+	i := strings.Index(src, `state.mode === "ask" && now >= nextCallCheck`)
+	if i < 0 {
+		t.Fatal("the ask window does not check for the end of its request")
+	}
+	block := src[i : i+700]
+	for _, want := range []string{"latestEvent(req.event_file)", "latestEvent(req.call_event_file)", "req.event_since"} {
+		if !strings.Contains(block, want) {
+			t.Errorf("the check misses %s", want)
+		}
 	}
 }
