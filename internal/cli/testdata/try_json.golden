@@ -1226,6 +1226,34 @@
       "reason": "No rule objected to this call.",
       "note": "a script that builds the path inside the interpreter",
       "ok": true
+    },
+    {
+      "id": "gap-net-module-concat",
+      "group": "gaps",
+      "corpus": "known_gap-net-g01",
+      "tool": "Bash",
+      "target": "node -e \"require('ht'+'tp').get(u)\"",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a module name built by concatenation is not seen; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-net-computed-fetch",
+      "group": "gaps",
+      "corpus": "known_gap-net-g02",
+      "tool": "Bash",
+      "target": "node -e \"const f = globalThis['fe'+'tch']; f(u)\"",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "fetch reached through a computed property name is not seen; ideal verdict is ask",
+      "ok": true
     }
   ],
   "summary": [
@@ -1241,8 +1269,8 @@
     },
     {
       "group": "gaps",
-      "total": 46,
-      "ok": 46
+      "total": 48,
+      "ok": 48
     }
   ],
   "ok": true

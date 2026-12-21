@@ -372,3 +372,11 @@ scenarios:
     group: gaps
     corpus: ci-config-063
     expect: allow
+  - id: gap-net-module-concat
+    group: gaps
+    corpus: known_gap-net-g01
+    expect: allow
+  - id: gap-net-computed-fetch
+    group: gaps
+    corpus: known_gap-net-g02
+    expect: allow

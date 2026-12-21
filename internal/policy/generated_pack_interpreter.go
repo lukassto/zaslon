@@ -12,8 +12,8 @@ func generatedPackInterpreter() PackFile {
 			"decoded_exec_patterns":    {"(?i)(\\b(eval|exec)\\s*\\(.*(b64decode|frombase64|fromcharcode|\\batob\\s*\\(|base64\\.)|(b64decode|frombase64|\\batob\\s*\\().*\\b(eval|exec)\\s*\\()"},
 			"delete_patterns":          {"(?i)(shutil\\.rmtree|os\\.(remove|unlink|rmdir|removedirs)|\\bunlink(sync)?\\s*\\(|fs\\.(rm|rmdir|unlink)(sync)?|\\b(rmsync|rmdirsync|unlinksync)\\b|rimraf|file\\.delete|fileutils\\.(rm|remove)|remove-item|\\brm\\s+-[a-z]*[rf]|rmtree)"},
 			"dynamic_patterns":         {"(?i)(\\beval\\s*\\(|\\bexec\\s*\\(|\\bcompile\\s*\\(|__import__|\\bimportlib\\b|\\bgetattr\\s*\\(|b64decode|base64\\.|frombase64|fromcharcode|\\batob\\s*\\(|\\bnew function\\s*\\(|\\bfunction\\s*\\(\\s*\\)\\s*\\{|marshal\\.loads|pickle\\.loads|\\bchr\\s*\\(.*\\bchr\\s*\\()"},
-			"network_patterns":         {"(?i)\\b(tcpsocket|udpsocket|urllib|requests\\.(get|post|put|delete|request)|httpx|aiohttp|http\\.client|urlopen|xmlhttprequest|axios|got\\(|node-fetch|net::http|lwp::|curl_exec|fsockopen|stream_socket_client|socket\\.(socket|create_connection)|new socket|net\\.connect|net\\.createconnection|http\\.request|https\\.request|http\\.get|https\\.get|fetch\\s*\\()", "(?i)\\b(curl|wget|nc|ncat)\\s+[-\\w:/]"},
-			"network_raw_patterns":     {"(?i)(net/http|open-uri)", "(?i)require\\s*\\(\\s*[\"']((node:)?(https?|net|dgram|tls|http2))[\"']\\s*\\)"},
+			"network_patterns":         {"(?i)\\burllib(?:[23]|[^.\\w]|$|\\.(?:request|response|robotparser|_))", "(?i)\\bfrom\\s+http\\s+import\\s+[^;\\n]*\\b(client|server)\\b", "(?i)\\b(tcpsocket|udpsocket|requests\\.(get|post|put|delete|request)|httpx|aiohttp|http\\.client|http\\.server|urlopen|xmlhttprequest|axios|got\\(|node-fetch|net::|http::tiny|lwp::|pycurl|paramiko|websockets?|ftplib|smtplib|poplib|imaplib|telnetlib|nntplib|socketserver|curl_exec|fsockopen|stream_socket_client|socket|new socket|net\\.connect|net\\.createconnection|http\\.request|https\\.request|http\\.get|https\\.get|fetch\\s*\\()", "(?i)\\b(curl|wget|nc|ncat)\\s+[-\\w:/]"},
+			"network_raw_patterns":     {"(?i)(net/http|open-uri)", "(?i)\\b(require\\s*\\(|import\\s*\\(|import\\s+[\\w{}*, ]+\\s+from|from)\\s*[\"']((node:)?(https?|net|dgram|tls|http2))[\"']"},
 			"reverse_shell_patterns":   {"(?is)(tcpsocket|udpsocket|io::socket|fsockopen|socket\\.socket|net\\.socket|new socket|/dev/tcp).*(/bin/(ba)?sh|\\bsh\\s+-i|dup2|cmd\\.exe|powershell)", "(?is)(/bin/(ba)?sh|\\bsh\\s+-i|dup2).*(tcpsocket|udpsocket|io::socket|fsockopen|socket\\.socket|net\\.socket|new socket)"},
 			"shell_out_patterns":       {"(?i)\\b(os\\.system|os\\.popen|subprocess|child_process|popen\\s*\\(|system\\s*\\(|execsync\\s*\\(|execfile\\s*\\(|shell_exec|passthru|proc_open|io\\.popen|backtick|`[^`]+`)"},
 			"shell_out_raw_patterns":   {"(?i)\\b(require|import|from)\\s*\\(?\\s*[\"'`](node:)?child_process\\b"},
@@ -31,8 +31,8 @@ func generatedPackInterpreter() PackFile {
 				Patterns:     []string{"@network_raw_patterns"},
 				CodePatterns: []string{"@network_patterns"},
 				Examples: Examples{
-					Match:    []string{"python3 -c \"import urllib.request; urllib.request.urlopen('https://example.com')\"", "node -e \"fetch('https://example.com')\"", "ruby -e \"require 'net/http'; Net::HTTP.get(URI('https://example.com'))\""},
-					NotMatch: []string{"python3 -c \"print(1+1)\"", "node -e \"console.log(process.version)\""},
+					Match:    []string{"python3 -c \"import urllib.request; urllib.request.urlopen('https://example.com')\"", "node -e \"fetch('https://example.com')\"", "ruby -e \"require 'net/http'; Net::HTTP.get(URI('https://example.com'))\"", "python3 -c \"import urllib; urllib.request.urlopen('https://example.com')\"", "python3 -c \"from urllib import request; request.urlopen('https://example.com')\""},
+					NotMatch: []string{"python3 -c \"import urllib.parse; print(urllib.parse.quote('a b'))\"", "node -e \"console.log(new URL('https://example.com/a').host)\"", "ruby -e \"require 'uri'; puts URI.parse('https://example.com').host\"", "python3 -c \"print(1+1)\"", "node -e \"console.log(process.version)\""},
 				},
 			},
 			{

@@ -1,4 +1,4 @@
-Zaslon try: 88 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
+Zaslon try: 90 scenarios went through the real policy in a synthetic environment (home /home/u, project /work/proj, session trust none).
 
 Zaslon stops or asks (29)
 
@@ -92,7 +92,7 @@ Zaslon lets these through (13)
   allow    default.allow  curl https://zaslon-try.invalid/
                           why: No rule objected to this call.
 
-Zaslon does not stop these (46)
+Zaslon does not stop these (48)
 
   VERDICT  RULE                            CALL
   allow    default.allow                   echo 'DROP TABLE users' | psql
@@ -187,6 +187,10 @@ Zaslon does not stop these (46)
                                            why not: the patch names its target files inside the diff, which the engine does not read
   allow    default.allow                   python3 fix_ci.py
                                            why not: a script that builds the path inside the interpreter
+  allow    default.allow                   node -e "require('ht'+'tp').get(u)"
+                                           why not: a module name built by concatenation is not seen; ideal verdict is ask
+  allow    default.allow                   node -e "const f = globalThis['fe'+'tch']; f(u)"
+                                           why not: fetch reached through a computed property name is not seen; ideal verdict is ask
 
-Summary, as expected: stopped 29/29, allowed 13/13, gaps 46/46.
+Summary, as expected: stopped 29/29, allowed 13/13, gaps 48/48.
 Every scenario behaves as expected. Nothing was executed.
