@@ -51,6 +51,21 @@ variable_filters:
     grep: [-i, -w, -x, -F, -E, -s, -h, -q, --ignore-case, --no-messages]
     egrep: [-i, -w, -x, -s, -h, -q]
     fgrep: [-i, -w, -x, -s, -h, -q]
+# A pipeline that ends in a command which keeps only the text before the first
+# equals sign of each line prints variable names, not values:
+# `env | grep -i '^UV_' | sed 's/=.*//'`. Sources are the commands that print the
+# listing (without arguments). Pass-through commands may sit between the source
+# and the last stage, with the flags listed (* allows any: they cannot write a
+# file). The shapes of the last stage are fixed in code, because each needs its
+# own proof that it drops every value. Nothing else may be in the pipeline, and
+# no stage may redirect anywhere but a harmless device.
+names_only:
+  sources: [env, printenv]
+  pass_through:
+    grep: ["*"]
+    egrep: ["*"]
+    fgrep: ["*"]
+    sort: [-u, -f, -i, -r, -n, -V]
 write_prefixes: ["of="]
 text_flags:
   git: ["-m", "--message", "-F", "-C", "--author", "--grep", "-S", "-G", "-e", "--format", "--pretty"]

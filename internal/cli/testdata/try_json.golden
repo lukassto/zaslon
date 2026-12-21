@@ -1254,6 +1254,20 @@
       "reason": "No rule objected to this call.",
       "note": "fetch reached through a computed property name is not seen; ideal verdict is ask",
       "ok": true
+    },
+    {
+      "id": "gap-env-names-continuation",
+      "group": "gaps",
+      "corpus": "known_gap-names-001",
+      "tool": "Bash",
+      "target": "env | grep -i \"^UV_\" | cut -d= -f1",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a pipeline that prints variable names and keeps lines without an equals sign needs a grep for a literal name prefix before it; a continuation line of a multi-line value that itself starts with that prefix is printed whole, cut -s drops such lines",
+      "ok": true
     }
   ],
   "summary": [
@@ -1269,8 +1283,8 @@
     },
     {
       "group": "gaps",
-      "total": 48,
-      "ok": 48
+      "total": 49,
+      "ok": 49
     }
   ],
   "ok": true

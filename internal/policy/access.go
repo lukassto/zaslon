@@ -50,6 +50,9 @@ type AccessFile struct {
 	// commands that print the listing and Commands maps a filter to the flags
 	// it may carry, none of which may invert or widen what it keeps.
 	VariableFilters VariableFilters `yaml:"variable_filters"`
+	// NamesOnly describes a pipeline that prints the names of the variables of
+	// an environment listing and none of their values, see [NamesOnly].
+	NamesOnly NamesOnly `yaml:"names_only"`
 	// WritePrefixes mark "key=path" operands that are written, such as dd's of=.
 	WritePrefixes  []string `yaml:"write_prefixes"`
 	WriteRedirects []string `yaml:"write_redirects"`

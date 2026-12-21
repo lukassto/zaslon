@@ -126,6 +126,9 @@ func commandHits(u *unit) []credHit {
 	if u.an != nil && u.data.countsOnly(u.an, u.index) {
 		return nil
 	}
+	if u.an != nil && u.data.namesOnly(u.an, u.index) {
+		return nil
+	}
 	name, args := u.cmd.Name, u.cmd.Args
 	if u.an != nil {
 		if v, ok := u.data.filteredVariable(u.an, u.index); ok {
