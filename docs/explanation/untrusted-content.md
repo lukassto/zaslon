@@ -87,6 +87,8 @@ The host offers the `UserPromptSubmit` event. Register `zaslon hook prompt` for 
 
 `zaslon init` does not add it. Without it the guard cannot see your prompt, so a URL you typed that a page then repeats counts as new and costs one extra confirmation. A failure of this hook never blocks anything.
 
+The guard also keeps the words of your prompt, as keyed fingerprints and never as text, up to `max_user_tokens` per session. A package name or a command that a page showed is not new when you typed every word of it: a pnpm version with its checksum, a package, a branch name. A command counts only when each of its words of six or more characters was typed, apart from flags and the generic words of `tokens.generic_words`. A word that is missing leaves the command a hit, and so does an unreadable record. Only the host event reaches this record, so running `zaslon hook prompt` from the agent session is denied by `selfprotect.zaslon-cli`. The limits are in `internal/taint/provenance/data/provenance.yaml`.
+
 Subagents share these values. The state is keyed by the session id, and the hook input of a subagent call carries the session id of its parent (next to its own `agent_id`), so a URL you typed is known to every subagent of that session. The gap is the other direction: the prompt that the main agent writes for a subagent is not yours, so a URL that only the main agent put there counts as new when a page repeats it.
 
 ### Limits
