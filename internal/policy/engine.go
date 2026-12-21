@@ -45,6 +45,8 @@ type Engine struct {
 	msgs messages
 	// quick leaves the analysis out for command lines no rule can match.
 	quick *quickReject
+	// grants relax the path rules for covered writes, nil for none.
+	grants GrantChecker
 	// redirects are the redirect specs of the built-in rules by rule id.
 	redirects map[string]RedirectSpec
 }
@@ -80,6 +82,13 @@ func (e *Engine) decide(c *Call, st taint.State, explain bool) (d Decision) {
 			d = Decision{Verdict: Ask, RuleID: idInternal, Reason: e.msgs.internalError.render(noValue, 0)}
 		}
 	}()
+	if st.Tainted && e.grants != nil {
+		// A person's grant was not given for a session that untrusted content
+		// may be steering, so the rules judge as if there were none.
+		plain := *e
+		plain.grants = nil
+		e = &plain
+	}
 	tr := newTracer(explain, e.cfg.Limits.MaxTraceSteps)
 	for _, n := range e.notes {
 		tr.add(Step{RuleID: idPolicy, Why: n})

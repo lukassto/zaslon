@@ -175,7 +175,7 @@ func TestDoctorStepLines(t *testing.T) {
 		t.Errorf("exit %d on a colour terminal, %d plain", code, plainCode)
 	}
 	scr := h.screen()
-	for _, want := range []string{"zaslon dev · doctor", " checks", "✓ Policy loads", "24 ok"} {
+	for _, want := range []string{"zaslon dev · doctor", " checks", "✓ Policy loads", "25 ok"} {
 		if !strings.Contains(scr, want) {
 			t.Errorf("screen lacks %q:\n%s", want, scr)
 		}

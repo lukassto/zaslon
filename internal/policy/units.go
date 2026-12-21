@@ -29,7 +29,7 @@ func (e *Engine) units(c *Call) []*unit {
 }
 
 func (e *Engine) baseUnit(c *Call) *unit {
-	return &unit{call: c, env: e.pathEnv(c), cfg: e.cfg, data: e.access, creds: e.creds, canary: e.canary, probes: e.newProbes(c)}
+	return &unit{call: c, env: e.pathEnv(c), cfg: e.cfg, data: e.access, creds: e.creds, canary: e.canary, grants: e.grants, probes: e.newProbes(c)}
 }
 
 // pathEnv builds the path context of a call. An empty Home falls back to the

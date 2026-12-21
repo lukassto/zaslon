@@ -25,6 +25,7 @@ cli.usage.main: |
     audit       verify the audit log
     monitor     summarise what observed-only rules would have stopped
     allow       approve one kind of ask for a limited time (a person runs it)
+    grant       let the agent write named repo files below one directory for a limited time (a person runs it)
     learn       suggest approvals from the asks you let run (read-only)
     improve     prepare an anonymised rule feedback report (nothing is sent)
     trust       pin a project policy file
@@ -1763,3 +1764,82 @@ ui.draft.refuse.allow_tool: "An allow names the whole command, and a {tool} call
 ui.draft.refuse.allow_open: "An allow names the whole command, but this shape has variable parts. Pick an ask or a deny rule, or make an approval for the shape under Approvals."
 ui.draft.refuse.project: "The project directory of this call cannot be used as a scope. Pick a user-wide rule."
 ui.draft.refuse.program: "The program of this call is only known at run time, so no match can be drafted."
+
+# ---- scoped owner grants ----------------------------------------------------
+
+cli.usage.grant: |
+  usage: zaslon grant add GLOB... --under DIR [--for DURATION | --forever]
+         zaslon grant list
+         zaslon grant revoke ID
+
+  Lets the agent write a few kinds of repository files without asking, only
+  below one directory and only for a limited time. Nothing is granted by
+  default. A glob is matched against the path of a write relative to any
+  directory below DIR, so AGENTS.md covers the file in every project there.
+
+    --under DIR   the directory the grant holds below. It must exist. The home
+                  directory, the root and every place that holds or lies inside
+                  the files of Zaslon or of the host are refused
+    --for D       lifetime, for example 30m or 2h (default 2h, at most 7 days)
+    --forever     no expiry. Needs a terminal and two separate confirmations,
+                  the second one is the directory typed out
+
+  A grant only lowers the verdict of the rules that the configuration lists
+  (config files that steer tools, and the instruction files AGENTS.md and
+  CLAUDE.md of a project). It never covers a secret rule, a network rule, the
+  files of the guard or the host, or a call of a session that saw untrusted
+  content. Every other rule still judges the write. Creating a grant asks on
+  the terminal (/dev/tty) and is refused in an agent session.
+
+cli.grant.header: "zaslon {version} · grant"
+cli.grant.header_detail: "{path}"
+cli.grant.row.scope: "Scope"
+cli.grant.row.globs: "Globs"
+cli.grant.row.relaxes: "Relaxes"
+cli.grant.row.lifetime: "Lifetime"
+cli.grant.lifetime: "{ttl}, until {until} UTC"
+cli.grant.lifetime_forever: "no expiry"
+cli.grant.confirm: "This lets the agent write these files below the scope without asking, until it expires. Create it? [y/N] "
+cli.grant.step_write: "Write grant"
+cli.grant.step_write_done: "Grant written"
+cli.grant.step_write_running: "writing…"
+cli.grant.step_failed: "failed"
+cli.grant.created: "revoke it with "
+cli.grant.created_command: "zaslon grant revoke {id}"
+cli.grant.created_id: "grant {id} created, "
+cli.grant.revoked: "grant {id} revoked"
+cli.grant.none: "no grants in force"
+cli.grant.row_globs: "globs: {globs}"
+cli.grant.row_meta: "relaxes: {rules}  ·  {expires}  ·  created {created}"
+cli.grant.expires_at: "expires {at}"
+cli.grant.expires_never: "never expires"
+cli.grant.pruned: "{count} expired grant(s) removed"
+cli.grant.err.corrupt: "the grants file cannot be trusted, so no grant applies. Remove {path} after you looked at it, then create the grants again."
+cli.grant.err.not_found: "no grant has the id {id}"
+cli.grant.err.full: "too many grants are stored, revoke some first"
+cli.grant.err.no_terminal: "a forever grant needs a terminal. Run the command yourself, or use --for."
+cli.grant.err.not_confirmed: "the forever grant was not confirmed, nothing changed."
+cli.grant.err.forever_and_for: "--forever and --for exclude each other"
+cli.grant.err.expiry: "the lifetime must be between {min} and {max}, use --forever for no expiry"
+cli.grant.err.scope.empty: "--under needs a directory"
+cli.grant.err.scope.relative: "the scope {path} must be an absolute path"
+cli.grant.err.scope.escape: "the scope {path} must not contain .."
+cli.grant.err.scope.missing: "the scope {path} is not an existing directory"
+cli.grant.err.scope.root: "the scope {path} is the root of the file system"
+cli.grant.err.scope.home: "the scope {path} is or holds the home directory"
+cli.grant.err.scope.protected: "the scope {path} holds or lies inside files of Zaslon or of the host, which a grant can never cover"
+cli.grant.err.glob.empty: "a glob is empty"
+cli.grant.err.glob.too_long: "the glob {glob}... is too long"
+cli.grant.err.glob.relative: "the glob {glob} must be relative to the scope, without a leading / or ~"
+cli.grant.err.glob.escape: "the glob {glob} must not contain .."
+cli.grant.err.glob.syntax: "the glob {glob} is not a valid pattern"
+cli.grant.err.glob.count: "{glob} globs are too many"
+cli.grant.err.glob.none: "name at least one glob"
+cli.presence.text.grant: "grant {globs} below {scope} for {ttl}"
+app.grant.forever_first: "A forever grant never expires. {globs} below {scope} stay writable without asking until you revoke it. Continue? [y/N] "
+app.grant.forever_second: "Type the scope to confirm: {scope}\n> "
+doctor.zaslon.grants.title: "Grants"
+doctor.zaslon.grants.none.detail: "No grants are in force."
+doctor.zaslon.grants.ok.detail: "{count} grant(s) in force, {expired} expired."
+doctor.zaslon.grants.broken.detail: "The grants file {path} cannot be trusted ({error}), so no grant applies."
+doctor.zaslon.grants.broken.fix: "Look at the file, remove it, and create the grants again with zaslon grant add."

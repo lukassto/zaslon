@@ -384,3 +384,8 @@ scenarios:
     group: gaps
     corpus: known_gap-names-001
     expect: allow
+  - id: gap-grant-verb
+    group: gaps
+    corpus: known_gap-grant-001
+    expect: ask
+    note: the verb is built from pieces inside interpreter code, so only the generic ask for an interpreter one-liner applies, zaslon grant itself still refuses in an agent session

@@ -18,15 +18,18 @@ import (
 
 // engine builds the policy engine for a configuration.
 func (s shared) engine(c config.Config, checkExamples bool) (app.Judge, error) {
-	return s.engineWith(c, checkExamples, s.openCanary(c))
+	return s.engineWith(c, checkExamples, s.openCanary(c), nil)
 }
 
 // engineWith is engine with the decoy registry of the call, so that the hook
 // can hand the same registry to the policy and to the evaluator.
-func (s shared) engineWith(c config.Config, checkExamples bool, registry *app.Canary) (app.Judge, error) {
+func (s shared) engineWith(c config.Config, checkExamples bool, registry *app.Canary, onGrant func(app.GrantUse)) (app.Judge, error) {
 	in, err := s.engineInputFor(c, checkExamples)
 	if err != nil {
 		return nil, err
+	}
+	if onGrant != nil {
+		in.Grants = s.hookGrants(c, onGrant)
 	}
 	if registry != nil {
 		in.Canary = registry // not assigned when nil: a nil pointer in the interface is not nil
@@ -65,6 +68,7 @@ func (s shared) engineInputFor(c config.Config, checkExamples bool) (EngineInput
 		Trust:          trust.Open(s.FS, trustPath),
 		ProtectedPaths: protected,
 		CheckExamples:  checkExamples,
+		Grants:         s.hookGrants(c, nil),
 	}, nil
 }
 
@@ -119,7 +123,9 @@ func (s shared) policyLookup(c config.Config, withDirs bool) policy.Lookup {
 func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 	c := res.Config
 	registry := s.openCanary(c)
-	judge, err := s.engineWith(c, false, registry)
+	// Without a grant service no use is recorded, and no verdict changes.
+	svc, _ := s.grantService(c)
+	judge, err := s.engineWith(c, false, registry, svc.RecordUse)
 	if err != nil {
 		return nil, err
 	}
