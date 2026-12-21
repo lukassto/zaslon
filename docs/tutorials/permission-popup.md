@@ -36,6 +36,8 @@ Zaslon does not edit your Claude settings for the popup. Add a `PermissionReques
 }
 ```
 
+The hook first waits at most `popup.start_wait_seconds` (15 by default) for the window to come up. If it does not, for example because the display was asleep, the hook gives up at once and Claude Code shows its own prompt. Time the Mac spends asleep does not count towards the wait.
+
 Keep the timeout above `popup.wait_seconds` plus `popup.first_line_grace_seconds`. They are 300 and 5 seconds by default, so 330 leaves a margin and the hook is never cut off while the window still waits. `zaslon popup doctor` does not read your Claude settings, so it cannot check this for you. Do not add `onFailure: block`. The hook is built to fail closed: on any error, timeout or Close, it prints nothing and exits 0, and Claude Code shows its own prompt. Blocking on failure would turn a popup problem into a stopped agent.
 
 ## Optional: the event hook

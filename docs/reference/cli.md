@@ -694,7 +694,8 @@ These keys of `[popup]` control the wait, the reminder and the stacking:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `wait_seconds` | `300` | Seconds the window waits, 1 to 300. The timeout of the registered hook must be higher than this plus `first_line_grace_seconds`. |
+| `wait_seconds` | `300` | Seconds the window waits, 1 to 300. The timeout of the registered hook must be higher than this plus `first_line_grace_seconds`. The wait counts the time the Mac is awake, so a window left open over a night still waits when you return. |
+| `start_wait_seconds` | `15` | Seconds the hook waits for the window to report that it is up, 1 to 120. A window that does not (no display after the Mac woke, a login screen) is killed and the host asks at once, with the run reason `start_timeout`, instead of after `wait_seconds`. The wait for an answer starts when the window is up. |
 | `countdown` | `"always"` | `"always"` counts from the start. `"last"` shows the fixed sentence ("No answer in 5 min: ...") until the last `motion.countdown_visible_s` seconds of `tokens.toml`, then counts. `"off"` never counts. |
 | `reminder` | `true` | `false` closes the window when the wait ends. |
 | `reminder_max_minutes` | `0` | `0` keeps the reminder until it is closed or the session moves on (the event hook). A value from 1 to 120 closes it after that many minutes and adds "or after N min" to its text. |

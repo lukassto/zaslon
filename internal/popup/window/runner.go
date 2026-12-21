@@ -17,6 +17,7 @@ const (
 	ReasonTimeoutReminder = "timeout_reminder"
 	ReasonCancelled       = "cancelled"
 	ReasonDialogError     = "dialog_error"
+	ReasonStartTimeout    = "start_timeout"
 	ReasonParseError      = "parse_error"
 	ReasonWindowAllowed   = "window_allowed"
 	ReasonError           = "error"
@@ -80,10 +81,20 @@ func (o Osascript) Ask(req present.Request, waitSeconds int) Result {
 	}
 	// The sound starts with the window, in its own process (not in the script).
 	handle, report := sound.Start(o.Sound(), o.Player, o.SoundTool)
+	// Both clocks stop while the Mac sleeps (Go timers on macOS use the awake time, like the window
+	// script's uptime clock), so the hook and the window give up at the same moment.
 	total := time.Duration(waitSeconds+o.Style.FirstLineGrace) * time.Second
-	line, timedOut := child.FirstLine(total)
+	line, timedOut := child.FirstLine(o.startWait(total))
+	started := !timedOut && line == StartedMarker
+	if started {
+		line, timedOut = child.FirstLine(total)
+	}
 	var res Result
 	switch {
+	case timedOut && !started && o.Style.StartWait > 0:
+		// The window never came up: ask the host now, not after the whole wait.
+		child.Kill()
+		res = Result{Reason: ReasonStartTimeout}
 	case timedOut:
 		child.Kill()
 		res = Result{Reason: ReasonTimeout}
@@ -109,6 +120,15 @@ func (o Osascript) Ask(req present.Request, waitSeconds int) Result {
 		res.Learn = map[string]any{"events": events}
 	}
 	return res
+}
+
+// startWait is how long the hook waits for the started line: the configured
+// time, or the whole wait when none is set.
+func (o Osascript) startWait(total time.Duration) time.Duration {
+	if o.Style.StartWait > 0 {
+		return time.Duration(o.Style.StartWait) * time.Second
+	}
+	return total
 }
 
 // finished turns the first line of a script that is ending into a result.
