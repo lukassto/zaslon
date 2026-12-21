@@ -26,6 +26,7 @@ type Config struct {
 	Install      Install      `yaml:"install"`
 	Confirm      Confirm      `yaml:"confirm"`
 	PostInstall  PostInstall  `yaml:"post_install"`
+	Notes        Notes        `yaml:"notes"`
 }
 
 // Limits are size and count caps. Every response and every read is bounded.

@@ -11,6 +11,7 @@ import (
 	"github.com/lukassto/zaslon/internal/popup/proc"
 	"github.com/lukassto/zaslon/internal/popup/sound"
 	"github.com/lukassto/zaslon/internal/popup/window"
+	"github.com/lukassto/zaslon/internal/steps"
 )
 
 // Env is everything the popup takes from the outside world.
@@ -24,6 +25,11 @@ type Env struct {
 	Stdin    io.Reader
 	Stdout   io.Writer
 	Stderr   io.Writer
+	// Version is the version of zaslon, shown in the header of a setup command.
+	Version string
+	// Screen says whether the output is a colour terminal, for the step lines
+	// of `notifier install` and `notifier remove`. The zero value is plain output.
+	Screen steps.Screen
 	// Binary is the zaslon binary the window runs for a click on the
 	// suggestion row ("learn --apply" and the like).
 	Binary string

@@ -81,7 +81,7 @@ func TestReaderPrompter(t *testing.T) {
 	for in, want := range map[string]bool{"y\n": true, "YES\n": true, "\tyes\n": true, "n\n": false, "\n": false, "": false, "y": true, strings.Repeat("y", 300) + "\n": false} {
 		var out strings.Builder
 		p := NewReaderPrompter(cfg, strings.NewReader(in), &out, true)
-		got, err := p.Confirm("Go?")
+		got, err := p.Confirm("Go?", false)
 		if err != nil || got != want || !strings.HasPrefix(out.String(), "Go?") || !p.Interactive() {
 			t.Errorf("%q: got %v %v", in, got, err)
 		}
@@ -289,7 +289,7 @@ func TestLockerErrors(t *testing.T) {
 func TestStageFaults(t *testing.T) {
 	dir := t.TempDir()
 	st := &stage{fs: failFS{createFail: func(string) bool { return true }}, dir: dir}
-	if _, err := st.download(t.Context(), Asset{Name: "a"}, 10); err == nil {
+	if _, err := st.download(t.Context(), Asset{Name: "a"}, 10, nil); err == nil {
 		t.Fatal("want error")
 	}
 	if _, err := st.extract(nil, "missing", "bin"); err == nil {

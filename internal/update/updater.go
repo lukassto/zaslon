@@ -23,6 +23,9 @@ type Updater struct {
 	Doctor PostChecker
 	// GOOS selects the replacement strategy of the Installer.
 	GOOS string
+
+	// rep is the Reporter of the running Apply, set from ApplyOptions.
+	rep Reporter
 }
 
 // ApplyOptions are the per-run choices.
@@ -33,6 +36,8 @@ type ApplyOptions struct {
 	ProjectDir string
 	// SkipAttestation skips only the GitHub attestation. The signature and the checksum are never skipped.
 	SkipAttestation bool
+	// Report hears about the progress. It may be nil.
+	Report Reporter
 }
 
 // Result describes a finished update.
@@ -62,6 +67,7 @@ func (u Updater) Preflight(target, projectDir string) (string, error) {
 // Apply installs the planned release over opts.Target. On any failure after the
 // binary was replaced, the old binary is put back.
 func (u Updater) Apply(ctx context.Context, plan Plan, opts ApplyOptions) (Result, error) {
+	u.rep = opts.Report
 	target, err := u.Preflight(opts.Target, opts.ProjectDir)
 	if err != nil {
 		return Result{}, err

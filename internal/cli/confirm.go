@@ -39,5 +39,5 @@ func (s shared) confirmWith(command, question string) bool {
 // arguments are reported by the update itself as a usage error.
 func changesBinary(args []string) bool {
 	f, err := update.ParseFlags(args)
-	return err == nil && !f.Help && !f.CheckOnly && !f.DryRun
+	return err == nil && !f.Help && !f.CheckOnly && !f.DryRun && !f.Notes
 }

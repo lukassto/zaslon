@@ -13,8 +13,10 @@ type Flags struct {
 	Yes             bool
 	Force           bool
 	SkipAttestation bool
-	Version         string
-	Help            bool
+	// Notes lists what changed in the release and installs nothing.
+	Notes   bool
+	Version string
+	Help    bool
 }
 
 // ParseFlags parses args. Unknown flags and stray arguments are ErrUsage
@@ -29,6 +31,7 @@ func ParseFlags(args []string) (Flags, error) {
 	fs.BoolVar(&f.Yes, "y", false, "")
 	fs.BoolVar(&f.Force, "force", false, "")
 	fs.BoolVar(&f.SkipAttestation, "skip-attestation", false, "")
+	fs.BoolVar(&f.Notes, "notes", false, "")
 	fs.StringVar(&f.Version, "version", "", "")
 	fs.BoolVar(&f.Help, "help", false, "")
 	fs.BoolVar(&f.Help, "h", false, "")

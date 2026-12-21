@@ -32,13 +32,18 @@ func (s *stage) cleanup() { _ = s.fs.RemoveAll(s.dir) }
 
 // download stores the asset under its own name and returns the SHA-256 of the
 // bytes that were stored, computed while they were written.
-func (s *stage) download(ctx context.Context, a Asset, limit int64) (string, error) {
+// A non-nil progress also receives every byte, for the progress bar.
+func (s *stage) download(ctx context.Context, a Asset, limit int64, progress io.Writer) (string, error) {
 	w, err := s.fs.Create(s.path(a.Name), stagedPerm)
 	if err != nil {
 		return "", newErr(err, "error.stage_failed")
 	}
 	h := sha256.New()
-	derr := s.src.Download(ctx, a.URL, io.MultiWriter(w, h), limit)
+	sinks := []io.Writer{w, h}
+	if progress != nil {
+		sinks = append(sinks, progress)
+	}
+	derr := s.src.Download(ctx, a.URL, io.MultiWriter(sinks...), limit)
 	cerr := w.Close()
 	if derr != nil {
 		return "", derr

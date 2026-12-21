@@ -30,8 +30,9 @@ func NewReaderPrompter(cfg Config, in io.Reader, out io.Writer, terminal bool) *
 // Interactive implements Prompter.
 func (p *ReaderPrompter) Interactive() bool { return p.Terminal }
 
-// Confirm implements Prompter. End of input and unreadable input mean no.
-func (p *ReaderPrompter) Confirm(question string) (bool, error) {
+// Confirm implements Prompter. End of input and unreadable input mean no, an
+// empty line is defaultYes.
+func (p *ReaderPrompter) Confirm(question string, defaultYes bool) (bool, error) {
 	if p.reader == nil {
 		p.reader = bufio.NewReader(p.In)
 	}
@@ -44,5 +45,8 @@ func (p *ReaderPrompter) Confirm(question string) (bool, error) {
 		return false, nil
 	}
 	answer := strings.ToLower(strings.TrimSpace(line))
+	if answer == "" {
+		return defaultYes, nil
+	}
 	return slices.Contains(p.YesAnswers, answer), nil
 }

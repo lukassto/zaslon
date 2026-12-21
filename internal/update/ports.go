@@ -59,9 +59,10 @@ type BinaryValidator interface {
 }
 
 // Prompter asks the person. Interactive reports whether a person can answer.
+// Confirm takes the answer of an empty line (Enter) from defaultYes.
 type Prompter interface {
 	Interactive() bool
-	Confirm(question string) (bool, error)
+	Confirm(question string, defaultYes bool) (bool, error)
 }
 
 // SignatureVerifier checks the cosign signature of checksums.txt against its

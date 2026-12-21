@@ -96,7 +96,7 @@ func TestManagedWithoutRightsPrintsAdminInstructions(t *testing.T) {
 	}
 	h.mustContain("stderr", h.errb.String(), "cannot write /etc/claude-code/managed-settings.d/50-zaslon.json",
 		"never uses sudo", "administrator", "mode -rw-r--r--", "hook pre", "----- end -----")
-	h.mustNotContain("stdout", h.out.String(), "Registered")
+	h.mustNotContain("stdout", h.out.String(), "Hooks added")
 }
 
 func TestManagedInstallAndUninstall(t *testing.T) {
@@ -107,7 +107,7 @@ func TestManagedInstallAndUninstall(t *testing.T) {
 	if code := h.run("init", "--scope", "managed"); code != 0 {
 		t.Fatalf("exit %d: %s", code, h.errb)
 	}
-	h.mustContain("stdout", h.out.String(), "Target file:", "Write the system policy file", "Registered")
+	h.mustContain("stdout", h.out.String(), "Target file:", "Write the system policy file", "Hooks added")
 	got := readFile(t, h.managedTarget())
 	h.mustContain("managed file", got, h.env.Platform.Binary+" hook pre", `"onFailure": "block"`)
 	if info, _ := os.Stat(h.managedTarget()); info.Mode().Perm() != 0o644 {

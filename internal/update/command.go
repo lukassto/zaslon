@@ -6,6 +6,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/lukassto/zaslon/internal/steps"
 )
 
 // Deps is everything the composition root injects.
@@ -27,6 +29,11 @@ type Deps struct {
 	// Verifier is optional, the gh based verifier is the default.
 	Verifier Verifier
 
+	// Screen is what the output is, the zero value means plain lines.
+	Screen Screen
+	// Look is the look of the step list, the embedded one is the default.
+	Look steps.Config
+
 	Platform       Platform
 	Target         string
 	ProjectDir     string
@@ -37,6 +44,7 @@ type Deps struct {
 type Command struct {
 	cfg     Config
 	deps    Deps
+	look    steps.Config
 	checker Checker
 	updater Updater
 }
@@ -55,7 +63,7 @@ func New(cfg Config, d Deps) (*Command, error) {
 		return nil, err
 	}
 	return &Command{
-		cfg: cfg, deps: d,
+		cfg: cfg, deps: d, look: d.Look,
 		checker: Checker{Source: gh, Clock: d.Clock},
 		updater: Updater{
 			Cfg: cfg, FS: d.FS, Source: gh, Signature: d.Signature, Verifier: d.Verifier, Validator: d.Validator, Clock: d.Clock,
@@ -82,6 +90,13 @@ func (d *Deps) complete(cfg Config) error {
 			return err
 		}
 		d.Text = cat
+	}
+	if d.Look.LabelWidth == 0 {
+		look, err := steps.DefaultConfig()
+		if err != nil {
+			return err
+		}
+		d.Look = look
 	}
 	if d.Signature == nil {
 		d.Signature = NewCosignVerifier(cfg, d.Finder, d.Runner)

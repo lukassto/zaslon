@@ -33,7 +33,7 @@ func TestCompanionUpdatesFromTheSameRelease(t *testing.T) {
 	if b, _ := os.ReadFile(f.target + ".bak"); string(b) != oldBinary {
 		t.Fatalf("backup = %q", b)
 	}
-	for _, want := range []string{"Updated to 1.2.0", "cosign signature"} {
+	for _, want := range []string{"zaslon-ui 1.0.0 to 1.2.0", "Signature    cosign"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}

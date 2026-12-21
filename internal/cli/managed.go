@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/lukassto/zaslon/internal/settings"
+	"github.com/lukassto/zaslon/internal/steps"
 )
 
 // applyManaged writes the managed settings file, the system policy of this
@@ -16,15 +17,15 @@ import (
 // otherwise prints what an administrator has to do. --yes does not replace
 // the confirmation, it has to come from a person on the controlling terminal,
 // not from stdin.
-func (c shared) applyManaged(plan *settings.Plan, cmd string) int {
+func (c shared) applyManaged(plan *settings.Plan, cmd string, sv *steps.View) (int, bool) {
 	if err := c.SettingsFS.CanWrite(filepath.Dir(plan.Target)); err != nil {
 		c.adminInstructions(plan, err)
-		return ExitFail
+		return ExitFail, false
 	}
 	if !c.confirmOnTTY(plan.Target) || !c.requireFactor(cmd+" managed") {
-		return ExitFail
+		return ExitFail, false
 	}
-	return c.write(plan, cmd)
+	return c.write(plan, cmd, sv)
 }
 
 // adminInstructions tells an administrator how to apply the change by hand.
