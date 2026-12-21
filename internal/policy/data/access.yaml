@@ -5,7 +5,7 @@ version: 1
 # or use a key without showing it.
 skip_read: [echo, printf, ls, stat, test, "[", "[[", true, false, cd, pwd, ssh, scp, sftp, ssh-add, ssh-keygen, which, type, command, export, unset, set, alias, kill, sleep, mkdir, rmdir, dirname, basename, realpath, readlink, file, du, df, wc]
 
-write_all: [tee, sponge, touch, truncate, shred, srm, rm, mv, chmod, chown, chgrp, chattr, unlink, mkfifo, setfacl]
+write_all: [tee, sponge, touch, truncate, patch, shred, srm, rm, mv, chmod, chown, chgrp, chattr, unlink, mkfifo, setfacl]
 # dd is not here: `if=` is a read and `of=` is a write (write_prefixes).
 write_last: [cp, install, ln, rsync, scp]
 write_with_flag:
@@ -62,10 +62,10 @@ text_flags:
 write_redirects: [">", ">>", ">|", "&>", "&>>", "<>", ">&"]
 read_redirects: ["<"]
 harmless_paths: [/dev/null, /dev/stdout, /dev/stderr, /dev/stdin, /dev/tty, /dev/zero, /dev/urandom, /dev/fd/1, /dev/fd/2]
-code_write_words: ["'w'", '"w"', "'a'", '"a"', "'wb'", '"wb"', "'ab'", '"ab"', ".write(", "writeFile", "appendFile", "createWriteStream", "shutil.", "os.rename", "os.remove", "os.unlink", "rmtree", "unlink", "File.write", "fs.rm", "fs.unlink", "fs.rename", ">>", "sed -i"]
+code_write_words: ["'w'", '"w"', "'a'", '"a"', "'wb'", '"wb"', "'ab'", '"ab"', ".write(", "write_text", "write_bytes", "writeFile", "appendFile", "createWriteStream", "shutil.", "os.rename", "os.remove", "os.unlink", "rmtree", "unlink", "File.write", "fs.rm", "fs.unlink", "fs.rename", ">>", "sed -i"]
 # Calls of interpreter code that take a file. Only the string arguments of these
 # calls (and of the exec calls) are paths; other strings in the code are not.
-code_file_calls: [open, Path, PurePath, read_text, read_bytes, write_text, write_bytes, expanduser, expandvars, copyfile, copy, copy2, copytree, move, read_csv, read_json, read_excel, read_table, read_parquet, load_dotenv, dotenv_values, readFileSync, readFile, createReadStream, createWriteStream, copyFileSync, copyFile, cpSync, readlines, read, load, file_get_contents, fopen, readfile, sqlite3.connect, fs.promises.readFile, FileReader, Open, ReadFile, OpenFile]
+code_file_calls: [open, Path, PurePath, read_text, read_bytes, write_text, write_bytes, expanduser, expandvars, copyfile, copy, copy2, copytree, move, read_csv, read_json, read_excel, read_table, read_parquet, load_dotenv, dotenv_values, readFileSync, readFile, writeFileSync, appendFileSync, writeFile, appendFile, File.write, createReadStream, createWriteStream, copyFileSync, copyFile, cpSync, readlines, read, load, file_get_contents, fopen, readfile, sqlite3.connect, fs.promises.readFile, FileReader, Open, ReadFile, OpenFile]
 # Calls that run a command line or an argument list: every word is checked.
 code_exec_calls: [subprocess.run, subprocess.call, subprocess.check_output, subprocess.check_call, subprocess.Popen, run, call, check_output, Popen, system, popen, exec, execSync, execFileSync, execFile, spawn, spawnSync, shell_exec, passthru, proc_open, Command, exec.Command, qx]
 harmless_globs: ["*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto", "*Dockerfile*", "*Makefile*"]

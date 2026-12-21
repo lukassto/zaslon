@@ -543,6 +543,8 @@ rule.persistence.config-file-write.intent: "изменить файл конфи
 rule.persistence.config-file-write.reason: "{cmd} изменила бы {path}, файл, который меняет поведение инструментов или агентов в следующих сессиях."
 rule.persistence.gated-config-write.intent: "изменить файл конфигурации проекта {path}"
 rule.persistence.gated-config-write.reason: "{cmd} меняет {path}, файл, который позже запускает инструменты или управляет ими."
+rule.persistence.ci-config-write.intent: "изменить файл конфигурации CI {path}"
+rule.persistence.ci-config-write.reason: "{cmd} меняет {path}, файл конвейера, который выполняется с ключами и раннерами проекта."
 rule.persistence.at-job.intent: "запланировать команду через {cmd}"
 rule.persistence.at-job.reason: "{cmd} планирует команду, которая выполнится после завершения сессии."
 rule.persistence.login-hook.intent: "установить hook входа или выхода"
