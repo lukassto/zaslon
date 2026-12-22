@@ -123,6 +123,9 @@ func (e *Evaluator) credentialTexts(in hook.Input) []string {
 	if _, ok := secrets.CredentialPath(call.Paths[0], call.Home); !ok {
 		return nil
 	}
+	if j, ok := e.d.Judge.(ownOutputJudge); ok && j.OwnSessionOutput(call, call.Paths[0]) {
+		return nil
+	}
 	var texts []string
 	var v any
 	dec := json.NewDecoder(bytes.NewReader(in.ToolResponse))

@@ -369,6 +369,43 @@ func TestOwnToolResultsReadsAreNotCredentialReads(t *testing.T) {
 	})
 }
 
+func TestOwnSessionOutputForTheFingerprintRecording(t *testing.T) {
+	t.Parallel()
+	dir := testHome + "/.claude/projects/-work-proj/"
+	e := sessionEngine(t, map[string]string{
+		"/work/proj/peek":  dir + "xyz/tool-results",
+		"/work/proj/out":   dir + "abc/tool-results/b1.txt",
+		"/work/proj/trans": dir + "abc.jsonl",
+	})
+	tests := []struct {
+		name, path, session string
+		want                bool
+	}{
+		{"own saved output", dir + "abc/tool-results/b1.txt", "abc", true},
+		{"own saved output, nested", dir + "abc/tool-results/sub/b1.txt", "abc", true},
+		{"link into the own folder from outside, as written", "/work/proj/out", "abc", false},
+		{"another session", dir + "xyz/tool-results/b1.txt", "abc", false},
+		{"no session known", dir + "abc/tool-results/b1.txt", "", false},
+		{"id is a prefix of the folder", dir + "abc-2/tool-results/b1.txt", "abc", false},
+		{"folder id is a prefix of the id", dir + "ab/tool-results/b1.txt", "abc", false},
+		{"parent step", dir + "abc/tool-results/../../xyz/tool-results/b1.txt", "abc", false},
+		{"link out of the folder", "/work/proj/peek/b1.txt", "abc", false},
+		{"link to the transcript", "/work/proj/trans", "abc", false},
+		{"transcript", dir + "abc.jsonl", "abc", false},
+		{"glob", dir + "abc/tool-results/*", "abc", false},
+		{"variable", "$X/abc/tool-results/b1.txt", "abc", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			c := Call{Tool: "Read", Paths: []string{tc.path}, Cwd: testCwd, ProjectDir: testCwd, Home: testHome, Session: tc.session}
+			if got := e.OwnSessionOutput(c, tc.path); got != tc.want {
+				t.Errorf("OwnSessionOutput(%q, session %q) = %v, want %v", tc.path, tc.session, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestOwnTaskOutputReadsAreNotCredentialReads(t *testing.T) {
 	sub := testHome + "/.claude/projects/-work-proj/"
 	tasks := scratchRoot + "/" + ownSession + "/tasks/"

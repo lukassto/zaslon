@@ -182,6 +182,17 @@ func (e *pathEnv) ownToolResults(p string) bool {
 	return true
 }
 
+// OwnSessionOutput reports whether the path is saved output of the call's own
+// session: a file in its tool-results folder or the output file of one of its
+// background tasks. Such a read is no credential read, see [pathEnv.ownToolResults]
+// and [pathEnv.ownTaskOutput]. The after-call side asks the same question as
+// the rule, so the file is neither asked about nor fingerprinted as a
+// credential file. The output was already scanned when the tool produced it.
+func (e *Engine) OwnSessionOutput(c Call, p string) bool {
+	env := e.pathEnv(&c)
+	return env.ownToolResults(p) || env.ownTaskOutput(p)
+}
+
 // plainSessionID reports whether a session id is usable as one path segment.
 func plainSessionID(id string) bool {
 	return id != "" && id != "." && id != ".." && !strings.ContainsAny(id, "/\\*?[]{}$`\x00\n\r")
