@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.5.0](https://github.com/lukassto/zaslon/compare/v0.4.1...v0.5.0) (2026-12-22)
+
+
+### Features
+
+* **grant:** scoped, time-limited owner grants for repo files ([#144](https://github.com/lukassto/zaslon/issues/144)) ([7598cb7](https://github.com/lukassto/zaslon/commit/7598cb70fbb5e690b2f4d2d300d20ac1b603e835))
+* **taint:** let a session's taint decay after a quiet period ([#133](https://github.com/lukassto/zaslon/issues/133)) ([d348ad8](https://github.com/lukassto/zaslon/commit/d348ad81f698132ec0b50767bc8473d8887075f7))
+* **taint:** show which session is blocked and how to lift it ([#143](https://github.com/lukassto/zaslon/issues/143)) ([7a228e9](https://github.com/lukassto/zaslon/commit/7a228e9b2d65b8d202e9b5e5f7e1d1f0cac950bf))
+
+
+### Bug fixes
+
+* **hook:** name the part and the value that caused a denial ([#131](https://github.com/lukassto/zaslon/issues/131)) ([ba68c97](https://github.com/lukassto/zaslon/commit/ba68c97a6bbeb7628b3729bd77f78701075041db))
+* **policy:** guard every write to CI configuration files the same way ([#138](https://github.com/lukassto/zaslon/issues/138)) ([9696cfa](https://github.com/lukassto/zaslon/commit/9696cfa0b1a4226d89ee8ca029032d813c1f83f3))
+* **policy:** let a pipeline that prints only variable names pass ([#135](https://github.com/lukassto/zaslon/issues/135)) ([f004438](https://github.com/lukassto/zaslon/commit/f00443838e6b99e8f452d68467765d4ae37d5c9d))
+* **policy:** let interpreter.network match network calls, not helper modules ([#132](https://github.com/lukassto/zaslon/issues/132)) ([652f48f](https://github.com/lukassto/zaslon/commit/652f48fe3690a1bee9b9ea6b40d9102fe0a6a29f))
+* **popup:** build on Windows again and give the macOS dry runs room ([#148](https://github.com/lukassto/zaslon/issues/148)) ([42608a6](https://github.com/lukassto/zaslon/commit/42608a67eaf329d13f14aa53d549bb3811ac217e))
+* **popup:** keep the popup working after a long sleep or a dead battery ([#139](https://github.com/lukassto/zaslon/issues/139)) ([6007cdb](https://github.com/lukassto/zaslon/commit/6007cdb94662f9a2aa6761b0313629133d8a3cc8))
+* **popup:** keep the wait below the host's hook timeout and the reminder alive ([#145](https://github.com/lukassto/zaslon/issues/145)) ([be72684](https://github.com/lukassto/zaslon/commit/be726846357da35ae6766a1ba123668e787a0f95))
+* **popup:** open the session's own window instead of the call's folder ([#146](https://github.com/lukassto/zaslon/issues/146)) ([253c26a](https://github.com/lukassto/zaslon/commit/253c26a31f0bc918d02a776eab3e887b6858d32d))
+* **popup:** raise the session's VS Code window without a session link by default ([#150](https://github.com/lukassto/zaslon/issues/150)) ([bdee404](https://github.com/lukassto/zaslon/commit/bdee404afd5bb8044c322662980f0b722eb2361c))
+* **provenance:** trust values the owner typed in the session ([#130](https://github.com/lukassto/zaslon/issues/130)) ([a4c0de6](https://github.com/lukassto/zaslon/commit/a4c0de69d21cd8884e6b2d28f191b5da8da67460))
+* **secrets:** do not fingerprint public values of a dotenv file ([#129](https://github.com/lukassto/zaslon/issues/129)) ([61d81c2](https://github.com/lukassto/zaslon/commit/61d81c217da837c195b48aeb73ee09d3ecb25c90))
+* **secrets:** do not fingerprint public values of an environment dump ([#141](https://github.com/lukassto/zaslon/issues/141)) ([2c907f1](https://github.com/lukassto/zaslon/commit/2c907f1cd1cdf94126b4f830e2088bac3ae9be86))
+* **secrets:** let the agent read the task output of its own session ([#136](https://github.com/lukassto/zaslon/issues/136)) ([eafa4de](https://github.com/lukassto/zaslon/commit/eafa4de0dc96512bef236a3b0b331a608968732b))
+* **secrets:** never record a dotenv value part that the plain rule would not ([#137](https://github.com/lukassto/zaslon/issues/137)) ([f90fee3](https://github.com/lukassto/zaslon/commit/f90fee3f461ad07dca9c181228399bd5ef072e78))
+* **shell:** do not read a descriptor duplication such as 2&gt;&1 as a file write ([#140](https://github.com/lukassto/zaslon/issues/140)) ([add598d](https://github.com/lukassto/zaslon/commit/add598d4070464cc9304f4571b3de738d7da1ef1))
+
 ## [0.4.1](https://github.com/lukassto/zaslon/compare/v0.4.0...v0.4.1) (2026-12-21)
 
 
