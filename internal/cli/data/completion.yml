@@ -1,0 +1,17 @@
+# What the usage texts do not say about the values of tab completion.
+#
+# flag_kinds names the values of a flag by "command flag". A flag whose usage
+# placeholder is FILE, PATH or DIR needs no entry, and neither does a fixed
+# choice such as user|project|local|managed.
+flag_kinds:
+  taint session: session
+  allow rule: rule
+  audit rule: rule
+
+# positional_kinds names the values of an argument. The key is either the words
+# of a usage line ("grant revoke") or the placeholder that the usage text uses.
+positional_kinds:
+  grant revoke: grant
+  FILE.jsonl: file
+  PATH: file
+  BUNDLE: file

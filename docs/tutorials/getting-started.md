@@ -17,6 +17,8 @@ go build -o ~/.local/bin/zaslon ./cmd/zaslon
 zaslon version
 ```
 
+Optional: tab completion for zsh, bash and fish. In zsh, add `eval "$(zaslon completion zsh)"` to `~/.zshrc` after `compinit`. The other shells and the file-based install are in the [CLI reference](../reference/cli.md#completion). Zaslon never edits your shell files.
+
 The release pipeline also builds archives for Linux, macOS and Windows (amd64 and arm64) with checksums, an SBOM and build provenance attestations, see [supply chain](../explanation/supply-chain.md).
 
 ## 2. See what it stops

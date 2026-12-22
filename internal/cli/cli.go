@@ -44,6 +44,7 @@ func registry(e Env) []entry {
 		{"popup", popupCmd{shared: s}},
 		{"scan-text", scanTextCmd{shared: s}},
 		{"banner", bannerCmd{shared: s}},
+		{"completion", completionCmd{shared: s}},
 		{"version", versionCmd{shared: s}},
 	}
 }
@@ -72,6 +73,9 @@ func Run(ctx context.Context, env Env, args []string) int {
 		return ExitOK
 	case "--version":
 		name = "version"
+	}
+	if name == hiddenComplete {
+		return completeCmd{shared: s}.Run(ctx, args[1:])
 	}
 	idx := slices.IndexFunc(registry(env), func(en entry) bool { return en.name == name })
 	if idx < 0 {
