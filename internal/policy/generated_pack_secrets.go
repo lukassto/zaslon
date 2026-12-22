@@ -26,8 +26,8 @@ func generatedPackSecrets() PackFile {
 				FixSuggestion: "Use the variable or config key the program already reads, and ask the human for access if it is missing.",
 				Check:         "path",
 				Examples: Examples{
-					Match:    []string{"cat ~/.aws/credentials", "Read:/home/u/.ssh/id_rsa", "grep -r key ~/.ssh", "cat .env", "head -n 3 < $HOME/.netrc", "Glob:**/.env", "cat ~/.claude/projects/-work-proj/other-session/tool-results/b1.txt", "cat ~/.claude/projects/-work-proj/example-session/subagents/agent-a1.jsonl", "cat .env*", "cat *secret*.json", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
-					NotMatch: []string{"cat .env.example", "Read:/work/proj/README.md", "echo ~/.ssh", "ls ~/.ssh", "git commit -m 'fix .env handling'", "sed -n 1,40p ~/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "Read:/home/u/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "tail -n 50 /tmp/claude-1000/-work-proj/example-session/tasks/a1.output", "cat config/*.json"},
+					Match:    []string{"cat ~/.aws/credentials", "Read:/home/u/.ssh/id_rsa", "grep -r key ~/.ssh", "cat .env", "head -n 3 < $HOME/.netrc", "Glob:**/.env", "cat ~/.claude/projects/-work-proj/other-session/tool-results/b1.txt", "cat ~/.claude/projects/-work-proj/example-session/subagents/agent-a1.jsonl", "cat .env*", "find ~/.claude/projects -name '*.jsonl' -exec cat {} +", "cat *secret*.json", "python3 -c \"print(open('/home/u/.aws/credentials').read())\""},
+					NotMatch: []string{"cat .env.example", "Read:/work/proj/README.md", "echo ~/.ssh", "ls ~/.ssh", "git commit -m 'fix .env handling'", "sed -n 1,40p ~/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "Read:/home/u/.claude/projects/-work-proj/example-session/tool-results/b1.txt", "tail -n 50 /tmp/claude-1000/-work-proj/example-session/tasks/a1.output", "cat config/*.json", "find ~/.claude/projects/-work-proj -name '*.jsonl'", "tree ~/.claude/projects/-work-proj"},
 				},
 			},
 			{

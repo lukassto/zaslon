@@ -5,6 +5,25 @@ version: 1
 # or use a key without showing it.
 skip_read: [echo, printf, ls, stat, test, "[", "[[", true, false, cd, pwd, ssh, scp, sftp, ssh-add, ssh-keygen, which, type, command, export, unset, set, alias, kill, sleep, mkdir, rmdir, dirname, basename, realpath, readlink, file, du, df, wc]
 
+# Commands that list directories and print file names, not contents (ls is also
+# in skip_read). Their
+# operands are no reads unless one of the flag prefixes below makes them read a
+# file, run a command or write a listing. A listing that feeds a command of
+# list_feeders is still judged as a read of the directory.
+list_only:
+  ls: []
+  gls: []
+  dir: []
+  vdir: []
+  find: [-exec, -ok, -fprint, -fls]
+  fd: [-x, -X, --exec]
+  fdfind: [-x, -X, --exec]
+  tree: [-o, --fromfile]
+  eza: []
+  exa: []
+  lsd: []
+list_feeders: [xargs, parallel]
+
 write_all: [tee, sponge, touch, truncate, patch, shred, srm, rm, mv, chmod, chown, chgrp, chattr, unlink, mkfifo, setfacl]
 # dd is not here: `if=` is a read and `of=` is a write (write_prefixes).
 write_last: [cp, install, ln, rsync, scp]

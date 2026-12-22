@@ -13,7 +13,8 @@ type codeCalls struct {
 }
 
 // newCodeCalls compiles the call names. A name may be dotted (subprocess.run);
-// it matches after any non-identifier character, so io.open matches open.
+// it matches after any non-identifier character except a hyphen, so io.open
+// matches open and a command flag such as find -exec in a string does not.
 func newCodeCalls(file, exec []string) *codeCalls {
 	names := append(append([]string{}, file...), exec...)
 	if len(names) == 0 {
@@ -24,7 +25,7 @@ func newCodeCalls(file, exec []string) *codeCalls {
 		quoted[i] = regexp.QuoteMeta(n)
 	}
 	return &codeCalls{
-		re:   regexp.MustCompile(`(?:^|[^\w$])(` + strings.Join(quoted, "|") + `)\b`),
+		re:   regexp.MustCompile(`(?:^|[^\w$-])(` + strings.Join(quoted, "|") + `)\b`),
 		exec: toSet(exec),
 	}
 }
@@ -55,15 +56,36 @@ func (c *codeCalls) paths(code string) []string {
 		_, isExec := c.exec[code[m[2]:m[3]]]
 		for _, lit := range argLiterals(code, m[1], vars) {
 			if isExec {
+				if proseGlob(lit) && len(strings.Fields(lit)) == 1 {
+					// An argument list does not expand a glob, and a lone word
+					// of a command line is a program name.
+					continue
+				}
 				for _, w := range strings.Fields(lit) {
 					add(strings.Trim(w, `'"`))
 				}
 				continue
 			}
-			add(strings.TrimLeft(lit, "<>+| "))
+			if lit = strings.TrimLeft(lit, "<>+| "); !proseGlob(lit) {
+				add(lit)
+			}
 		}
 	}
 	return out
+}
+
+// extensionDot is a dot that starts a file extension or a dotfile name.
+var extensionDot = regexp.MustCompile(`\.\w`)
+
+// proseGlob reports a literal of a file call that has glob characters but no
+// directory part and no extension: markdown emphasis such as "**Secrets**", a
+// word in a message, not a file. The file calls do not expand globs, so such a
+// literal opens nothing, and the credential catalogue would read it as the glob
+// of every file whose name has that word in it. A glob with a slash or an
+// extension ("config/*.env", "*.env") stays a path. The words of a command line
+// of several words are not filtered: the shell expands them.
+func proseGlob(lit string) bool {
+	return strings.ContainsAny(lit, "*?[") && !strings.ContainsAny(lit, `/\~`) && !extensionDot.MatchString(lit)
 }
 
 // assignedLiterals maps each variable that is assigned a string literal to its
