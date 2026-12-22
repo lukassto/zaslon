@@ -11,6 +11,9 @@
   .z-input:hover {
     border-color: var(--c-text-3);
   }
+  .z-input[data-bad] {
+    border-color: var(--c-deny);
+  }
   .z-input:focus-visible {
     border-color: var(--cmp-focus-ring);
     outline: var(--bw-2) solid var(--cmp-focus-ring);

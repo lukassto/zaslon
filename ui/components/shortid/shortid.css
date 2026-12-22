@@ -1,0 +1,23 @@
+@layer components {
+  .z-shortid {
+    color: var(--c-text-3);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-12);
+    font-variant-ligatures: none;
+    text-align: start;
+  }
+  button.z-shortid:hover,
+  button.z-shortid:focus-visible {
+    color: var(--c-text);
+  }
+  /* The rest of the id is clipped to nothing but stays in the text, so selecting the id and copying it gives all of it. */
+  .z-shortid__rest {
+    clip-path: inset(50%);
+    display: inline-block;
+    height: var(--sz-1);
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: var(--sz-1);
+  }
+}

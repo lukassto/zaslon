@@ -40,9 +40,16 @@ import { ApiError, ROUTES, fill, transport } from './api.js';
  * @property {(body: { pattern: string, note: string, confirm: string }) => Promise<Json>} addTrustedHost
  * @property {(pattern: string) => Promise<Json>} removeTrustedHost
  * @property {(pattern: string, note: string) => Promise<Json>} saveTrustedHostNote
+ * @property {() => Promise<Json>} grants The active and the expired grants with their limits.
+ * @property {(body: GrantRequest) => Promise<Json>} checkGrant What the server says about a grant request, with the rules of the hook. Writes nothing.
+ * @property {(body: GrantRequest & { confirm_forever: boolean, confirm: string }) => Promise<Json>} addGrant A forever grant needs `confirm_forever` (the first yes) and `confirm`, the folder typed again; the server asks both questions again.
+ * @property {(id: string, addSeconds: number) => Promise<Json>} extendGrant
+ * @property {(id: string) => Promise<Json>} revokeGrant
  * @property {() => Promise<Json>} taintedSessions Sessions whose taint state still exists, with the sources that caused it.
  * @property {(id: string, confirm: string) => Promise<{ released: string }>} releaseSession Deletes the taint state, like `zaslon taint clear --session`. No undo.
  */
+
+/** @typedef {{ under: string, globs: string[], for_seconds: number, forever: boolean }} GrantRequest */
 
 /** The server holds no model: it answers a draft request with `available: false`, and the page says so instead of failing silently. */
 const NO_DRAFT = 'Drafting needs the analyst agent, which this server does not offer.';
@@ -89,6 +96,11 @@ export function createAdminHttpApi(options) {
     addTrustedHost: (body) => post(ROUTES.trustedHosts, body),
     removeTrustedHost: (pattern) => post(ROUTES.trustedHostsRemove, { pattern }),
     saveTrustedHostNote: (pattern, note) => put(ROUTES.trustedHostsNote, { pattern, note }),
+    grants: () => get(ROUTES.grants),
+    checkGrant: (body) => post(ROUTES.grantsCheck, body),
+    addGrant: (body) => post(ROUTES.grants, body),
+    extendGrant: (id, addSeconds) => post(ROUTES.grantsExtend, { id, add_seconds: addSeconds }),
+    revokeGrant: (id) => post(ROUTES.grantsRevoke, { id }),
     taintedSessions: () => get(ROUTES.taint),
     releaseSession: (id, confirm) => post(fill(ROUTES.sessionRelease, { id }), { confirm }),
   };

@@ -26,7 +26,7 @@ const enableLines = () => [t('guard.enable.write_actions'), t('guard.enable.audi
  * @property {(message: string, options?: { kind?: 'info' | 'ok' | 'warn' }) => void} toast
  */
 
-/** @typedef {{ title: string, lines?: readonly string[], loosens?: string, never?: string, cta?: string, intro?: Node, warn?: string, extra?: Node, cap?: string, cancelLabel?: string, ready?: () => boolean, validate?: () => string | null | Promise<string | null> }} AskOptions */
+/** @typedef {{ title: string, lines?: readonly string[], loosens?: string, never?: string, cta?: string, intro?: Node, warn?: string, linesLast?: boolean, extra?: Node, cap?: string, cancelLabel?: string, ready?: () => boolean, validate?: () => string | null | Promise<string | null> }} AskOptions */
 
 export class Guard {
   #api;

@@ -8,9 +8,10 @@ import { Loaded, messageOf } from './kit.js';
 import { syncParams } from '../lib/urlstate.js';
 import { needsTab, waiting } from './approvals-needs.js';
 import { trustedTab } from './approvals-trusted.js';
+import { grantsTab } from './approvals-grants.js';
 
 /** Tab ids in order; the label is `approvals.tab.<id>`. */
-export const TABS = Object.freeze(['needs', 'releases', 'typed', 'trusted', 'history']);
+export const TABS = Object.freeze(['needs', 'releases', 'typed', 'trusted', 'grants', 'history']);
 
 const UNDO_MS = 10000;
 const EMPTY_CLI = Object.freeze({ release: 'zaslon allow --dir ~/work/app --for 4h', typed: 'zaslon allow --rule git.push-force --for 24h' });
@@ -114,7 +115,7 @@ function firstTab(params, waitingCount) {
 }
 
 /**
- * Approvals as tabs: Needs you, Releases, Typed approvals, Trusted hosts and History. The tab is in the route
+ * Approvals as tabs: Needs you, Releases, Typed approvals, Trusted hosts, Grants and History. The tab is in the route
  * (`?tab=`) and sets the page header, whose one primary action belongs to the tab. Releases and typed approvals show
  * countdown rings and revoke with undo.
  * @param {import('../app/context.js').AppContext} ctx
@@ -123,6 +124,8 @@ function firstTab(params, waitingCount) {
 export function render(ctx) {
   /** @type {ReturnType<typeof trustedTab> | null} */
   let trusted = null;
+  /** @type {ReturnType<typeof grantsTab> | null} */
+  let grants = null;
   /** @type {string | null} */
   let tab = null;
   let reload = async () => {};
@@ -133,6 +136,8 @@ export function render(ctx) {
     approvals.reset();
     trusted?.destroy();
     trusted = null;
+    grants?.destroy();
+    grants = null;
     const active = items.filter((/** @type {any} */ a) => a.in_force && !approvals.isPending(a.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => Date.parse(a.expires) - Date.parse(b.expires));
     const asking = waiting(taint);
     /** @type {Record<string, () => Node>} */
@@ -141,6 +146,7 @@ export function render(ctx) {
       releases: () => section({ items: active.filter((/** @type {any} */ a) => a.kind === 'release'), cli: EMPTY_CLI.release }),
       typed: () => section({ items: active.filter((/** @type {any} */ a) => a.kind !== 'release'), cli: EMPTY_CLI.typed }),
       trusted: () => (trusted = trustedTab(ctx)).el,
+      grants: () => (grants = grantsTab(ctx)).el,
       history: () => historyOf(history.filter((/** @type {any} */ h) => !approvals.isPending(h.id))),
     };
     tab ??= firstTab(ctx.params, asking.length);
@@ -150,6 +156,7 @@ export function render(ctx) {
       if (id === 'needs') return asking.length ? ui.Button({ label: t('approvals.needs.review'), variant: 'primary', onClick: () => ctx.go('sessions', { session: asking[0].id }) }) : undefined;
       if (id === 'releases') return ui.Button({ label: t('approvals.new_release'), variant: 'primary', write: true, onClick: () => newRelease(ctx, live.reload) });
       if (id === 'trusted') return ui.Button({ label: t('trusted.add'), variant: 'primary', write: true, onClick: () => void trusted?.add() });
+      if (id === 'grants') return ui.Button({ label: t('grants.add'), variant: 'primary', write: true, onClick: () => void grants?.add() });
       return undefined;
     };
     const show = (/** @type {string} */ id) => {
@@ -158,6 +165,7 @@ export function render(ctx) {
     };
     const open = (/** @type {string} */ id) => {
       if (id !== 'trusted') trusted?.destroy();
+      if (id !== 'grants') grants?.destroy();
       tab = id;
       syncParams('approvals', { tab: id });
       show(id);
@@ -173,6 +181,7 @@ export function render(ctx) {
     destroy() {
       approvals.destroy();
       trusted?.destroy();
+      grants?.destroy();
     },
   };
 }

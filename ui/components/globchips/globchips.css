@@ -1,0 +1,42 @@
+@layer components {
+  .z-globchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-8);
+  }
+  .z-globchips:empty {
+    display: none;
+  }
+  .z-globchips__chip {
+    align-items: center;
+    background: var(--c-surface-2);
+    border-radius: var(--r-pill);
+    color: var(--c-text);
+    display: inline-flex;
+    font-family: var(--ff-mono);
+    font-size: var(--fs-13);
+    gap: var(--sp-4);
+    height: var(--sz-control-sm);
+    padding: 0 var(--sp-12);
+  }
+  .z-globchips__chip[data-state~="removable"] {
+    padding-inline-end: var(--sp-4);
+  }
+  .z-globchips__remove {
+    border-radius: var(--r-pill);
+    color: var(--c-text-3);
+    display: inline-grid;
+    height: var(--sz-20);
+    place-items: center;
+    width: var(--sz-20);
+  }
+  .z-globchips__remove:hover,
+  .z-globchips__remove:focus-visible {
+    background: var(--c-row-hover);
+    color: var(--c-text);
+  }
+  .z-globchips__remove .z-icon {
+    height: var(--sz-12);
+    width: var(--sz-12);
+  }
+}

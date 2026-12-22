@@ -17,6 +17,14 @@
     color: var(--c-allow);
     font-size: var(--fs-12);
   }
+  .z-text[data-tone="warn"] {
+    color: var(--c-ask);
+    font-size: var(--fs-12);
+  }
+  .z-text[data-tone="bad"] {
+    color: var(--c-deny);
+    font-size: var(--fs-12);
+  }
   .z-text[data-tone="accent"] {
     color: var(--c-text);
   }

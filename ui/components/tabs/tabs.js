@@ -62,5 +62,7 @@ export function Tabs({ items, value, onChange, dir = 'row' }) {
     });
   });
   paint();
+  // The first layout runs before the tabs are in the page and measures zero; measure again once they have a size.
+  if (typeof ResizeObserver === 'function') new ResizeObserver(layout).observe(el);
   return { el, set, value: () => current, layout };
 }

@@ -31,6 +31,8 @@ import { Feedrow } from './components/feedrow/index.js';
 import { Field } from './components/field/index.js';
 import { Filterbar } from './components/filterbar/index.js';
 import { Form, FormRow, FormSection, FormStatic } from './components/formrow/index.js';
+import { Globchips } from './components/globchips/index.js';
+import { Grantrow, GrantrowHead } from './components/grantrow/index.js';
 import { Heading } from './components/heading/index.js';
 import { Historyrow } from './components/historyrow/index.js';
 import { Hourbars } from './components/hourbars/index.js';
@@ -63,6 +65,7 @@ import { Section } from './components/section/index.js';
 import { Segmented } from './components/segmented/index.js';
 import { SessionList } from './components/sessionlist/index.js';
 import { Shell } from './components/shell/index.js';
+import { Shortid } from './components/shortid/index.js';
 import { Sidebar } from './components/sidebar/index.js';
 import { StatusBar } from './components/statusbar/index.js';
 import { PageHeader } from './components/pageheader/index.js';
@@ -81,8 +84,8 @@ import { Toasts } from './components/toast/index.js';
 
 export const ui = Object.freeze({
   Allclear, Approvalrow, Badge, Banner, Breakdown, Bullets, Button, Card, Chart, Check, Checkrow, Chip, Cli, Codeblock, Colortoken, Console, Datagrid, Dialog,
-  Drawer, Dropzone, Editor, Empty, Explain, Facts, Feed, Feedrow, Field, Filterbar, Form, FormRow, FormSection, FormStatic, Heading, Historyrow, Hostrow, HostrowHead, Hourbars,
+  Drawer, Dropzone, Editor, Empty, Explain, Facts, Feed, Feedrow, Field, Filterbar, Form, FormRow, FormSection, FormStatic, Globchips, Grantrow, GrantrowHead, Heading, Historyrow, Hostrow, HostrowHead, Hourbars,
   Icon, IconButton, Input, Kbd, Lanes, Layerlist, Link, LiveDot, Logo, LogoName, Logview, Menu, Nav, NeedCard, Needrow, NeedStack, Notice, PageHeader, Palette, Picklist, Pill, Presettile, Quickchip,
-  Resolved, Ring, Schematree, Section, Segmented, SessionList, Shell, Sidebar, Skeleton, Spacer, Stack, StatRow, StatusBar, Swatchrow, Switch, Table,
+  Resolved, Ring, Schematree, Section, Segmented, SessionList, Shell, Shortid, Sidebar, Skeleton, Spacer, Stack, StatRow, StatusBar, Swatchrow, Switch, Table,
   Tabs, Tag, Text, Themepreview, Toasts,
 });

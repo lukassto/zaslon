@@ -1,6 +1,6 @@
 import { h } from '../../lib/dom.js';
 
-export const TONES = Object.freeze({ default: 1, dim: 1, note: 1, ok: 1, accent: 1 });
+export const TONES = Object.freeze({ default: 1, dim: 1, note: 1, ok: 1, warn: 1, bad: 1, accent: 1 });
 export const TAGS = Object.freeze({ span: 1, p: 1, code: 1, h3: 1 });
 
 /**

@@ -11,6 +11,7 @@ export const LOCK_MS = 1500;
  * @property {string} title
  * @property {readonly string[]} [lines]
  * @property {string} [loosens] What this loosens in policy; marks the dialog as a loosening one.
+ * @property {boolean} [linesLast] Puts `lines` after the warning instead of before the intro.
  * @property {Node} [intro] Content before the warning, for a summary that the warning then qualifies.
  * @property {string} [warn] A warning in the loosening style without the lead-in of `loosens`; also marks the dialog.
  * @property {string} [never] What is never lowered.
@@ -24,13 +25,15 @@ export const LOCK_MS = 1500;
  * @property {() => boolean} [ready] Keeps the confirm button off while it says false. It is asked again after the lock ends and on every input inside the dialog, so a typed confirmation can unlock it.
  */
 
-/** @param {Pick<DialogProps, 'title' | 'lines' | 'intro' | 'warn' | 'loosens' | 'never' | 'grace' | 'extra' | 'cap'> & { error: Node }} p */
-function dialogBody({ title, lines, intro, warn, loosens, never, grace, extra, cap, error }) {
+/** @param {Pick<DialogProps, 'title' | 'lines' | 'intro' | 'warn' | 'loosens' | 'never' | 'grace' | 'extra' | 'cap' | 'linesLast'> & { error: Node }} p */
+function dialogBody({ title, lines, linesLast, intro, warn, loosens, never, grace, extra, cap, error }) {
+  const list = lines?.length ? h('ul', { class: 'z-dialog__lines' }, lines.map((l) => h('li', { text: l }))) : null;
   return h('div', { class: 'z-dialog__body' }, [
     h('h2', { text: title }),
-    lines?.length ? h('ul', { class: 'z-dialog__lines' }, lines.map((l) => h('li', { text: l }))) : null,
+    linesLast ? null : list,
     intro,
     warn ? h('p', { class: 'z-dialog__warn', text: warn }) : null,
+    linesLast ? list : null,
     loosens ? h('p', { class: 'z-dialog__warn' }, [t('dialog.loosens'), loosens]) : null,
     never ? h('p', { class: 'z-dialog__never' }, [h('strong', { text: t('dialog.never_lowered') }), never]) : null,
     grace ? h('p', { class: 'z-dialog__grace', text: grace }) : null,
@@ -55,14 +58,14 @@ function enterConfirms(el, confirm) {
  * @param {DialogProps} props
  * @returns {{ el: HTMLDialogElement, show: () => Promise<boolean>, confirm: HTMLButtonElement, cancel: HTMLButtonElement, refresh: () => void }}
  */
-export function Dialog({ title, lines, intro, warn, loosens, never, grace, cap, extra, validate, cta = t('common.confirm'), cancelLabel = t('common.cancel'), lockMs = LOCK_MS, ready = () => true }) {
+export function Dialog({ title, lines, linesLast, intro, warn, loosens, never, grace, cap, extra, validate, cta = t('common.confirm'), cancelLabel = t('common.cancel'), lockMs = LOCK_MS, ready = () => true }) {
   const error = h('p', { class: 'z-dialog__error', attrs: { role: 'alert' } });
   const confirm = Button({ label: cta, variant: 'primary', fill: true, disabled: true });
   confirm.classList.add('z-dialog__confirm');
   setLocal(confirm, 'lock', `${lockMs}ms`);
   const cancel = Button({ label: cancelLabel, variant: 'ghost' });
   const el = h('dialog', { class: 'z-dialog', data: { state: loosens || warn ? 'loosen' : undefined } }, [
-    dialogBody({ title, lines, intro, warn, loosens, never, grace, extra, cap, error }),
+    dialogBody({ title, lines, linesLast, intro, warn, loosens, never, grace, extra, cap, error }),
     h('div', { class: 'z-dialog__foot' }, [cancel, confirm]),
   ]);
 

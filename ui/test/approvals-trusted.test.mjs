@@ -45,7 +45,7 @@ async function stepOne(/** @type {string} */ pattern, /** @type {string} */ note
 
 test('asks: the tabs are in the order of the page and Needs you carries the count', async () => {
   const page = await open(adminContext());
-  assert.deepEqual(tabLabels(page.el), ['Needs you1', 'Releases', 'Typed approvals', 'Trusted hosts', 'History']);
+  assert.deepEqual(tabLabels(page.el), ['Needs you1', 'Releases', 'Typed approvals', 'Trusted hosts', 'Grants', 'History']);
   assert.equal($(page.el, '.z-tabs__tab[aria-selected="true"]').textContent, 'Needs you1', 'a waiting session opens Needs you');
   assert.match(page.el.textContent ?? '', /s-c2e8f1 · ~\/work\/infra-k8s · 14 calls/);
   assert.match(page.el.textContent ?? '', /Fetched web content \(docs\.example\.org\)/);

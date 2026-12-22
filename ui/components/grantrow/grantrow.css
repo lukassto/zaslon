@@ -1,0 +1,128 @@
+@layer components {
+  .z-grantrow {
+    align-items: center;
+    border-block-end: var(--bw-1) solid var(--c-border-subtle);
+    column-gap: var(--sp-16);
+    display: grid;
+    grid-template-columns: minmax(var(--sz-130), var(--sz-190)) var(--sz-70) minmax(0, 1fr) var(--sz-190) var(--sz-150) var(--sz-150) var(--sz-34);
+    min-height: var(--sz-48);
+    padding-inline: var(--sp-8);
+    transition: opacity var(--dur-mid), translate var(--dur-mid) var(--ease-out), background var(--dur-fast);
+  }
+  .z-grantrow:hover,
+  .z-grantrow:focus-within {
+    background: var(--c-row-hover);
+  }
+  .z-grantrow[data-state~="head"] {
+    color: var(--c-text-3);
+    font-size: var(--fs-12);
+    font-weight: var(--fw-500);
+    min-height: var(--sz-32);
+  }
+  .z-grantrow[data-state~="head"]:hover {
+    background: transparent;
+  }
+  .z-grantrow[data-state~="leaving"] {
+    opacity: 0;
+    translate: var(--sp-16) 0;
+  }
+  .z-grantrow[data-state~="new"] {
+    animation: z-grantrow-new var(--dur-drawer) var(--ease-out);
+    background: var(--c-row-hover);
+  }
+  .z-grantrow[data-state~="expired"] > :not(.z-menu) {
+    opacity: var(--op-6);
+  }
+  .z-grantrow .z-menu {
+    justify-self: end;
+  }
+  .z-grantrow .z-menu [data-menu] {
+    opacity: var(--op-6);
+    transition: opacity var(--dur-fast);
+  }
+  .z-grantrow:hover .z-menu [data-menu],
+  .z-grantrow .z-menu [data-menu]:focus-visible,
+  .z-grantrow .z-menu[data-state~="open"] [data-menu] {
+    opacity: 1;
+  }
+  .z-grantrow__scope {
+    font-family: var(--ff-mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-grantrow[data-state~="head"] .z-grantrow__scope {
+    font-family: var(--ff-ui);
+  }
+  .z-grantrow__globs {
+    color: var(--c-text-2);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-13);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-grantrow[data-state~="head"] .z-grantrow__globs {
+    font-family: var(--ff-ui);
+  }
+  .z-grantrow__used,
+  .z-grantrow__rel {
+    color: var(--c-text-3);
+    font-size: var(--fs-13);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .z-grantrow__lowers {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+  .z-grantrow__ends {
+    display: grid;
+    gap: var(--sp-4);
+    min-width: 0;
+  }
+  .z-grantrow__abs {
+    color: var(--c-text-3);
+    font-family: var(--ff-mono);
+    font-size: var(--fs-12);
+  }
+  .z-grantrow .z-tag {
+    justify-self: start;
+    margin: 0;
+  }
+  @keyframes z-grantrow-new {
+    from {
+      background: var(--c-row-hover);
+    }
+  }
+  /* A narrow page column drops what the folder, the globs and the dates already say. */
+  @container view (max-width: 980px) {
+    .z-grantrow {
+      grid-template-columns: minmax(var(--sz-130), var(--sz-190)) var(--sz-70) minmax(0, 1fr) var(--sz-140) var(--sz-140) var(--sz-34);
+    }
+    .z-grantrow__lowers {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .z-grantrow {
+      grid-template-columns: minmax(0, 1fr) var(--sz-34);
+      padding-block: var(--sp-8);
+      row-gap: var(--sp-4);
+    }
+    .z-grantrow .z-menu {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .z-grantrow__globs {
+      grid-column: 1 / -1;
+    }
+    .z-grantrow__used,
+    .z-grantrow[data-state~="head"] {
+      display: none;
+    }
+  }
+}
