@@ -32,6 +32,8 @@ func (c grantCmd) Run(_ context.Context, args []string) int {
 		return c.list(args[1:])
 	case "revoke":
 		return c.revoke(args[1:])
+	case "extend":
+		return c.extend(args[1:])
 	case "-h", "--help", "help":
 		c.print(c.Out, "cli.usage.grant")
 		return ExitOK
@@ -86,9 +88,10 @@ func (c grantCmd) add(args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
+	svc.By = "cli"
 	plan, err := svc.Prepare(app.PathGrantRequest{Under: f.under, Globs: f.globs, TTL: f.ttl, Forever: f.forever})
 	if err != nil {
-		return c.failGrant(err, cfg, svc.Config)
+		return c.failGrant(err, cfg, svc.Config, "")
 	}
 	sv, err := c.grantView()
 	if err != nil {
@@ -132,7 +135,7 @@ func (c grantCmd) commit(sv *steps.View, svc app.GrantService, plan app.GrantPla
 	if err != nil {
 		sv.Fail(c.Msg.Text("cli.grant.step_failed"))
 		sv.End()
-		return c.failGrant(err, cfg, svc.Config)
+		return c.failGrant(err, cfg, svc.Config, "")
 	}
 	sv.Finish(stepGrantWrite, steps.OK, g.ID)
 	sv.End()
@@ -177,6 +180,9 @@ func (c grantCmd) grantPreview(sv *steps.View, plan app.GrantPlan) {
 	for _, r := range rows {
 		c.line(c.Out, sv.Row(steps.OK, r[0], r[1], width))
 	}
+	if len(plan.Broad) > 0 {
+		c.line(c.Out, sv.Row(steps.Warn, c.Msg.Text("cli.grant.row.warning"), c.Msg.Text("cli.grant.warn.broad", "globs", strings.Join(plan.Broad, ", ")), width))
+	}
 	c.line(c.Out, "")
 }
 
@@ -209,7 +215,7 @@ func (c grantCmd) list(args []string) int {
 	}
 	list, pruned, err := svc.List()
 	if err != nil {
-		return c.failGrant(err, cfg, svc.Config)
+		return c.failGrant(err, cfg, svc.Config, "")
 	}
 	sv, err := c.grantView()
 	if err != nil {
@@ -255,19 +261,75 @@ func (c grantCmd) revoke(args []string) int {
 	if err != nil {
 		return c.fail(err)
 	}
-	if _, err := svc.Revoke(fs.Arg(0)); err != nil {
-		if errors.Is(err, grant.ErrNotFound) {
-			c.printf(c.Err, "cli.grant.err.not_found", "id", fs.Arg(0))
-			return ExitFail
-		}
-		return c.failGrant(err, cfg, svc.Config)
+	svc.By = "cli"
+	g, err := svc.Revoke(fs.Arg(0))
+	if err != nil {
+		return c.failGrant(err, cfg, svc.Config, fs.Arg(0))
 	}
-	c.printf(c.Out, "cli.grant.revoked", "id", fs.Arg(0))
+	c.printf(c.Out, "cli.grant.revoked", "id", g.ID)
+	return ExitOK
+}
+
+// extendFlags are the arguments of `grant extend`.
+type extendFlags struct {
+	id  string
+	add time.Duration
+}
+
+// parseExtend reads the id and --for in any order.
+func (c grantCmd) parseExtend(args []string) (f extendFlags, done bool, code int) {
+	fs := c.newFlags("grant extend")
+	fs.DurationVar(&f.add, "for", 0, "")
+	for {
+		if d, code := c.parse(fs, args, "cli.usage.grant"); d {
+			return f, true, code
+		}
+		if fs.NArg() == 0 {
+			break
+		}
+		if f.id != "" {
+			return f, true, c.usageError("cli.usage.grant", "")
+		}
+		f.id, args = fs.Arg(0), fs.Args()[1:]
+	}
+	if f.id == "" || f.add <= 0 {
+		return f, true, c.usageError("cli.usage.grant", "")
+	}
+	return f, false, ExitOK
+}
+
+// extend is `grant extend ID --for D`: it moves the end of a timed grant. It
+// weakens the guard like creating one, so it refuses in an agent session and
+// asks the same way.
+func (c grantCmd) extend(args []string) int {
+	f, done, code := c.parseExtend(args)
+	if done {
+		return code
+	}
+	id, add := f.id, f.add
+	cfg := c.guardConfig()
+	if c.refuseAgent("grant", cfg) {
+		return ExitFail
+	}
+	svc, err := c.grantService(cfg)
+	if err != nil {
+		return c.fail(err)
+	}
+	svc.By = "cli"
+	detail := c.Msg.Text("cli.presence.text.grant_extend", "id", id, "ttl", shortDuration(add))
+	if !c.ttyWeakenFor("grant", detail, "cli.grant.confirm_extend") {
+		return ExitFail
+	}
+	g, err := svc.Extend(id, add)
+	if err != nil {
+		return c.failGrant(err, cfg, svc.Config, id)
+	}
+	c.printf(c.Out, "cli.grant.extended", "id", g.ID, "until", g.Expires)
 	return ExitOK
 }
 
 // failGrant words an error of the service and returns the exit code.
-func (c grantCmd) failGrant(err error, cfg config.Config, gc grant.Config) int {
+func (c grantCmd) failGrant(err error, cfg config.Config, gc grant.Config, id string) int {
 	var se *grant.ScopeError
 	var ge *grant.GlobError
 	var ee *grant.ExpiryError
@@ -278,6 +340,7 @@ func (c grantCmd) failGrant(err error, cfg config.Config, gc grant.Config) int {
 		c.printf(c.Err, "cli.grant.err.glob."+ge.Reason, "glob", ge.Glob)
 	case errors.As(err, &ee):
 		c.printf(c.Err, "cli.grant.err.expiry", "min", ee.Min.String(), "max", ee.Max.String())
+	case c.failByID(err, id):
 	case errors.Is(err, grant.ErrCorrupt):
 		c.printf(c.Err, "cli.grant.err.corrupt", "path", c.grantPath(cfg, gc))
 	case errors.Is(err, grant.ErrFull):
@@ -286,4 +349,25 @@ func (c grantCmd) failGrant(err error, cfg config.Config, gc grant.Config) int {
 		return c.fail(err)
 	}
 	return ExitFail
+}
+
+// failByID words the errors that name a grant by its id, and says whether err was one.
+func (c grantCmd) failByID(err error, id string) bool {
+	keys := []struct {
+		err error
+		key string
+	}{
+		{grant.ErrNotFound, "cli.grant.err.not_found"},
+		{grant.ErrAmbiguous, "cli.grant.err.ambiguous"},
+		{grant.ErrForever, "cli.grant.err.forever_extend"},
+		{grant.ErrExpired, "cli.grant.err.expired"},
+		{grant.ErrAtLimit, "cli.grant.err.at_limit"},
+	}
+	for _, k := range keys {
+		if errors.Is(err, k.err) {
+			c.printf(c.Err, k.key, "id", id)
+			return true
+		}
+	}
+	return false
 }

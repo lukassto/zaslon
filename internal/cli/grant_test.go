@@ -75,6 +75,12 @@ func TestGrantListPrunesExpired(t *testing.T) {
 	h.run("grant", "add", "a.md", "--under", scope, "--for", "1h")
 	h.env.Now = func() time.Time { return time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC) }
 	h.run("grant", "list")
+	h.mustContain("list", h.out.String(), "no grants in force")
+	h.mustNotContain("list", h.out.String(), "removed")
+	// The ended grant stays in the file for the dashboard, until the retention is over.
+	h.env.Now = func() time.Time { return time.Date(2027, 1, 20, 12, 0, 0, 0, time.UTC) }
+	h.out.Reset()
+	h.run("grant", "list")
 	h.mustContain("list", h.out.String(), "no grants in force", "1 expired grant(s) removed")
 }
 
@@ -201,4 +207,49 @@ func TestDoctorWarnsAboutAGrantsFileItCannotTrust(t *testing.T) {
 	h.mustContain("doctor", h.out.String(), "Grants", "cannot be trusted", "no grant applies")
 	h.run("grant", "list")
 	h.mustContain("list", h.errb.String(), "cannot be trusted")
+}
+
+func TestGrantRevokeAndExtendTakeAUniqueIDPrefix(t *testing.T) {
+	t.Parallel()
+	h, scope := grantHarness(t)
+	h.run("grant", "add", "AGENTS.md", "--under", scope, "--for", "2h")
+	id := between(t, string(h.fs.files[h.grantsFile()]), `"id": "`, `"`)
+	if len(id) != 16 {
+		t.Fatalf("a new id has 16 characters, got %q", id)
+	}
+	h.out.Reset()
+	if code := h.run("grant", "extend", id[:7], "--for", "1h"); code != ExitOK {
+		t.Fatalf("extend by prefix: exit %d %s", code, h.errb)
+	}
+	h.mustContain("extend", h.out.String(), "grant "+id+" now ends 2026-12-01T15:00:00Z")
+	if code := h.run("grant", "extend", id[:6], "--for", "1h"); code != ExitFail {
+		t.Errorf("a 6 character prefix named a grant: exit %d", code)
+	}
+	if code := h.run("grant", "extend", id, "--for", "200h"); code != ExitFail {
+		t.Errorf("an extension beyond 7 days from now: exit %d", code)
+	}
+	h.out.Reset()
+	if code := h.run("grant", "revoke", id[:7]); code != ExitOK {
+		t.Fatalf("revoke by prefix: exit %d %s", code, h.errb)
+	}
+	h.mustContain("revoke", h.out.String(), "grant "+id+" revoked")
+}
+
+func TestGrantExtendIsRefusedInAnAgentSessionAndForForever(t *testing.T) {
+	t.Parallel()
+	h, scope := grantHarness(t)
+	h.run("grant", "add", "a.md", "--under", scope, "--for", "2h")
+	id := between(t, string(h.fs.files[h.grantsFile()]), `"id": "`, `"`)
+	h.vars["CLAUDECODE"] = "1"
+	if code := h.run("grant", "extend", id, "--for", "1h"); code != ExitFail {
+		t.Errorf("agent session: exit %d", code)
+	}
+	h.mustContain("stderr", h.errb.String(), "agent")
+}
+
+func TestGrantPreviewWarnsAboutBroadGlobs(t *testing.T) {
+	t.Parallel()
+	h, scope := grantHarness(t)
+	h.run("grant", "add", "*.md", "--under", scope, "--for", "1h")
+	h.mustContain("preview", h.out.String(), "Warning", "*.md name no file")
 }

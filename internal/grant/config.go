@@ -29,7 +29,12 @@ type Config struct {
 	IDLength  int    `yaml:"id_length"`
 	MaxActive int    `yaml:"max_active"`
 	Expiry    Expiry `yaml:"expiry"`
-	Globs     Globs  `yaml:"globs"`
+	// Retain bounds how long and how many expired grants stay in the file so a
+	// client can show them.
+	Retain Retain `yaml:"retain"`
+	// MinPrefix is the shortest id prefix that names a grant.
+	MinPrefix int   `yaml:"min_prefix"`
+	Globs     Globs `yaml:"globs"`
 	// Rules are the rules a grant may relax.
 	Rules []Rule `yaml:"rules"`
 	// NeverPrefixes name the rules that can never be on the list.
@@ -43,6 +48,13 @@ type Expiry struct {
 	Default time.Duration `yaml:"default"`
 	Min     time.Duration `yaml:"min"`
 	Max     time.Duration `yaml:"max"`
+}
+
+// Retain says how long expired grants stay in the file for display. They never
+// relax anything: only an active grant is matched.
+type Retain struct {
+	ExpiredFor time.Duration `yaml:"expired_for"`
+	ExpiredMax int           `yaml:"expired_max"`
 }
 
 // Globs bounds the path globs of a grant.
@@ -96,8 +108,12 @@ func (c Config) badNames() string {
 func (c Config) badLimits() string {
 	e := c.Expiry
 	switch {
-	case c.IDLength < 6 || c.IDLength > 32:
-		return "id_length must be between 6 and 32"
+	case c.IDLength < 8 || c.IDLength > 32:
+		return "id_length must be between 8 and 32"
+	case c.MinPrefix < 4 || c.MinPrefix > c.IDLength:
+		return "min_prefix must be between 4 and id_length"
+	case c.Retain.ExpiredFor < 0 || c.Retain.ExpiredMax < 0:
+		return "retain must not be negative"
 	case c.MaxActive < 1 || c.Globs.Max < 1 || c.Globs.MaxBytes < 1:
 		return "max_active and the glob limits must be positive"
 	case e.Min <= 0 || e.Default < e.Min || e.Max < e.Default:

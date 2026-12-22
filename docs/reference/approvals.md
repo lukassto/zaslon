@@ -103,7 +103,7 @@ What a grant lowers is a list in the binary: the rule `persistence.config-file-w
 - a read, and every call of a session that saw untrusted content
 - the grants file itself, which the guard protects like the approvals file
 
-A grant expires after at most seven days unless it is `--forever`, which needs two confirmations on a terminal. The grants file is read as a whole: a file that does not parse, has an unknown field or holds a grant that does not match its id counts as no grants, and `zaslon doctor` warns. A grant runs only through `zaslon grant`, which refuses to run in an agent session and is denied by the guard when an agent tries it.
+A grant expires after at most seven days unless it is `--forever`, which needs two confirmations on a terminal. The grants file is read as a whole: a file that does not parse, has an unknown field or holds a grant that does not match its id counts as no grants, and `zaslon doctor` warns. The dashboard has a Grants tab that creates, extends and revokes grants through the same service, with the same checks and the same two questions for a forever grant, see [the dashboard API](dashboard-api.md#grants). An id is 16 hexadecimal characters, older files hold 8 and stay valid, and a command or the dashboard shows and accepts the first seven. A grant that was extended keeps its id. Grants are made and changed only through `zaslon grant` or the dashboard. `zaslon grant` refuses to run in an agent session and is denied by the guard when an agent tries it.
 
 ## Classifying a tool
 

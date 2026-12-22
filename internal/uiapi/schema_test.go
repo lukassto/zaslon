@@ -110,7 +110,7 @@ func TestTypesMatchSchema(t *testing.T) {
 
 func zeroDocs() map[string]any {
 	return map[string]any{
-		"Count": Count{}, "Bucket": Bucket{}, "Breakdown": Breakdown{}, "IndexStatus": IndexStatus{}, "SessionInfo": SessionInfo{}, "Event": Event{},
+		"Count": Count{}, "Bucket": Bucket{}, "GrantList": GrantList{Items: []GrantItem{}}, "GrantCheckResult": GrantCheckResult{}, "GrantAdd": GrantAdd{}, "GrantExtend": GrantExtend{}, "GrantRef": GrantRef{}, "GrantResult": GrantResult{}, "GrantRevoked": GrantRevoked{}, "GrantCheck": GrantCheck{}, "Breakdown": Breakdown{}, "IndexStatus": IndexStatus{}, "SessionInfo": SessionInfo{}, "Event": Event{},
 		"Totals": Totals{}, "Day": Day{}, "Overview": Overview{}, "NeedItem": NeedItem{}, "NeedsYou": NeedsYou{}, "ActivityList": ActivityList{},
 		"EventDetail": EventDetail{}, "SessionRow": SessionRow{}, "SessionList": SessionList{}, "SessionDetail": SessionDetail{},
 		"ApprovalItem": ApprovalItem{}, "ApprovalHistoryItem": ApprovalHistoryItem{}, "ApprovalList": ApprovalList{}, "ApprovalResult": ApprovalResult{}, "Revoked": Revoked{},

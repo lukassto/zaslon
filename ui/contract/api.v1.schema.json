@@ -4092,6 +4092,391 @@
         "released",
         "grace_expires"
       ]
+    },
+    "GrantItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "scope_dir": {
+          "type": "string"
+        },
+        "globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lowers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "config",
+              "instructions"
+            ]
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "created": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "string"
+        },
+        "forever": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "expired"
+          ]
+        },
+        "last_used": {
+          "type": "string"
+        },
+        "uses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "scope_dir",
+        "globs",
+        "lowers",
+        "rules",
+        "created",
+        "expires",
+        "forever",
+        "state",
+        "last_used",
+        "uses",
+        "total_seconds"
+      ]
+    },
+    "GrantLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "default_seconds",
+        "min_seconds",
+        "max_seconds"
+      ]
+    },
+    "GrantList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GrantItem"
+          }
+        },
+        "expired": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GrantItem"
+          }
+        },
+        "problem": {
+          "type": "string"
+        },
+        "limits": {
+          "$ref": "#/$defs/GrantLimits"
+        },
+        "suggest_scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "items",
+        "expired",
+        "problem",
+        "limits",
+        "suggest_scopes"
+      ]
+    },
+    "GrantCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "under": {
+          "type": "string"
+        },
+        "globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "for_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "forever": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "under",
+        "globs",
+        "for_seconds",
+        "forever"
+      ]
+    },
+    "GrantScopeCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "display": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "projects": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wide": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "display",
+        "dir",
+        "reason",
+        "projects",
+        "wide"
+      ]
+    },
+    "GrantGlobCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "glob": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "glob",
+        "reason"
+      ]
+    },
+    "GrantCheckResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "#/$defs/GrantScopeCheck"
+        },
+        "globs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GrantGlobCheck"
+          }
+        },
+        "globs_issue": {
+          "type": "string"
+        },
+        "broad": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lifetime_reason": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "string"
+        },
+        "forever": {
+          "type": "boolean"
+        },
+        "lowers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ok",
+        "scope",
+        "globs",
+        "globs_issue",
+        "broad",
+        "lifetime_reason",
+        "expires",
+        "forever",
+        "lowers",
+        "rules"
+      ]
+    },
+    "GrantAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "under": {
+          "type": "string"
+        },
+        "globs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "for_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "forever": {
+          "type": "boolean"
+        },
+        "confirm_forever": {
+          "type": "boolean"
+        },
+        "confirm": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "under",
+        "globs",
+        "for_seconds",
+        "forever",
+        "confirm_forever",
+        "confirm"
+      ]
+    },
+    "GrantExtend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "add_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "add_seconds"
+      ]
+    },
+    "GrantRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "GrantResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grant": {
+          "$ref": "#/$defs/GrantItem"
+        },
+        "grace_expires": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "grant",
+        "grace_expires"
+      ]
+    },
+    "GrantRevoked": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revoked": {
+          "type": "string"
+        },
+        "grace_expires": {
+          "oneOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "revoked",
+        "grace_expires"
+      ]
     }
   }
 }

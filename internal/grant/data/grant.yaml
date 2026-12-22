@@ -3,8 +3,15 @@
 # widen what a grant may relax.
 
 file_name: grants.json
-id_length: 8              # hex characters of a grant id
-max_active: 20            # grants in the file, expired ones are pruned on every write
+id_length: 16             # hex characters of a new grant id. Ids of 8 from older files stay valid
+min_prefix: 7             # shortest id prefix a command or the dashboard accepts
+max_active: 20            # grants in force at once
+
+# Expired grants stay in the file for a while so the dashboard can list them.
+# They relax nothing. Older or surplus ones are pruned on every write.
+retain:
+  expired_for: 168h
+  expired_max: 10
 
 expiry:
   default: 2h

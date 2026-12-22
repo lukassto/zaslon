@@ -339,6 +339,51 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/grants",
+      "request": null,
+      "response": "GrantList",
+      "write": false,
+      "presence": false,
+      "summary": "The scoped grants in force (soonest end first, forever last), the ended ones the file still holds for display, the bounds of a lifetime and the folders of earlier grants. A grants file that cannot be trusted is reported in problem."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/grants/check",
+      "request": "GrantCheck",
+      "response": "GrantCheckResult",
+      "write": false,
+      "presence": false,
+      "summary": "Judge a grant with the checks of zaslon grant add: the folder, each glob and the lifetime, with a refusal code for each, a warning for globs that name no file, and what the grant would lower. Writes nothing."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/grants",
+      "request": "GrantAdd",
+      "response": "GrantResult",
+      "write": true,
+      "presence": true,
+      "summary": "Create a grant. The server prepares it again with the checks of the command line. A forever grant needs confirm_forever and confirm equal to the typed folder, and is refused without both."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/grants/extend",
+      "request": "GrantExtend",
+      "response": "GrantResult",
+      "write": true,
+      "presence": true,
+      "summary": "Move the end of a timed grant by add_seconds, counted from its current end and never past 7 days from now. Refused for a forever or an ended grant. id may be a unique prefix of at least 7 characters."
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/grants/revoke",
+      "request": "GrantRef",
+      "response": "GrantRevoked",
+      "write": true,
+      "presence": false,
+      "summary": "End a grant now. id may be a unique prefix of at least 7 characters. The page waits for its undo window before it sends this, so there is no undo route."
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/taint",
       "request": null,
       "response": "TaintList",

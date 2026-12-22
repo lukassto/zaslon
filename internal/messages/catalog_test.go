@@ -192,7 +192,7 @@ func dynamicKeys(t *testing.T) []string {
 		"cli.audit.bundle_trust_pinned", "cli.audit.bundle_trust_named", "cli.audit.bundle_trust_unsigned", "cli.audit.export_none",
 		"cli.audit.export_uncovered", "cli.audit.export_mismatch", "cli.audit.export_too_large",
 		// Scoped grants: the refusal is chosen by the reason code of the scope or glob error.
-		"cli.grant.confirm", "cli.grant.err.scope.empty", "cli.grant.err.scope.relative", "cli.grant.err.scope.escape", "cli.grant.err.scope.missing",
+		"cli.grant.confirm", "cli.grant.confirm_extend", "cli.grant.err.not_found", "cli.grant.err.ambiguous", "cli.grant.err.forever_extend", "cli.grant.err.expired", "cli.grant.err.at_limit", "cli.grant.err.scope.empty", "cli.grant.err.scope.relative", "cli.grant.err.scope.escape", "cli.grant.err.scope.missing",
 		"cli.grant.err.scope.root", "cli.grant.err.scope.home", "cli.grant.err.scope.protected",
 		"cli.grant.err.glob.empty", "cli.grant.err.glob.too_long", "cli.grant.err.glob.relative", "cli.grant.err.glob.escape",
 		"cli.grant.err.glob.syntax", "cli.grant.err.glob.count", "cli.grant.err.glob.none",

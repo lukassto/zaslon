@@ -302,3 +302,30 @@ func (f *fakeBackend) ReleaseSession(_ context.Context, _ *uiapi.Actor, id strin
 	f.changes++
 	return uiapi.ReleaseSessionResult{Released: id}, nil
 }
+
+func (f *fakeBackend) Grants(context.Context) (uiapi.GrantList, error) {
+	return uiapi.GrantList{Items: []uiapi.GrantItem{}, Expired: []uiapi.GrantItem{}, SuggestScopes: []string{}}, nil
+}
+
+func (f *fakeBackend) CheckGrant(context.Context, uiapi.GrantCheck) (uiapi.GrantCheckResult, error) {
+	return uiapi.GrantCheckResult{OK: true, Globs: []uiapi.GrantGlobCheck{}, Broad: []string{}, Lowers: []string{}, Rules: []string{}}, nil
+}
+
+func (f *fakeBackend) AddGrant(context.Context, *uiapi.Actor, uiapi.GrantAdd) (uiapi.GrantResult, error) {
+	f.changes++
+	return uiapi.GrantResult{Grant: aGrant()}, nil
+}
+
+func (f *fakeBackend) ExtendGrant(context.Context, *uiapi.Actor, uiapi.GrantExtend) (uiapi.GrantResult, error) {
+	f.changes++
+	return uiapi.GrantResult{Grant: aGrant()}, nil
+}
+
+func (f *fakeBackend) RevokeGrant(_ context.Context, _ *uiapi.Actor, id string) (uiapi.GrantRevoked, error) {
+	f.changes++
+	return uiapi.GrantRevoked{Revoked: id}, nil
+}
+
+func aGrant() uiapi.GrantItem {
+	return uiapi.GrantItem{ID: "abcdef0123456789", Scope: "~/work", ScopeDir: "/home/u/work", Globs: []string{"AGENTS.md"}, Lowers: []string{"instructions"}, Rules: []string{}, State: "active", Created: ts}
+}

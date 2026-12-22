@@ -447,3 +447,20 @@ func TestActivityCursorWalksAFilteredSelectionOnce(t *testing.T) {
 		t.Fatalf("walked %d events, want 6", len(seen))
 	}
 }
+
+func TestGrantUsesCountTheUsedEntriesPerGrant(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.add(audit.Entry{Event: "grant", Reason: "created:feedfacecafe0001"})
+	f.add(audit.Entry{Event: "grant", Reason: "used:feedfacecafe0001", Rule: "persistence.config-file-write"})
+	f.add(audit.Entry{Event: "grant", Reason: "used:feedfacecafe0001", Rule: "persistence.config-file-write"})
+	f.add(audit.Entry{Event: "grant", Reason: "used:feedfacecafe0002"})
+	f.refresh()
+	got, err := f.store.GrantUses(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got["feedfacecafe0001"].Uses != 2 || got["feedfacecafe0002"].Uses != 1 || got["feedfacecafe0001"].LastMs == 0 {
+		t.Errorf("%+v", got)
+	}
+}

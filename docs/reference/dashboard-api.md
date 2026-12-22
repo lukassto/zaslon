@@ -73,6 +73,11 @@ The dashboard pages talk to `zaslon-ui` through a JSON API under `/api/v1/`. The
 | `POST /api/v1/trusted-hosts` | TrustedHostAdd | TrustedHostResult | presence |
 | `POST /api/v1/trusted-hosts/remove` | TrustedHostRef | TrustedHostRemoved | presence |
 | `PUT /api/v1/trusted-hosts/note` | TrustedHostNote | TrustedHostResult | armed |
+| `GET /api/v1/grants` |  | GrantList | no |
+| `POST /api/v1/grants/check` | GrantCheck | GrantCheckResult | no |
+| `POST /api/v1/grants` | GrantAdd | GrantResult | presence |
+| `POST /api/v1/grants/extend` | GrantExtend | GrantResult | presence |
+| `POST /api/v1/grants/revoke` | GrantRef | GrantRevoked | armed |
 | `GET /api/v1/taint` |  | TaintList | no |
 | `POST /api/v1/sessions/{id}/release` | ReleaseSession | ReleaseSessionResult | presence |
 | `GET /api/v1/notify` |  | Notify | no |
@@ -170,6 +175,17 @@ A filter with several values writes them separated by commas, for example `verdi
 ## Session key
 
 The server makes a session key when it trades the launch ticket for the session cookie. It sends the key only in the `Location` of that redirect, as the fragment `/#zk=<key>`, so it never reaches a server, a log or the cookie jar. The page keeps it in `sessionStorage` and removes the fragment from the address. The index page and the static files hold no secret and need only the cookie. The key is both the proof that the caller is the page and the anti-forgery token of a change.
+
+## Grants
+
+The Grants tab of Approvals runs on the same service as [`zaslon grant`](cli.md#grant), so the checks, limits and audit entries are the same, and the page can never be looser than the command line.
+
+- `GET /api/v1/grants` lists the grants in force (the soonest end first, forever grants last) in `items`, the ended grants that the file still holds in `expired` (newest first, kept for `retain.expired_for` and at most `retain.expired_max`, see `internal/grant/data/grant.yaml`), the bounds of a lifetime in `limits`, and the folders of earlier grants in `suggest_scopes`. Each item has the whole `id`, the folder (`scope` with `~`, `scope_dir` absolute), the `globs`, `lowers` (`config` for the config files of tools, `instructions` for the instruction files of a project, only when a glob can match one) with the rule ids in `rules`, `created`, `expires` (empty for a forever grant), `last_used` and `uses`. The last two come from the audit entries `grant` with the reason `used:ID`. `problem` is `corrupt` or `unreadable` when the grants file cannot be trusted: the hook counts every grant as absent then.
+- `POST /api/v1/grants/check` judges a folder, the globs and the lifetime and writes nothing. It gives a refusal code for the folder (`empty`, `relative`, `escape`, `missing`, `root`, `home`, `protected`), one for each glob (`empty`, `too_long`, `relative`, `escape`, `syntax`, `duplicate`), `globs_issue` (`none` or `count`) and `lifetime_reason` (`too_short`, `too_long`). `ok` is false while any of them is set. `broad` lists the globs that have no literal file-name part (`*`, `**`, `*.md`): a warning, never a refusal. `scope.wide` is set when several git projects lie directly below the folder. The page turns the codes into sentences.
+- `POST /api/v1/grants` prepares the request again with the same checks, so a refused folder or glob is a 403 or 400 with `details.reason` and nothing is written. A forever grant needs `confirm_forever: true` and `confirm` equal to the folder typed out again; the server asks the two questions of `zaslon grant add --forever` with those answers and refuses the grant when either is missing, so a client cannot skip them. It then proves presence, writes the grant and the audit entry `created:ID` with `confirmed_by: ui`.
+- `POST /api/v1/grants/extend` moves the end of a timed grant by `add_seconds`, counted from its current end and capped at the longest lifetime counted from now. The id stays the same. A forever grant, an ended grant or a grant that already ends at the cap is a 409 with `details.reason` `forever`, `expired` or `at_limit`. It proves presence and writes `extended:ID`.
+- `POST /api/v1/grants/revoke` ends a grant and writes `revoked:ID`. Revoking tightens the guard, so as for an approval it needs the armed session and no proof of presence. There is no undo route: the page keeps the revoke back for the length of the undo toast and sends it afterwards, and Undo within that time only cancels the pending request. A grant is never created again without the checks above.
+- `id` in `extend` and `revoke` may be a unique prefix of at least `min_prefix` (7) characters, as in the command line. An ambiguous prefix is a 400.
 
 ## Trusted hosts and releasing a session
 

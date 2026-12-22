@@ -26,6 +26,7 @@ const (
 	grantMade  = "created:"
 	grantGone  = "revoked:"
 	grantUsed  = "used:"
+	grantMore  = "extended:"
 )
 
 // GrantStore is the grants file. [grant.Store] satisfies it.
@@ -33,6 +34,7 @@ type GrantStore interface {
 	GrantSource
 	Add(n grant.New, now time.Time) (grant.Grant, error)
 	Revoke(id string) (grant.Grant, error)
+	Extend(id string, add time.Duration, now time.Time) (grant.Grant, error)
 	Prune(now time.Time) (int, error)
 }
 
@@ -47,9 +49,9 @@ type Prompter interface {
 	Ask(question string) (string, bool)
 }
 
-// GrantService creates, lists and revokes grants. The command line uses it
-// today, a dashboard can call it later through its guarded write path. It does
-// not decide whether the caller is a person: the caller proves that before it
+// GrantService creates, lists, extends and revokes grants. The command line
+// and the dashboard use it, so both are held to the same checks. It does not
+// decide whether the caller is a person: the caller proves that before it
 // commits, as for approvals.
 type GrantService struct {
 	Config grant.Config
@@ -59,6 +61,8 @@ type GrantService struct {
 	Audit AuditSink
 	Msg   messages.Messages
 	Now   func() time.Time
+	// By names the client in the audit entries: "cli" or "ui".
+	By string
 }
 
 // PathGrantRequest is what a person asks for.
@@ -79,6 +83,9 @@ type GrantPlan struct {
 	Forever bool
 	// Rules are the rules the grant will relax.
 	Rules []string
+	// Broad are the globs that name no file, like "*" or "*.md". They are
+	// allowed and the client warns about them.
+	Broad []string
 
 	confirmed bool
 }
@@ -95,7 +102,7 @@ func (s GrantService) Prepare(req PathGrantRequest) (GrantPlan, error) {
 	if err != nil {
 		return GrantPlan{}, err
 	}
-	plan := GrantPlan{Scope: scope, Globs: globs, Forever: req.Forever, Rules: s.Config.RuleIDs()}
+	plan := GrantPlan{Scope: scope, Globs: globs, Forever: req.Forever, Rules: s.Config.RuleIDs(), Broad: grant.BroadGlobs(globs)}
 	if !req.Forever {
 		if plan.TTL, err = s.Config.ClampExpiry(req.TTL); err != nil {
 			return GrantPlan{}, err
@@ -152,19 +159,54 @@ func (s GrantService) Revoke(id string) (grant.Grant, error) {
 	return g, nil
 }
 
+// Extend moves the end of a timed grant, see [grant.Store.Extend], and records it.
+func (s GrantService) Extend(id string, add time.Duration) (grant.Grant, error) {
+	g, err := s.Store.Extend(id, add, s.Now())
+	if err != nil {
+		return grant.Grant{}, err
+	}
+	s.record(grantMore+g.ID, strings.Join(g.Rules, ","), grantDigest(g))
+	return g, nil
+}
+
 // List returns the grants in force, newest last, and the number of expired
 // ones that it removed from the file. A file that cannot be trusted is an
 // error and lists nothing.
 func (s GrantService) List() ([]grant.Grant, int, error) {
-	pruned, err := s.Store.Prune(s.Now())
+	o, err := s.Overview()
+	return o.Active, o.Pruned, err
+}
+
+// GrantOverview is the file as the dashboard shows it.
+type GrantOverview struct {
+	Active  []grant.Grant
+	Expired []grant.Grant
+	// Pruned is how many expired grants this call removed from the file.
+	Pruned int
+}
+
+// Overview returns the grants in force and the expired ones that the file
+// still holds for display, newest first.
+func (s GrantService) Overview() (GrantOverview, error) {
+	now := s.Now()
+	pruned, err := s.Store.Prune(now)
 	if err != nil {
-		return nil, 0, err
+		return GrantOverview{}, err
 	}
 	all, err := s.Store.List()
 	if err != nil {
-		return nil, 0, err
+		return GrantOverview{}, err
 	}
-	return all, pruned, nil
+	o := GrantOverview{Pruned: pruned}
+	for _, g := range all {
+		if g.Active(now) {
+			o.Active = append(o.Active, g)
+		} else {
+			o.Expired = append(o.Expired, g)
+		}
+	}
+	slices.SortStableFunc(o.Expired, func(a, b grant.Grant) int { return strings.Compare(b.Expires, a.Expires) })
+	return o, nil
 }
 
 // RecordUse writes the audit entry of a use of a grant.
@@ -177,7 +219,7 @@ func (s GrantService) record(reason, rule, digest string) {
 	if s.Audit == nil {
 		return
 	}
-	_ = s.Audit.Append(audit.Entry{Version: 1, Event: eventGrant, Reason: reason, Rule: rule, InputSHA256: digest})
+	_ = s.Audit.Append(audit.Entry{Version: 1, Event: eventGrant, Reason: reason, Rule: rule, InputSHA256: digest, ConfirmedBy: s.By})
 }
 
 // grantDigest is the hash of the scope and the globs of a grant.

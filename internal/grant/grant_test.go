@@ -51,6 +51,7 @@ func TestConfigRefusesWhatAGrantMayNeverRelax(t *testing.T) {
 	base := func(rules string) string {
 		return `file_name: g.json
 id_length: 8
+min_prefix: 7
 max_active: 5
 expiry: {default: 1h, min: 1m, max: 24h}
 globs: {max: 4, max_bytes: 50}
@@ -292,7 +293,11 @@ func TestStoreAddListRevokePrune(t *testing.T) {
 	if err != nil || len(list) != 2 {
 		t.Fatalf("list: %v %v", list, err)
 	}
-	if n, err := st.Prune(t0.Add(3 * time.Hour)); err != nil || n != 1 {
+	// An expired grant stays for display, then it goes.
+	if n, err := st.Prune(t0.Add(3 * time.Hour)); err != nil || n != 0 {
+		t.Fatalf("prune inside the retention: %d %v", n, err)
+	}
+	if n, err := st.Prune(t0.Add(30 * 24 * time.Hour)); err != nil || n != 1 {
 		t.Fatalf("prune: %d %v", n, err)
 	}
 	if _, err := st.Revoke("nope"); !errors.Is(err, ErrNotFound) {
@@ -332,6 +337,125 @@ func TestStoreBounds(t *testing.T) {
 	// Expired grants make room.
 	if _, err := st.Add(New{Scope: Scope{Dir: "/w"}, Globs: []string{"more"}}, t0.Add(3*time.Hour)); err != nil {
 		t.Errorf("after expiry: %v", err)
+	}
+}
+
+func TestExpiredGrantsAreKeptForDisplayWithinTheRetention(t *testing.T) {
+	c := mustConfig(t)
+	c.Retain = Retain{ExpiredFor: 24 * time.Hour, ExpiredMax: 2}
+	st := Open(newMemFS(), "/g.json", c)
+	for i, name := range []string{"a", "b", "c"} {
+		if _, err := st.Add(New{Scope: Scope{Dir: "/w"}, Globs: []string{name}, TTL: time.Hour}, t0.Add(time.Duration(i)*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	later := t0.Add(3 * time.Hour)
+	if _, err := st.Add(New{Scope: Scope{Dir: "/w"}, Globs: []string{"new"}}, later); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := st.List()
+	if len(list) != 3 {
+		t.Fatalf("want the newest 2 expired and the new one, got %d: %+v", len(list), list)
+	}
+	for _, g := range list {
+		if g.Globs[0] == "a" {
+			t.Errorf("the oldest expired grant stayed: %+v", g)
+		}
+		if g.Globs[0] != "new" && g.Active(later) {
+			t.Errorf("expired grant counts as active: %+v", g)
+		}
+	}
+	if n, _ := st.Prune(t0.Add(40 * time.Hour)); n != 3 {
+		t.Errorf("past the retention: pruned %d, want 3", n)
+	}
+}
+
+func TestIdPrefixResolution(t *testing.T) {
+	c := mustConfig(t)
+	st := Open(newMemFS(), "/g.json", c)
+	g, err := st.Add(New{Scope: Scope{Dir: "/w"}, Globs: []string{"AGENTS.md"}}, t0)
+	if err != nil || len(g.ID) != 16 {
+		t.Fatalf("new ids are 16 characters: %q %v", g.ID, err)
+	}
+	list, _ := st.List()
+	if i, err := st.Resolve(list, g.ID[:7]); err != nil || i != 0 {
+		t.Errorf("7 character prefix: %d %v", i, err)
+	}
+	if _, err := st.Resolve(list, g.ID[:6]); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a prefix below the minimum named a grant: %v", err)
+	}
+	if _, err := st.Resolve(list, "ffffffff"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("unknown id: %v", err)
+	}
+	twin := g
+	twin.ID = g.ID[:7] + "zzzzzzzzz"
+	if _, err := st.Resolve([]Grant{g, twin}, g.ID[:7]); !errors.Is(err, ErrAmbiguous) {
+		t.Errorf("shared prefix must be ambiguous: %v", err)
+	}
+	if _, err := st.Revoke(g.ID[:7]); err != nil {
+		t.Errorf("revoke by prefix: %v", err)
+	}
+}
+
+func TestExtend(t *testing.T) {
+	c := mustConfig(t)
+	st := Open(newMemFS(), "/g.json", c)
+	g, _ := st.Add(New{Scope: Scope{Dir: "/w"}, Globs: []string{"a"}, TTL: 2 * time.Hour}, t0)
+	forever, _ := st.Add(New{Scope: Scope{Dir: "/w"}, Globs: []string{"f"}, Forever: true}, t0)
+	if _, err := st.Extend(forever.ID, time.Hour, t0); !errors.Is(err, ErrForever) {
+		t.Errorf("forever: %v", err)
+	}
+	got, err := st.Extend(g.ID, 2*time.Hour, t0.Add(time.Hour))
+	if err != nil || got.ID != g.ID || got.Expires != t0.Add(4*time.Hour).Format(time.RFC3339) {
+		t.Fatalf("extend from the current end: %+v %v", got, err)
+	}
+	if _, err := st.List(); err != nil {
+		t.Errorf("an extended grant must stay sound: %v", err)
+	}
+	_, err = st.Extend(g.ID[:7], 30*24*time.Hour-1, t0.Add(time.Hour))
+	var ee *ExpiryError
+	if !errors.As(err, &ee) {
+		t.Errorf("an add beyond the maximum is refused: %v", err)
+	}
+	got, err = st.Extend(g.ID, 7*24*time.Hour, t0.Add(time.Hour))
+	if want := t0.Add(time.Hour + 7*24*time.Hour).Format(time.RFC3339); err != nil || got.Expires != want {
+		t.Errorf("capped at 7 d from now: %+v %v want %s", got, err, want)
+	}
+	if _, err := st.Extend(g.ID, time.Hour, t0.Add(time.Hour)); !errors.Is(err, ErrAtLimit) {
+		t.Errorf("at the limit: %v", err)
+	}
+	if _, err := st.Extend(g.ID, time.Hour, t0.Add(30*24*time.Hour)); !errors.Is(err, ErrExpired) {
+		t.Errorf("expired: %v", err)
+	}
+}
+
+func TestOldEightCharacterIdsStayValid(t *testing.T) {
+	c := mustConfig(t)
+	m := newMemFS()
+	st := Open(m, "/g.json", c)
+	g, _ := st.Add(New{Scope: Scope{Dir: "/w"}, Globs: []string{"a"}}, t0)
+	m.files["/g.json"] = []byte(strings.Replace(string(m.files["/g.json"]), g.ID, g.ID[:8], 1))
+	if list, err := st.List(); err != nil || len(list) != 1 || list[0].ID != g.ID[:8] {
+		t.Errorf("legacy id: %v %v", list, err)
+	}
+	m.files["/g.json"] = []byte(strings.Replace(string(m.files["/g.json"]), g.ID[:8], g.ID[:6], 1))
+	if _, err := st.List(); !errors.Is(err, ErrCorrupt) {
+		t.Errorf("a 6 character id must be refused: %v", err)
+	}
+}
+
+func TestIsBroad(t *testing.T) {
+	tests := map[string]bool{
+		"*": true, "**": true, "*.md": true, "**/*.md": true, "**/*": true, ".*": true,
+		"AGENTS.md": false, ".husky/*": false, "lint*.yml": false, ".github/workflows/*": false, "src/*.md": false, "**/AGENTS.md": false,
+	}
+	for glob, want := range tests {
+		if got := IsBroad(glob); got != want {
+			t.Errorf("IsBroad(%q) = %v, want %v", glob, got, want)
+		}
+	}
+	if got := BroadGlobs([]string{"AGENTS.md", "*.md", "**"}); len(got) != 2 {
+		t.Errorf("BroadGlobs = %v", got)
 	}
 }
 

@@ -370,6 +370,7 @@ rules:
         - "echo '{}' | zaslon hook prompt"
         - "zaslon grant add AGENTS.md --under /work/wt --for 2h"
         - "zaslon grant revoke ab12cd34"
+        - "zaslon grant extend ab12cd3 --for 2h"
         - "zaslon grant list"
       not_match:
         - "zaslon explain 'ls -la'"

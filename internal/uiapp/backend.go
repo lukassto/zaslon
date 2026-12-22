@@ -69,6 +69,8 @@ type Deps struct {
 	// Taint is the taint store of the guard. Nil means the dashboard cannot see
 	// taint state, and releases are refused.
 	Taint TaintStore
+	// Grants is the service of the Grants tab. Nil means the tab is unavailable.
+	Grants *GrantsDeps
 	// Audit appends an entry for a change that the guard commands do not record.
 	Audit   func(event string) error
 	Log     *uilog.Logger
@@ -88,6 +90,8 @@ type Backend struct {
 	hub  *hub
 	// trustMu serialises the read, change and write of the trusted hosts list.
 	trustMu sync.Mutex
+	// grantMu serialises the read, change and write of the grants file.
+	grantMu sync.Mutex
 	// classes are the classes of unlisted tools, to name the tool that a class stands in for.
 	classes map[string]toolclass.Class
 	// probe keeps the last measured hook latency, see hookprobe.go.

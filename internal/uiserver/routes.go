@@ -53,6 +53,7 @@ func (s *Server) routes() *mux {
 	s.changeRoutes(m, s.opt.Writes)
 	s.notifyRoutes(m, s.opt.Writes)
 	s.trustRoutes(m, s.opt.Writes)
+	s.grantRoutes(m, s.opt.Writes)
 	s.needsRoutes(m, s.opt.Writes)
 	m.HandleFunc("/", s.static)
 	return m
@@ -222,6 +223,37 @@ func (s *Server) trustRoutes(m *mux, ch uiapi.Writes) {
 			return nil, err
 		}
 		return ch.ReleaseSession(c, who, r.PathValue("id"), in)
+	}))
+}
+
+// grantRoutes registers the Grants tab: the list, the check that writes
+// nothing, and the changes. A new or extended grant weakens the guard, so both
+// need the armed session and the proof of presence.
+func (s *Server) grantRoutes(m *mux, ch uiapi.Writes) {
+	maxBody := s.opt.Config.Limits.MaxBodyBytes
+	rd := s.opt.Reads
+	m.HandleFunc("GET /api/v1/grants", s.read(func(c context.Context, _ *http.Request) (any, error) { return rd.Grants(c) }))
+	postRead(s, m, "/api/v1/grants/check", func(c context.Context, in uiapi.GrantCheck) (any, error) { return rd.CheckGrant(c, in) })
+	m.HandleFunc("POST /api/v1/grants", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.GrantAdd](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.AddGrant(c, who, in)
+	}))
+	m.HandleFunc("POST /api/v1/grants/extend", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.GrantExtend](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.ExtendGrant(c, who, in)
+	}))
+	m.HandleFunc("POST /api/v1/grants/revoke", s.change(func(c context.Context, who *uiapi.Actor, r *http.Request) (any, error) {
+		in, err := decode[uiapi.GrantRef](r, maxBody)
+		if err != nil {
+			return nil, err
+		}
+		return ch.RevokeGrant(c, who, in.ID)
 	}))
 }
 

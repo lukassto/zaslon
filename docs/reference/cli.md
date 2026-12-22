@@ -361,6 +361,7 @@ With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. O
 ```sh
 zaslon grant add GLOB... --under DIR [--for DURATION | --forever]
 zaslon grant list
+zaslon grant extend ID --for DURATION
 zaslon grant revoke ID
 ```
 
@@ -374,7 +375,7 @@ Creates a scoped owner grant, see [scoped grants](approvals.md#scoped-grants). N
 
 A glob is a path relative to the scope. `*` and `?` match inside one segment and `**` matches any number of segments. It is matched against the end of the path of a write, so `AGENTS.md` covers the file in every project below the scope. A glob never starts with `/` or `~` and never holds `..`.
 
-`list` prints the scope, the globs, the rules each grant relaxes, the expiry and the creation time, and removes expired grants from the file. `revoke` removes one grant. Creating a grant shows what it allows and asks on the terminal, then needs a [proof of human presence](#proof-of-human-presence). An agent session is refused. Creation, revocation and every use are audit entries with the event `grant` and a reason of the form `created:ID`, `revoked:ID` or `used:ID`. They hold rule ids and hashes, never a path or a glob.
+`list` prints the grants in force with the scope, the globs, the rules each grant relaxes, the expiry and the creation time. `revoke` removes one grant. `extend` moves the end of a timed grant by the given time, counted from its current end and never past seven days from now. It is refused for a forever grant, for a grant that has ended and for one that already ends at the limit. It asks like `add` does and is refused in an agent session. `ID` is the id that `add` prints, or its first seven or more characters when they name one grant: `revoke` and `extend` refuse a shorter prefix and a prefix that two grants share. An expired grant stays in the file for a while so the dashboard can list it, see `retain` in the grant limits, and relaxes nothing. A glob without a literal file-name part (`*`, `**`, `*.md`) is allowed, and `add` warns about it in the preview. Creating a grant shows what it allows and asks on the terminal, then needs a [proof of human presence](#proof-of-human-presence). An agent session is refused. Creation, revocation and every use are audit entries with the event `grant` and a reason of the form `created:ID`, `extended:ID`, `revoked:ID` or `used:ID`. They hold rule ids and hashes, never a path or a glob.
 
 ## learn
 

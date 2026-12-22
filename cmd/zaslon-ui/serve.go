@@ -207,6 +207,7 @@ func buildBackend(ctx context.Context, o options) (*uiapp.Backend, func(), error
 	if cf := os.Getenv("ZASLON_CONFIG"); cf != "" {
 		deps.Paths.ConfigFile = cf
 	}
+	deps.Grants = grantsDeps(o, deps.Paths)
 	b := uiapp.New(c.app, deps)
 	b.Refresh(ctx)
 	return b, func() { _ = lg.Close(); _ = idx.Close() }, nil

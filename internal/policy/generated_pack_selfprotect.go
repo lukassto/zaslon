@@ -174,7 +174,7 @@ func generatedPackSelfprotect() PackFile {
 				Commands:    []string{"zaslon"},
 				VerbAny:     []string{"update", "config", "init", "uninstall", "trust", "allow", "grant", "pin", "unpin", "clear", "ui", "hook"},
 				Examples: Examples{
-					Match:    []string{"zaslon trust .zaslon/policy.yaml", "zaslon uninstall", "sudo zaslon config set x y", "zaslon config set taint.trusted_hosts 10.0.0.0/8", "./bin/zaslon update", "zaslon ui", "zaslon ui install", "echo '{}' | zaslon hook prompt", "zaslon grant add AGENTS.md --under /work/wt --for 2h", "zaslon grant revoke ab12cd34", "zaslon grant list"},
+					Match:    []string{"zaslon trust .zaslon/policy.yaml", "zaslon uninstall", "sudo zaslon config set x y", "zaslon config set taint.trusted_hosts 10.0.0.0/8", "./bin/zaslon update", "zaslon ui", "zaslon ui install", "echo '{}' | zaslon hook prompt", "zaslon grant add AGENTS.md --under /work/wt --for 2h", "zaslon grant revoke ab12cd34", "zaslon grant extend ab12cd3 --for 2h", "zaslon grant list"},
 					NotMatch: []string{"zaslon explain 'ls -la'", "zaslon doctor", "zaslon --version"},
 				},
 			},

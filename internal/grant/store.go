@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/lukassto/zaslon/internal/migrate"
@@ -30,6 +31,21 @@ var ErrNotFound = errors.New("grant: no grant with that id")
 
 // ErrFull means the file holds as many grants as the limit allows.
 var ErrFull = errors.New("grant: too many grants are stored, revoke some first")
+
+// ErrAmbiguous means an id prefix names more than one grant.
+var ErrAmbiguous = errors.New("grant: that id prefix names more than one grant")
+
+// ErrForever means a grant that never ends cannot be extended.
+var ErrForever = errors.New("grant: a forever grant has no end to extend")
+
+// ErrExpired means a grant that ended cannot be extended: a new one is made.
+var ErrExpired = errors.New("grant: the grant has ended")
+
+// ErrAtLimit means the grant already ends as late as a lifetime may reach.
+var ErrAtLimit = errors.New("grant: the grant already ends at the longest lifetime")
+
+// legacyIDLength is the id length of files written before ids grew.
+const legacyIDLength = 8
 
 // FS is the file access the store needs.
 type FS interface {
@@ -71,7 +87,7 @@ func (s *Store) List() ([]Grant, error) {
 	if err := migrate.CheckKnown("grants", s.path, f.Version, FormatVersion); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrCorrupt, err)
 	}
-	if f.Version < 1 || len(f.Grants) > s.cfg.MaxActive {
+	if f.Version < 1 || len(f.Grants) > s.cfg.MaxActive+s.cfg.Retain.ExpiredMax {
 		return nil, ErrCorrupt
 	}
 	for _, g := range f.Grants {
@@ -84,7 +100,17 @@ func (s *Store) List() ([]Grant, error) {
 
 // sound says that a grant is well formed and matches its id.
 func (s *Store) sound(g Grant) bool {
-	return s.soundPlace(g) && soundTimes(g) && g.ID != "" && g.ID == makeID(g, s.cfg.IDLength)
+	return s.soundPlace(g) && soundTimes(g) && soundBase(g) && idMatches(g, legacyIDLength)
+}
+
+// soundBase checks the mark of an extended grant: only a timed grant has one,
+// and it is a time.
+func soundBase(g Grant) bool {
+	if g.Base == "" {
+		return true
+	}
+	_, err := time.Parse(time.RFC3339, g.Base)
+	return err == nil && !g.Forever
 }
 
 // soundPlace checks the scope, the globs and the rules. A glob must already be
@@ -144,7 +170,7 @@ type New struct {
 }
 
 // Add stores a new grant. It relaxes every rule that the configuration lists.
-// Expired grants are removed on the way, so they never fill the file.
+// Expired grants beyond the retention are removed on the way.
 func (s *Store) Add(n New, now time.Time) (Grant, error) {
 	globs, err := s.cfg.CheckGlobs(n.Globs, false)
 	if err != nil {
@@ -165,8 +191,8 @@ func (s *Store) Add(n New, now time.Time) (Grant, error) {
 	if err != nil {
 		return Grant{}, err
 	}
-	list = slices.DeleteFunc(list, func(x Grant) bool { return !x.Active(now) })
-	if len(list) >= s.cfg.MaxActive {
+	list = s.retained(list, now)
+	if countActive(list, now) >= s.cfg.MaxActive {
 		return Grant{}, ErrFull
 	}
 	g.ID = makeID(g, s.cfg.IDLength)
@@ -174,30 +200,131 @@ func (s *Store) Add(n New, now time.Time) (Grant, error) {
 	return g, s.save(list)
 }
 
-// Revoke removes one grant.
+// countActive counts the grants in force.
+func countActive(list []Grant, now time.Time) int {
+	n := 0
+	for _, g := range list {
+		if g.Active(now) {
+			n++
+		}
+	}
+	return n
+}
+
+// retained drops the expired grants that are too old or beyond the newest
+// ExpiredMax, and keeps the order of the rest.
+func (s *Store) retained(list []Grant, now time.Time) []Grant {
+	var ended []Grant
+	for _, g := range list {
+		if !g.Active(now) {
+			ended = append(ended, g)
+		}
+	}
+	slices.SortFunc(ended, func(a, b Grant) int { return strings.Compare(b.Expires, a.Expires) })
+	keep := map[string]bool{}
+	for _, g := range ended {
+		if t, ok := g.ExpiresAt(); ok && now.Sub(t) <= s.cfg.Retain.ExpiredFor && len(keep) < s.cfg.Retain.ExpiredMax {
+			keep[g.ID] = true
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(list), func(g Grant) bool { return !g.Active(now) && !keep[g.ID] })
+}
+
+// Resolve finds the grant an id names: the whole id, or a prefix of at least
+// MinPrefix characters that no other grant shares.
+func (s *Store) Resolve(list []Grant, id string) (int, error) {
+	if i := slices.IndexFunc(list, func(g Grant) bool { return g.ID == id }); i >= 0 {
+		return i, nil
+	}
+	if len(id) < s.cfg.MinPrefix {
+		return -1, ErrNotFound
+	}
+	found := -1
+	for i, g := range list {
+		if strings.HasPrefix(g.ID, id) {
+			if found >= 0 {
+				return -1, ErrAmbiguous
+			}
+			found = i
+		}
+	}
+	if found < 0 {
+		return -1, ErrNotFound
+	}
+	return found, nil
+}
+
+// Revoke removes one grant, named by its id or a unique prefix of it.
 func (s *Store) Revoke(id string) (Grant, error) {
 	list, err := s.List()
 	if err != nil {
 		return Grant{}, err
 	}
-	i := slices.IndexFunc(list, func(g Grant) bool { return g.ID == id })
-	if i < 0 {
-		return Grant{}, ErrNotFound
+	i, err := s.Resolve(list, id)
+	if err != nil {
+		return Grant{}, err
 	}
 	g := list[i]
 	return g, s.save(slices.Delete(list, i, i+1))
 }
 
-// Prune removes the expired grants and returns how many it removed.
+// Extend moves the end of a timed grant by add, counted from its current end
+// and never past the longest lifetime counted from now. The id stays.
+func (s *Store) Extend(id string, add time.Duration, now time.Time) (Grant, error) {
+	if add <= 0 || add > s.cfg.Expiry.Max {
+		return Grant{}, &ExpiryError{Min: time.Second, Max: s.cfg.Expiry.Max}
+	}
+	list, err := s.List()
+	if err != nil {
+		return Grant{}, err
+	}
+	i, err := s.Resolve(list, id)
+	if err != nil {
+		return Grant{}, err
+	}
+	g := list[i]
+	next, err := s.extendedEnd(g, add, now)
+	if err != nil {
+		return Grant{}, err
+	}
+	if g.Base == "" {
+		g.Base = g.Expires
+	}
+	g.Expires = next.UTC().Format(time.RFC3339)
+	list[i] = g
+	return g, s.save(list)
+}
+
+// Prune removes the expired grants beyond the retention and returns how many
+// it removed.
 func (s *Store) Prune(now time.Time) (int, error) {
 	list, err := s.List()
 	if err != nil {
 		return 0, err
 	}
-	n := len(list)
-	list = slices.DeleteFunc(list, func(g Grant) bool { return !g.Active(now) })
-	if len(list) == n {
+	kept := s.retained(list, now)
+	if len(kept) == len(list) {
 		return 0, nil
 	}
-	return n - len(list), s.save(list)
+	return len(list) - len(kept), s.save(kept)
+}
+
+// extendedEnd is the new end of a grant: add after the current end, capped at
+// the longest lifetime counted from now.
+func (s *Store) extendedEnd(g Grant, add time.Duration, now time.Time) (time.Time, error) {
+	end, ok := g.ExpiresAt()
+	switch {
+	case g.Forever:
+		return time.Time{}, ErrForever
+	case !ok || !g.Active(now):
+		return time.Time{}, ErrExpired
+	}
+	next := end.Add(add)
+	if limit := now.Add(s.cfg.Expiry.Max); next.After(limit) {
+		next = limit
+	}
+	if !next.After(end) {
+		return time.Time{}, ErrAtLimit
+	}
+	return next, nil
 }

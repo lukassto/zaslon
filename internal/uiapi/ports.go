@@ -160,6 +160,9 @@ type Reads interface {
 	// CheckTrustedHost judges a pattern with the rules of the hook. It writes nothing.
 	CheckTrustedHost(ctx context.Context, pattern string) (TrustedHostCheckResult, error)
 	TaintedSessions(ctx context.Context) (TaintList, error)
+	Grants(ctx context.Context) (GrantList, error)
+	// CheckGrant judges a grant with the rules of the command line. It writes nothing.
+	CheckGrant(ctx context.Context, in GrantCheck) (GrantCheckResult, error)
 }
 
 // Writes is what the pages change. Each call goes through the guard commands
@@ -183,6 +186,9 @@ type Writes interface {
 	RemoveTrustedHost(ctx context.Context, who *Actor, pattern string) (TrustedHostRemoved, error)
 	SaveTrustedHostNote(ctx context.Context, who *Actor, in TrustedHostNote) (TrustedHostResult, error)
 	ReleaseSession(ctx context.Context, who *Actor, id string, in ReleaseSession) (ReleaseSessionResult, error)
+	AddGrant(ctx context.Context, who *Actor, in GrantAdd) (GrantResult, error)
+	ExtendGrant(ctx context.Context, who *Actor, in GrantExtend) (GrantResult, error)
+	RevokeGrant(ctx context.Context, who *Actor, id string) (GrantRevoked, error)
 }
 
 // LiveMessage is one message of the live feed. Exactly one member is set.

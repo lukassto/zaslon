@@ -31,6 +31,10 @@ type Grant struct {
 	Created string `json:"created"`
 	Expires string `json:"expires,omitempty"`
 	Forever bool   `json:"forever,omitempty"`
+	// Base is the expiry the id was made from, set once a grant was extended.
+	// Extending changes Expires and nothing else, so the id stays the same and
+	// still proves that no other field was edited.
+	Base string `json:"base,omitempty"`
 }
 
 // ExpiresAt parses Expires. The second result is false for a forever grant and
@@ -50,15 +54,30 @@ func (g Grant) Active(now time.Time) bool {
 	return ok && now.Before(t)
 }
 
-// makeID is the id of a grant: a hash of everything that gives it meaning, so
-// a changed field no longer matches its id and the file is refused.
-func makeID(g Grant, n int) string {
-	parts := []string{g.Scope.Dir, g.Scope.Real, strings.Join(g.Globs, "\x01"), strings.Join(g.Rules, "\x01"), g.Created, g.Expires}
+// fullID is the whole hash of everything that gives a grant meaning, so a
+// changed field no longer matches the id and the file is refused. An extended
+// grant hashes the expiry it was made with (Base), not the current one.
+func fullID(g Grant) string {
+	end := g.Expires
+	if g.Base != "" {
+		end = g.Base
+	}
+	parts := []string{g.Scope.Dir, g.Scope.Real, strings.Join(g.Globs, "\x01"), strings.Join(g.Rules, "\x01"), g.Created, end}
 	if g.Forever {
 		parts = append(parts, "forever")
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
-	return hex.EncodeToString(sum[:])[:n]
+	return hex.EncodeToString(sum[:])
+}
+
+// makeID is the id of a new grant: the first n characters of its hash.
+func makeID(g Grant, n int) string { return fullID(g)[:n] }
+
+// idMatches says that an id is a prefix of the hash of the grant of at least
+// min characters. Files written before the id grew hold 8 characters and stay
+// valid.
+func idMatches(g Grant, minLen int) bool {
+	return len(g.ID) >= minLen && strings.HasPrefix(fullID(g), g.ID)
 }
 
 // Covers says whether the grant covers a write to a path. forms are the

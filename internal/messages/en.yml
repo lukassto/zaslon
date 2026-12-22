@@ -1770,6 +1770,7 @@ ui.draft.refuse.program: "The program of this call is only known at run time, so
 cli.usage.grant: |
   usage: zaslon grant add GLOB... --under DIR [--for DURATION | --forever]
          zaslon grant list
+         zaslon grant extend ID --for DURATION
          zaslon grant revoke ID
 
   Lets the agent write a few kinds of repository files without asking, only
@@ -1784,6 +1785,10 @@ cli.usage.grant: |
     --forever     no expiry. Needs a terminal and two separate confirmations,
                   the second one is the directory typed out
 
+  ID is the id that add and list print, or its first 7 or more characters
+  when they name one grant. extend moves the end of a timed grant by the
+  given time, counted from its current end and never past 7 days from now.
+
   A grant only lowers the verdict of the rules that the configuration lists
   (config files that steer tools, and the instruction files AGENTS.md and
   CLAUDE.md of a project). It never covers a secret rule, a network rule, the
@@ -1797,6 +1802,8 @@ cli.grant.row.scope: "Scope"
 cli.grant.row.globs: "Globs"
 cli.grant.row.relaxes: "Relaxes"
 cli.grant.row.lifetime: "Lifetime"
+cli.grant.row.warning: "Warning"
+cli.grant.warn.broad: "{globs} name no file, so they match files all over the scope"
 cli.grant.lifetime: "{ttl}, until {until} UTC"
 cli.grant.lifetime_forever: "no expiry"
 cli.grant.confirm: "This lets the agent write these files below the scope without asking, until it expires. Create it? [y/N] "
@@ -1808,6 +1815,9 @@ cli.grant.created: "revoke it with "
 cli.grant.created_command: "zaslon grant revoke {id}"
 cli.grant.created_id: "grant {id} created, "
 cli.grant.revoked: "grant {id} revoked"
+cli.grant.extended: "grant {id} now ends {until}"
+cli.grant.confirm_extend: "This keeps the grant working for longer. Extend it? [y/N] "
+cli.presence.text.grant_extend: "extend grant {id} by {ttl}"
 cli.grant.none: "no grants in force"
 cli.grant.row_globs: "globs: {globs}"
 cli.grant.row_meta: "relaxes: {rules}  ·  {expires}  ·  created {created}"
@@ -1816,6 +1826,10 @@ cli.grant.expires_never: "never expires"
 cli.grant.pruned: "{count} expired grant(s) removed"
 cli.grant.err.corrupt: "the grants file cannot be trusted, so no grant applies. Remove {path} after you looked at it, then create the grants again."
 cli.grant.err.not_found: "no grant has the id {id}"
+cli.grant.err.ambiguous: "the id {id} starts more than one grant, type more of it"
+cli.grant.err.forever_extend: "a forever grant has no end to extend, revoke it instead"
+cli.grant.err.expired: "the grant has ended, create a new one"
+cli.grant.err.at_limit: "the grant already ends 7 days from now, the longest lifetime"
 cli.grant.err.full: "too many grants are stored, revoke some first"
 cli.grant.err.no_terminal: "a forever grant needs a terminal. Run the command yourself, or use --for."
 cli.grant.err.not_confirmed: "the forever grant was not confirmed, nothing changed."

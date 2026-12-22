@@ -105,3 +105,29 @@ func creator(confirmedBy, reason string) string {
 	}
 	return ""
 }
+
+// GrantUse is what the log says about the use of one grant.
+type GrantUse struct {
+	Uses   int
+	LastMs int64
+}
+
+// GrantUses counts the audit entries `grant` with the reason used:ID, the entry
+// the hook writes when a grant lets a write pass. The key is the id of the reason.
+func (s *Store) GrantUses(ctx context.Context) (map[string]GrantUse, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT substr(reason, 6), count(*), max(t_ms) FROM events WHERE event = 'grant' AND reason LIKE 'used:%' GROUP BY reason`)
+	if err != nil {
+		return nil, fmt.Errorf("uidata: grant use: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]GrantUse{}
+	for rows.Next() {
+		var id string
+		var u GrantUse
+		if err := rows.Scan(&id, &u.Uses, &u.LastMs); err != nil {
+			return nil, wrap(err)
+		}
+		out[id] = u
+	}
+	return out, wrap(rows.Err())
+}

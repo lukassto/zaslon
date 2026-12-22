@@ -30,6 +30,8 @@ The dashboard starts read-only. A change needs, in this order:
 2. The change goes through the same command that you would type, `zaslon learn --apply`, `zaslon allow --dir` and so on, started by the server with `--ui-confirmed`. These commands refuse in an agent session, when a hook starts them, and while a possession factor is on, and they need the [proof of human presence](../reference/cli.md#proof-of-human-presence): a system prompt that a script cannot answer for you.
 3. A strong proof opens a grace window for the dashboard session, so that several changes in a row ask once. The token of the window lives only in the memory of the server.
 
+The writes of the server itself (trusted hosts, grants) skip the command but not the proof: they prove presence before they write, and the Grants tab calls the same service as `zaslon grant`, so a refused folder, the lifetime limits and the two confirmations of a forever grant are enforced on the server and not only in the page. Revoking a grant tightens the guard and needs the armed session only.
+
 The audit log records every change with `confirmed_by: ui`. The log cannot prove that a click happened, it records what the caller claimed. The proof is the system prompt.
 
 ## The agent
