@@ -83,6 +83,7 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`popup`](#popup) | The macOS permission popup for the PermissionRequest hook. |
 | [`scan-text`](#scan-text) | Report hidden or instruction-like content. |
 | [`banner`](#banner) | Print the start screen once. |
+| [`completion`](#completion) | Print the tab completion script of zsh, bash or fish. |
 | [`version`](#version) | Print the version. |
 
 Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `grant add`, `learn --apply`, `learn --dismiss`, `learn --undismiss`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
@@ -792,6 +793,24 @@ zaslon banner
 ```
 
 Prints the start screen once, without animation.
+
+## completion
+
+```sh
+zaslon completion zsh|bash|fish
+```
+
+Prints the tab completion script of a shell and nothing else. It installs nothing and changes no shell file: you decide where the script goes. After it is loaded, Tab completes commands, subcommands, flags and the fixed choices of a flag (`--scope`, `--format`). The candidates carry a short description in zsh and fish. A flag or an argument that takes a path completes files or directories.
+
+Some values come from your local state and are read when you press Tab: the short ids of the sessions for `taint clear --session` (newest first, with their age and project), the ids of the active grants for `grant revoke`, and the built-in rule ids for `allow --rule` and `audit --rule`. A missing or damaged state file gives no candidates and no error.
+
+| Shell | Install |
+|---|---|
+| zsh | `zaslon completion zsh > "${fpath[1]}/_zaslon"`, or this line in `~/.zshrc` after `compinit`: `eval "$(zaslon completion zsh)"` |
+| bash | `eval "$(zaslon completion bash)"` in `~/.bashrc` |
+| fish | `zaslon completion fish > ~/.config/fish/completions/zaslon.fish` |
+
+The script does not hold the command list. It calls the hidden command `zaslon __complete WORD...`, which reads the usage texts of the binary, so the candidates always match the installed version and a new command or flag appears without a new script. `__complete` only reads: it makes no network call, runs nothing that the words name and prints no secret, only command words, flags, short ids and project names. It also works inside an agent session, where it stays a read: the self-protection rule for `zaslon` lets `__complete` and `completion` through and keeps `zaslon taint clear` and the other verbs denied. Restart the shell, or run `autoload -U compinit && compinit` in zsh, after you place the file.
 
 ## version
 

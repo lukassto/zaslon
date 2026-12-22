@@ -375,6 +375,8 @@ rules:
         - "zaslon explain 'ls -la'"
         - "zaslon doctor"
         - "zaslon --version"
+        - "zaslon __complete taint clear --session "
+        - "zaslon completion zsh"
 
   # `learn --apply`, `--dismiss` and `--undismiss` change what a person approved
   # or hid, and `--ui-confirmed` is the flag an approval client passes after a

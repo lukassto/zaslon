@@ -44,6 +44,7 @@ cli.usage.main: |
     popup       the macOS permission popup, a PermissionRequest hook (a person sets it up)
     scan-text   read text on stdin and report hidden or instruction-like content
     banner      print the start screen
+    completion  print the tab completion script of zsh, bash or fish
     version     print the version
 
   Run "zaslon <command> -h" for the flags of a command.
@@ -353,6 +354,28 @@ cli.usage.popup: |
   docs/tutorials/permission-popup.md.
 
 cli.popup.failed: "The popup could not start: {reason}"
+
+cli.usage.completion: |
+  usage: zaslon completion zsh|bash|fish
+
+  Prints the tab completion script of a shell. It installs nothing and changes
+  no shell file: you decide where the script goes. The script asks the zaslon
+  binary for the candidates, so it stays current when commands and flags change.
+
+    zsh     commands, flags and values with a short description
+    bash    commands, flags and values
+    fish    commands, flags and values with a short description
+
+  Install for zsh, either as a file on the fpath (run compinit once in ~/.zshrc):
+    zaslon completion zsh > "${fpath[1]}/_zaslon"
+  or as a line in ~/.zshrc after compinit:
+    eval "$(zaslon completion zsh)"
+
+  Install for bash, a line in ~/.bashrc:
+    eval "$(zaslon completion bash)"
+
+  Install for fish:
+    zaslon completion fish > ~/.config/fish/completions/zaslon.fish
 
 cli.usage.version: |
   usage: zaslon version
