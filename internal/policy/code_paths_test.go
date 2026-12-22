@@ -30,6 +30,13 @@ func TestCodeCallPaths(t *testing.T) {
 		{"glob is no path", `glob.glob('**/client_secret*.json')`, nil},
 		{"print is no path", `print("cat ~/.aws/credentials")`, nil},
 		{"comparison is no assignment", `if p == '/home/u/.netrc': open(q)`, nil},
+		{"markdown word is no file", `Path('d.md').write_text("**Secrets**")`, []string{"d.md"}},
+		{"glob word without directory", `open("secrets.*")`, nil},
+		{"glob with extension stays", `open("*.secrets")`, []string{"*.secrets"}},
+		{"glob with directory stays", `open("config/secrets*")`, []string{"config/secrets*"}},
+		{"lone exec word glob", `subprocess.run(["cat", "*secrets*"])`, []string{"cat"}},
+		{"exec words with glob stay", `subprocess.run("cat *secrets*", shell=True)`, []string{"cat", "*secrets*"}},
+		{"flag in a string is no call", `x = "find . -exec cat {}"; y = ".env"`, nil},
 		{"unterminated", `open('/home/u/.netrc`, nil},
 		{"escaped quote", `open('/home/u/it\'s/.netrc')`, []string{`/home/u/it\'s/.netrc`}},
 	}

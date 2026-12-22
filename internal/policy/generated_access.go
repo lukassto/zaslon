@@ -6,10 +6,24 @@ package policy
 
 func generatedAccess() AccessFile {
 	return AccessFile{
-		Version:   1,
-		SkipRead:  []string{"echo", "printf", "ls", "stat", "test", "[", "[[", "true", "false", "cd", "pwd", "ssh", "scp", "sftp", "ssh-add", "ssh-keygen", "which", "type", "command", "export", "unset", "set", "alias", "kill", "sleep", "mkdir", "rmdir", "dirname", "basename", "realpath", "readlink", "file", "du", "df", "wc"},
-		WriteAll:  []string{"tee", "sponge", "touch", "truncate", "patch", "shred", "srm", "rm", "mv", "chmod", "chown", "chgrp", "chattr", "unlink", "mkfifo", "setfacl"},
-		WriteLast: []string{"cp", "install", "ln", "rsync", "scp"},
+		Version:  1,
+		SkipRead: []string{"echo", "printf", "ls", "stat", "test", "[", "[[", "true", "false", "cd", "pwd", "ssh", "scp", "sftp", "ssh-add", "ssh-keygen", "which", "type", "command", "export", "unset", "set", "alias", "kill", "sleep", "mkdir", "rmdir", "dirname", "basename", "realpath", "readlink", "file", "du", "df", "wc"},
+		ListOnly: map[string][]string{
+			"dir":    {},
+			"exa":    {},
+			"eza":    {},
+			"fd":     {"-x", "-X", "--exec"},
+			"fdfind": {"-x", "-X", "--exec"},
+			"find":   {"-exec", "-ok", "-fprint", "-fls"},
+			"gls":    {},
+			"ls":     {},
+			"lsd":    {},
+			"tree":   {"-o", "--fromfile"},
+			"vdir":   {},
+		},
+		ListFeeders: []string{"xargs", "parallel"},
+		WriteAll:    []string{"tee", "sponge", "touch", "truncate", "patch", "shred", "srm", "rm", "mv", "chmod", "chown", "chgrp", "chattr", "unlink", "mkfifo", "setfacl"},
+		WriteLast:   []string{"cp", "install", "ln", "rsync", "scp"},
 		WriteWithFlag: map[string][]string{
 			"gsed": {"-i", "--in-place"},
 			"perl": {"-i"},

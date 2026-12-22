@@ -73,6 +73,19 @@ func (u *unit) accesses() []access {
 		u.accs = []access{{path: u.path, write: u.write}}
 	case unitCommand:
 		u.accs = commandAccesses(u.cmd, u.data, u.cfg.Limits.MaxPathBytes)
+		if name := lowerBase(u.cmd.Name); u.an != nil && u.data.lists(u.cmd, name) && u.data.feedsReader(u.an, u.index) {
+			fed := argAccesses(u.cmd, name, u.data, u.cfg.Limits.MaxPathBytes)
+			if len(fed) == 0 {
+				// A listing without an operand lists the working directory.
+				fed = []access{{path: "."}}
+			}
+			// The reader gets every file below the directory, so the directory
+			// counts as the glob of its files: ~/.aws is read as ~/.aws/*, which
+			// the catalogue judges by the strictest entry that lies inside.
+			for _, a := range fed {
+				u.accs = append(u.accs, a, access{path: strings.TrimRight(a.path, "/") + "/*"})
+			}
+		}
 	case unitShell, unitURL, unitOversize, unitInput:
 	}
 	return u.accs

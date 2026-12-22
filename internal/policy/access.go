@@ -16,6 +16,13 @@ type AccessFile struct {
 	// SkipRead lists commands whose arguments are never read as files, such as
 	// echo or ssh (which uses a key without printing it).
 	SkipRead []string `yaml:"skip_read"`
+	// ListOnly maps a command that lists directories and prints names, such as
+	// find or tree, to the flag prefixes that make it read or run something
+	// else. Without such a flag its operands are no reads, like those of ls.
+	ListOnly map[string][]string `yaml:"list_only"`
+	// ListFeeders lists the commands that read the files named on their
+	// standard input. A listing that feeds one of them is judged as a read.
+	ListFeeders []string `yaml:"list_feeders"`
 	// WriteAll lists commands that write or destroy every path argument.
 	WriteAll []string `yaml:"write_all"`
 	// WriteLast lists commands that read their sources and write the last path.
@@ -78,6 +85,7 @@ type AccessFile struct {
 type accessData struct {
 	f        AccessFile
 	skip     map[string]struct{}
+	listOnly map[string][]string
 	writeAll map[string]struct{}
 	last     map[string]struct{}
 	calls    *codeCalls
@@ -87,7 +95,7 @@ func newAccessData(f AccessFile) (*accessData, error) {
 	if len(f.WriteRedirects) == 0 {
 		return nil, errors.New("policy: access data has no write_redirects")
 	}
-	return &accessData{f: f, skip: toSet(f.SkipRead), writeAll: toSet(f.WriteAll), last: toSet(f.WriteLast), calls: newCodeCalls(f.CodeFileCalls, f.CodeExecCalls)}, nil
+	return &accessData{f: f, skip: toSet(f.SkipRead), listOnly: f.ListOnly, writeAll: toSet(f.WriteAll), last: toSet(f.WriteLast), calls: newCodeCalls(f.CodeFileCalls, f.CodeExecCalls)}, nil
 }
 
 func toSet(items []string) map[string]struct{} {
@@ -117,6 +125,9 @@ func commandAccesses(c *shell.Command, d *accessData, maxPath int) []access {
 	if _, skip := d.skip[name]; skip && c.Sub == "" {
 		// Inside a substitution the output is an argument of another command,
 		// so `cat $(echo ~/.ssh/id_rsa)` still names the file it reads.
+		return out
+	}
+	if d.lists(c, name) {
 		return out
 	}
 	out = append(out, argAccesses(c, name, d, maxPath)...)
@@ -177,6 +188,44 @@ func argAccesses(c *shell.Command, name string, d *accessData, maxPath int) []ac
 		out = append(out, access{path: cd.path, write: w})
 	}
 	return out
+}
+
+// lists reports a listing command without a flag that makes it read file
+// contents or run another command: find without -exec, tree, eza. Naming a
+// credential directory to list it shows file names, not secrets.
+func (d *accessData) lists(c *shell.Command, name string) bool {
+	flags, ok := d.listOnly[name]
+	if !ok || c.Sub != "" {
+		return false
+	}
+	for _, a := range c.Args {
+		for _, f := range flags {
+			if strings.HasPrefix(a, f) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// feedsReader reports a listing whose pipeline goes on into a command that reads
+// the listed files, as in find DIR -print0 | xargs -0 cat.
+func (d *accessData) feedsReader(an *shell.Analysis, index int) bool {
+	for _, pl := range an.Pipelines {
+		for j, idx := range pl {
+			if idx != index {
+				continue
+			}
+			for _, next := range pl[j+1:] {
+				n := &an.Commands[next]
+				// The analysis lists xargs as a wrapper of the command it starts.
+				if slices.Contains(d.f.ListFeeders, lowerBase(n.Name)) || slices.ContainsFunc(n.Wrappers, func(w string) bool { return slices.Contains(d.f.ListFeeders, lowerBase(w)) }) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // countsOnly reports whether the command that follows the unit in its pipeline
