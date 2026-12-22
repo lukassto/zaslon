@@ -20,6 +20,16 @@ type Judge interface {
 	Explain(call policy.Call, st taint.State) policy.Decision
 }
 
+// ownOutputJudge is implemented by a [Judge] that knows the saved output of the
+// own session. The fingerprint recording asks it so that a read the policy does
+// not count as a credential read is not recorded as one. A judge without it
+// keeps the earlier behaviour.
+type ownOutputJudge interface {
+	// OwnSessionOutput reports whether the path is saved output of the call's
+	// own session.
+	OwnSessionOutput(call policy.Call, path string) bool
+}
+
 // TaintStore is the per-session trust state. [taint.Store] satisfies it.
 type TaintStore interface {
 	// Get returns the state of a session. On an error it still returns a
