@@ -53,6 +53,7 @@ func (h *notifyHarness) digestSettings() string {
 }
 
 func TestNotifyDigestPreviewPrintsTheCountsAndNothingElse(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	canary, err := fakesecret.Expand("{{fake:github_pat}}")
 	if err != nil {
@@ -72,6 +73,7 @@ func TestNotifyDigestPreviewPrintsTheCountsAndNothingElse(t *testing.T) {
 }
 
 func TestNotifyDigestPreviewWorksWithoutALogOrSettings(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	if code := h.run("notify", "digest", "--preview"); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -80,6 +82,7 @@ func TestNotifyDigestPreviewWorksWithoutALogOrSettings(t *testing.T) {
 }
 
 func TestNotifyDigestNeedsPreview(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	for _, args := range [][]string{{"notify", "digest"}, {"notify", "digest", "--now"}, {"notify", "digest", "--preview", "x"}} {
 		if code := h.run(args...); code != ExitUsage {
@@ -89,6 +92,7 @@ func TestNotifyDigestNeedsPreview(t *testing.T) {
 }
 
 func TestNotifyTestDigestSendsTheDigestToOneChannel(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.digestSettings()
 	h.seedDigestLog("CANARY-TEXT")
@@ -111,6 +115,7 @@ func TestNotifyTestDigestSendsTheDigestToOneChannel(t *testing.T) {
 }
 
 func TestNotifyFlushSendsOneDigestPerWeek(t *testing.T) {
+	t.Parallel()
 	h := newNotifyHarness(t)
 	h.digestSettings()
 	h.seedDigestLog("CANARY-TEXT")

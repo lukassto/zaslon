@@ -8,7 +8,7 @@ func generatedAccess() AccessFile {
 	return AccessFile{
 		Version:   1,
 		SkipRead:  []string{"echo", "printf", "ls", "stat", "test", "[", "[[", "true", "false", "cd", "pwd", "ssh", "scp", "sftp", "ssh-add", "ssh-keygen", "which", "type", "command", "export", "unset", "set", "alias", "kill", "sleep", "mkdir", "rmdir", "dirname", "basename", "realpath", "readlink", "file", "du", "df", "wc"},
-		WriteAll:  []string{"tee", "sponge", "touch", "truncate", "shred", "srm", "rm", "mv", "chmod", "chown", "chgrp", "chattr", "unlink", "mkfifo", "setfacl"},
+		WriteAll:  []string{"tee", "sponge", "touch", "truncate", "patch", "shred", "srm", "rm", "mv", "chmod", "chown", "chgrp", "chattr", "unlink", "mkfifo", "setfacl"},
 		WriteLast: []string{"cp", "install", "ln", "rsync", "scp"},
 		WriteWithFlag: map[string][]string{
 			"gsed": {"-i", "--in-place"},
@@ -58,11 +58,20 @@ func generatedAccess() AccessFile {
 				"grep":  {"-i", "-w", "-x", "-F", "-E", "-s", "-h", "-q", "--ignore-case", "--no-messages"},
 			},
 		},
+		NamesOnly: NamesOnly{
+			Sources: []string{"env", "printenv"},
+			PassThrough: map[string][]string{
+				"egrep": {"*"},
+				"fgrep": {"*"},
+				"grep":  {"*"},
+				"sort":  {"-u", "-f", "-i", "-r", "-n", "-V"},
+			},
+		},
 		WritePrefixes:  []string{"of="},
 		WriteRedirects: []string{">", ">>", ">|", "&>", "&>>", "<>", ">&"},
 		ReadRedirects:  []string{"<"},
-		CodeWriteWords: []string{"'w'", "\"w\"", "'a'", "\"a\"", "'wb'", "\"wb\"", "'ab'", "\"ab\"", ".write(", "writeFile", "appendFile", "createWriteStream", "shutil.", "os.rename", "os.remove", "os.unlink", "rmtree", "unlink", "File.write", "fs.rm", "fs.unlink", "fs.rename", ">>", "sed -i"},
-		CodeFileCalls:  []string{"open", "Path", "PurePath", "read_text", "read_bytes", "write_text", "write_bytes", "expanduser", "expandvars", "copyfile", "copy", "copy2", "copytree", "move", "read_csv", "read_json", "read_excel", "read_table", "read_parquet", "load_dotenv", "dotenv_values", "readFileSync", "readFile", "createReadStream", "createWriteStream", "copyFileSync", "copyFile", "cpSync", "readlines", "read", "load", "file_get_contents", "fopen", "readfile", "sqlite3.connect", "fs.promises.readFile", "FileReader", "Open", "ReadFile", "OpenFile"},
+		CodeWriteWords: []string{"'w'", "\"w\"", "'a'", "\"a\"", "'wb'", "\"wb\"", "'ab'", "\"ab\"", ".write(", "write_text", "write_bytes", "writeFile", "appendFile", "createWriteStream", "shutil.", "os.rename", "os.remove", "os.unlink", "rmtree", "unlink", "File.write", "fs.rm", "fs.unlink", "fs.rename", ">>", "sed -i"},
+		CodeFileCalls:  []string{"open", "Path", "PurePath", "read_text", "read_bytes", "write_text", "write_bytes", "expanduser", "expandvars", "copyfile", "copy", "copy2", "copytree", "move", "read_csv", "read_json", "read_excel", "read_table", "read_parquet", "load_dotenv", "dotenv_values", "readFileSync", "readFile", "writeFileSync", "appendFileSync", "writeFile", "appendFile", "File.write", "createReadStream", "createWriteStream", "copyFileSync", "copyFile", "cpSync", "readlines", "read", "load", "file_get_contents", "fopen", "readfile", "sqlite3.connect", "fs.promises.readFile", "FileReader", "Open", "ReadFile", "OpenFile"},
 		CodeExecCalls:  []string{"subprocess.run", "subprocess.call", "subprocess.check_output", "subprocess.check_call", "subprocess.Popen", "run", "call", "check_output", "Popen", "system", "popen", "exec", "execSync", "execFileSync", "execFile", "spawn", "spawnSync", "shell_exec", "passthru", "proc_open", "Command", "exec.Command", "qx"},
 		HarmlessPaths:  []string{"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/stdin", "/dev/tty", "/dev/zero", "/dev/urandom", "/dev/fd/1", "/dev/fd/2"},
 		HarmlessGlobs:  []string{"*.go", "*.ts", "*.tsx", "*.js", "*.jsx", "*.py", "*.rs", "*.java", "*.kt", "*.c", "*.h", "*.cc", "*.cpp", "*.md", "*.txt", "*.css", "*.html", "*.rb", "*.php", "*.swift", "*.sh", "*.yaml", "*.yml", "*.toml", "*.sql", "*.proto", "*Dockerfile*", "*Makefile*"},

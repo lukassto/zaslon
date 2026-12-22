@@ -118,7 +118,7 @@ func (b *Blast) writeTarget(call policy.Call, an shell.Analysis) string {
 	}
 	for _, c := range an.Commands {
 		for _, r := range c.Redirects {
-			if !r.Dynamic && slices.Contains(b.tbl.WriteRedirects, r.Op) {
+			if !r.Dynamic && !r.IsDescriptor() && slices.Contains(b.tbl.WriteRedirects, r.Op) {
 				return resolveBlastPath(r.Target, call.Cwd, call.Home)
 			}
 		}

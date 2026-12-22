@@ -39,7 +39,7 @@ func (r *secretPipeRule) Evaluate(u *unit) Outcome {
 			}
 			for _, prev := range pl[:j] {
 				if credentialSource(u.children[prev]) {
-					return r.outcome(pipeFacts(u.children[prev].commandName(), sink.commandName()))
+					return atCommand(r.outcome(pipeFacts(u.children[prev].commandName(), sink.commandName())), idx)
 				}
 			}
 		}

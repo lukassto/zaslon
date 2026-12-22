@@ -10,6 +10,7 @@ import (
 // Every command that weakens protection asks on the terminal, and neither a
 // flag nor stdin answers for the person.
 func TestWeakeningCommandsNeedTheTerminal(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -51,6 +52,7 @@ func TestWeakeningCommandsNeedTheTerminal(t *testing.T) {
 }
 
 func TestUpdateCheckNeedsNoConfirmation(t *testing.T) {
+	t.Parallel()
 	for _, args := range [][]string{{"update", "--check"}, {"update", "--dry-run"}, {"update", "--help"}} {
 		if changesBinary(args[1:]) {
 			t.Errorf("%v counts as a change", args)

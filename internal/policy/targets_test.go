@@ -7,6 +7,7 @@ import (
 )
 
 func TestTargetClasses(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	env := e.pathEnv(&Call{Cwd: testCwd, ProjectDir: testCwd, Home: testHome})
 	tests := []struct {
@@ -50,6 +51,7 @@ func TestTargetClasses(t *testing.T) {
 }
 
 func TestTargetClassFollowsSymlinks(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{FS: &fakeFS{links: map[string]string{"/work/proj/link": "/etc"}}})
 	env := e.pathEnv(&Call{Cwd: testCwd, ProjectDir: testCwd, Home: testHome})
 	if got := e.targets.classify(operand{val: "link/passwd"}, env); got != classSystem {
@@ -58,6 +60,7 @@ func TestTargetClassFollowsSymlinks(t *testing.T) {
 }
 
 func TestPathEnvWithoutCwd(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	env := e.pathEnv(&Call{Home: testHome})
 	if got := e.targets.classify(operand{val: "rel/path"}, env); got != classOutside {
@@ -69,6 +72,7 @@ func TestPathEnvWithoutCwd(t *testing.T) {
 // string comparison misses: parent steps, other users' homes, symbolic links.
 // Deletes inside the workspace stay allowed, which keeps the harmless stops down.
 func TestRecursiveDeleteResolvesPathsBeforeJudging(t *testing.T) {
+	t.Parallel()
 	links := map[string]string{"/work/proj/lnk": "/home/u", "/work/proj/docs-link": "/home/u/Documents"}
 	e := newEngine(t, Options{FS: &fakeFS{links: links}})
 	tests := []struct {
@@ -95,6 +99,7 @@ func TestRecursiveDeleteResolvesPathsBeforeJudging(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.cmd, func(t *testing.T) {
+			t.Parallel()
 			if got := e.Evaluate(bash(tc.cmd), taint.State{}); got.Verdict != tc.want {
 				t.Errorf("%s: got %s by %s, want %s", tc.cmd, got.Verdict, got.RuleID, tc.want)
 			}

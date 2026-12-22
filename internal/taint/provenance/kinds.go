@@ -28,7 +28,9 @@ type Origin struct {
 }
 
 // Hit is a value of a call that was copied from untrusted output and is new
-// to the user's context. It carries no value text.
+// to the user's context. It carries no value text: the value came from
+// untrusted content, so nothing of it may reach the agent or a log. Nth tells
+// the agent which value of its own call is meant.
 type Hit struct {
 	Kind Kind
 	// Tool is the tool whose output held the value.
@@ -38,6 +40,9 @@ type Hit struct {
 	// ID is a short fingerprint prefix that ties an audit entry to a stored
 	// value without revealing it.
 	ID string
+	// Nth counts the values of this kind in the checked call, from 1, in the
+	// order they were found: the first URL is 1. It is 0 when unknown.
+	Nth int
 
 	val Value
 }

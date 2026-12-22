@@ -41,6 +41,7 @@ func ctxEngine(t *testing.T, vals, files map[string]string) (*Engine, *fakeConte
 }
 
 func TestContextRulesNeedNoProbeWhenShapeDoesNotMatch(t *testing.T) {
+	t.Parallel()
 	e, fc := ctxEngine(t, nil, nil)
 	for _, cmd := range []string{"ls -la", "git status", "git push origin feature/x", "rm file.txt", "kubectl get pods", "terraform plan", "echo hi"} {
 		e.Evaluate(bash(cmd), taint.State{})
@@ -51,6 +52,7 @@ func TestContextRulesNeedNoProbeWhenShapeDoesNotMatch(t *testing.T) {
 }
 
 func TestProbeRunsOnlyForTheFactsAConditionNeeds(t *testing.T) {
+	t.Parallel()
 	e, fc := ctxEngine(t, map[string]string{"dirty_files": "0", "branch_protected": "true"}, nil)
 	d := e.Evaluate(bash("git push"), taint.State{})
 	if d.Verdict != Allow {
@@ -64,6 +66,7 @@ func TestProbeRunsOnlyForTheFactsAConditionNeeds(t *testing.T) {
 }
 
 func TestProbeAnswersAreSharedBetweenRules(t *testing.T) {
+	t.Parallel()
 	e, fc := ctxEngine(t, map[string]string{"dirty_files": "2"}, nil)
 	e.Evaluate(bash("git reset --hard"), taint.State{})
 	if n := fc.calls.Load(); n != 1 {
@@ -72,6 +75,7 @@ func TestProbeAnswersAreSharedBetweenRules(t *testing.T) {
 }
 
 func TestContextVerdictsAndFacts(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name string
 		cmd  string
@@ -98,6 +102,7 @@ func TestContextVerdictsAndFacts(t *testing.T) {
 		{"rm unknown", "rm -rf src", map[string]string{"dirty_files": "unknown"}, Ask, "filesystem.rm-recursive-dirty"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			e, _ := ctxEngine(t, tc.vals, nil)
 			d := e.Evaluate(bash(tc.cmd), taint.State{})
 			if d.Verdict != tc.want || d.RuleID != tc.rule {
@@ -108,6 +113,7 @@ func TestContextVerdictsAndFacts(t *testing.T) {
 }
 
 func TestContextReasonCarriesTheCountAndFacts(t *testing.T) {
+	t.Parallel()
 	e, _ := ctxEngine(t, map[string]string{"dirty_files": "7"}, nil)
 	d := e.Explain(bash("git reset --hard"), taint.State{})
 	if !strings.Contains(d.Reason, "7 uncommitted") {
@@ -119,6 +125,7 @@ func TestContextReasonCarriesTheCountAndFacts(t *testing.T) {
 }
 
 func TestUnknownFactIsReportedUnknown(t *testing.T) {
+	t.Parallel()
 	e, _ := ctxEngine(t, map[string]string{"dirty_files": "unknown"}, nil)
 	d := e.Evaluate(bash("git reset --hard"), taint.State{})
 	if len(d.Facts) != 1 || d.Facts[0].Known || d.Facts[0].Value != "" {
@@ -127,6 +134,7 @@ func TestUnknownFactIsReportedUnknown(t *testing.T) {
 }
 
 func TestNoProviderLeavesContextRulesInactive(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, cmd := range []string{"git push origin main", "kubectl delete pod x", "rm -rf src", "terraform apply"} {
 		d := e.Evaluate(bash(cmd), taint.State{})
@@ -137,6 +145,7 @@ func TestNoProviderLeavesContextRulesInactive(t *testing.T) {
 }
 
 func TestRelaxOnlyOnKnownCleanContext(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{"/home/u/p.yml": ctxUserRules}
 	for _, tc := range []struct {
 		dirty string
@@ -151,6 +160,7 @@ func TestRelaxOnlyOnKnownCleanContext(t *testing.T) {
 }
 
 func TestUserEscalationFromAllowNeedsAllConditions(t *testing.T) {
+	t.Parallel()
 	files := map[string]string{"/home/u/p.yml": ctxUserRules}
 	for _, tc := range []struct {
 		vals map[string]string
@@ -168,6 +178,7 @@ func TestUserEscalationFromAllowNeedsAllConditions(t *testing.T) {
 }
 
 func TestContextRuleValidation(t *testing.T) {
+	t.Parallel()
 	for name, rule := range map[string]string{
 		"relax of deny":        `{id: user.a, commands: [x], verdict: deny, reason: r, context: {ssh: true}, relax_to: allow}`,
 		"relax of locked":      `{id: user.a, commands: [x], verdict: ask, locked: true, reason: r, context: {ssh: true}, relax_to: allow}`,
@@ -182,6 +193,7 @@ func TestContextRuleValidation(t *testing.T) {
 		"relax of selfprotect": `{id: selfprotect.a, commands: [x], verdict: ask, reason: r, context: {ssh: true}, relax_to: allow}`,
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			fs := &fakeFS{files: map[string]string{"/home/u/p.yml": "version: 1\nrules:\n  - " + rule + "\n"}}
 			if _, err := New(Options{FS: fs, UserPolicy: "/home/u/p.yml", Shell: testShell(t), Credentials: testCreds(t)}); err == nil {
 				t.Fatal("want an error")
@@ -216,6 +228,7 @@ func TestSlowProbeHitsTheBudgetAndLeansStrict(t *testing.T) {
 }
 
 func TestPathsScopeUsesTheWrittenPaths(t *testing.T) {
+	t.Parallel()
 	e, fc := ctxEngine(t, map[string]string{"dirty_files": "1"}, nil)
 	e.Evaluate(bash("rm -rf src ../other"), taint.State{})
 	if len(fc.reqs) == 0 || len(fc.reqs[0].Paths) != 2 || fc.reqs[0].Paths[0] != testCwd+"/src" {
@@ -227,6 +240,7 @@ func TestPathsScopeUsesTheWrittenPaths(t *testing.T) {
 }
 
 func TestOperandsScopeUsesTheWordsAfterTheRule(t *testing.T) {
+	t.Parallel()
 	e, fc := ctxEngine(t, map[string]string{"dirty_files": "0"}, nil)
 	e.Evaluate(bash("git -C /r/sub worktree remove --force ../wt /abs/wt2"), taint.State{})
 	if len(fc.reqs) == 0 || len(fc.reqs[0].Paths) != 2 || fc.reqs[0].Paths[0] != "/r/wt" || fc.reqs[0].Paths[1] != "/abs/wt2" {
@@ -235,6 +249,7 @@ func TestOperandsScopeUsesTheWordsAfterTheRule(t *testing.T) {
 }
 
 func TestRelaxIsRefusedForProtectivePacks(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	d := &deps{cfg: e.cfg}
 	for _, id := range []string{"selfprotect.x", "selfdisable.x", "canary.x", "failclosed.x", "taint.x"} {
@@ -250,6 +265,7 @@ func TestRelaxIsRefusedForProtectivePacks(t *testing.T) {
 }
 
 func TestProjectPolicyMayNotRelax(t *testing.T) {
+	t.Parallel()
 	proj := strings.ReplaceAll(ctxUserRules, "user.", projectPrefix)
 	files := map[string]string{"/p/project.yml": proj}
 	fc := &fakeContext{vals: map[string]string{"dirty_files": "0"}}
@@ -267,6 +283,7 @@ func TestProjectPolicyMayNotRelax(t *testing.T) {
 // verdict of the benign corpus, and it is asked only by commands that name a
 // context rule's command.
 func TestBenignCorpusIsUnchangedByACleanContext(t *testing.T) {
+	t.Parallel()
 	plain := newEngine(t, Options{})
 	fc := &fakeContext{}
 	withCtx := newEngine(t, Options{Context: fc})

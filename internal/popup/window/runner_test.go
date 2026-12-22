@@ -92,7 +92,7 @@ func TestEveryOtherEndFailsClosed(t *testing.T) {
 		child  *fakeChild
 		reason string
 	}{
-		{"no line in time", &fakeChild{timedOut: true}, ReasonTimeout},
+		{"no start in time", &fakeChild{timedOut: true}, ReasonStartTimeout},
 		{"the reminder marker", &fakeChild{line: "timeout"}, ReasonTimeoutReminder},
 		{"cancel", &fakeChild{line: "cancel", ended: true}, ReasonCancelled},
 		{"a script that fails", &fakeChild{line: "1", ended: true, code: 1}, ReasonDialogError},

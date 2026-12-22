@@ -3,7 +3,6 @@ package cli
 import (
 	"bufio"
 	"context"
-	"errors"
 	"flag"
 	"io"
 	"strings"
@@ -17,8 +16,13 @@ const shortID = 12
 
 // Column widths of the list, matching cli.taint.header.
 const (
-	tierWidth = 9
-	ageWidth  = 4
+	tierWidth    = 9
+	ageWidth     = 4
+	projectWidth = 14
+	// flagWidth fits "blocked,secret".
+	flagWidth = 14
+	// decayWidth fits "does not decay: session-secret".
+	decayWidth = 30
 )
 
 func padRight(s string, n int) string {
@@ -62,7 +66,7 @@ func (c taintCmd) openStore() (*taint.Store, int) {
 	if err != nil {
 		return nil, c.fail(err)
 	}
-	store, err := taint.Open(dir)
+	store, err := taint.Open(dir, taint.WithDecay(res.Config.TaintDecay()))
 	if err != nil {
 		return nil, c.fail(err)
 	}
@@ -74,33 +78,6 @@ func flagSet(fs *flag.FlagSet, name string) bool {
 	var set bool
 	fs.Visit(func(f *flag.Flag) { set = set || f.Name == name })
 	return set
-}
-
-func (c taintCmd) list(args []string) int {
-	fs := c.newFlags("taint list")
-	if done, code := c.parse(fs, args, "cli.usage.taint"); done {
-		return code
-	}
-	if fs.NArg() > 0 {
-		return c.usageError("cli.usage.taint", "")
-	}
-	store, code := c.openStore()
-	if store == nil {
-		return code
-	}
-	entries, err := store.List()
-	if err != nil {
-		return c.fail(err)
-	}
-	if len(entries) == 0 {
-		c.printf(c.Out, "cli.taint.none")
-		return ExitOK
-	}
-	c.printf(c.Out, "cli.taint.header")
-	for _, e := range entries {
-		c.printf(c.Out, "cli.taint.row", "id", e.ID[:shortID], "tier", padRight(tierLabel(e), tierWidth), "age", padRight(c.age(e), ageWidth), "sources", sourceList(e))
-	}
-	return ExitOK
 }
 
 func (c taintCmd) status(args []string) int {
@@ -138,78 +115,18 @@ func (c taintCmd) status(args []string) int {
 			return c.usageError("cli.usage.taint", c.Msg.Text("cli.taint.ambiguous", "count", itoa(len(entries))))
 		}
 	}
-	c.printStatus(e)
+	c.printStatus(store, e)
 	return ExitOK
 }
 
-func (c taintCmd) printStatus(e taint.Entry) {
-	c.printf(c.Out, "cli.taint.status_head", "id", e.ID[:shortID], "tier", tierLabel(e), "age", c.age(e))
+func (c taintCmd) printStatus(store *taint.Store, e taint.Entry) {
+	c.printf(c.Out, "cli.taint.status_head", "id", e.ID[:shortID], "project", projectLabel(e), "tier", tierLabel(e), "age", c.age(e), "decay", c.decayText(store, e))
 	if e.Err != nil {
 		c.printf(c.Out, "cli.taint.status_damaged", "error", e.Err.Error())
 	}
 	for _, s := range e.State.Sources {
 		c.printf(c.Out, "cli.taint.status_source", "kind", s.Kind, "ref", s.Ref, "tier", s.Tier.String())
 	}
-}
-
-func (c taintCmd) clear(args []string) int {
-	fs := c.newFlags("taint clear")
-	session := fs.String("session", "", "")
-	all := fs.Bool("all", false, "")
-	yes := fs.Bool("yes", false, "")
-	if done, code := c.parse(fs, args, "cli.usage.taint"); done {
-		return code
-	}
-	if fs.NArg() > 0 || flagSet(fs, "session") == *all {
-		return c.usageError("cli.usage.taint", "")
-	}
-	if c.refuseAgent("taint clear", c.guardConfig()) {
-		return ExitFail
-	}
-	store, code := c.openStore()
-	if store == nil {
-		return code
-	}
-	// --yes skips the long question, not the terminal: a taint mark is what
-	// holds back a session after untrusted input.
-	if *yes && !c.confirmWeakening("taint clear") || !*yes && !c.confirmTaint(*all) {
-		return ExitFail
-	}
-	return c.doClear(store, *session, *all)
-}
-
-func (c taintCmd) doClear(store *taint.Store, session string, all bool) int {
-	if all {
-		n, err := store.ClearAll()
-		if err != nil {
-			return c.fail(err)
-		}
-		c.printf(c.Out, "cli.taint.cleared_all", "count", itoa(n))
-		return ExitOK
-	}
-	id, err := clearSession(store, session)
-	if err != nil {
-		return c.fail(err)
-	}
-	c.printf(c.Out, "cli.taint.cleared", "id", id[:shortID])
-	return ExitOK
-}
-
-// clearSession ends the taint of one session and returns its hashed file id.
-// ref is the id the host uses, which is the normal case, or the leading digits
-// of the session hash that the dashboard shows, because the audit log keeps
-// only the hash. The dashboard calls the same Release, so both remove the same
-// files. A session with no state is not an error, as before.
-func clearSession(store *taint.Store, ref string) (string, error) {
-	if _, ok := store.Inspect(ref); !ok {
-		switch id, err := store.Release(ref); {
-		case err == nil:
-			return id, nil
-		case errors.Is(err, taint.ErrAmbiguousSession):
-			return "", err
-		}
-	}
-	return taint.SessionID(ref), store.Clear(ref)
 }
 
 // confirmTaint asks on the terminal itself, not on stdin: a pipe or a script
@@ -250,17 +167,29 @@ func tierLabel(e taint.Entry) string {
 	return e.State.Tier.String()
 }
 
-func sourceList(e taint.Entry) string {
-	parts := make([]string, 0, len(e.State.Sources))
-	for _, s := range e.State.Sources {
-		parts = append(parts, s.Kind+":"+s.Ref)
+// decayText says when the taint of a session drops or why it does not. A
+// damaged state never decays, and a state without taint has nothing to drop.
+func (c taintCmd) decayText(store *taint.Store, e taint.Entry) string {
+	if e.Err != nil {
+		return c.Msg.Text("cli.taint.decay_never", "why", taint.NeverUnknownAge)
 	}
-	return strings.Join(parts, ", ")
+	plan, ok := store.DecayPlan(e.State)
+	switch {
+	case !ok:
+		return c.Msg.Text("cli.taint.decay_none")
+	case plan.Never != "":
+		return c.Msg.Text("cli.taint.decay_never", "why", plan.Never)
+	}
+	return c.Msg.Text("cli.taint.decay_in", "in", humanDuration(max(plan.In, 0)))
 }
 
 // age renders the time since the session was last marked in the largest whole unit.
 func (c taintCmd) age(e taint.Entry) string {
-	d := max(c.Now().Sub(e.Modified), 0)
+	return humanDuration(max(c.Now().Sub(e.Modified), 0))
+}
+
+// humanDuration renders d in the largest whole unit.
+func humanDuration(d time.Duration) string {
 	switch {
 	case d >= 24*time.Hour:
 		return itoa(int(d/(24*time.Hour))) + "d"

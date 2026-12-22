@@ -16,6 +16,9 @@ func (s *Store) Get(session string) (State, error) {
 	if err != nil {
 		return failedState(), err
 	}
+	if s.decayDue(st, s.deps.Clock.Now()) {
+		return s.decay(s.path(session))
+	}
 	return st, nil
 }
 

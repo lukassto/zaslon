@@ -76,8 +76,15 @@ func (t *Tracker) Record(session, tool string, response json.RawMessage, input m
 	return t.st.Record(session, Origin{Tool: tool}, vals)
 }
 
-// LearnPrompt remembers the values of a prompt the user wrote.
+// LearnPrompt remembers the values and the words of a prompt the user wrote.
+// Only the hook of the host event UserPromptSubmit reaches it, see the app layer.
 func (t *Tracker) LearnPrompt(session, prompt string) error {
+	if len(prompt) > t.cfg.Limits.MaxText {
+		prompt = prompt[:t.cfg.Limits.MaxText]
+	}
+	if err := t.st.NoteTokens(session, words(prompt, t.cfg.Tokens.Separators, t.cfg.Tokens.Min)); err != nil {
+		return err
+	}
 	return t.st.NoteUser(session, t.x.Extract(prompt))
 }
 
@@ -104,6 +111,7 @@ func (t *Tracker) Check(session, tool, projectDir string, input map[string]any) 
 		leaves, codeCall = t.withoutDataHeredocs(leaves)
 	}
 	vals := t.x.ExtractLeaves(leaves)
+	all := slices.Clone(vals)
 	if shell && !codeCall && !t.x.p.execCtx.MatchString(strings.Join(leaves, "\n")) {
 		vals = slices.DeleteFunc(vals, func(v Value) bool { return networkKind(v.Kind) })
 	}
@@ -111,6 +119,7 @@ func (t *Tracker) Check(session, tool, projectDir string, input map[string]any) 
 	if err != nil || len(hits) == 0 {
 		return hits, err
 	}
+	numberHits(hits, all)
 	if hits, err = t.researchAllowed(session, tool, hits); err != nil || len(hits) == 0 {
 		return hits, err
 	}

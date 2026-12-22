@@ -32,6 +32,7 @@ func wrapperShell(t *testing.T) *shell.Analyzer {
 // A rule that has applies_in and an agent gate exists only where both hold:
 // the scope narrows the place, the gate narrows the caller.
 func TestAppliesInCombinedWithAgentSubagent(t *testing.T) {
+	t.Parallel()
 	body := `
 version: 1
 rules:
@@ -87,6 +88,7 @@ rules:
 // tree: the tree file has user rights, so its relaxation works, and the tree
 // file itself cannot declare one.
 func TestFileFactDeclaredByTheUserIsUsedInATrustedTreeFile(t *testing.T) {
+	t.Parallel()
 	skipOnWindows(t, "the trusted tree and project files are Unix fixture paths (/work/...) that the engine does not treat as absolute on Windows")
 	use := strings.Join([]string{
 		"version: 1",
@@ -142,6 +144,7 @@ func TestFileFactDeclaredByTheUserIsUsedInATrustedTreeFile(t *testing.T) {
 // The wrapper table opens the command behind `secretctl run`, and a scoped policy
 // file of a policy directory then judges that command by its place.
 func TestWrapperTableWithAScopedPolicyFile(t *testing.T) {
+	t.Parallel()
 	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	body := `
 version: 1
@@ -200,6 +203,7 @@ rules:
 // The agent cannot write the wrapper table (a protected path of the CLI) nor a
 // file that a declared fact reads, and can read both.
 func TestSelfProtectCoversTheWrapperFileAndTheFactPaths(t *testing.T) {
+	t.Parallel()
 	const wrappersPath = "/home/u/.config/zaslon/wrappers.yml"
 	e, err := New(Options{
 		FS: &fakeFS{files: map[string]string{userPath: factRules}}, Shell: wrapperShell(t), Credentials: testCreds(t),
@@ -236,6 +240,7 @@ func TestSelfProtectCoversTheWrapperFileAndTheFactPaths(t *testing.T) {
 // state directory is still covered because the notes and the record are listed
 // by name.
 func TestAgentCannotChangeTheTrustedHostsList(t *testing.T) {
+	t.Parallel()
 	e, err := New(Options{
 		FS: &fakeFS{files: map[string]string{userPath: factRules}}, Shell: wrapperShell(t), Credentials: testCreds(t),
 		UserPolicy: userPath, Context: factProbes(nil, factNow), Now: factProbes(nil, factNow).Now,

@@ -36,7 +36,11 @@ Zaslon does not edit your Claude settings for the popup. Add a `PermissionReques
 }
 ```
 
-Keep the timeout above `popup.wait_seconds` plus `popup.first_line_grace_seconds`. They are 300 and 5 seconds by default, so 330 leaves a margin and the hook is never cut off while the window still waits. `zaslon popup doctor` does not read your Claude settings, so it cannot check this for you. Do not add `onFailure: block`. The hook is built to fail closed: on any error, timeout or Close, it prints nothing and exits 0, and Claude Code shows its own prompt. Blocking on failure would turn a popup problem into a stopped agent.
+The hook first waits at most `popup.start_wait_seconds` (15 by default) for the window to come up. If it does not, for example because the display was asleep, the hook gives up at once and Claude Code shows its own prompt. Time the Mac spends asleep does not count towards the wait.
+
+The reminder is the same window, drawn when the wait ends, and it does not depend on the hook: the hook answers and ends, and the window stays until you close it, the tool call ran or the turn ended.
+
+Keep the timeout above `popup.wait_seconds` plus `popup.first_line_grace_seconds` plus `popup.hook_timeout_margin_seconds`. They are 300, 5 and 10 seconds by default, so 330 leaves a margin and the hook is never cut off while the window still waits. Zaslon reads the timeout of this entry from your Claude settings. If it is shorter, the window waits only the timeout minus the margin (80 s for a timeout of 90), so the reminder still comes up before Claude Code ends the hook and shows its own prompt. `zaslon popup doctor` reports a timeout that is too short for `wait_seconds`, and the fix is a larger `timeout` here or a lower `popup.wait_seconds`. `zaslon init` does not write this entry, so the value is yours to keep in step. Do not add `onFailure: block`. The hook is built to fail closed: on any error, timeout or Close, it prints nothing and exits 0, and Claude Code shows its own prompt. Blocking on failure would turn a popup problem into a stopped agent.
 
 ## Optional: the event hook
 
@@ -81,7 +85,7 @@ With `popup.open_session = true` (the default) the reminder has a second button,
 
 | Host | Button | What it does |
 |---|---|---|
-| VS Code | Open session | Raises the project window, then opens the session through the extension's URI handler. |
+| VS Code | Open VS Code | Raises the window that has the session's folder open. That window is the session's own, so its Claude Code panel is right there. The extension's link to a session is off by default: VS Code gives a link to the window it knows as active, which a raised window only becomes a moment later, so the link can reach another window and open a stray new session there. To get it anyway, put `vscode_session` first in `hosts.apps.vscode.actions`; it waits one second after raising the window. VS Code then asks once whether the extension may open the link; choose "Do not ask again for this extension" to end the question. |
 | iTerm2 | Open session | Selects the session with the unique id of `ITERM_SESSION_ID`. |
 | WezTerm | Open session | Activates the pane with `wezterm cli`, when wezterm is at a configured absolute path, then brings the app forward. Otherwise Open WezTerm. |
 | Cursor, Windsurf, VS Code Insiders, VSCodium | Open Cursor and so on | Raises the project window. The URI scheme of their extension is not confirmed, so there is no exact session. |

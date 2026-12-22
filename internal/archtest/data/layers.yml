@@ -38,6 +38,7 @@ packages:
   internal/canary:    {layer: leaf, may_import: []}
   internal/guarantees: {layer: leaf, may_import: []}
   internal/auth:      {layer: leaf, may_import: []}
+  internal/grant:     {layer: leaf, may_import: [internal/migrate, internal/slashpath]}
   internal/presence:  {layer: leaf, may_import: []}
   internal/shell:     {layer: leaf, may_import: []}
   internal/decode:    {layer: base, may_import: []}
@@ -65,7 +66,7 @@ packages:
   internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/fakesecret, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
   internal/app:
     layer: app
-    may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/hook, internal/mcp, internal/mcphost, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/toolclass, internal/untrusted]
+    may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/grant, internal/hook, internal/mcp, internal/mcphost, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/toolclass, internal/untrusted]
   internal/cmdsummary: {layer: app, may_import: [internal/policy, internal/shell, internal/textcat]}
   internal/learn:     {layer: app, may_import: [internal/approval, internal/audit, internal/toolclass]}
   internal/improve:   {layer: app, may_import: [internal/approval, internal/secrets]}
@@ -94,6 +95,7 @@ packages:
       - internal/cmdsummary
       - internal/config
       - internal/doctor
+      - internal/grant
       - internal/hook
       - internal/improve
       - internal/learn

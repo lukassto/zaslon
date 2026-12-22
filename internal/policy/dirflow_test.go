@@ -54,6 +54,7 @@ func runDirCases(t *testing.T, e *Engine, cwd string, cases []dirCase) {
 }
 
 func TestAppliesInFollowsADirectoryChangeOfTheCommand(t *testing.T) {
+	t.Parallel()
 	e := scopeEngine(t, dirPolicy(`applies_in: ["~/ws/acme"]`, "~/ws/acme/app", "~/ws/other"), nil)
 	cases := []dirCase{
 		{"benign twin: outside", "glab api x", Allow},
@@ -91,6 +92,7 @@ func TestAppliesInFollowsADirectoryChangeOfTheCommand(t *testing.T) {
 }
 
 func TestAppliesInKeepsTheRuleWhenTheCommandLeavesTheTree(t *testing.T) {
+	t.Parallel()
 	// The session started inside the tree and the cd goes out: the rule still
 	// applies, because the first location stays a possibility.
 	e := scopeEngine(t, dirPolicy(`applies_in: ["~/ws/acme"]`, "~/ws/acme/app", "~/ws/other"), nil)
@@ -103,6 +105,7 @@ func TestAppliesInKeepsTheRuleWhenTheCommandLeavesTheTree(t *testing.T) {
 }
 
 func TestNotAppliesInFollowsADirectoryChangeOfTheCommand(t *testing.T) {
+	t.Parallel()
 	e := scopeEngine(t, dirPolicy(`not_applies_in: ["~/sandbox"]`, "~/work", "~/sandbox/x"), nil)
 	runDirCases(t, e, "/home/u/sandbox", []dirCase{
 		{"benign twin: inside the excluded tree", "glab api x", Allow},
@@ -133,6 +136,7 @@ func TestNotAppliesInFollowsADirectoryChangeOfTheCommand(t *testing.T) {
 }
 
 func TestRelativePathsFollowACd(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{Home: testHome, ProtectedPaths: []string{"/home/u/guard/secret.yml"}})
 	for _, tc := range []struct {
 		name, cmd string
@@ -154,6 +158,7 @@ func TestRelativePathsFollowACd(t *testing.T) {
 }
 
 func TestDirChangeDataIsConsistent(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for name, flags := range e.cfg.DirChange.Flags {
 		if name != strings.ToLower(name) || len(flags) == 0 {

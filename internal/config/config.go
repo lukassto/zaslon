@@ -121,6 +121,11 @@ type taintConfig struct {
 	// as 30m. It closes the way around a denial through another tool, see
 	// docs/explanation/untrusted-content.md.
 	DeniedPathWindow string `yaml:"denied_path_window"`
+	// Decay is how long a session must stay without new untrusted content
+	// before its taint drops, as a duration such as 30m. 0 keeps the taint for
+	// the whole session. Sources that must not decay are listed in
+	// internal/taint/data/taint.yaml.
+	Decay string `yaml:"decay"`
 }
 
 // mcpConfig holds the switches of the MCP servers that Zaslon itself offers,
@@ -259,6 +264,10 @@ type blastConfig struct {
 // DeniedPathWindow returns taint.denied_path_window. It is valid after a
 // successful load.
 func (c Config) DeniedPathWindow() time.Duration { return mustDuration(c.Taint.DeniedPathWindow) }
+
+// TaintDecay returns taint.decay, where 0 means a taint never decays. It is
+// valid after a successful load, and an unreadable value counts as 0.
+func (c Config) TaintDecay() time.Duration { return mustDuration(c.Taint.Decay) }
 
 // BlastBudget returns blast.budget. It is valid after a successful load.
 func (c Config) BlastBudget() time.Duration { return mustDuration(c.Blast.Budget) }

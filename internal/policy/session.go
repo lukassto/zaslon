@@ -205,3 +205,77 @@ func (e *pathEnv) sameName(a, b string) bool {
 	}
 	return a == b
 }
+
+// sessionRule is the catalogue id of agent transcripts and shell snapshots.
+const sessionRule = "agent-session-logs"
+
+// tasksFolder is the folder of a session folder that holds the output files of
+// its background tasks. The host links the output of a subagent there to the
+// transcript of that subagent, <home>/.claude/projects/<project>/<session
+// id>/subagents/<agent>.jsonl, and writes the output of a background shell
+// command there as a plain file.
+const tasksFolder = "tasks"
+
+// subagentsFolder is the folder of a session folder that holds the transcripts
+// of its subagents.
+const subagentsFolder = "subagents"
+
+// ownTaskOutput reports whether a read path is the output file of a background
+// task of the call's own session: a file below <temp>/claude-<uid>/<project>/
+// <session id>/tasks, taken from the own scratchpad the host reported, whose
+// links lead nowhere but to a subagent transcript of the same project and the
+// same session. The host tells the agent to read these files itself, while the
+// output of another session stays a read of an agent transcript. Every form of
+// the path (as written and with links resolved) must fit, and the path
+// must lie in the tasks folder in one form, so a ".." step, a link to another
+// session or to a transcript outside subagents, a glob or an unresolved
+// expansion never match. An unknown session or scratchpad is no match.
+func (e *pathEnv) ownTaskOutput(p string) bool {
+	if e.home == "" || strings.ContainsAny(p, "*?[]{}$`") {
+		return false
+	}
+	tasks, slug, ok := e.ownTasksFolders()
+	if !ok {
+		return false
+	}
+	vs := e.variants(p)
+	if !slices.ContainsFunc(vs, func(v string) bool { return placeWithin(v, tasks, e.fold) }) {
+		return false
+	}
+	base := path.Join(e.home, ".claude", "projects")
+	for _, v := range vs {
+		if !placeWithin(v, tasks, e.fold) && !e.inOwnSubagents(v, base, slug) {
+			return false
+		}
+	}
+	return true
+}
+
+// ownTasksFolders returns the forms of the tasks folder of the own session and
+// the folder name of its project. ok is false when the session or the
+// scratchpad is unknown or a form of the session folder is not named like the
+// session id, which means the scratchpad does not follow the layout of the host.
+func (e *pathEnv) ownTasksFolders() (tasks []string, slug string, ok bool) {
+	s := e.session()
+	if s == nil || len(s.folder) == 0 || !plainSessionID(e.sessionID) {
+		return nil, "", false
+	}
+	for _, f := range s.folder {
+		if !e.sameName(path.Base(f), e.sessionID) {
+			return nil, "", false
+		}
+		tasks = append(tasks, path.Join(f, tasksFolder))
+	}
+	return tasks, path.Base(path.Dir(s.folder[0])), true
+}
+
+// inOwnSubagents reports whether the clean absolute path v is a transcript file
+// directly in the subagents folder of the own session, under the projects
+// directory base and the project folder slug.
+func (e *pathEnv) inOwnSubagents(v, base, slug string) bool {
+	if len(v) <= len(base) || !e.sameName(v[:len(base)+1], base+"/") {
+		return false
+	}
+	seg := strings.Split(v[len(base)+1:], "/")
+	return len(seg) == 4 && e.sameName(seg[0], slug) && e.sameName(seg[1], e.sessionID) && e.sameName(seg[2], subagentsFolder) && strings.HasSuffix(seg[3], ".jsonl") && len(seg[3]) > len(".jsonl")
+}

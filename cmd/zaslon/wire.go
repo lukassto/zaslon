@@ -189,6 +189,7 @@ func engineOptions(in cli.EngineInput) (policy.Options, error) {
 		Home:                 in.Home,
 		CheckBuiltinExamples: in.CheckExamples,
 		Canary:               in.Canary,
+		Grants:               in.Grants,
 		Context:              realProbes(),
 		Timing:               in.Timing,
 	}

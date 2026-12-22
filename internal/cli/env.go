@@ -100,6 +100,8 @@ type EngineInput struct {
 	CheckExamples bool
 	// Canary is the decoy registry of this call. Nil means no registry.
 	Canary policy.CanaryChecker
+	// Grants is the person's scoped grants for the rules that allow them. Nil means none.
+	Grants policy.GrantChecker
 	// FS replaces the real file system of the engine. Nil means the real one.
 	// `zaslon try` passes an empty in-memory one so its verdicts do not depend
 	// on the machine.
@@ -228,7 +230,10 @@ type Env struct {
 	// Skills holds the agent skills shipped with the binary, one folder per
 	// skill. `zaslon init --skill` copies one into the host's skills folder.
 	Skills fs.FS
-	Msg    messages.Messages
+	// Version is the version of the running binary for the rules commands. Empty
+	// means [version.Version]; tests set it so they need no global.
+	Version string
+	Msg     messages.Messages
 }
 
 // NotifyWorld is the outside world of the remote notifications. The zero value

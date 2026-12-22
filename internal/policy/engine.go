@@ -5,11 +5,15 @@ import (
 	"github.com/lukassto/zaslon/internal/taint"
 )
 
+// RuleTaintGate is the id of the step that raises a verdict because the
+// session saw untrusted content. It appears in the trace of the decision.
+const RuleTaintGate = "taint.gate"
+
 // Rule ids the engine itself reports. They are identifiers, not wording.
 const (
 	idDefaultAllow = "default.allow"
 	idInternal     = "engine.internal"
-	idTaintGate    = "taint.gate"
+	idTaintGate    = RuleTaintGate
 	idPolicy       = "policy.project"
 )
 
@@ -41,6 +45,8 @@ type Engine struct {
 	msgs messages
 	// quick leaves the analysis out for command lines no rule can match.
 	quick *quickReject
+	// grants relax the path rules for covered writes, nil for none.
+	grants GrantChecker
 	// redirects are the redirect specs of the built-in rules by rule id.
 	redirects map[string]RedirectSpec
 }
@@ -76,6 +82,13 @@ func (e *Engine) decide(c *Call, st taint.State, explain bool) (d Decision) {
 			d = Decision{Verdict: Ask, RuleID: idInternal, Reason: e.msgs.internalError.render(noValue, 0)}
 		}
 	}()
+	if st.Tainted && e.grants != nil {
+		// A person's grant was not given for a session that untrusted content
+		// may be steering, so the rules judge as if there were none.
+		plain := *e
+		plain.grants = nil
+		e = &plain
+	}
 	tr := newTracer(explain, e.cfg.Limits.MaxTraceSteps)
 	for _, n := range e.notes {
 		tr.add(Step{RuleID: idPolicy, Why: n})
@@ -105,7 +118,7 @@ func (e *Engine) finish(best Outcome, tr *tracer) Decision {
 	d := Decision{
 		RedirectRule: redirectRule,
 		Verdict:      best.Verdict, RuleID: best.RuleID, Reason: best.Why,
-		Intent: best.Intent, Alternative: best.Alternative, Message: best.Message, FixSuggestion: best.FixSuggestion, Refs: best.Refs, Blast: best.Blast, Facts: best.Facts,
+		Intent: best.Intent, Alternative: best.Alternative, Message: best.Message, FixSuggestion: best.FixSuggestion, Refs: best.Refs, Blast: best.Blast, Facts: best.Facts, Trigger: best.Trigger,
 	}
 	if d.Verdict == "" {
 		d.Verdict, d.RuleID = Allow, idDefaultAllow

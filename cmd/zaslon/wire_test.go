@@ -98,8 +98,9 @@ func TestAppLayerWithRealEngine(t *testing.T) {
 
 type memTaint struct{}
 
-func (memTaint) Get(string) (taint.State, error) { return taint.State{}, nil }
-func (memTaint) Mark(string, taint.Source) error { return nil }
+func (memTaint) Get(string) (taint.State, error)                      { return taint.State{}, nil }
+func (memTaint) Mark(string, taint.Source, ...taint.MarkOption) error { return nil }
+func (memTaint) Block(string) error                                   { return nil }
 
 // The built-in rules carry examples of what they match and what they do not.
 // `zaslon doctor` checks them, and so does this test.

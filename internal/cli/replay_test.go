@@ -49,6 +49,7 @@ func replayHarness(t *testing.T) (*harness, string) {
 }
 
 func TestReplayTable(t *testing.T) {
+	t.Parallel()
 	h, _ := replayHarness(t)
 	if code := h.run("replay"); code != ExitOK {
 		t.Fatalf("exit %d: %s", code, h.errb)
@@ -60,6 +61,7 @@ func TestReplayTable(t *testing.T) {
 }
 
 func TestReplayTaintReachesTheJudge(t *testing.T) {
+	t.Parallel()
 	h, _ := replayHarness(t)
 	h.run("replay")
 	last := h.judge.states[len(h.judge.states)-1]
@@ -70,6 +72,7 @@ func TestReplayTaintReachesTheJudge(t *testing.T) {
 }
 
 func TestReplayJSON(t *testing.T) {
+	t.Parallel()
 	h, _ := replayHarness(t)
 	if code := h.run("replay", "--format", "json", "--top", "1"); code != ExitOK {
 		t.Fatalf("exit %d", code)
@@ -84,6 +87,7 @@ func TestReplayJSON(t *testing.T) {
 }
 
 func TestReplayFlagErrors(t *testing.T) {
+	t.Parallel()
 	h, _ := replayHarness(t)
 	tests := [][]string{
 		{"replay", "--format", "xml"},
@@ -108,6 +112,7 @@ func TestReplayFlagErrors(t *testing.T) {
 }
 
 func TestReplayNeedsStreamingFS(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("replay"); code != ExitFail {
 		t.Fatalf("exit %d", code)
@@ -116,6 +121,7 @@ func TestReplayNeedsStreamingFS(t *testing.T) {
 }
 
 func TestReplayCompare(t *testing.T) {
+	t.Parallel()
 	h, dir := replayHarness(t)
 	rules := filepath.Join(h.root, "rules")
 	writeReal(t, filepath.Join(rules, "policy.yml"), "version: 1\n")
@@ -146,6 +152,7 @@ func TestReplayCompare(t *testing.T) {
 }
 
 func TestReplayWritesNothing(t *testing.T) {
+	t.Parallel()
 	h, _ := replayHarness(t)
 	before := len(h.fs.files)
 	h.run("replay")
@@ -155,6 +162,7 @@ func TestReplayWritesNothing(t *testing.T) {
 }
 
 func TestMemTaint(t *testing.T) {
+	t.Parallel()
 	m := &memTaint{max: 1}
 	_ = m.Mark("s", taint.Source{Kind: "web", Ref: "a", Tier: taint.TierSemi})
 	_ = m.Mark("s", taint.Source{Kind: "web", Ref: "a", Tier: taint.TierUntrusted})
@@ -169,6 +177,7 @@ func TestMemTaint(t *testing.T) {
 // TestReplayHonoursAgentHomeVariables: CLAUDE_CONFIG_DIR and CODEX_HOME move
 // the default transcript roots, and a relative value is ignored.
 func TestReplayHonoursAgentHomeVariables(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.env.FS = osfs.FS{}
 	cfgDir := filepath.Join(h.root, "elsewhere", "claude")

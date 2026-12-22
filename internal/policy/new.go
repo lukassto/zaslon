@@ -20,6 +20,9 @@ func New(opts Options) (*Engine, error) {
 	if err := b.engine.loadRules(b.opts.Registry, b.deps, b.opts); err != nil {
 		return nil, err
 	}
+	// The grants join after the examples ran: an example is a fixed claim about
+	// a rule and must hold whatever a person granted on this machine.
+	b.engine.grants = b.opts.Grants
 	return b.engine, nil
 }
 

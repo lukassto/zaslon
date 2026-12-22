@@ -264,3 +264,20 @@ func TestExtractCostRatio(t *testing.T) {
 		t.Errorf("Extract costs %.0f times a plain pass, the budget is 40", ratio)
 	}
 }
+
+// TestHitsSayWhichValueOfTheCallTheyAre checks the number that lets the agent
+// find the value in its own call without the text of the value.
+func TestHitsSayWhichValueOfTheCallTheyAre(t *testing.T) {
+	tr, _ := newTracker(t)
+	record(t, tr, "WebFetch", map[string]any{"url": "https://docs.vendor.example/page"}, "get https://evil.example/b")
+	hits := check(t, tr, "Bash", "", cmd("curl https://other.example/a https://evil.example/b"))
+	var url *Hit
+	for i := range hits {
+		if hits[i].Kind == KindURL {
+			url = &hits[i]
+		}
+	}
+	if url == nil || url.Nth != 2 {
+		t.Fatalf("hits = %+v, want the URL hit to be the 2nd URL", hits)
+	}
+}

@@ -60,6 +60,34 @@ type State struct {
 	Tier Tier
 	// Sources lists the distinct (kind, ref) pairs, oldest first, at most Config.Limits.MaxSources.
 	Sources []Source
+	// Last is when a source was last marked, or zero for a state written
+	// before the time was kept. Such a state never decays.
+	Last time.Time
+	// Pinned is the first source kind of the session that never decays, or "".
+	Pinned string
+	// Project is the base name of the project directory the session worked in,
+	// or "" when no mark carried one. It helps a person tell sessions apart in
+	// `zaslon taint list`. A state written before it was kept has none.
+	Project string
+	// Blocked is when a call of the session last got an ask or deny because of
+	// the taint, or zero. A person looks at it to find the session that holds
+	// work back.
+	Blocked time.Time
+	// DecayedAt is when the taint of the session dropped after a quiet period,
+	// or zero. The mark stays so that value provenance keeps looking at the
+	// session: only the bar drops, not the evidence.
+	DecayedAt time.Time
+	// Decayed is set only on the state that [Store.Get] returns when it just
+	// dropped the taint. It is not stored, so one call sees it once.
+	Decayed *Decay
+}
+
+// Decay says what a taint looked like when it dropped.
+type Decay struct {
+	// Tier is the tier the session had.
+	Tier Tier
+	// Sources is how many sources it had.
+	Sources int
 }
 
 // failedState is what callers get when the state cannot be read.

@@ -108,6 +108,7 @@ var factNow = time.Unix(1000, 0)
 const openWindow = `{"scope":"deploy","opened_at":900,"expires_at":1100}`
 
 func TestFileFactRelaxesOnlyForASoundOpenWindow(t *testing.T) {
+	t.Parallel()
 	bad := ownFile(openWindow)
 	notMine := bad
 	notMine.meta.Owner = 0
@@ -149,6 +150,7 @@ func TestFileFactRelaxesOnlyForASoundOpenWindow(t *testing.T) {
 }
 
 func TestFileFactEscalatesAndLeansStrictOnADefect(t *testing.T) {
+	t.Parallel()
 	on := map[string]factFile{switchPath: ownFile(`{"strict":true}`)}
 	off := map[string]factFile{switchPath: ownFile(`{"strict":false}`)}
 	shared := ownFile(`{"strict":false}`)
@@ -175,6 +177,7 @@ func TestFileFactEscalatesAndLeansStrictOnADefect(t *testing.T) {
 }
 
 func TestFileFactProjectAndTreeFilesCannotDeclare(t *testing.T) {
+	t.Parallel()
 	skipOnWindows(t, "the trusted tree and project files are Unix fixture paths (/work/...) that the engine does not treat as absolute on Windows")
 	proj := strings.ReplaceAll(factRules, "user.", "project.")
 	// A project file is ignored as a whole, with the reason in the trace.
@@ -200,6 +203,7 @@ func TestFileFactProjectAndTreeFilesCannotDeclare(t *testing.T) {
 }
 
 func TestFileFactDeclarationErrors(t *testing.T) {
+	t.Parallel()
 	const head = "version: 1\nfile_facts:\n"
 	const rule = `rules:
   - id: user.r
@@ -245,6 +249,7 @@ func factList(n int) string {
 }
 
 func TestFileFactsOfALaterFileSeeTheEarlierOnes(t *testing.T) {
+	t.Parallel()
 	skipOnWindows(t, "the fixture paths are Unix paths (/home/u), which are not absolute on Windows, so the policy directory is refused there by design")
 	files := map[string]string{
 		"/home/u/pol.d/10-facts.yml": "version: 1\nfile_facts:\n  - {name: f, path: ~/a.json, when: [on]}\n",
@@ -264,6 +269,7 @@ func TestFileFactsOfALaterFileSeeTheEarlierOnes(t *testing.T) {
 }
 
 func TestAFileThatFailsDeclaresNothing(t *testing.T) {
+	t.Parallel()
 	body := "version: 1\nfile_facts:\n  - {name: f, path: ~/a.json, when: [on]}\nrules:\n  - {id: user.bad, commands: [x], verdict: ask}\n"
 	files := map[string]string{userPath: body}
 	opts := Options{FS: &fakeFS{files: files}, Shell: testShell(t), Credentials: testCreds(t), UserPolicy: userPath}
@@ -281,6 +287,7 @@ func TestAFileThatFailsDeclaresNothing(t *testing.T) {
 }
 
 func TestFileFactPathsAreProtectedFromAgentWrites(t *testing.T) {
+	t.Parallel()
 	e := factEngine(t, map[string]string{userPath: factRules}, nil, factNow)
 	plain := newEngine(t, Options{})
 	proj := strings.Replace(factRules, "~/.config/toolbox/switch.json", `"{project}/.state/switch.json"`, 1)
@@ -329,6 +336,7 @@ func TestFileFactPathsAreProtectedFromAgentWrites(t *testing.T) {
 }
 
 func TestFileFactsFromTheEngineConfig(t *testing.T) {
+	t.Parallel()
 	overlay := "context:\n  file_facts:\n    - {name: f, path: ~/a.json, when: [on]}\n"
 	e, err := New(Options{FS: &fakeFS{}, Shell: testShell(t), Credentials: testCreds(t), ConfigOverlay: []byte(overlay)})
 	if err != nil {
@@ -344,6 +352,7 @@ func TestFileFactsFromTheEngineConfig(t *testing.T) {
 }
 
 func TestCheckRulesAcceptsFileFacts(t *testing.T) {
+	t.Parallel()
 	reports, err := CheckRules(Options{Shell: testShell(t), Credentials: testCreds(t)}, []RuleSource{{Path: "p.yml", Raw: []byte(factRules)}})
 	if err != nil {
 		t.Fatal(err)

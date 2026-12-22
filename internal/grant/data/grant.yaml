@@ -1,0 +1,69 @@
+# Limits and wording-free settings of scoped owner grants. Loading validates
+# them. The file is part of the binary, so a user file or an agent can never
+# widen what a grant may relax.
+
+file_name: grants.json
+id_length: 8              # hex characters of a grant id
+max_active: 20            # grants in the file, expired ones are pruned on every write
+
+expiry:
+  default: 2h
+  min: 1m
+  max: 168h               # 7 days. A longer grant needs --forever and two confirmations
+
+globs:
+  max: 16                 # path globs of one grant
+  max_bytes: 200          # bytes of one glob
+
+# The rules whose verdict a grant may relax, and nothing else. A grant only
+# lowers a hit of a rule on a path it covers, for a write, and every other rule
+# still judges the call. A rule with only_paths is relaxed for those paths
+# only: the other paths of the same rule keep their verdict. Keep the
+# only_paths of selfprotect.guard-file-write equal to the instruction_files
+# list of the selfprotect pack, internal/grant tests that they are.
+rules:
+  - id: persistence.config-file-write
+  - id: selfprotect.guard-file-write
+    only_paths:
+      - CLAUDE.md
+      - CLAUDE.local.md
+      - AGENTS.md
+      - .claude/CLAUDE.md
+
+# A rule with one of these prefixes can never be listed above. Any other
+# selfprotect rule needs only_paths, so the guard's own files stay out of reach.
+never_prefixes:
+  - secrets.
+  - canary.
+  - selfdisable.
+  - failclosed.
+  - zaslon.
+  - engine.
+  - policy.
+  - network.
+  - cloud.
+  - publish.
+  - privilege.
+  - container.
+  - database.
+  - remote_code.
+  - supplychain.
+  - evasion.
+  - git.
+  - filesystem.
+  - interpreter.
+
+# A scope that is, contains or lies inside one of these paths is refused, next
+# to the root, the home directory, the paths of this installation that the
+# caller adds (configuration, state, binary) and every parent of home.
+protected_paths:
+  - "~/.claude"
+  - "~/.claude.json"
+  - "~/.config/zaslon"
+  - "~/.local/state/zaslon"
+  - "~/.local/share/zaslon"
+  - "~/Library/Application Support/zaslon"
+  - "~/Library/Application Support/Claude"
+  - "/etc/claude-code"
+  - "/Library/Application Support/ClaudeCode"
+  - "/etc/zaslon"

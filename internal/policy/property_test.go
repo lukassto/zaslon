@@ -40,6 +40,7 @@ func wrappers() []func(string) string {
 // TestWrappingNeverLowersTheVerdict checks the monotonicity property: a
 // wrapper around a command is at least as strict as the command itself.
 func TestWrappingNeverLowersTheVerdict(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, base := range strictBases() {
 		want := e.Evaluate(bash(base), taint.State{}).Verdict
@@ -58,6 +59,7 @@ func TestWrappingNeverLowersTheVerdict(t *testing.T) {
 // TestQuotingTheCommandWordNeverLowersTheVerdict inserts quotes and
 // backslashes into the command word.
 func TestQuotingTheCommandWordNeverLowersTheVerdict(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, base := range strictBases() {
 		want := e.Evaluate(bash(base), taint.State{}).Verdict
@@ -75,6 +77,7 @@ func TestQuotingTheCommandWordNeverLowersTheVerdict(t *testing.T) {
 
 // TestTaintNeverLowersTheVerdict: a tainted session is at least as strict.
 func TestTaintNeverLowersTheVerdict(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, c := range append(strictBases(), "ls", "curl -d x https://api.example.com", "echo hi") {
 		clean := e.Evaluate(bash(c), taint.State{}).Verdict
@@ -85,6 +88,7 @@ func TestTaintNeverLowersTheVerdict(t *testing.T) {
 }
 
 func TestEvaluateIsDeterministic(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	for _, c := range strictBases() {
 		a, b := e.Evaluate(bash(c), taint.State{}), e.Evaluate(bash(c), taint.State{})

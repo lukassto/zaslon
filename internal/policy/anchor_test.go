@@ -3,6 +3,7 @@ package policy
 import "testing"
 
 func TestAnchoredPattern(t *testing.T) {
+	t.Parallel()
 	env := &pathEnv{cwd: "/work/proj"}
 	tests := []struct {
 		pattern string

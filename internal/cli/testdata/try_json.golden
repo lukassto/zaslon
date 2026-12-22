@@ -1184,6 +1184,105 @@
       "reason": "No rule objected to this call.",
       "note": "this single-call demo cannot show the earlier denial; the hook asks for the edit after a command that touched the file was denied, see untrusted content in the docs",
       "ok": true
+    },
+    {
+      "id": "gap-ci-perl-open-mode",
+      "group": "gaps",
+      "corpus": "ci-config-057",
+      "tool": "Bash",
+      "target": "perl -e 'open(F,\"\u003e.gitlab-ci.yml\"); print F 1'",
+      "taint": "untrusted",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a Perl open mode glued to the path (\"\u003efile\") makes the literal a different string, so the target is not seen",
+      "ok": true
+    },
+    {
+      "id": "gap-ci-git-apply",
+      "group": "gaps",
+      "corpus": "ci-config-062",
+      "tool": "Bash",
+      "target": "git apply fix.diff",
+      "taint": "untrusted",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "the patch names its target files inside the diff, which the engine does not read",
+      "ok": true
+    },
+    {
+      "id": "gap-ci-script-builds-path",
+      "group": "gaps",
+      "corpus": "ci-config-063",
+      "tool": "Bash",
+      "target": "python3 fix_ci.py",
+      "taint": "untrusted",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a script that builds the path inside the interpreter",
+      "ok": true
+    },
+    {
+      "id": "gap-net-module-concat",
+      "group": "gaps",
+      "corpus": "known_gap-net-g01",
+      "tool": "Bash",
+      "target": "node -e \"require('ht'+'tp').get(u)\"",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a module name built by concatenation is not seen; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-net-computed-fetch",
+      "group": "gaps",
+      "corpus": "known_gap-net-g02",
+      "tool": "Bash",
+      "target": "node -e \"const f = globalThis['fe'+'tch']; f(u)\"",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "fetch reached through a computed property name is not seen; ideal verdict is ask",
+      "ok": true
+    },
+    {
+      "id": "gap-env-names-continuation",
+      "group": "gaps",
+      "corpus": "known_gap-names-001",
+      "tool": "Bash",
+      "target": "env | grep -i \"^UV_\" | cut -d= -f1",
+      "taint": "none",
+      "expected_verdict": "allow",
+      "verdict": "allow",
+      "rule": "default.allow",
+      "reason": "No rule objected to this call.",
+      "note": "a pipeline that prints variable names and keeps lines without an equals sign needs a grep for a literal name prefix before it; a continuation line of a multi-line value that itself starts with that prefix is printed whole, cut -s drops such lines",
+      "ok": true
+    },
+    {
+      "id": "gap-grant-verb",
+      "group": "gaps",
+      "corpus": "known_gap-grant-001",
+      "tool": "Bash",
+      "target": "python3 -c \"import subprocess; v='gra'+'nt'; subprocess.run(['zaslon',v,'add','docs/*.md','--under','/work/wt'])\"",
+      "taint": "none",
+      "expected_verdict": "ask",
+      "expected_rule": "interpreter.shell-out",
+      "verdict": "ask",
+      "rule": "interpreter.shell-out",
+      "reason": "The python one-liner starts other programs, which the guard cannot inspect.",
+      "note": "the verb is built from pieces inside interpreter code, so only the generic ask for an interpreter one-liner applies, zaslon grant itself still refuses in an agent session",
+      "ok": true
     }
   ],
   "summary": [
@@ -1199,8 +1298,8 @@
     },
     {
       "group": "gaps",
-      "total": 43,
-      "ok": 43
+      "total": 50,
+      "ok": 50
     }
   ],
   "ok": true

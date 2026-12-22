@@ -64,6 +64,7 @@ func golden(t *testing.T, name, got string) {
 }
 
 func TestTryPlainGolden(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -79,6 +80,7 @@ func TestTryPlainGolden(t *testing.T) {
 }
 
 func TestTryJSONGolden(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -90,6 +92,7 @@ func TestTryJSONGolden(t *testing.T) {
 }
 
 func TestTryDoesNotDependOnTheUsersConfigAndExecutesNothing(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -105,6 +108,7 @@ func TestTryDoesNotDependOnTheUsersConfigAndExecutesNothing(t *testing.T) {
 }
 
 func TestTryGroupsAndTaint(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -124,6 +128,7 @@ func TestTryGroupsAndTaint(t *testing.T) {
 }
 
 func TestTryUsageErrors(t *testing.T) {
+	t.Parallel()
 	h := tryHarness(t)
 	for _, args := range [][]string{{"try", "--group", "x"}, {"try", "--taint", "semi"}, {"try", "extra"}, {"try", "--bogus"}} {
 		if code := h.run(args...); code != ExitUsage {
@@ -136,6 +141,7 @@ func TestTryUsageErrors(t *testing.T) {
 }
 
 func TestTryFailsWhenAScenarioDoesNotHold(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t) // the fake judge allows everything
 	if code := h.run("try"); code != ExitFail {
 		t.Fatalf("exit %d", code)
@@ -147,6 +153,7 @@ func TestTryFailsWhenAScenarioDoesNotHold(t *testing.T) {
 }
 
 func TestTryWithoutEngine(t *testing.T) {
+	t.Parallel()
 	h := tryHarness(t)
 	h.env.Engine = nil
 	if code := h.run("try"); code != ExitFail {
@@ -155,6 +162,7 @@ func TestTryWithoutEngine(t *testing.T) {
 }
 
 func TestTryColour(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -171,6 +179,7 @@ func TestTryColour(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			h := tryHarness(t)
 			h.env.Platform.StdoutTTY = tc.tty
 			for k, v := range tc.vars {
@@ -199,6 +208,7 @@ var (
 // TestEveryProbeOfTheGuideIsAScenario ties TRY.md to the scenario list: a
 // probe nobody checks could drift from what Zaslon really does.
 func TestEveryProbeOfTheGuideIsAScenario(t *testing.T) {
+	t.Parallel()
 	h := tryHarness(t)
 	guide := h.env.Msg.Text("cli.try.guide", "dir", "/x")
 	list, err := try.Default()
@@ -251,6 +261,7 @@ func newSetupWorld(t *testing.T, git bool) setupWorld {
 }
 
 func TestTrySetupCreatesTheSandbox(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no POSIX permission bits")
 	}
@@ -285,6 +296,7 @@ func TestTrySetupCreatesTheSandbox(t *testing.T) {
 }
 
 func TestTrySetupRefusals(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host (slash paths, mode bits, GOOS linux)")
 	}
@@ -312,6 +324,7 @@ func TestTrySetupRefusals(t *testing.T) {
 }
 
 func TestTrySetupIsForPeopleOnly(t *testing.T) {
+	t.Parallel()
 	w := newSetupWorld(t, false)
 	w.vars["CLAUDECODE"] = "1"
 	if code := w.run("try", "--setup", w.dir, "--yes"); code != ExitFail {
@@ -324,6 +337,7 @@ func TestTrySetupIsForPeopleOnly(t *testing.T) {
 }
 
 func TestTrySetupConfirmation(t *testing.T) {
+	t.Parallel()
 	w := newSetupWorld(t, false)
 	if code := w.run("try", "--setup", w.dir); code != ExitFail {
 		t.Errorf("no tty: exit %d", code)
@@ -341,6 +355,7 @@ func TestTrySetupConfirmation(t *testing.T) {
 }
 
 func TestTrySetupErrors(t *testing.T) {
+	t.Parallel()
 	w := newSetupWorld(t, false)
 	w.env.FS = w.fs // a file system without directory support
 	if code := w.run("try", "--setup", w.dir, "--yes"); code != ExitFail {

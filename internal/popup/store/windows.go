@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // File names of the time permissions.
@@ -25,6 +27,9 @@ const (
 	maxText       = 4096
 	maxWindows    = 1000
 	secPerMinute  = 60
+	// lockWait is how long a write waits for the state lock before it gives up.
+	lockWait = 5 * time.Second
+	lockPoll = 20 * time.Millisecond
 	// Any is stored in tool and shape of a project window: it covers every tool.
 	Any = "*"
 	// KindShape is a time permission for one kind of request.
@@ -32,6 +37,9 @@ const (
 	// KindProject is a time permission for everything in a project.
 	KindProject = "project"
 )
+
+// ErrLockBusy says another process kept the state lock for the whole wait.
+var ErrLockBusy = errors.New("state lock is held by another process")
 
 var idPattern = regexp.MustCompile(`^[0-9a-f]{8}$`)
 
@@ -83,6 +91,8 @@ type Windows struct {
 	clock   Clock
 	maxSecs float64
 	warn    func(reason string)
+	// lockWait bounds the wait for the state lock; zero means the default.
+	lockWait time.Duration
 }
 
 // NewWindows opens the store. maxMinutes bounds every window; warn gets the
@@ -225,10 +235,17 @@ func (s Windows) lockedBy(name string, fn func() error) error {
 		return fmt.Errorf("lock file: %w", err)
 	}
 	defer f.Close()
-	if err := lockExclusive(f); err != nil {
+	if err := lockExclusive(f, s.lockTimeout()); err != nil {
 		return fmt.Errorf("lock: %w", err)
 	}
 	return fn()
+}
+
+func (s Windows) lockTimeout() time.Duration {
+	if s.lockWait > 0 {
+		return s.lockWait
+	}
+	return lockWait
 }
 
 func (s Windows) write(ws []Window) error {

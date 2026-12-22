@@ -31,6 +31,9 @@
 // Values the user typed are learned from the UserPromptSubmit hook event
 // ([Tracker.LearnPrompt]). Without that hook registered the guard does not see
 // the prompt, so a URL the user typed and that a page repeats counts as new.
+// The words of the prompt are kept as well, keyed the same way and bounded. A
+// package or command that untrusted output showed is not new when the user
+// typed all of its significant words, see [Store.NoteTokens].
 // The host of the call that fetched an output is never remembered from it,
 // because the agent already talked to that host.
 package provenance

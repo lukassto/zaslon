@@ -22,15 +22,17 @@ type MCPServer struct {
 
 // HookInput is the PermissionRequest payload. Unknown fields are ignored.
 type HookInput struct {
-	EventName string          `json:"hook_event_name"`
-	SessionID string          `json:"session_id"`
-	ToolUseID string          `json:"tool_use_id"`
-	Cwd       string          `json:"cwd"`
-	ToolName  string          `json:"tool_name"`
-	AgentID   any             `json:"agent_id"`
-	ToolInput map[string]any  `json:"-"`
-	RawInput  json.RawMessage `json:"tool_input"`
-	MCPServer *MCPServer      `json:"mcp_server"`
+	EventName string `json:"hook_event_name"`
+	SessionID string `json:"session_id"`
+	ToolUseID string `json:"tool_use_id"`
+	Cwd       string `json:"cwd"`
+	// TranscriptPath is the session transcript; only its project folder name is used.
+	TranscriptPath string          `json:"transcript_path"`
+	ToolName       string          `json:"tool_name"`
+	AgentID        any             `json:"agent_id"`
+	ToolInput      map[string]any  `json:"-"`
+	RawInput       json.RawMessage `json:"tool_input"`
+	MCPServer      *MCPServer      `json:"mcp_server"`
 }
 
 // IsSubagent says whether the host set an agent_id: a subagent made the request.

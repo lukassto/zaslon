@@ -98,12 +98,14 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	e.hiddenInInput(in)
 	st, err := e.d.Taint.Get(in.SessionID)
 	e.report(err)
+	e.recordDecay(in.SessionID, st)
 	// A classified tool is judged as its stand-in from here on, so every check
 	// below sees the command, path or URL the stand-in rules read. The audit
 	// entry keeps the tool as called.
 	in, unk := e.classify(in, BuildCall(in, e.d.Call), st)
 	call := BuildCall(in, e.d.Call)
 	d := e.judge(in, call, st)
+	polRule, polTrigger := d.RuleID, d.Trigger
 	if d.RuleID == ruleUnknownTool {
 		d.Reason = e.unknownReason(in, unk)
 	}
@@ -121,6 +123,10 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		Intent:      d.Intent,
 		Alternative: d.Alternative,
 		Message:     d.Message, FixSuggestion: d.FixSuggestion,
+		Trigger: e.trigger(d, polRule, polTrigger, hits),
+	}
+	if heldByTaint(d) {
+		out.Lift = e.liftText(in.SessionID)
 	}
 	blastKind := d.Blast
 	reason := provenanceReason(hits)
@@ -130,6 +136,9 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	observed := e.d.Monitor.Observes(d)
 	if !observed {
 		e.recordDenied(in.SessionID, call, d)
+		if out.Lift != "" {
+			e.blocked(in.SessionID)
+		}
 	}
 	entry := audit.Entry{
 		Event: "pre", Session: in.SessionID, Tool: orig.ToolName,

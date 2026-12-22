@@ -44,10 +44,12 @@ func (e *Evaluator) recordProvenance(in hook.Input) string {
 }
 
 // ApplyProvenance raises the verdict of a call that uses a value copied from
-// untrusted output, and returns the hits for the audit log and `zaslon explain`. Only a tainted session is looked at: values are recorded
-// from untrusted output only, and a human who cleared the taint ended it.
+// untrusted output, and returns the hits for the audit log and `zaslon explain`. Only a session that is or was tainted is looked at: values are
+// recorded from untrusted output only, and a human who cleared the taint ended
+// it. A taint that decayed after a quiet period lowers the bar but not the
+// evidence, so a value from the earlier output still raises an allow to ask.
 func (e *Evaluator) ApplyProvenance(in hook.Input, call policy.Call, st taint.State, d policy.Decision) (policy.Decision, []provenance.Hit) {
-	if e.d.Provenance == nil || !st.Tainted {
+	if e.d.Provenance == nil || !st.Tainted && st.DecayedAt.IsZero() {
 		return d, nil
 	}
 	hits, err := e.d.Provenance.Check(in.SessionID, in.ToolName, call.ProjectDir, in.ToolInput)
@@ -147,4 +149,27 @@ func provenanceNote(hits []provenance.Hit) string {
 		parts = append(parts, string(h.Kind)+":"+h.Tool+"#"+strconv.Itoa(h.Seq)+":"+h.ID)
 	}
 	return strings.Join(parts, " ")
+}
+
+// trigger collects what caused the final decision, for the text the agent
+// reads. The part of a compound command belongs to the policy rule that matched
+// it: a later guard that replaced the rule leaves it out. Values are named by
+// kind, place in the call and origin tool, never by their characters, because
+// they came from untrusted content. The audit entry never gets either.
+func (e *Evaluator) trigger(d policy.Decision, polRule string, pol policy.Trigger, hits []provenance.Hit) *hook.Trigger {
+	t := &hook.Trigger{}
+	if d.RuleID == polRule {
+		t.Part, t.Parts, t.Segment = pol.Part, pol.Parts, pol.Segment
+	}
+	if d.RuleID == ruleProvenance {
+		for _, h := range hits {
+			if h.Kind != kindUnavailable {
+				t.Values = append(t.Values, hook.TriggerValue{Kind: e.kindLabel(h.Kind), Nth: h.Nth, Origin: h.Tool})
+			}
+		}
+	}
+	if t.Segment == "" && len(t.Values) == 0 {
+		return nil
+	}
+	return t
 }

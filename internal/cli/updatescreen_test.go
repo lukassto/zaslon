@@ -5,6 +5,7 @@ import (
 )
 
 func TestUpdateScreen(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		tty      bool
@@ -34,6 +35,7 @@ func TestUpdateScreen(t *testing.T) {
 }
 
 func TestNotesDoesNotNeedTheWeakeningQuestion(t *testing.T) {
+	t.Parallel()
 	for args, want := range map[string]bool{"--notes": false, "--yes": true, "--check": false, "": true} {
 		var a []string
 		if args != "" {

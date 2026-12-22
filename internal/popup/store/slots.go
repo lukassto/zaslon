@@ -10,6 +10,10 @@ import (
 
 const slotsDir = "slots"
 
+// clockSkewSeconds is how far a slot file may lie ahead of the clock (timestamp
+// granularity, a small correction by the time service) and still be live.
+const clockSkewSeconds = 60
+
 // Slots hands out the stacking position of a window, so windows of parallel
 // requests lie beside each other and none hides another. A slot is a file made
 // with O_EXCL: two hooks can never get the same one. The window script removes
@@ -56,12 +60,20 @@ func (s Slots) take(path string) bool {
 			return false
 		}
 		info, serr := os.Lstat(path)
-		if serr != nil || float64(info.ModTime().UnixNano())/1e9+s.staleAfter > s.clock() {
+		if serr != nil || !s.stale(info) {
 			return false
 		}
 		_ = os.Remove(path)
 	}
 	return false
+}
+
+// stale says whether a slot file is a leftover. A file from the future is one too:
+// the clock was set back after a start without a battery, and the file was made
+// before the shutdown that killed its window.
+func (s Slots) stale(info os.FileInfo) bool {
+	age := s.clock() - float64(info.ModTime().UnixNano())/1e9
+	return age < -clockSkewSeconds || age >= s.staleAfter
 }
 
 // crowded picks a position when none is free: the oldest slot file's index.

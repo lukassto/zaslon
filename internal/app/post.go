@@ -49,7 +49,7 @@ func (e *Evaluator) Post(ctx context.Context, in hook.Input) PostResult {
 	e.learnMCP(in)
 	if src, ok := e.taintSource(in); ok {
 		src = e.resultTier(in, src)
-		if err := e.d.Taint.Mark(in.SessionID, src); err != nil {
+		if err := e.d.Taint.Mark(in.SessionID, src, e.projectMark(in)...); err != nil {
 			e.report(err)
 			res.Warning = e.d.Msg.Text("app.post.taint_failed", "tool", in.ToolName)
 		} else {
@@ -57,7 +57,7 @@ func (e *Evaluator) Post(ctx context.Context, in hook.Input) PostResult {
 			res.Warning = joinWarnings(res.Warning, e.recordProvenance(in))
 		}
 	}
-	var found []string
+	var found []span
 	replacement, counts, out := e.redact(in, &res, &found)
 	e.remember(in, found, &res)
 	e.hiddenInOutput(in, counts, &res)

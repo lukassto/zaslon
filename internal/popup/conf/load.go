@@ -37,6 +37,8 @@ func (c Config) validate() error {
 		between("popup.wait_seconds", c.Popup.WaitSeconds, 1, MaxPopupSeconds),
 		between("popup.reminder_max_minutes", c.Popup.ReminderMaxMinutes, 0, MaxReminderMinutes),
 		between("popup.first_line_grace_seconds", c.Popup.FirstLineGrace, 1, 60),
+		between("popup.start_wait_seconds", c.Popup.StartWait, 1, 120),
+		between("popup.hook_timeout_margin_seconds", c.Popup.HookMargin, 0, 120),
 		between("popup.log_stderr_chars", c.Popup.LogStderrChars, 0, 2000),
 		between("popup.sound_wait_seconds", c.Popup.SoundWaitSeconds, 1, 60),
 		between("popup.stack_max", c.Popup.StackMax, 1, 20),

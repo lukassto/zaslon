@@ -19,7 +19,34 @@ type Config struct {
 		MaxTrustedUse int64 `yaml:"max_trusted_use_bytes"`
 		// TrustedUseGap is how long a recorded use stays unchanged.
 		TrustedUseGap time.Duration `yaml:"trusted_use_gap"`
+		// LastMarkGap is how long a repeated mark of a known source leaves the
+		// stored time of the last mark unchanged, so a loop of fetches costs a
+		// write a minute, not one per call.
+		LastMarkGap time.Duration `yaml:"last_mark_gap"`
 	} `yaml:"limits"`
+	Decay struct {
+		// After is how long a session must stay quiet before its taint drops.
+		// It is not in the data file: it is the user's taint.decay, given to
+		// [Open] with [WithDecay]. Zero means a taint never decays.
+		After time.Duration `yaml:"-"`
+		// NeverKinds are source kinds whose taint never decays. One mark of
+		// such a kind pins the session until a person clears it.
+		NeverKinds []string `yaml:"never_kinds"`
+	} `yaml:"decay"`
+	// List holds what `zaslon taint list` and `taint clear` use to help a
+	// person find a session.
+	List struct {
+		// RecentWindow is how long ago a session may have been marked to count
+		// as recent. The list shows only recent sessions unless asked for all.
+		RecentWindow time.Duration `yaml:"recent_window"`
+		// BlockedWindow is how long a block of a call stays flagged.
+		BlockedWindow time.Duration `yaml:"blocked_window"`
+		// SecretKind is the source kind of a secret that this session read.
+		SecretKind string `yaml:"secret_kind"`
+		// MinPrefix is the shortest id prefix a person may type to name a
+		// session. The list shows more than this, so a prefix of the list is enough.
+		MinPrefix int `yaml:"min_prefix"`
+	} `yaml:"list"`
 	Files struct {
 		LockName      string `yaml:"lock_name"`
 		TmpPrefix     string `yaml:"tmp_prefix"`

@@ -20,6 +20,7 @@ func fakeToken(prefix string, n int) string {
 }
 
 func TestSecretLiteralRule(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	glpat := fakeToken("gl"+"pat-", 20)
 	ghp := fakeToken("gh"+"p_", 36)
@@ -59,6 +60,7 @@ func TestSecretLiteralRule(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			d := e.Evaluate(tt.call, taint.State{})
 			if d.Verdict != tt.want {
 				t.Errorf("verdict %s by %s, want %s", d.Verdict, d.RuleID, tt.want)
@@ -77,6 +79,7 @@ func TestSecretLiteralRule(t *testing.T) {
 }
 
 func TestSecretLiteralUnderTaintDenies(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	d := e.Evaluate(bash(`curl -H "PRIVATE-TOKEN: `+fakeToken("gl"+"pat-", 20)+`" https://gitlab.test/api`), untrusted())
 	if d.Verdict != Deny {

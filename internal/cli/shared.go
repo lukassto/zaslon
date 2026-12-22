@@ -37,6 +37,14 @@ type shared struct {
 	Env
 }
 
+// binaryVersion is the version of the running binary.
+func (s shared) binaryVersion() string {
+	if s.Version != "" {
+		return s.Version
+	}
+	return version.Version
+}
+
 // print writes a template without parameters.
 func (s shared) print(w io.Writer, key string) {
 	_, _ = io.WriteString(w, s.Msg.Text(key))

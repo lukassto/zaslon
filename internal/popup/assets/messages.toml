@@ -2,6 +2,7 @@
 # on fragments.
 
 unknown_value = "(unknown)"
+path_call_in = "This call runs in {path}"
 unknown_project = "(no working directory)"
 
 # Header
@@ -169,6 +170,10 @@ doctor_file_mode = "{name} has mode {mode}, expected 0600"
 doctor_config = "configuration"
 doctor_config_ok = "valid"
 doctor_config_failed = "{reason}"
+doctor_hook_timeout = "hook timeout"
+doctor_hook_timeout_unknown = "the timeout of the registered hook could not be read from the Claude settings, so wait_seconds ({wait} s) applies unchanged"
+doctor_hook_timeout_ok = "the registered hook runs {timeout} s, the window waits {wait} s"
+doctor_hook_timeout_short = "the registered hook is ended after {timeout} s, less than wait_seconds {configured} s plus the margin {margin} s. The window now waits only {wait} s. Fix: set the hook timeout to {need} or more in the Claude settings, or lower popup.wait_seconds"
 doctor_events = "event hook"
 doctor_events_none = "no event files yet: zaslon popup event is not registered, or has not fired. Reminders then close only on Close or after the time limit"
 doctor_events_some = "{count} session file(s), newest {seconds} s old"

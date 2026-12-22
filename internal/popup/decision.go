@@ -31,6 +31,8 @@ type service struct {
 	matcher   guard.Matcher
 	env       Env
 	warn      func(string)
+	// begin writes the record of a run whose window is about to open.
+	begin func(RunMeta)
 }
 
 var allowedWithoutWindow = window.Result{Reason: window.ReasonWindowAllowed} //nolint:gochecknoglobals // read-only table, never modified
@@ -38,10 +40,12 @@ var allowedWithoutWindow = window.Result{Reason: window.ReasonWindowAllowed} //n
 func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 	root := present.FindProjectRoot(h.Cwd)
 	now := s.env.clock()
+	call := store.CallKey(h.SessionID, h.ToolUseID, h.ToolName, h.ToolInput)
+	meta := RunMeta{Call: runID(call), Session: runID(h.SessionID), Tool: h.ToolName, Subagent: h.IsSubagent()}
 	if root != "" {
 		if w, ok := s.windows.FindProject(root, s.env.Home); ok {
 			s.noticeProject(root, w.MinutesLeft(now))
-			return Outcome{Behavior: Allow, Result: &allowedWithoutWindow}
+			return Outcome{Behavior: Allow, Result: &allowedWithoutWindow, Meta: meta}
 		}
 	}
 	server := ""
@@ -52,16 +56,18 @@ func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 	if shape.Defined() {
 		if w, ok := s.windows.Find(root, h.ToolName, shape.Shape); ok {
 			s.noticeShape(root, shape.Shape, w.MinutesLeft(now))
-			return Outcome{Behavior: Allow, Result: &allowedWithoutWindow}
+			return Outcome{Behavior: Allow, Result: &allowedWithoutWindow, Meta: meta}
 		}
 	}
 	offer, report := s.offer(h, raw)
-	req := s.presenter.Build(h, present.Context{Root: root, Shape: shape, Windows: s.open(root, now), Learn: offer, Host: s.hosts.Resolve(hosts.Input{SessionID: h.SessionID, Cwd: h.Cwd}, s.cfg.Popup.OpenSession)})
-	call := store.CallKey(h.SessionID, h.ToolUseID, h.ToolName, h.ToolInput)
+	sroot := hosts.SessionRoot(s.env.Getenv(s.cfg.Hosts.ProjectDirEnv), h.Cwd, h.TranscriptPath, s.env.isDir())
+	req := s.presenter.Build(h, present.Context{Root: root, Shape: shape, Windows: s.open(root, now), Learn: offer, SessionRoot: sroot, Host: s.hosts.Resolve(hosts.Input{SessionID: h.SessionID, ProjectDir: sroot}, s.cfg.Popup.OpenSession)})
 	req = s.withEvent(h.SessionID, call, req)
 	req, slot := s.withSlot(req)
+	meta.Slot = slot
+	s.begin(meta)
 	started := s.env.Now()
-	res := s.runner.Ask(req, s.cfg.Popup.WaitSeconds)
+	res := s.runner.Ask(req, s.waitSeconds(h.Cwd))
 	if res.Reason != window.ReasonTimeoutReminder {
 		// A reminder keeps its position until its window ends and gives it back itself.
 		store.Release(req.SlotFile)
@@ -75,7 +81,7 @@ func (s *service) decide(h present.HookInput, raw []byte) Outcome {
 		res.Learn = merged
 	}
 	out := s.outcome(h, root, shape, res, elapsed)
-	out.Meta = RunMeta{Call: runID(call), Session: runID(h.SessionID), Tool: h.ToolName, Subagent: h.IsSubagent(), Slot: slot}
+	out.Meta = meta
 	return out
 }
 
@@ -190,4 +196,19 @@ func (s *service) noticeShape(root, shape string, minutes int) {
 	if s.cfg.Popup.NotifyOnWindowAllow {
 		s.notify(s.m.T("notify_window_allowed", "project", text.Neutralise(present.ProjectName(root)), "shape", text.Neutralise(shape), "minutes", strconv.Itoa(minutes)))
 	}
+}
+
+// waitSeconds is how long the window waits: wait_seconds, but never more than the
+// timeout of the registered hook less the margin, so the reminder comes up and the
+// hook answers before the host ends it.
+func (s *service) waitSeconds(cwd string) int {
+	wait := s.cfg.Popup.WaitSeconds
+	if s.env.HookTimeout == nil {
+		return wait
+	}
+	timeout, ok := s.env.HookTimeout(cwd)
+	if !ok {
+		return wait
+	}
+	return max(1, min(wait, int(timeout/time.Second)-s.cfg.Popup.HookMargin))
 }

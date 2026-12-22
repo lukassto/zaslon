@@ -29,7 +29,7 @@ const (
 // redact removes secrets and decoy values from the tool output. A decoy value
 // in an output means the decoy was read, so the session is marked and a
 // warning is added, whether or not the host accepts a replacement.
-func (e *Evaluator) redact(in hook.Input, res *PostResult, spans *[]string) (any, map[string]int, outcome) {
+func (e *Evaluator) redact(in hook.Input, res *PostResult, spans *[]span) (any, map[string]int, outcome) {
 	plain := func(s string, counts map[string]int) string { return redactCollecting(s, counts, spans) }
 	if e.d.Canary == nil {
 		return redactResponseWith(e.tools, in.ToolName, in.ToolResponse, plain)
@@ -57,7 +57,7 @@ func (e *Evaluator) canaryFound(in hook.Input, refs []string, res *PostResult) {
 	failed := false
 	for _, ref := range refs {
 		src := taint.Source{Kind: sourceKindCanary, Ref: ref, Tier: taint.TierUntrusted}
-		if err := e.d.Taint.Mark(in.SessionID, src); err != nil {
+		if err := e.d.Taint.Mark(in.SessionID, src, e.projectMark(in)...); err != nil {
 			e.report(err)
 			failed = true
 		}

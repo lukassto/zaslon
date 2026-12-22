@@ -157,7 +157,7 @@ func (r *run) addFilter(cl *call) {
 func (r *run) addRedirects(c *shell.Command) {
 	var targets []string
 	for _, rd := range c.Redirects {
-		if !slices.Contains(r.d.WriteRedirects, rd.Op) || rd.Target == "" || slices.Contains(r.d.QuietTargets, rd.Target) {
+		if !slices.Contains(r.d.WriteRedirects, rd.Op) || rd.Target == "" || rd.IsDescriptor() || slices.Contains(r.d.QuietTargets, rd.Target) {
 			continue
 		}
 		if t := r.short(rd.Target); !slices.Contains(targets, t) {

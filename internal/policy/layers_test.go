@@ -62,6 +62,7 @@ rules:
 `
 
 func TestUserPolicyAddsRulesAndAllows(t *testing.T) {
+	t.Parallel()
 	e, err := policyEngine(t, userRules, "")
 	if err != nil {
 		t.Fatal(err)
@@ -87,6 +88,7 @@ func TestUserPolicyAddsRulesAndAllows(t *testing.T) {
 }
 
 func TestUserAllowNeverLowersLockedOrDeny(t *testing.T) {
+	t.Parallel()
 	user := `
 version: 1
 rules:
@@ -121,6 +123,7 @@ rules:
 }
 
 func TestUserAllowExpires(t *testing.T) {
+	t.Parallel()
 	user := `
 version: 1
 rules:
@@ -145,6 +148,7 @@ rules:
 }
 
 func TestUserPolicyErrorsNameTheRule(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name, body, want string
 	}{
@@ -193,6 +197,7 @@ rules:
 `
 
 func TestProjectPolicyNeedsAPin(t *testing.T) {
+	t.Parallel()
 	hash := sha256Hex(projectRules)
 	un, err := policyEngine(t, "", projectRules)
 	if err != nil {
@@ -235,6 +240,7 @@ func TestProjectPolicyNeedsAPin(t *testing.T) {
 }
 
 func TestInvalidPinnedProjectPolicyIsIgnoredWithAReason(t *testing.T) {
+	t.Parallel()
 	bad := strings.Replace(projectRules, `["make deploy"]`, `["make other"]`, 1)
 	e, err := policyEngine(t, "", bad, sha256Hex(bad))
 	if err != nil {
@@ -246,6 +252,7 @@ func TestInvalidPinnedProjectPolicyIsIgnoredWithAReason(t *testing.T) {
 }
 
 func TestUserBeforeProjectAndMissingFiles(t *testing.T) {
+	t.Parallel()
 	e, err := policyEngine(t, "", "")
 	if err != nil {
 		t.Fatalf("missing policy files are fine: %v", err)
@@ -263,6 +270,7 @@ func TestUserBeforeProjectAndMissingFiles(t *testing.T) {
 // environments where the home is a parent of the project, equal to it, or
 // elsewhere, with links that would change the class of a path.
 func TestExamplesAreLocationIndependent(t *testing.T) {
+	t.Parallel()
 	envs := []map[string]string{
 		{"HOME": "/work", "TMPDIR": "/work/proj/tmp"},
 		{"HOME": "/work/proj", "TMPDIR": "/work/proj"},
@@ -297,6 +305,7 @@ func (p pathPins) Pinned(hash string) bool {
 }
 
 func TestProjectPolicyPinIsPerPath(t *testing.T) {
+	t.Parallel()
 	hash := sha256Hex(projectRules)
 	tests := []struct {
 		name  string

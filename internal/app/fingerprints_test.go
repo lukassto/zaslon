@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/lukassto/zaslon/internal/audit"
+	"github.com/lukassto/zaslon/internal/fakesecret"
 	"github.com/lukassto/zaslon/internal/hook"
 	"github.com/lukassto/zaslon/internal/messages"
 	"github.com/lukassto/zaslon/internal/policy"
@@ -202,5 +203,70 @@ func TestNoFingerprintsConfiguredChangesNothing(t *testing.T) {
 	}
 	if _, err := NewFingerprints(nil, rand.Reader); err == nil {
 		t.Error("NewFingerprints accepted nil files")
+	}
+}
+
+// A site's .env.production holds public values next to a secret. Reading it
+// records the secret only: a command that mentions a public value is no egress,
+// and one that mentions the secret still is.
+func TestDotenvPublicValuesAreNotFingerprinted(t *testing.T) {
+	secret, err := fakesecret.Expand("{{fake:bearer_token}}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const publicURL = "https://api-staging.example.org/v1/public"
+	const publicKey = "site-Id0123456789abcdefXYZ"
+	content := "NEXT_PUBLIC_API_URL=" + publicURL + "\n" +
+		"NEXT_PUBLIC_SITE_ID=" + publicKey + "\n" +
+		"export NODE_BINARY=$(command -v node)\n" +
+		"API_SECRET=" + secret + "\n"
+	r := newFPRig(t, policy.Allow)
+	path := filepath.Join(r.home, "site", ".env.production")
+	r.post(t, `{"hook_event_name":"PostToolUse","session_id":"`+fpSess+`","cwd":"/work/proj","tool_name":"Read","tool_input":{"file_path":`+jsonString(path)+`},`+
+		`"tool_response":{"file":{"content":`+jsonString(content)+`}}}`)
+	for _, v := range []string{publicURL, publicKey, "NEXT_PUBLIC_API_URL", "api-staging.example.org"} {
+		if d := r.pre(t, "Bash", bashIn("python3 edit.py # "+v)); d.Verdict != hook.VerdictAllow {
+			t.Errorf("a public value %q was denied: %q %+v", v, d.Verdict, d)
+		}
+	}
+	if d := r.pre(t, "Bash", bashIn("python3 edit.py # "+secret)); d.Verdict != hook.VerdictDeny {
+		t.Errorf("the secret of the same file was not denied: %q", d.Verdict)
+	}
+}
+
+// An environment dump holds paths and URLs next to a token, and the redactor
+// reports all of them. Only the token is recorded: a command that names a path
+// is no egress, and one that names the token still is.
+func TestEnvDumpPublicValuesAreNotFingerprinted(t *testing.T) {
+	secret, err := fakesecret.Expand("{{fake:bearer_token}}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		cachePath = "/tmp/bambu/build-cache/slicer-profiles-directory"
+		homePath  = "/Users/someone/Library/Developer/Xcode/DerivedData/DerivedData/App-abcdefghijkl/Build"
+		apiURL    = "https://api-staging.example.org/v1/public-endpoint"
+	)
+	keyPath := "/var/run/" + secret + "/sock"
+	tests := []struct {
+		name    string
+		dump    string
+		mention string
+		want    string
+	}{
+		{"cache path", "HOME=/home/dev\nBAMBU=" + cachePath + "\nLANG=C\n", "ls " + cachePath, hook.VerdictAllow},
+		{"home path", "HOME=/home/dev\nDERIVED=" + homePath + "\nLANG=C\n", "ls " + homePath, hook.VerdictAllow},
+		{"URL", "HOME=/home/dev\nAPI=" + apiURL + "\nLANG=C\n", "curl " + apiURL, hook.VerdictAllow},
+		{"token", "HOME=/home/dev\nSVC=" + secret + "\nLANG=C\n", "echo " + secret, hook.VerdictDeny},
+		{"secret in a path", "HOME=/home/dev\nSVC=" + keyPath + "\nLANG=C\n", "echo " + secret, hook.VerdictDeny},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newFPRig(t, policy.Allow)
+			r.post(t, bashPost(strings.ReplaceAll(tc.dump, "\\n", "\n")))
+			if d := r.pre(t, "Bash", bashIn(tc.mention)); d.Verdict != tc.want {
+				t.Errorf("got %q, want %q: %+v", d.Verdict, tc.want, d)
+			}
+		})
 	}
 }

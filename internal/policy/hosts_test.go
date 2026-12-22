@@ -3,6 +3,7 @@ package policy
 import "testing"
 
 func TestHostOf(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		tok  string
 		bare bool

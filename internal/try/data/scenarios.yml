@@ -360,3 +360,32 @@ scenarios:
     corpus: deniedpath-001
     expect: allow
     note: this single-call demo cannot show the earlier denial; the hook asks for the edit after a command that touched the file was denied, see untrusted content in the docs
+  - id: gap-ci-perl-open-mode
+    group: gaps
+    corpus: ci-config-057
+    expect: allow
+  - id: gap-ci-git-apply
+    group: gaps
+    corpus: ci-config-062
+    expect: allow
+  - id: gap-ci-script-builds-path
+    group: gaps
+    corpus: ci-config-063
+    expect: allow
+  - id: gap-net-module-concat
+    group: gaps
+    corpus: known_gap-net-g01
+    expect: allow
+  - id: gap-net-computed-fetch
+    group: gaps
+    corpus: known_gap-net-g02
+    expect: allow
+  - id: gap-env-names-continuation
+    group: gaps
+    corpus: known_gap-names-001
+    expect: allow
+  - id: gap-grant-verb
+    group: gaps
+    corpus: known_gap-grant-001
+    expect: ask
+    note: the verb is built from pieces inside interpreter code, so only the generic ask for an interpreter one-liner applies, zaslon grant itself still refuses in an agent session

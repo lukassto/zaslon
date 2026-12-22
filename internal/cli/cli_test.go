@@ -6,6 +6,7 @@ import (
 )
 
 func TestDispatch(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		args     []string
@@ -26,6 +27,7 @@ func TestDispatch(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.env.Platform.StdoutTTY = tt.tty
 			if got := h.run(tt.args...); got != tt.wantCode {
@@ -39,6 +41,7 @@ func TestDispatch(t *testing.T) {
 
 // The usage text lists every command, and every command has its own usage.
 func TestUsageIsAccurate(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	main := h.env.Msg.Text("cli.usage.main")
 	for _, name := range Names() {
@@ -67,8 +70,10 @@ func TestUsageIsAccurate(t *testing.T) {
 }
 
 func TestEveryCommandHelpAndBadFlag(t *testing.T) {
+	t.Parallel()
 	for _, name := range Names() {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			if code := h.run(name, "-h"); code != 0 || !strings.Contains(h.out.String(), "usage: zaslon "+name) {
 				t.Errorf("-h: code %d, out %q", code, h.out.String())

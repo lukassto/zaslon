@@ -50,6 +50,9 @@ type AccessFile struct {
 	// commands that print the listing and Commands maps a filter to the flags
 	// it may carry, none of which may invert or widen what it keeps.
 	VariableFilters VariableFilters `yaml:"variable_filters"`
+	// NamesOnly describes a pipeline that prints the names of the variables of
+	// an environment listing and none of their values, see [NamesOnly].
+	NamesOnly NamesOnly `yaml:"names_only"`
 	// WritePrefixes mark "key=path" operands that are written, such as dd's of=.
 	WritePrefixes  []string `yaml:"write_prefixes"`
 	WriteRedirects []string `yaml:"write_redirects"`
@@ -101,7 +104,7 @@ func toSet(items []string) map[string]struct{} {
 func commandAccesses(c *shell.Command, d *accessData, maxPath int) []access {
 	var out []access
 	for _, r := range c.Redirects {
-		if r.Target == "" || slices.Contains(d.f.HarmlessPaths, r.Target) {
+		if r.Target == "" || r.IsDescriptor() || slices.Contains(d.f.HarmlessPaths, r.Target) {
 			continue
 		}
 		if slices.Contains(d.f.WriteRedirects, r.Op) {

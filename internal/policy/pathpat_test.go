@@ -6,6 +6,7 @@ import (
 )
 
 func TestPathPatterns(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		pat, path string
 		fold      bool
@@ -35,6 +36,7 @@ func TestPathPatterns(t *testing.T) {
 }
 
 func TestWildMatch(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		pat, s string
 		want   bool
@@ -65,6 +67,7 @@ func TestWildMatch(t *testing.T) {
 
 // TestWildMatchIsLinear guards against exponential backtracking on hostile patterns.
 func TestWildMatchIsLinear(t *testing.T) {
+	t.Parallel()
 	pat := "*a*a*a*a*a*a*a*a*a*a*a*a*a*b"
 	s := strings.Repeat("a", 5000)
 	if wildMatch(pat, s) {

@@ -8,6 +8,7 @@ import (
 
 // The documentation address 203.0.113.5 in every spelling a client accepts.
 func TestRawPublicIPInEveryNumericSpelling(t *testing.T) {
+	t.Parallel()
 	e := newEngine(t, Options{})
 	tests := []struct {
 		name, cmd string

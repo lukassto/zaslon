@@ -1,9 +1,9 @@
 // Native permission window ("Gate"). Reads one JSON argument and prints one line on
-// stdout: the index of the pressed button, "cancel" when the window disappeared, or the
+// stdout: first the started marker (the window is up), then the index of the pressed button, "cancel" when the window disappeared, or the
 // timeout marker when the wait is over. After the marker the script does not exit: the
 // window turns into a reminder ("Waiting in VS Code") that never prints again and exits
 // by itself (or, with req.reminder off, the window just closes). No network, no sockets, writes
-// nothing; the one file it removes is req.slot_file, its stacking position, when the reminder ends. It
+// nothing; the one file it removes is req.slot_file, its stacking position, when the window ends. It
 // reads, in the reminder, two event timestamp files (the session's and the request's own call). The reminder may start the
 // programs of req.open_action (prepared by the hook, run without a shell, only after a click or
 // Cmd-Return on the armed button; see runOpen). The sound is played by the hook (afplay), not here.
@@ -54,6 +54,7 @@
 ObjC.import("AppKit");
 ObjC.import("QuartzCore");
 ObjC.import("stdlib");
+ObjC.import("unistd");
 
 // Technical constants only: nothing here describes how the window looks.
 const HEX_RADIX = 16;
@@ -69,6 +70,16 @@ const KEY_RETURN = 36;
 const KEY_ENTER = 76;
 const KEY_DIGIT_1 = 18;
 const MS_PER_SECOND = 1000;
+
+// The clock of every wait, animation and countdown: the time the Mac has been awake, which a
+// wall clock step (the clock is set after a start without a battery, a sync after wake) cannot
+// move. A step of the wall clock must never end the wait of a window that just opened. Time
+// asleep does not count (the clock stops with the Mac), so a window left open over a night still
+// waits when the person returns. The hook's own wait (Go timers, same stopped clock) agrees.
+const PROCESS_INFO = $.NSProcessInfo.processInfo;
+function uptimeMs() {
+  return Number(PROCESS_INFO.systemUptime) * MS_PER_SECOND;
+}
 const SECONDS_PER_MINUTE = 60;
 const SHOWN_LOG_MS = 250;
 const EVENT_POLL_MS = 500;
@@ -1836,7 +1847,7 @@ function runOpen(spec) {
     if (!valid) {
       return;
     }
-    const started = Date.now();
+    const started = uptimeMs();
     const task = $.NSTask.alloc.init;
     task.launchPath = $(String(step[0]));
     task.arguments = $(step.slice(1).map(String));
@@ -1845,7 +1856,7 @@ function runOpen(spec) {
     task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
     task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
     task.launch;
-    while (task.isRunning && Date.now() - started < spec.timeout_ms) {
+    while (task.isRunning && uptimeMs() - started < spec.timeout_ms) {
       $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(TOOL_POLL_SECONDS));
     }
     if (task.isRunning) {
@@ -1882,7 +1893,7 @@ function runTool(args) {
   if (!spec || !spec.path || !$.NSFileManager.defaultManager.isExecutableFileAtPath($(spec.path))) {
     return out;
   }
-  const started = Date.now();
+  const started = uptimeMs();
   const task = $.NSTask.alloc.init;
   task.launchPath = $(spec.path);
   task.arguments = $(args);
@@ -1893,10 +1904,10 @@ function runTool(args) {
   task.standardOutput = pipe;
   task.launch;
   out.launched = true;
-  while (task.isRunning && Date.now() - started < spec.timeout_ms) {
+  while (task.isRunning && uptimeMs() - started < spec.timeout_ms) {
     $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(TOOL_POLL_SECONDS));
   }
-  out.ms = Date.now() - started;
+  out.ms = uptimeMs() - started;
   if (task.isRunning) {
     task.terminate;
     out.launched = false;
@@ -2053,7 +2064,7 @@ function pointer(ui, type, x, y) {
 // An early click or key: the button pulses once and nothing else happens. The input itself is
 // dropped exactly as before: nothing is queued to run when the gate opens.
 function nudge(entry) {
-  entry.nudgeAt = Date.now();
+  entry.nudgeAt = uptimeMs();
 }
 
 // A click on a learning action (the guard's commands are run here and nowhere else), after
@@ -2400,7 +2411,7 @@ function checkArmingLook() {
     return;
   }
   const m = T.motion;
-  const t0 = Date.now();
+  const t0 = uptimeMs();
   const gate = stepGate(newGate(t0), t0, false);
   if (gate.clickAt - t0 !== m.arm_ms) {
     fail("the gate and the arming animation disagree: " + (gate.clickAt - t0) + " ms, arm_ms " + m.arm_ms);
@@ -2547,14 +2558,14 @@ function checkReminderKeys(ui, req) {
   const x = centre.x + centre.w / 2;
   const y = centre.y + centre.h / 2;
   // Not armed yet: neither a click nor Cmd-Return starts anything.
-  state.gate = newGate(Date.now());
+  state.gate = newGate(uptimeMs());
   pointer(ui, "down", x, y);
   if (pointer(ui, "up", x, y) !== "unarmed" || reminderKey(ui, req, cmdRet) !== "unarmed" || state.openRuns !== runs || state.closeRequested) {
     fail("the reminder's action started before the arming delay ended");
   }
   reset();
   // Armed: Esc and Return do not start it, Cmd-Return and a click do, once each.
-  state.gate = openGate(Date.now());
+  state.gate = openGate(uptimeMs());
   if (reminderKey(ui, req, esc) !== "close" || reminderKey(ui, req, ret) !== "ignored" || state.openRuns !== runs) {
     fail("a reminder key started the action");
   }
@@ -2575,7 +2586,7 @@ function selfTest(app, ui, req) {
   checkEventMask(app);
   checkGate();
   checkInputLog();
-  const now = Date.now();
+  const now = uptimeMs();
   state.startedAt = now;
   state.gate = openGate(now);
   ui.win.alphaValue = 0;
@@ -2614,7 +2625,7 @@ function selfTest(app, ui, req) {
   deny.nudgeAt = undefined;
   pointer(ui, "down", fd.x + fd.w / 2, fd.y + fd.h / 2);
   // An early press pulses the button, and a pulse is over after arm_pulse_ms.
-  if (pulseShare(deny, Date.now()) < 0 || deny.nudgeAt === undefined || pulseShare(deny, deny.nudgeAt + T.motion.arm_pulse_ms) !== 0) {
+  if (pulseShare(deny, uptimeMs()) < 0 || deny.nudgeAt === undefined || pulseShare(deny, deny.nudgeAt + T.motion.arm_pulse_ms) !== 0) {
     fail("an early press did not pulse the button");
   }
   state.gate = openGate(now);
@@ -2645,7 +2656,7 @@ function selfTest(app, ui, req) {
   // The reminder: its Close button is hit and closes; then the question comes back.
   const question = ui.laid;
   showReminder(ui, req);
-  tick(ui, req, Date.now());
+  tick(ui, req, uptimeMs());
   checkHits(ui, "reminder");
   checkClicks(ui, ui.laid.entries[0], "close");
   if (!state.closeRequested || state.answer !== null) {
@@ -2708,7 +2719,7 @@ function checkReviewBox(ui, req) {
     if (hitEntry(ui, cx, cy) !== ui.laid.toggle) {
       fail("review: the centre of the link hits another view");
     }
-    state.gate = newGate(Date.now());
+    state.gate = newGate(uptimeMs());
     state.answer = null;
     const down = pointer(ui, "down", cx, cy);
     const up = pointer(ui, "up", cx, cy);
@@ -2735,7 +2746,7 @@ function checkReviewBox(ui, req) {
 function selfTestReview(app, ui, req) {
   checkEventMask(app);
   checkGate();
-  const now = Date.now();
+  const now = uptimeMs();
   state.startedAt = now;
   state.gate = openGate(now);
   state.mode = "review";
@@ -2792,7 +2803,7 @@ function checkActions(ui, req) {
     if (pointer(ui, "up", away.x, away.y) !== "released" || state.toolRuns !== 0) {
       fail("learn: a release elsewhere ran the guard (" + entry.kind + ")");
     }
-    const now = Date.now();
+    const now = uptimeMs();
     state.gate = newGate(now);
     stepGate(state.gate, now, true);
     pointer(ui, "down", at.x, at.y);
@@ -2917,6 +2928,12 @@ function requestFocus(app, ui, how) {
 }
 
 function printLine(text) {
+  // The hook that started this script reads stdout. Once it has ended (the host ended it, or it
+  // answered at the timeout and went away) the script has no parent but launchd, and a write
+  // to the closed pipe would kill it with SIGPIPE: the reminder must never die of that.
+  if (Number($.getppid()) <= 1) {
+    return;
+  }
   const handle = $.NSFileHandle.fileHandleWithStandardOutput;
   handle.writeData($(text + "\n").dataUsingEncoding($.NSUTF8StringEncoding));
 }
@@ -2924,10 +2941,12 @@ function printLine(text) {
 // The last moments: the window leaves, before the process prints its answer or exits.
 function leave(ui, req, app, kind) {
   state.leaving = kind;
-  const start = Date.now();
+  // The position goes back with the window, also when the hook that made it was ended by the host.
+  releaseSlot(req);
+  const start = uptimeMs();
   const ms = span(T.animation.exit_ms);
-  while (Date.now() - start < ms) {
-    const now = Date.now();
+  while (uptimeMs() - start < ms) {
+    const now = uptimeMs();
     const p = Math.min(1, (now - start) / ms);
     ui.win.alphaValue = 1 - bezier(T.animation.exit_curve, p);
     animate(ui, now);
@@ -2964,8 +2983,9 @@ function latestEvent(path) {
 // The wait is over: print the marker (once, the only line besides the answer) and turn
 // into the reminder. The hook returns now and does not wait for this process.
 function enterReminder(ui, req) {
-  printLine(req.timeout_marker);
+  // The reminder is drawn first: the hook may be gone, and nothing that follows may stop it.
   showReminder(ui, req);
+  printLine(req.timeout_marker);
 }
 
 function showReminder(ui, req) {
@@ -2978,8 +2998,8 @@ function showReminder(ui, req) {
   state.press = null;
   // Closing needs no arming, but opening does: a key typed while the reminder appears must not
   // start anything.
-  state.gate = newGate(Date.now());
-  ui.reminderStart = Date.now();
+  state.gate = newGate(uptimeMs());
+  ui.reminderStart = uptimeMs();
   ui.nextEventCheck = ui.reminderStart + EVENT_POLL_MS;
   laid.entries.forEach(function (entry) {
     entry.view.alphaValue = 1;
@@ -3200,8 +3220,8 @@ function run(argv) {
     }
     if (req.debug_state === "reminder" && !review) {
       showReminder(ui, req);
-      state.gate = openGate(Date.now());
-      tick(ui, req, Date.now());
+      state.gate = openGate(uptimeMs());
+      tick(ui, req, uptimeMs());
     }
     if (req.render_png) {
       renderPng(ui, req.render_png, Number(req.render_scale) > 0 ? Number(req.render_scale) : 1);
@@ -3211,11 +3231,14 @@ function run(argv) {
   ui.rest = place(ui, req);
   // Fully opaque from the first frame; the entrance only moves the window.
   ui.win.alphaValue = 1;
-  state.startedAt = Date.now();
+  state.startedAt = uptimeMs();
   state.gate = newGate(state.startedAt);
   if (!req.headless) {
     requestFocus(app, ui, req.debug_focus || DEFAULT_FOCUS);
   }
+  // The window exists and the window server answered: tell the hook, which gives up on a
+  // script that never gets here (no display after wake, a login screen) after a short wait.
+  printLine(req.started_marker);
   const names = inputNames();
   state.inputLog = newInputLog(Number(req.input_log_max) > 0 ? Number(req.input_log_max) : 0);
   const kinds = {
@@ -3228,10 +3251,11 @@ function run(argv) {
   let retried = false;
   const probes = Array.isArray(req.probe_ms) ? req.probe_ms.map(Number) : [];
   let probed = 0;
+  let nextCallCheck = 0;
   while (state.answer === null) {
-    const busy = animating(ui, Date.now());
+    const busy = animating(ui, uptimeMs());
     const event = nextEvent(app, busy ? FRAME_SECONDS : POLL_SECONDS);
-    const now = Date.now();
+    const now = uptimeMs();
     const isKey = Boolean(ui.win.keyWindow);
     stepGate(state.gate, now, isKey);
     if (state.mode === "ask" || state.mode === "review") {
@@ -3273,6 +3297,18 @@ function run(argv) {
         return $.exit(0);
       }
       return CANCEL;
+    }
+    if (state.mode === "ask" && now >= nextCallCheck) {
+      nextCallCheck = now + EVENT_POLL_MS;
+      // The tool call of this request ran (the person answered in the host first), or the turn
+      // ended (a denied call): the window has no question left, so it closes without an answer.
+      // A call that still waits writes no event, so its window stays up until the wait is over
+      // and turns into the reminder.
+      if (Math.max(latestEvent(req.event_file), latestEvent(req.call_event_file)) > req.event_since) {
+        endInputLog(req);
+        leave(ui, req, app, "deny");
+        return CANCEL;
+      }
     }
     if (state.mode === "review") {
       if (state.closeRequested || now - state.startedAt >= req.review_max_minutes * SECONDS_PER_MINUTE * MS_PER_SECOND || (autoCloseMs > 0 && now - state.startedAt >= autoCloseMs)) {

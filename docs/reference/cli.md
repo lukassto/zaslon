@@ -68,6 +68,7 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`audit`](#audit) | Verify, anchor, sign, view and export the audit log. |
 | [`monitor`](#monitor) | Summarise what observed-only rules would have stopped. |
 | [`allow`](#allow) | Approve one kind of ask for a limited time. |
+| [`grant`](#grant) | Let the agent write named repository files below one directory for a limited time. |
 | [`learn`](#learn) | Suggest approvals from the asks you let run. |
 | [`improve`](#improve) | Prepare an anonymised rule feedback report. |
 | [`trust`](#trust) | Pin policy files. |
@@ -84,9 +85,9 @@ The self-protection rules guard the directory the way they guard the default loc
 | [`banner`](#banner) | Print the start screen once. |
 | [`version`](#version) | Print the version. |
 
-Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `learn --apply`, `learn --dismiss`, `learn --undismiss`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
+Commands that change settings or state refuse to run inside an agent session: `init`, `uninstall`, `config`, `trust`, `migrate`, `update`, `canary`, `allow` (creating and extending), `grant add`, `learn --apply`, `learn --dismiss`, `learn --undismiss`, `improve --open`, `taint clear` and `try --setup`. `init` and `uninstall` still allow `--dry-run`. A person runs them in a terminal outside the agent, see [safety](../agents/safety.md).
 
-The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. After the yes, each of these commands needs a [proof of human presence](#proof-of-human-presence). See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
+The refusal reads environment variables that the host sets, and a process can unset them, so it is a second line of defence and not a boundary. The commands that weaken protection ask on the controlling terminal (`/dev/tty`) as well: `config set`, `trust`, `update` (unless it only checks), `uninstall`, `taint clear`, `canary plant`, `canary remove`, `allow` (creating and extending), `grant add`, `learn --apply` and `improve --open`. No flag skips that question, and standard input cannot answer it. Without a terminal the command refuses. After the yes, each of these commands needs a [proof of human presence](#proof-of-human-presence). See [what the environment markers are worth](../explanation/threat-model.md#what-the-agent-markers-are-worth).
 
 ## init
 
@@ -355,6 +356,26 @@ Creating and extending an approval show the scope and ask on the terminal. An ag
 
 With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. On success it holds the release: `{"schema":1,"release":{"id":"ab12cd34","scope":"dir","expires":"2026-12-01T13:00:00Z","subagents":false}}`. A refusal has the form of the errors of `zaslon learn`: `{"schema":1,"error":{"code":"refused_agent","message":"..."}}` and exit code 1. The codes are `refused_agent`, `refused_stdin`, `refused_hook`, `factor_required`, `presence_required`, `presence_denied`, `audit_unavailable`, `rate_limited`, `store_full` and `internal`.
 
+## grant
+
+```sh
+zaslon grant add GLOB... --under DIR [--for DURATION | --forever]
+zaslon grant list
+zaslon grant revoke ID
+```
+
+Creates a scoped owner grant, see [scoped grants](approvals.md#scoped-grants). Nothing is granted by default. A grant names path globs and one directory. For a write to a path that a glob covers below that directory, the verdict of the rules that the grant configuration lists is lowered, and every other rule still judges the call. Example: `zaslon grant add 'AGENTS.md' '.husky/*' --under ~/work/worktrees --for 2h`.
+
+| Flag | Meaning |
+|---|---|
+| `--under DIR` | The directory the grant holds below. It must exist, `..` is refused, and links are resolved. The root, the home directory, a parent of it and every directory that holds or lies inside the files of Zaslon or of the host (configuration, state, binary, the host settings) are refused. |
+| `--for D` | Lifetime such as `30m` or `2h`. Default `2h`, at most `168h`. |
+| `--forever` | No expiry. Needs a terminal and two separate confirmations: a yes, then the scope typed out. It is refused without a terminal, and no flag skips the questions. Not with `--for`. |
+
+A glob is a path relative to the scope. `*` and `?` match inside one segment and `**` matches any number of segments. It is matched against the end of the path of a write, so `AGENTS.md` covers the file in every project below the scope. A glob never starts with `/` or `~` and never holds `..`.
+
+`list` prints the scope, the globs, the rules each grant relaxes, the expiry and the creation time, and removes expired grants from the file. `revoke` removes one grant. Creating a grant shows what it allows and asks on the terminal, then needs a [proof of human presence](#proof-of-human-presence). An agent session is refused. Creation, revocation and every use are audit entries with the event `grant` and a reason of the form `created:ID`, `revoked:ID` or `used:ID`. They hold rule ids and hashes, never a path or a glob.
+
 ## learn
 
 ```sh
@@ -603,20 +624,23 @@ A canary is a decoy credential file with fake, secret-shaped values that no legi
 ## taint
 
 ```sh
-zaslon taint list
+zaslon taint list [--all] [--json]
 zaslon taint status [--session ID]
-zaslon taint clear (--session ID | --all) [--yes]
+zaslon taint clear [--session ID | --all] [--yes]
 ```
 
-Shows or ends the taint of agent sessions, see [untrusted content](../explanation/untrusted-content.md). Sessions appear by a hash of their id, with tier, sources and age, never with content.
+Shows or ends the taint of agent sessions, see [untrusted content](../explanation/untrusted-content.md). Sessions appear by a hash of their id, with the project, tier, time since the last mark (`LAST`), a flag, when the taint decays, and sources, never with content. The project is the name of the project directory that the session worked in. A state file written before Zaslon kept it shows `-`.
+
+`list` shows the sessions that were last marked within 24 hours, newest first, and says how many older ones it left out. The `FLAG` column reads `blocked` when a call of the session was asked or denied because of the taint within the last hour, and `secret` when the session holds a secret it read (a source of kind `session-secret`). The two can appear together as `blocked,secret`. A session with many sources shows the least trusted three and `+N more`. The agent's denial text names the exact command, with the session id, that lifts its block, see [denials](../agents/denials.md). The decay column reads `decays in 12m` or `does not decay: KIND`, where the reason is a source kind from the never-decay list, `disabled` (`taint.decay` is `0`) or `unknown-age` (a state file from before decay existed). See [a taint decays](../explanation/untrusted-content.md#a-taint-decays-after-a-quiet-period).
 
 | Subcommand or flag | Meaning |
 |---|---|
-| `list` | Every session that has state, newest first. |
+| `list` | The sessions active in the last 24 hours, newest first. |
 | `status` | One session, or the only one when `--session` is not given. |
-| `clear` | Forget the state of one session or of all. Asks on the terminal. |
-| `--session ID` | The session id the host uses, or the first 16 or more digits of the session hash that [`zaslon ui`](#ui) shows. The hash is looked up only when no session has the id as given, and a prefix that fits more than one session clears none. |
-| `--all` | Every session. |
+| `clear` | Forget the state of one session or of all, together with the files kept next to it: the secret fingerprints of the session (the `session-secret` sources that block outbound calls), the provenance record, the announced redaction labels and the denied paths. Asks on the terminal. Without `--session` and `--all` it lists the recent untrusted or blocked sessions, newest first and numbered with project and age, lets you pick one and asks to confirm. That needs a terminal: without one it requires `--session` or `--all`, and `--yes` cannot pick. |
+| `--session ID` | The session id the host uses, or the first 8 or more digits of the session hash that `list` and [`zaslon ui`](#ui) show. The hash is looked up only when no session has the id as given. A prefix that fits more than one session is an error that lists the matches and clears none. |
+| `--all` | `list`: every session, however old. `clear`: every session. |
+| `--json` | `list`: every session as JSON, whatever its age, with `session` (the hash), `project`, `tier`, `last_at`, `last_seconds`, `blocked`, `blocked_at`, `secret`, `recent`, `decay` and `sources`. |
 | `--yes` | Skip the long question. The short confirmation on the terminal stays. |
 
 ## mcp
@@ -694,7 +718,9 @@ These keys of `[popup]` control the wait, the reminder and the stacking:
 
 | Key | Default | Meaning |
 |---|---|---|
-| `wait_seconds` | `300` | Seconds the window waits, 1 to 300. The timeout of the registered hook must be higher than this plus `first_line_grace_seconds`. |
+| `wait_seconds` | `300` | Seconds the window waits, 1 to 300. The timeout of the registered hook must be higher than this plus `first_line_grace_seconds`. The wait counts the time the Mac is awake, so a window left open over a night still waits when you return. |
+| `start_wait_seconds` | `15` | Seconds the hook waits for the window to report that it is up, 1 to 120. A window that does not (no display after the Mac woke, a login screen) is killed and the host asks at once, with the run reason `start_timeout`, instead of after `wait_seconds`. The wait for an answer starts when the window is up. |
+| `hook_timeout_margin_seconds` | `10` | Seconds kept free below the `timeout` of the registered `zaslon popup hook` entry in the Claude settings, 0 to 120. The wait is at most that timeout minus this margin, so the reminder comes up and the hook answers before Claude Code ends it. When no timeout can be read, `wait_seconds` applies. `zaslon popup doctor` reports a timeout below `wait_seconds` plus `first_line_grace_seconds` plus this margin. |
 | `countdown` | `"always"` | `"always"` counts from the start. `"last"` shows the fixed sentence ("No answer in 5 min: ...") until the last `motion.countdown_visible_s` seconds of `tokens.toml`, then counts. `"off"` never counts. |
 | `reminder` | `true` | `false` closes the window when the wait ends. |
 | `reminder_max_minutes` | `0` | `0` keeps the reminder until it is closed or the session moves on (the event hook). A value from 1 to 120 closes it after that many minutes and adds "or after N min" to its text. |
@@ -704,7 +730,7 @@ These keys of `[popup]` control the wait, the reminder and the stacking:
 
 The button is "Open session" when an exact jump exists, "Open <App>" when only the app can be raised, and a single OK (Return or Esc) when the host is unknown or `open_session` is false. The hook decides the action from the hook input and its environment, and the window only runs the prepared argument lists after a click or Cmd-Return on an armed button. There is no shell, every program is an absolute path, and the session id, pane number, iTerm session id and working directory are validated first. A value that fails leaves out the exact action.
 
-The `[hosts]` tables hold the data: `hosts.apps.<key>` rows (`name`, `rank`, `bundle_id`, `scheme`, `strict_bundle`, `match`, `actions`) and `hosts.actions.<name>` recipes (`label`, `programs`, `steps`). `match` is a list of tests on environment variables (`equals`, `prefix` or `set`), the highest `rank` that matches wins, and `strict_bundle` passes a row over when `__CFBundleIdentifier` names another app. Steps may use the placeholders `{bundle_id}`, `{scheme}`, `{cwd}`, `{session_id}`, `{pane_id}`, `{iterm_guid}` and `{program}`, and a recipe is only offered when all of them have valid values. Only the variables in `hosts.env_pass` reach the programs. Rows for VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, iTerm2, WezTerm, Terminal, Ghostty, kitty, Hermes and Claude Desktop ship in the defaults.
+The `[hosts]` tables hold the data: `hosts.apps.<key>` rows (`name`, `rank`, `bundle_id`, `scheme`, `strict_bundle`, `match`, `actions`) and `hosts.actions.<name>` recipes (`label`, `programs`, `steps`). `match` is a list of tests on environment variables (`equals`, `prefix` or `set`), the highest `rank` that matches wins, and `strict_bundle` passes a row over when `__CFBundleIdentifier` names another app. Steps may use the placeholders `{bundle_id}`, `{scheme}`, `{project_dir}`, `{session_id}`, `{pane_id}`, `{iterm_guid}` and `{program}`, and a recipe is only offered when all of them have valid values. `{project_dir}` is the folder the Claude Code session was started in: the variable named by `hosts.project_dir_env` (`CLAUDE_PROJECT_DIR`), or else the folder above the call's working directory whose name matches the project folder of the transcript path, in both cases only when it is a folder on the disk. The working directory of a single call is never used to open a window, because the app would open a new window for a folder that no window has open. The header names the session folder, and its tooltip says where the call runs when that differs. Only the variables in `hosts.env_pass` reach the programs. The VS Code row only raises the window of the session folder by default. Its `vscode_session` action (raise the window, wait, open `vscode://anthropic.claude-code/open?session=<id>`) is opt-in, see [the permission popup](../tutorials/permission-popup.md), and `{session_uuid}` is the raw session id of the hook input when it is a UUID, and no value otherwise. Rows for VS Code, VS Code Insiders, Cursor, Windsurf, VSCodium, iTerm2, WezTerm, Terminal, Ghostty, kitty, Hermes and Claude Desktop ship in the defaults.
 
 A command of `display.review_min_lines` lines or more gets a summary above its code box and is folded to the lines that matter, see [long commands](../tutorials/permission-popup.md#long-commands). These keys of `[display]` control it:
 
@@ -718,7 +744,7 @@ A command of `display.review_min_lines` lines or more gets a summary above its c
 
 `event` is an optional hook for `PreToolUse`, `PostToolUse` and `Stop`. It prints nothing. A tool call event (it carries a tool) is kept for that call and closes only the reminder of the same call. An event without a tool, such as `Stop`, is kept for the session and closes every reminder of the session. A reminder of a request that was denied in the terminal therefore closes when the turn ends.
 
-Every run is also appended to `runs.jsonl` in the state directory, which keeps the newest `diagnostics.run_history` runs (20 by default); `last-run.json` holds only the newest. A run has the reason, the behavior (`allow`, `deny` or `fallback`), the tool name, whether a subagent asked, the window position, and hashes of the call and the session, never the request text. A `fallback` run printed nothing, so Claude Code asked itself, and a host that cannot show a prompt, such as a background subagent, reports the call as denied.
+Every run is also appended to `runs.jsonl` in the state directory, which keeps the newest `diagnostics.run_history` runs (20 by default); `last-run.json` holds only the newest. A run has the reason, the behavior (`allow`, `deny` or `fallback`), the tool name, whether a subagent asked, the window position, and hashes of the call and the session, never the request text. A run is written before its window opens, with the reason `pending`, and the final record replaces it. A `pending` run that stays means the hook was killed without a chance to write (SIGKILL). When the host ends the hook with a signal, because you answered in the host first or its own hook timeout ran out, the run is recorded as `host_cancelled`. The window then closes by itself once the tool call ran or the turn ended, and a call that still waits turns into the reminder when the wait ends. Requests answered by a time permission (`window_allowed`) name the tool, call and session too. A `fallback` run printed nothing, so Claude Code asked itself, and a host that cannot show a prompt, such as a background subagent, reports the call as denied.
 
 `doctor` checks the state directory, the window script (a dry run that builds every view and opens no window), the tokens and the sound. It lists the newest `diagnostics.doctor_runs` runs of the history (5 by default). With the flag `--sound`, `doctor` also plays the sound once through `/usr/bin/afplay` and reports the result.
 

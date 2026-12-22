@@ -39,6 +39,7 @@ func (h *harness) preRunner(input string) string {
 }
 
 func TestLearnSuggestsClassifyingAnUnlistedTool(t *testing.T) {
+	t.Parallel()
 	h := classHarness(t)
 	h.run("learn", "--suggest")
 	h.mustContain("suggest", h.out.String(), "classify the tool Runner as cmd", "judged like Bash", "zaslon learn --apply ")
@@ -59,6 +60,7 @@ func TestLearnSuggestsClassifyingAnUnlistedTool(t *testing.T) {
 }
 
 func TestLearnMatchSuggestsAClassificationForTheCallThatShowsIt(t *testing.T) {
+	t.Parallel()
 	h := classHarness(t)
 	id := h.suggestionID()
 	h.stdin(`{"tool_name":"Runner","tool_input":{"cmd":"ls"},"cwd":"/work/proj","session_id":"s1"}`)
@@ -82,6 +84,7 @@ func TestLearnMatchSuggestsAClassificationForTheCallThatShowsIt(t *testing.T) {
 }
 
 func TestLearnApplyUIClassifiesAndTheToolIsJudgedLikeItsStandIn(t *testing.T) {
+	t.Parallel()
 	h := classHarness(t)
 	id := h.suggestionID()
 	if !strings.Contains(h.preRunner(`{"cmd":"ls"}`), unknownRule) {
@@ -141,6 +144,7 @@ func TestLearnApplyUIClassifiesAndTheToolIsJudgedLikeItsStandIn(t *testing.T) {
 }
 
 func TestClassificationDoesNotApplyInATaintedSession(t *testing.T) {
+	t.Parallel()
 	h := classHarness(t)
 	id := h.suggestionID()
 	if code := h.run("learn", "--apply", id, "--ui-confirmed", "--format", "json"); code != ExitOK {
@@ -153,6 +157,7 @@ func TestClassificationDoesNotApplyInATaintedSession(t *testing.T) {
 }
 
 func TestLearnClassificationHeldBackCases(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name  string
 		shape string
@@ -164,6 +169,7 @@ func TestLearnClassificationHeldBackCases(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			askAndRunRule(t, h.auditPath(), unknownRule, tt.shape, tt.taint, daysBefore(4)...)
 			h.run("learn", "--suggest")
@@ -176,6 +182,7 @@ func TestLearnClassificationHeldBackCases(t *testing.T) {
 }
 
 func TestLearnApplyClassificationTerminalAsksAndIsRefusedForAgents(t *testing.T) {
+	t.Parallel()
 	h := classHarness(t)
 	id := h.suggestionID()
 	h.vars["CLAUDECODE"] = "1"
@@ -198,6 +205,7 @@ func TestLearnApplyClassificationTerminalAsksAndIsRefusedForAgents(t *testing.T)
 }
 
 func TestLearnApplyClassificationUsesTheRateLimitOfLearnedApprovals(t *testing.T) {
+	t.Parallel()
 	h := classHarness(t)
 	id := h.suggestionID()
 	for i := 0; i < 5; i++ {
@@ -230,6 +238,7 @@ func markTainted(t *testing.T, h *harness, session string) {
 // The classification file is guard state the agent cannot write, see the
 // selfprotect pack. A binary that does not know the file never reads it.
 func TestOlderBinaryIgnoresTheFileAndKeepsAsking(t *testing.T) {
+	t.Parallel()
 	h := classHarness(t)
 	id := h.suggestionID()
 	if code := h.run("learn", "--apply", id, "--ui-confirmed", "--format", "json"); code != ExitOK {

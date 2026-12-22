@@ -1,6 +1,7 @@
 package present
 
 import (
+	"cmp"
 	"os"
 	"path"
 	"path/filepath"
@@ -48,10 +49,13 @@ func NewPresenter(m text.Catalog, cfg conf.Config, home string) *Presenter {
 
 // Context is what Build needs besides the hook input.
 type Context struct {
-	Root    string
-	Shape   bashread.ShapeResult
-	Windows []OpenWindow
-	Learn   *guard.Suggestion
+	Root string
+	// SessionRoot is the folder of the Claude Code session, "" when unknown. The header shows it
+	// in place of the call's own folder, which stays in the full path.
+	SessionRoot string
+	Shape       bashread.ShapeResult
+	Windows     []OpenWindow
+	Learn       *guard.Suggestion
 	// Host is the app that runs Claude Code; the zero value means it is unknown.
 	Host hosts.Host
 }
@@ -110,9 +114,11 @@ func (p *Presenter) tag(h HookInput) string {
 }
 
 // folder returns the dimmed parents, the last folder and the full path.
-func (p *Presenter) folder(h HookInput, root string) (parent, name, full string) {
+func (p *Presenter) folder(h HookInput, root, sessionRoot string) (parent, name, full string) {
 	dir := h.Cwd
-	if dir == "" {
+	if sessionRoot != "" {
+		dir = sessionRoot
+	} else if dir == "" {
 		dir = root
 	}
 	if dir == "" {
@@ -122,6 +128,10 @@ func (p *Presenter) folder(h HookInput, root string) (parent, name, full string)
 	safe := line(dir)
 	short := DisplayPath(safe, line(p.home), p.m.T("home_marker"), p.cfg.Display.PathMaxChars, p.m.T("path_cut_marker"))
 	cut := strings.LastIndex(short, "/") + 1
+	if sessionRoot != "" && h.Cwd != "" && line(h.Cwd) != safe {
+		// The call runs elsewhere (a worktree, a scratch folder): the tooltip says so.
+		safe += "\n" + p.m.T("path_call_in", "path", line(h.Cwd))
+	}
 	return short[:cut], short[cut:], safe
 }
 
@@ -229,7 +239,7 @@ func (p *Presenter) Build(h HookInput, c Context) Request {
 		shown, reason, reasonGiven = &s, r, ok
 	}
 	display, raw := p.body(h, shown)
-	parent, name, full := p.folder(h, c.Root)
+	parent, name, full := p.folder(h, c.Root, c.SessionRoot)
 	whole := raw
 	if isStr {
 		whole = command
@@ -246,8 +256,8 @@ func (p *Presenter) Build(h HookInput, c Context) Request {
 	}
 	p.footer(&req, c.Host)
 	p.reminderButtons(&req, c.Host)
-	if c.Root != "" {
-		req.Project, req.Branch = line(ProjectName(c.Root)), line(GitBranch(c.Root))
+	if shownRoot := cmp.Or(c.SessionRoot, c.Root); shownRoot != "" {
+		req.Project, req.Branch = line(ProjectName(shownRoot)), line(GitBranch(shownRoot))
 	}
 	if shown != nil {
 		req.BodyStrong = p.headliner.Lead(*shown)

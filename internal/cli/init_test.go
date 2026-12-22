@@ -13,6 +13,7 @@ func (h *harness) userSettings() string {
 }
 
 func TestInitDryRunWritesNothing(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -27,6 +28,7 @@ func TestInitDryRunWritesNothing(t *testing.T) {
 }
 
 func TestInitRefusesWithoutTerminalAndYes(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -41,6 +43,7 @@ func TestInitRefusesWithoutTerminalAndYes(t *testing.T) {
 }
 
 func TestInitYesWritesAndBacksUp(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -64,6 +67,7 @@ func TestInitYesWritesAndBacksUp(t *testing.T) {
 }
 
 func TestInitConfigMapsToSettings(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -80,6 +84,7 @@ func TestInitConfigMapsToSettings(t *testing.T) {
 }
 
 func TestInitConfirmation(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -89,6 +94,7 @@ func TestInitConfirmation(t *testing.T) {
 		code    int
 	}{{"y\n", true, 0}, {"YES\n", true, 0}, {"n\n", false, 1}, {"\n", false, 1}, {"", false, 1}} {
 		t.Run(strings.TrimSpace(tt.answer), func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			h.env.Platform.StdinTTY = true
 			h.stdin(tt.answer)
@@ -104,6 +110,7 @@ func TestInitConfirmation(t *testing.T) {
 }
 
 func TestInitScopes(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -126,6 +133,7 @@ func TestInitScopes(t *testing.T) {
 }
 
 func TestInitRejects(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	if code := h.run("init", "--scope", "galaxy"); code != 2 {
 		t.Errorf("unknown scope: %d", code)
@@ -157,6 +165,7 @@ func TestInitRejects(t *testing.T) {
 }
 
 func TestUninstall(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a Linux platform, whose mode bit checks fail on NTFS")
 	}
@@ -199,6 +208,7 @@ func TestUninstall(t *testing.T) {
 }
 
 func TestApplyWriteFailureIsReported(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	blocker := filepath.Join(h.root, "blocker")
 	writeReal(t, blocker, "x")

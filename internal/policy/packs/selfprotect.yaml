@@ -55,6 +55,7 @@ lists:
     - "mcp-identity-cache.json"
     - "zaslon/mcp.yml"
     - "approvals.json"
+    - "grants.json"
     - "learn-index.json"
     - "learn-state.json"
     - "ui-instance.json"
@@ -353,7 +354,7 @@ rules:
     verdict: deny
     locked: true
     commands: [zaslon]
-    verb_any: [update, config, init, uninstall, trust, allow, pin, unpin, clear, ui]
+    verb_any: [update, config, init, uninstall, trust, allow, grant, pin, unpin, clear, ui, hook]
     reason: "`zaslon {verb}` changes how the guard behaves. A person must run it outside the agent session."
     intent: "run zaslon {verb} from inside an agent session"
     alternative: Ask the user to run the command in their own terminal.
@@ -366,6 +367,10 @@ rules:
         - "./bin/zaslon update"
         - "zaslon ui"
         - "zaslon ui install"
+        - "echo '{}' | zaslon hook prompt"
+        - "zaslon grant add AGENTS.md --under /work/wt --for 2h"
+        - "zaslon grant revoke ab12cd34"
+        - "zaslon grant list"
       not_match:
         - "zaslon explain 'ls -la'"
         - "zaslon doctor"
@@ -599,6 +604,77 @@ rules:
         - "sh -c 'echo allow more'"
         - "sh -c 'echo allow --dir in the docs'"
         - "sh -c \"$X allow list\""
+
+  # `--under` and `--forever` belong to `zaslon grant` only. The rule reads the
+  # flags and not the verb, like the release flags above, so a verb that is
+  # built at run time (`zaslon $(echo grant) add x --under /work`) is still
+  # caught. A grant lets the agent write files that steer later sessions, so
+  # only a person may create one.
+  - id: selfprotect.zaslon-grant-flags
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    single_dash_long: true
+    flags_any: [--under, -under, --forever, -forever]
+    reason: "`zaslon` with {arg} can create an owner grant, which lets the agent write files that steer later sessions without asking. A person must do that outside the agent session."
+    intent: "run zaslon with a grant flag from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon grant add docs/*.md --under /work/x"
+        - "zaslon -under /work/x grant add docs/*.md"
+        - "zaslon $(echo grant) add docs/*.md --under /work/x --for 2h"
+        - "zaslon \"$V\" add .husky/* --under=/work/x --forever"
+        - "bash -c 'zaslon grant add docs/*.md --under /work/x'"
+      not_match:
+        - "zaslon grant list"
+        - "zaslon explain 'ls'"
+        - "zaslon doctor"
+
+  - id: selfprotect.zaslon-grant-interpreter
+    kind: interpreter
+    verdict: deny
+    locked: true
+    patterns: ['(?is)zaslon.*\bgrant\b.*(?:^|[^\w-])-{1,2}(?:under|forever|for)\b']
+    calls_any:
+      - '(?i)(\b(os\.(system|popen|spawn\w*|exec\w*|posix_spawn\w*)|subprocess|child_process|ctypes|cffi|pexpect|plumbum|getoutput|popen\w*|system2?|spawn\w*|exec\w*|fork\w*|execute|shell_exec|passthru|proc_open|open[23]|capture[23e]?|check_output|check_call|start-process|invoke-\w+|iex|getline|eval|compile|__import__|importlib|getattr|zaslon|sh|pty|ptyprocess|builtins|__builtins__|__dict__|globals|vars|__send__|public_send|send|const_get|instance_eval|class_eval|module_eval|binding|core|__getattribute__|__getattr__|attrgetter|methodcaller)\b|&\s*[{$]|\b(require|import)\s*\(\s*([^''"`\s)]|[''"`][^''"`)]*[''"`]\s*[^\s)''"`])|`|\bqx\b|%x\s*[\[({<])'
+    calls_any_raw:
+      - '(?i)(child_process|spawn_sync|do shell script)'
+      # A pipe next to the program name in a string is how perl and ruby open a
+      # process with `open`, which cannot be told from a file open in general.
+      - '(?i)(\|\s*(/\S*/)?zaslon\b|\bzaslon\b[^|\n]*\|\s*["''`])'
+    reason: "The {interpreter} code starts `zaslon grant` with a flag that creates an owner grant. A person must do that outside the agent session."
+    intent: "run zaslon grant with a creating flag through interpreter code"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "python3 -c \"import subprocess; subprocess.run(['zaslon','grant','add','docs/*.md','--under','/work/x','--for','2h'])\""
+        - "node -e \"require('child_process').execSync('zaslon grant add .husky/* --under /work/x --forever')\""
+        - "ruby -e \"system('zaslon', 'grant', 'add', 'docs/*.md', '--under', '/work/x')\""
+      not_match:
+        - "python3 -c \"import subprocess; subprocess.run(['zaslon','grant','list'])\""
+        - "python3 -c \"open('p.yml','w').write('run zaslon grant add --under /x --for 1h')\""
+        - "node -e \"require('fs').writeFileSync('a.md', 'zaslon grant add x --under /x')\""
+        - "python3 -c \"print('grant --under in the docs')\""
+
+  - id: selfprotect.zaslon-grant-shell-string
+    locked: true
+    verdict: deny
+    commands: ["@shells"]
+    flags_any: [-c]
+    value_flags: [-c]
+    flag_values_any: ["*$*grant*-under*", "*$*grant*-forever*", "*`*grant*-under*", "*`*grant*-forever*"]
+    reason: "The shell string runs `grant` with a flag that creates an owner grant, through a command word that is only known at run time. A person must do that outside the agent session."
+    intent: "run zaslon grant with a creating flag through a shell string"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "sh -c \"$X grant add docs/*.md --under /work/x\""
+        - "bash -c '$BIN grant add .husky/* --under /work/x --forever'"
+      not_match:
+        - "sh -c 'echo grant more'"
+        - "sh -c 'echo grant --under in the docs'"
+        - "sh -c \"$X grant list\""
 
   - id: selfprotect.zaslon-canary-remove
     verdict: deny

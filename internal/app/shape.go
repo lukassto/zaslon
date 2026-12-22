@@ -56,15 +56,18 @@ func redactSecrets(s string, counts map[string]int) string {
 	return redactCollecting(s, counts, nil)
 }
 
+// span is the text and the rule of one redacted span.
+type span struct{ text, rule string }
+
 // redactCollecting is redactSecrets that also appends the text of every
 // redacted span to found when it is not nil. The spans are only used to make
 // fingerprints in memory and are never logged.
-func redactCollecting(s string, counts map[string]int, found *[]string) string {
+func redactCollecting(s string, counts map[string]int, found *[]span) string {
 	out, findings := secrets.Redact(s)
 	for _, f := range findings {
 		counts[f.Rule]++
 		if found != nil && f.Rule != secrets.RuleOversize && f.Rule != secrets.RuleScanLimit && f.Start >= 0 && f.End <= len(s) && f.Start < f.End {
-			*found = append(*found, s[f.Start:f.End])
+			*found = append(*found, span{text: s[f.Start:f.End], rule: f.Rule})
 		}
 	}
 	// Redaction runs first: a secret split by invisible characters is

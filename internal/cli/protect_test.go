@@ -12,6 +12,7 @@ import (
 // that sit in it. The policy files themselves (user file, directories, trusted
 // trees) are added by the engine from its lookup, see the policy tests.
 func TestEngineInputProtectsTheFilesLoadedWithUserAuthority(t *testing.T) {
+	t.Parallel()
 	if runtime.GOOS == "windows" {
 		t.Skip("the harness fakes a POSIX host")
 	}
@@ -44,6 +45,7 @@ func TestEngineInputProtectsTheFilesLoadedWithUserAuthority(t *testing.T) {
 // The parent lookup is off by default: it probes every directory up to the home
 // directory on each hook call, and a person opts in with policy.ancestors.
 func TestPolicyLookupHasNoParentDirectoriesByDefault(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	s := shared{Env: h.env}
 	res, err := s.resolve(nil)

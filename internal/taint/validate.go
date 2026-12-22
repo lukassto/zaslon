@@ -9,7 +9,7 @@ import (
 // Validate checks every value of c. Constructors call it, so a Store never
 // runs with a limit of zero or a rule that cannot match.
 func (c Config) Validate() error {
-	for _, check := range []func() error{c.checkLimits, c.checkFiles, c.checkLocks, c.checkPaths, c.checkClassify} {
+	for _, check := range []func() error{c.checkLimits, c.checkFiles, c.checkLocks, c.checkList, c.checkPaths, c.checkClassify, c.checkDecay} {
 		if err := check(); err != nil {
 			return err
 		}
@@ -22,7 +22,7 @@ func (c Config) checkLimits() error {
 	for _, f := range []struct {
 		name string
 		v    int64
-	}{{"max_sources", int64(l.MaxSources)}, {"max_kind", int64(l.MaxKind)}, {"max_ref", int64(l.MaxRef)}, {"max_file_bytes", l.MaxFileSize}, {"max_sidecar_bytes", l.MaxSidecar}, {"max_trusted_use_bytes", l.MaxTrustedUse}, {"trusted_use_gap", int64(l.TrustedUseGap)}} {
+	}{{"max_sources", int64(l.MaxSources)}, {"max_kind", int64(l.MaxKind)}, {"max_ref", int64(l.MaxRef)}, {"max_file_bytes", l.MaxFileSize}, {"max_sidecar_bytes", l.MaxSidecar}, {"max_trusted_use_bytes", l.MaxTrustedUse}, {"trusted_use_gap", int64(l.TrustedUseGap)}, {"last_mark_gap", int64(l.LastMarkGap)}} {
 		if f.v <= 0 {
 			return fail("cfg_limit", "name", f.name)
 		}
@@ -133,6 +133,26 @@ func (c Config) checkSidecars() error {
 		if suffix == "" || suffix == c.Files.SessionSuffix || strings.ContainsAny(suffix, `/\`) {
 			return fail("cfg_file", "name", "sidecar_suffixes")
 		}
+	}
+	return nil
+}
+
+func (c Config) checkDecay() error {
+	if c.Decay.After < 0 {
+		return fail("cfg_decay")
+	}
+	for _, k := range c.Decay.NeverKinds {
+		if k == "" || len(k) > c.Limits.MaxKind {
+			return fail("cfg_decay_kind", "name", k)
+		}
+	}
+	return nil
+}
+
+func (c Config) checkList() error {
+	l := c.List
+	if l.RecentWindow <= 0 || l.BlockedWindow <= 0 || l.SecretKind == "" || l.MinPrefix <= 0 || l.MinPrefix > len(SessionID("")) {
+		return fail("cfg_list")
 	}
 	return nil
 }

@@ -287,6 +287,9 @@
     "taint": {
       "additionalProperties": false,
       "properties": {
+        "decay": {
+          "type": "string"
+        },
         "denied_path_window": {
           "type": "string"
         },

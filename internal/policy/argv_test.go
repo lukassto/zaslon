@@ -9,6 +9,7 @@ func parse(t *testing.T, line string, st argvStyle) *parsedArgv {
 }
 
 func TestParseArgv(t *testing.T) {
+	t.Parallel()
 	st := argvStyle{valueFlags: toSet([]string{"-d", "--data", "-C"})}
 	av := parse(t, "curl -sS -d@file --data x -C /tmp -rf url -- -notflag", st)
 	for _, f := range []string{"-s", "-S", "-d", "--data", "-C", "-r", "-f", "--"} {
@@ -29,6 +30,7 @@ func TestParseArgv(t *testing.T) {
 }
 
 func TestParseArgvSingleDashLongAndStdin(t *testing.T) {
+	t.Parallel()
 	av := parse(t, "terraform apply -auto-approve -var=x=1", argvStyle{singleDashLong: true})
 	if _, ok := av.flags["-auto-approve"]; !ok || av.flags["-var"] != "x=1" {
 		t.Errorf("flags = %v", av.flags)
@@ -46,6 +48,7 @@ func TestParseArgvSingleDashLongAndStdin(t *testing.T) {
 }
 
 func TestParseArgvLongValueFlag(t *testing.T) {
+	t.Parallel()
 	av := parse(t, "gh api --method DELETE --jq .x /repos", argvStyle{valueFlags: toSet([]string{"--method"})})
 	if av.flags["--method"] != "DELETE" {
 		t.Errorf("flags = %v", av.flags)

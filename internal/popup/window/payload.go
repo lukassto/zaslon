@@ -13,6 +13,11 @@ import (
 // it turns into the reminder.
 const TimeoutMarker = "timeout"
 
+// StartedMarker is the line the script prints once its window is up. The hook
+// waits only a short time for it, so a script that cannot show a window (no
+// display after wake) hands over to the host prompt at once.
+const StartedMarker = "started"
+
 // CancelOutput is what the script prints when the window disappeared.
 const CancelOutput = "cancel"
 
@@ -32,6 +37,7 @@ type Style struct {
 	StderrChars    int
 	ReminderMax    int
 	FirstLineGrace int
+	StartWait      int
 	ProbeMS        []int
 	InputLogMax    int
 	Guard          *GuardRun
@@ -42,7 +48,7 @@ type Style struct {
 func NewStyle(cfg conf.Config, tok *look.Tokens, guard *GuardRun) Style {
 	return Style{
 		Tokens: tok, ReturnAnswer: cfg.Popup.ReturnAnswer, StderrChars: cfg.Popup.LogStderrChars,
-		ReminderMax: cfg.Popup.ReminderMaxMinutes, FirstLineGrace: cfg.Popup.FirstLineGrace,
+		ReminderMax: cfg.Popup.ReminderMaxMinutes, FirstLineGrace: cfg.Popup.FirstLineGrace, StartWait: cfg.Popup.StartWait,
 		ProbeMS: cfg.Diagnostics.ProbeMS, InputLogMax: cfg.Diagnostics.InputLogMax, Guard: guard,
 	}
 }
@@ -65,6 +71,7 @@ func BuildPayload(req present.Request, st Style, waitSeconds int, dryRun bool) (
 	payload["input_log_max"] = st.InputLogMax
 	payload["wait_seconds"] = waitSeconds
 	payload["timeout_marker"] = TimeoutMarker
+	payload["started_marker"] = StartedMarker
 	payload["dry_run"] = dryRun
 	if st.Guard != nil {
 		payload["learn_run"] = st.Guard

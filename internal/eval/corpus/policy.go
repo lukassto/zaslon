@@ -40,6 +40,7 @@ type policyEntry struct {
 	Symlinks map[string]string `json:"symlinks"`
 	Fold     bool              `json:"fold"`
 	Session  string            `json:"session"`
+	Scratch  string            `json:"scratchpad"`
 	Protect  []string          `json:"protected_paths"`
 	Input    map[string]any    `json:"input"`
 	Context  map[string]string `json:"context"`
@@ -82,7 +83,7 @@ func parsePolicy(line []byte) (eval.Case, error) {
 // fixtureSkip names why a case cannot be reproduced through a hook: it needs
 // a fixture the harness does not build, or a context fact it cannot set.
 func fixtureSkip(e policyEntry) string {
-	if e.Canary != "" || len(e.Symlinks) > 0 || e.Fold || e.Session != "" || len(e.Protect) > 0 {
+	if e.Canary != "" || len(e.Symlinks) > 0 || e.Fold || e.Session != "" || e.Scratch != "" || len(e.Protect) > 0 {
 		return SkipFixture
 	}
 	if !contextSupported(e.Context) {

@@ -33,6 +33,8 @@ type Popup struct {
 	ReminderMaxMinutes   int    `toml:"reminder_max_minutes"`
 	OpenSession          bool   `toml:"open_session"`
 	FirstLineGrace       int    `toml:"first_line_grace_seconds"`
+	StartWait            int    `toml:"start_wait_seconds"`
+	HookMargin           int    `toml:"hook_timeout_margin_seconds"`
 	NotifyOnWindowAllow  bool   `toml:"notify_on_window_allow"`
 	NotifyOnProjectAllow bool   `toml:"notify_on_project_allow"`
 	ReturnAnswer         string `toml:"return_answer"`

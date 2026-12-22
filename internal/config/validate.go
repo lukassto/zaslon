@@ -76,6 +76,7 @@ func validators() map[string]checker {
 		"redirect.rules":            optionalItems(ruleRe, "rule ids or packs such as git.*"),
 		"redirect.trash_dir":        subdir,
 		"taint.denied_path_window":  duration(time.Minute, 24*time.Hour),
+		"taint.decay":               zeroOr(duration(5*time.Minute, 24*time.Hour)),
 		"blast.budget":              duration(time.Millisecond, time.Second),
 		"blast.max_entries":         intRange(1, maxBlastEntries),
 		"blast.max_depth":           intRange(1, maxBlastDepth),
@@ -102,6 +103,16 @@ func duration(lo, hi time.Duration) checker {
 			return k.err(CodeOutOfRange, v, lo.String()+" to "+hi.String())
 		}
 		return nil
+	}
+}
+
+// zeroOr accepts 0 as well as what check accepts.
+func zeroOr(check checker) checker {
+	return func(k Key, v string) error {
+		if v == "0" {
+			return nil
+		}
+		return check(k, v)
 	}
 }
 

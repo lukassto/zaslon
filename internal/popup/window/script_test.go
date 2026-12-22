@@ -23,7 +23,9 @@ import (
 	"github.com/lukassto/zaslon/internal/popup/text"
 )
 
-const scriptTimeout = 30 * time.Second
+// scriptTimeout is generous on purpose: a dry run takes about 2 s on a quiet Mac, and several times
+// that on a loaded CI runner that builds and tests in parallel.
+const scriptTimeout = 120 * time.Second
 
 var (
 	nullArgument = regexp.MustCompile(`[(,]\s*null\s*[,)]`)

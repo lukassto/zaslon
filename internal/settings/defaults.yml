@@ -54,6 +54,11 @@ hook:
   min_on_failure_version: "2.1.295"
   binary_names: [zaslon, zaslon.exe]
   exec_form_goos: [windows]
+  # The popup hook is registered by the person, never by the installer. Its timeout
+  # is read to keep the popup's wait below it.
+  popup:
+    event: PermissionRequest
+    words: [popup, hook]
   # In write order. arg is the subcommand, event the host event.
   events:
     - {arg: pre, event: PreToolUse}

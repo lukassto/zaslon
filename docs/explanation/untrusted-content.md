@@ -24,7 +24,17 @@ The guard does not need to know whether a text is an attack, only that it came f
 | Semi-trusted | A file read from outside the project | Data, but lower suspicion. Never changes policy. Taints the session only under the `strict` preset. |
 | Untrusted | Web pages, issues, comments, MCP output (semi-trusted for a server that the [MCP policy](../reference/mcp.md#results-of-mcp-tools) lists with `result_tier: semi`), network fetches in Bash, a decoy credential value in a tool output | Taints the session. |
 
-A session keeps the highest tier it ever reached. Only a person clears it, with [`zaslon taint clear`](../reference/cli.md#taint).
+A session keeps the highest tier it ever reached until the taint decays or a person clears it, with [`zaslon taint clear`](../reference/cli.md#taint).
+
+### A taint decays after a quiet period
+
+In a long session almost every session meets untrusted content at some point, and the stricter rules would then apply for good. So the taint drops after `taint.decay` (default `30m`, `0` keeps it for the whole session, otherwise `5m` to `24h`) without a new untrusted source. Every new source, also one that was seen before, starts the period again. After the drop the session is clean: the normal bar applies, and the next untrusted source taints it again. The drop is written to the audit log as an event `taint_decay` with the reason `quiet-period` and the tier the session had. `zaslon taint list` shows when each session decays.
+
+Some taint never decays, until a person clears it: a source of the kinds listed under `decay.never_kinds` in `internal/taint/data/taint.yaml` (`session-secret`, a secret that left or tried to leave the session; `canary`, a decoy credential in an output; `hidden-text`, text hidden from the person), and a state file written before decay existed, because it has no time of its last mark. The record of denied paths is separate and keeps its own window.
+
+The drop lowers the bar, not the evidence. [Value provenance](#value-provenance) keeps its fingerprints and still raises an allow to ask for a value from the earlier untrusted output, but no longer turns an ask into a deny. The time of the last mark is stored with a tolerance of one minute.
+
+Subagents share the session id of their parent, so decay applies per session: a subagent that reads untrusted content taints, and refreshes, the whole session. Taint per agent is not tracked.
 
 ### Your own servers
 
@@ -37,6 +47,12 @@ A fetch from a trusted host does not taint the session, but the secret egress gu
 ## What taint changes
 
 While a session is tainted, a rule that observes a gated capability gets one step stricter: allow becomes ask, ask becomes deny. The gated capabilities are `credential_read`, `net_upload` and `config_write`. So `cat .env` is ask in a clean session and deny in a tainted one, and so is uploading a file to a new host. The preset sets from which tier on this applies, see [presets](../reference/policy.md#presets). If the state file cannot be read, the session counts as untrusted. Check a call with `zaslon explain --taint untrusted`.
+
+## Find and lift a blocked session
+
+The agent does not know its own session id, so a denial that taint caused names the command for it: `zaslon taint clear --session ID`, with the full id from the hook input. The owner copies it into a terminal outside the agent. The agent cannot run it: the `selfprotect` rule `zaslon-taint-clear` denies the command, whatever the id.
+
+Without the message, `zaslon taint list` shows the sessions that were active in the last 24 hours, newest first, with the project and a `blocked` or `secret` flag, see [the command](../reference/cli.md#taint). `zaslon taint clear` without `--session` lists the recent untrusted or blocked sessions and lets the owner pick one. Clearing a session also removes the secret fingerprints that blocked its outbound calls.
 
 ## A denial is no hint to use another tool
 
@@ -86,6 +102,8 @@ The host offers the `UserPromptSubmit` event. Register `zaslon hook prompt` for 
 ```
 
 `zaslon init` does not add it. Without it the guard cannot see your prompt, so a URL you typed that a page then repeats counts as new and costs one extra confirmation. A failure of this hook never blocks anything.
+
+The guard also keeps the words of your prompt, as keyed fingerprints and never as text, up to `max_user_tokens` per session. A package name or a command that a page showed is not new when you typed every word of it: a pnpm version with its checksum, a package, a branch name. A command counts only when each of its words of six or more characters was typed, apart from flags and the generic words of `tokens.generic_words`. A word that is missing leaves the command a hit, and so does an unreadable record. Only the host event reaches this record, so running `zaslon hook prompt` from the agent session is denied by `selfprotect.zaslon-cli`. The limits are in `internal/taint/provenance/data/provenance.yaml`.
 
 Subagents share these values. The state is keyed by the session id, and the hook input of a subagent call carries the session id of its parent (next to its own `agent_id`), so a URL you typed is known to every subagent of that session. The gap is the other direction: the prompt that the main agent writes for a subagent is not yours, so a URL that only the main agent put there counts as new when a page repeats it.
 

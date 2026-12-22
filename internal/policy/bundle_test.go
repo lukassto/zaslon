@@ -10,6 +10,7 @@ import (
 )
 
 func TestBundleRoundTripKeepsTheRuleSet(t *testing.T) {
+	t.Parallel()
 	b, err := readFiles(t, sourceFiles(t))
 	if err != nil {
 		t.Fatal(err)
@@ -38,6 +39,7 @@ func TestBundleRoundTripKeepsTheRuleSet(t *testing.T) {
 }
 
 func TestReadBundleRefusesTamperedAndMalformed(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		edit func(*testing.T, map[string][]byte) map[string]byte
 		want error
@@ -95,6 +97,7 @@ func TestReadBundleRefusesTamperedAndMalformed(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			files := sourceFiles(t)
 			kinds := c.edit(t, files)
 			_, err := ReadBundle(bundleArchive(t, files, kinds), testBinary)
@@ -112,6 +115,7 @@ func TestReadBundleRefusesTamperedAndMalformed(t *testing.T) {
 }
 
 func TestGuardPacksCannotGetWeaker(t *testing.T) {
+	t.Parallel()
 	edits := map[string]func(*testing.T, map[string][]byte){
 		"verdict lowered": func(t *testing.T, f map[string][]byte) {
 			t.Helper()
@@ -124,6 +128,7 @@ func TestGuardPacksCannotGetWeaker(t *testing.T) {
 	}
 	for name, edit := range edits {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			files := sourceFiles(t)
 			edit(t, files)
 			rehash(t, files, nil)
@@ -139,6 +144,7 @@ func TestGuardPacksCannotGetWeaker(t *testing.T) {
 }
 
 func TestBundleLayersBelowTheUserPolicyAndShowsInTheDiff(t *testing.T) {
+	t.Parallel()
 	files := sourceFiles(t)
 	replaceFirst(t, files, "packs/selfdisable.yaml", "id: selfdisable.nested-settings-untrusted\n    verdict: deny", "id: selfdisable.nested-settings-untrusted\n    verdict: ask")
 	rehash(t, files, nil)
@@ -185,6 +191,7 @@ func TestBundleLayersBelowTheUserPolicyAndShowsInTheDiff(t *testing.T) {
 }
 
 func TestBundleOfAnUnknownPackIsRefused(t *testing.T) {
+	t.Parallel()
 	files := sourceFiles(t)
 	files["packs/novel.yaml"] = []byte("version: 1\npack: novel\nrules: []\n")
 	rehash(t, files, nil)

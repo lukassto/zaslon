@@ -315,14 +315,14 @@ func buildURLPiece(spec *RuleSpec, _ *deps) ([]matcher, error) {
 }
 
 func buildPathsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
-	return buildPaths(spec.PathsAny, spec.Access, false, d)
+	return buildPaths(spec.PathsAny, spec.Access, false, spec.ID, d)
 }
 
 func buildPathsNone(spec *RuleSpec, d *deps) ([]matcher, error) {
-	return buildPaths(spec.PathsNone, spec.Access, true, d)
+	return buildPaths(spec.PathsNone, spec.Access, true, "", d)
 }
 
-func buildPaths(items []string, access string, negate bool, d *deps) ([]matcher, error) {
+func buildPaths(items []string, access string, negate bool, rule string, d *deps) ([]matcher, error) {
 	if len(items) == 0 {
 		return nil, nil
 	}
@@ -340,7 +340,7 @@ func buildPaths(items []string, access string, negate bool, d *deps) ([]matcher,
 		}
 		pats[i] = compilePathPat(p, d.fold)
 	}
-	return one(pathsMatcher{pats: pats, access: access, negate: negate}, nil)
+	return one(pathsMatcher{pats: pats, access: access, negate: negate, rule: rule}, nil)
 }
 
 // one wraps a single matcher, keeping the builders free of typed nil values.

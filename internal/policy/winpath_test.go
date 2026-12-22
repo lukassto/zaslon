@@ -3,6 +3,7 @@ package policy
 import "testing"
 
 func TestFoldWindowsPath(t *testing.T) {
+	t.Parallel()
 	tests := []struct{ in, want string }{
 		{`C:\Users\me\.ssh\id_rsa`, "/c/Users/me/.ssh/id_rsa"},
 		{`c:/Users/me`, "/c/Users/me"},
@@ -23,6 +24,7 @@ func TestFoldWindowsPath(t *testing.T) {
 }
 
 func TestWindowsPathsMatchHomeGlobs(t *testing.T) {
+	t.Parallel()
 	env := &pathEnv{home: foldWindowsPath(`C:\Users\me`), cwd: "/c/work", fold: true}
 	pp := compilePathPat("~/.ssh/**", true)
 	for _, p := range []string{`C:\Users\me\.ssh\id_rsa`, `c:\USERS\ME\.SSH\id_rsa`, `D:\Users\bob\.ssh\id_rsa`} {

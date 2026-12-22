@@ -72,6 +72,7 @@ func (r *authRig) codeAt(secret []byte, at time.Time) string {
 }
 
 func TestAuthTOTPGuardsWeakeningCommands(t *testing.T) {
+	t.Parallel()
 	r := newAuthRig(t)
 	secret := r.enableTOTP()
 	r.secrets = []string{r.codeAt(secret, r.now)}
@@ -91,6 +92,7 @@ func TestAuthTOTPGuardsWeakeningCommands(t *testing.T) {
 }
 
 func TestAuthWrongCodeBacksOff(t *testing.T) {
+	t.Parallel()
 	r := newAuthRig(t)
 	secret := r.enableTOTP()
 	for range 3 {
@@ -118,6 +120,7 @@ func TestAuthWrongCodeBacksOff(t *testing.T) {
 }
 
 func TestAuthPassphraseAndDisable(t *testing.T) {
+	t.Parallel()
 	r := newAuthRig(t)
 	r.secrets = []string{"correct horse battery", "correct horse battery"}
 	if code := r.run("auth", "enable", "--passphrase"); code != ExitOK {
@@ -145,6 +148,7 @@ func (r *authRig) statusOut() string {
 }
 
 func TestAuthMismatchedPassphrasesChangeNothing(t *testing.T) {
+	t.Parallel()
 	r := newAuthRig(t)
 	r.secrets = []string{"correct horse battery", "something else entirely"}
 	if code := r.run("auth", "enable", "--passphrase"); code != ExitFail {
@@ -154,6 +158,7 @@ func TestAuthMismatchedPassphrasesChangeNothing(t *testing.T) {
 }
 
 func TestAuthRequiredByManagedConfig(t *testing.T) {
+	t.Parallel()
 	r := newAuthRig(t)
 	r.env.Platform.ManagedConfig = filepath.Join(r.root, "managed", "zaslon.yml")
 	r.fs.files[r.env.Platform.ManagedConfig] = []byte("auth:\n  required: true\n")
@@ -178,6 +183,7 @@ func TestAuthRequiredByManagedConfig(t *testing.T) {
 }
 
 func TestAuthRefusesInAgentSessionAndWithoutSecretTerminal(t *testing.T) {
+	t.Parallel()
 	r := newAuthRig(t)
 	r.vars["CLAUDECODE"] = "1"
 	if code := r.run("auth", "enable"); code != ExitFail {
@@ -193,6 +199,7 @@ func TestAuthRefusesInAgentSessionAndWithoutSecretTerminal(t *testing.T) {
 }
 
 func TestAuthDoctorReportsStatus(t *testing.T) {
+	t.Parallel()
 	r := newAuthRig(t)
 	r.run("doctor")
 	r.mustContain("doctor", r.out.String(), "Possession factor")

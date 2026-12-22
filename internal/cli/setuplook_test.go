@@ -33,6 +33,7 @@ func skipUnlessPOSIX(t *testing.T) {
 }
 
 func TestInitStepLines(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.rich()
@@ -67,6 +68,7 @@ func TestInitStepLines(t *testing.T) {
 }
 
 func TestInitPlainHasNoEscapes(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	for name, set := range map[string]func(*harness){
 		"not a terminal": func(*harness) {},
@@ -74,6 +76,7 @@ func TestInitPlainHasNoEscapes(t *testing.T) {
 		"dumb terminal":  func(h *harness) { h.rich(); h.vars["TERM"] = "dumb" },
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
 			set(h)
 			if code := h.run("init", "--yes"); code != 0 {
@@ -91,6 +94,7 @@ func TestInitPlainHasNoEscapes(t *testing.T) {
 }
 
 func TestInitStepFailureShowsTheCrossAndTheReason(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.rich()
@@ -119,6 +123,7 @@ func TestInitStepFailureShowsTheCrossAndTheReason(t *testing.T) {
 }
 
 func TestUninstallStepLines(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.run("init", "--yes")
@@ -145,6 +150,7 @@ func TestUninstallStepLines(t *testing.T) {
 }
 
 func TestDryRunShowsNoSteps(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.rich()
@@ -159,6 +165,7 @@ func TestDryRunShowsNoSteps(t *testing.T) {
 }
 
 func TestDoctorStepLines(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.run("init", "--yes")
@@ -175,7 +182,7 @@ func TestDoctorStepLines(t *testing.T) {
 		t.Errorf("exit %d on a colour terminal, %d plain", code, plainCode)
 	}
 	scr := h.screen()
-	for _, want := range []string{"zaslon dev · doctor", " checks", "✓ Policy loads", "24 ok"} {
+	for _, want := range []string{"zaslon dev · doctor", " checks", "✓ Policy loads", "25 ok"} {
 		if !strings.Contains(scr, want) {
 			t.Errorf("screen lacks %q:\n%s", want, scr)
 		}
@@ -199,6 +206,7 @@ func TestDoctorStepLines(t *testing.T) {
 }
 
 func TestDoctorStepLinesShowHintOnlyForProblems(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.rich()
@@ -217,6 +225,7 @@ func TestDoctorStepLinesShowHintOnlyForProblems(t *testing.T) {
 }
 
 func TestInitSkillIsAStepAndTheHintComesLast(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.env.Skills = fstest.MapFS{"zaslon-learn/SKILL.md": {Data: []byte("---\nname: zaslon-learn\n---\n")}}
@@ -243,6 +252,7 @@ func dumpLook(t *testing.T, name, screen string) {
 }
 
 func TestInitRichShowsASummaryNotTheDiff(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.rich()
@@ -284,6 +294,7 @@ func TestInitRichShowsASummaryNotTheDiff(t *testing.T) {
 }
 
 func TestUninstallRichListsTheRemovedCommands(t *testing.T) {
+	t.Parallel()
 	skipUnlessPOSIX(t)
 	h := newHarness(t)
 	h.run("init", "--yes")

@@ -71,7 +71,7 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) hook(tool, input string) string {
 	r.t.Helper()
-	return r.hookRaw(`{"hook_event_name":"PermissionRequest","session_id":"s-1","cwd":` + jsonString(r.project) + `,"tool_name":"` + tool + `","tool_input":` + input + `}`)
+	return r.hookRaw(`{"hook_event_name":"PermissionRequest","session_id":"7f3a1c2e-aaaa-bbbb-cccc-0123456789ab","cwd":` + jsonString(r.project) + `,"tool_name":"` + tool + `","tool_input":` + input + `}`)
 }
 
 func jsonString(s string) string { b, _ := json.Marshal(s); return string(b) }
@@ -505,7 +505,7 @@ func TestHostActionIsPreparedByTheHookFromItsEnvironment(t *testing.T) {
 		label  string
 		close  string
 	}{
-		{"vscode", map[string]string{"TERM_PROGRAM": "vscode", "HOME": "/Users/x"}, "", "Waiting in VS Code", "session", "Open session", "Close"},
+		{"vscode", map[string]string{"TERM_PROGRAM": "vscode", "HOME": "/Users/x"}, "", "Waiting in VS Code", "app", "Open VS Code", "Close"},
 		{"ghostty", map[string]string{"TERM_PROGRAM": "ghostty"}, "", "Waiting in Ghostty", "app", "Open Ghostty", "Close"},
 		{"cursor", map[string]string{"TERM_PROGRAM": "vscode", "__CFBundleIdentifier": "com.todesktop.230313mzl4w4u92"}, "", "Waiting in Cursor", "app", "Open Cursor", "Close"},
 		{"unknown host", map[string]string{"TERM_PROGRAM": "unheard"}, "", "Waiting in Claude Code", "", "", "OK"},
@@ -514,7 +514,11 @@ func TestHostActionIsPreparedByTheHookFromItsEnvironment(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t)
-			r.setEnv(tc.env)
+			env := map[string]string{"CLAUDE_PROJECT_DIR": r.project}
+			for k, v := range tc.env {
+				env[k] = v
+			}
+			r.setEnv(env)
 			if tc.config != "" {
 				if err := os.MkdirAll(r.env.StateDir, 0o700); err != nil {
 					t.Fatal(err)
@@ -542,11 +546,8 @@ func TestHostActionIsPreparedByTheHookFromItsEnvironment(t *testing.T) {
 					t.Errorf("program %q", step[0])
 				}
 			}
-			if tc.name == "vscode" {
-				last := req.Open.Steps[len(req.Open.Steps)-1]
-				if last[1] != "vscode://anthropic.claude-code/open?session=s-1" || req.Open.Env["HOME"] != "/Users/x" {
-					t.Errorf("last step %q env %v", last, req.Open.Env)
-				}
+			if tc.name == "vscode" && req.Open.Env["HOME"] != "/Users/x" {
+				t.Errorf("env %v", req.Open.Env)
 			}
 		})
 	}
@@ -564,6 +565,39 @@ func TestHostileSessionAndCwdNeverReachTheAction(t *testing.T) {
 		for _, arg := range step {
 			if strings.ContainsAny(arg, "\n") || strings.Contains(arg, "Calculator") || strings.Contains(arg, "--bad") {
 				t.Errorf("hostile value in %q", step)
+			}
+		}
+	}
+}
+
+// The reminder raises the window of the session's folder, and the header names it, even when
+// the call ran in another folder.
+func TestReminderOpensTheSessionFolderWhenTheCallRunsElsewhere(t *testing.T) {
+	r := newRig(t)
+	session, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.setEnv(map[string]string{"TERM_PROGRAM": "vscode", "CLAUDE_PROJECT_DIR": session})
+	r.hook("Bash", `{"command":"git push"}`)
+	req := r.runner.calls[0]
+	if req.Open == nil || len(req.Open.Steps) == 0 || req.Open.Steps[0][len(req.Open.Steps[0])-1] != session {
+		t.Fatalf("action %+v, want the session folder %s", req.Open, session)
+	}
+	if req.Project != filepath.Base(session) || !strings.Contains(req.PathFull, "\n") {
+		t.Errorf("header %q, tooltip %q", req.Project, req.PathFull)
+	}
+}
+
+func TestReminderRaisesOnlyTheAppWhenNoSessionFolderIsKnown(t *testing.T) {
+	r := newRig(t)
+	r.setEnv(map[string]string{"TERM_PROGRAM": "vscode"})
+	r.hook("Bash", `{"command":"git push"}`)
+	req := r.runner.calls[0]
+	for _, step := range req.Open.Steps {
+		for _, arg := range step {
+			if arg == r.project {
+				t.Errorf("the call's folder reached a program: %v", step)
 			}
 		}
 	}

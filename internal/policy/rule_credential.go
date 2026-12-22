@@ -110,6 +110,9 @@ func pathHits(u *unit) []credHit {
 			if m.Rule == toolResultsRule && u.env.ownToolResults(a.path) {
 				continue
 			}
+			if m.Rule == sessionRule && u.env.ownTaskOutput(a.path) {
+				continue
+			}
 			hits = append(hits, credHit{path: a.path, m: m})
 		}
 	}
@@ -121,6 +124,9 @@ func commandHits(u *unit) []credHit {
 		return nil
 	}
 	if u.an != nil && u.data.countsOnly(u.an, u.index) {
+		return nil
+	}
+	if u.an != nil && u.data.namesOnly(u.an, u.index) {
 		return nil
 	}
 	name, args := u.cmd.Name, u.cmd.Args

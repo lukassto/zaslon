@@ -64,6 +64,7 @@ func shownLines(r *present.Review) []string {
 }
 
 func TestPopupReviewSummarisesAPythonHeredoc(t *testing.T) {
+	t.Parallel()
 	cmd := "python3 - <<'EOF'\nimport json, os, shutil\ncfg = \"~/.claude/settings.json\"\np = os.path.expanduser(cfg)\nshutil.copy(p, p + \".bak\")\ndata = json.load(open(p))\nwith open(p, \"w\") as f:\n    json.dump(data, f, indent=2)\nEOF"
 	req := reviewRequest(t, cmd)
 	r := req.Review
@@ -82,6 +83,7 @@ func TestPopupReviewSummarisesAPythonHeredoc(t *testing.T) {
 }
 
 func TestPopupReviewSummarisesANodeStringAndAChain(t *testing.T) {
+	t.Parallel()
 	node := reviewRequest(t, "node -e \"const fs = require('fs');\nconst p = process.env.HOME + '/.zshrc';\nconsole.log(1);\nfs.writeFileSync(p, 'x');\nconsole.log(2)\"")
 	if node.Review == nil || !strings.Contains(headerText(node.Review), "node inline script") {
 		t.Fatalf("node review: %+v", node.Review)
@@ -111,6 +113,7 @@ func TestPopupReviewSummarisesANodeStringAndAChain(t *testing.T) {
 }
 
 func TestPopupReviewLeavesAShortCommandAlone(t *testing.T) {
+	t.Parallel()
 	for _, cmd := range []string{"git push origin main", "cd app && rm -rf dist", "cd app &&\nls &&\nrm -rf dist"} {
 		if req := reviewRequest(t, cmd); req.Review != nil || req.Body != cmd {
 			t.Errorf("%q: review %v, body %q", cmd, req.Review, req.Body)
@@ -119,6 +122,7 @@ func TestPopupReviewLeavesAShortCommandAlone(t *testing.T) {
 }
 
 func TestPopupReviewFallsBackOnACommandItCannotRead(t *testing.T) {
+	t.Parallel()
 	cmd := "echo 'unterminated\nmore\nlines\nhere"
 	if req := reviewRequest(t, cmd); req.Review != nil || req.Body != cmd {
 		t.Errorf("review %v, body %q", req.Review, req.Body)
@@ -126,6 +130,7 @@ func TestPopupReviewFallsBackOnACommandItCannotRead(t *testing.T) {
 }
 
 func TestPopupReviewHeaderHoldsNoSecret(t *testing.T) {
+	t.Parallel()
 	token, err := fakesecret.Expand("{{fake:github_pat}}")
 	if err != nil {
 		t.Fatal(err)

@@ -24,8 +24,9 @@ func lessStrict(files map[string][]byte) {
 }
 
 func TestRulesStatusAndListWithoutBundle(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
-	asBinary(t, "1.0.0")
+	h.asBinary("1.0.0")
 	if code := h.run("rules", "status"); code != ExitOK {
 		t.Fatalf("status exit %d: %s", code, h.errb)
 	}
@@ -43,8 +44,9 @@ func TestRulesStatusAndListWithoutBundle(t *testing.T) {
 }
 
 func TestRulesUpdateTighteningInstallsAfterOneConfirmation(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
-	asBinary(t, "1.0.0")
+	h.asBinary("1.0.0")
 	s := newReleaseServer(t, h)
 	s.publish("1.2.0", bundleOf(t, "1.2.0", nil), "")
 
@@ -79,14 +81,16 @@ func TestRulesUpdateTighteningInstallsAfterOneConfirmation(t *testing.T) {
 }
 
 func TestRulesUpdateNeedsTheTerminal(t *testing.T) {
+	t.Parallel()
 	cases := map[string]func(*harness){
 		"no terminal": func(h *harness) { h.env.Tty = nil },
 		"answer no":   func(h *harness) { h.tty("n\n") },
 	}
 	for name, setup := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
-			asBinary(t, "1.0.0")
+			h.asBinary("1.0.0")
 			newReleaseServer(t, h).publish("1.2.0", bundleOf(t, "1.2.0", nil), "")
 			setup(h)
 			if code := h.run("rules", "update"); code != ExitFail {
@@ -100,8 +104,9 @@ func TestRulesUpdateNeedsTheTerminal(t *testing.T) {
 }
 
 func TestRulesUpdateShowsWeakeningAndAsksSeparately(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
-	asBinary(t, "1.0.0")
+	h.asBinary("1.0.0")
 	newReleaseServer(t, h).publish("1.2.0", bundleOf(t, "1.2.0", func(f map[string][]byte) {
 		lessStrict(f)
 		rehashed(t, f, nil)
@@ -124,6 +129,7 @@ func TestRulesUpdateShowsWeakeningAndAsksSeparately(t *testing.T) {
 }
 
 func TestRulesUpdateRefusesTamperedBundles(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		set  func(*testing.T, *releaseServer)
 		want string
@@ -174,8 +180,9 @@ func TestRulesUpdateRefusesTamperedBundles(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			h := newHarness(t)
-			asBinary(t, "1.0.0")
+			h.asBinary("1.0.0")
 			c.set(t, newReleaseServer(t, h))
 			if code := h.run("rules", "update"); code != ExitFail {
 				t.Fatalf("exit %d: %s", code, h.out)
@@ -189,8 +196,9 @@ func TestRulesUpdateRefusesTamperedBundles(t *testing.T) {
 }
 
 func TestRulesUpdateRefusesADowngrade(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
-	asBinary(t, "1.0.0")
+	h.asBinary("1.0.0")
 	s := newReleaseServer(t, h)
 	s.publish("1.3.0", bundleOf(t, "1.3.0", nil), "")
 	if code := h.run("rules", "update"); code != ExitOK {
@@ -208,8 +216,9 @@ func TestRulesUpdateRefusesADowngrade(t *testing.T) {
 }
 
 func TestRulesRollback(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
-	asBinary(t, "1.0.0")
+	h.asBinary("1.0.0")
 	s := newReleaseServer(t, h)
 	s.publish("1.2.0", bundleOf(t, "1.2.0", nil), "")
 	h.run("rules", "update")
@@ -233,8 +242,9 @@ func TestRulesRollback(t *testing.T) {
 }
 
 func TestEngineInputCarriesTheInstalledBundleAndNotesAnUnusableOne(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
-	asBinary(t, "1.0.0")
+	h.asBinary("1.0.0")
 	newReleaseServer(t, h).publish("1.2.0", bundleOf(t, "1.2.0", nil), "")
 	h.run("rules", "update")
 

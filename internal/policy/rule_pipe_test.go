@@ -3,6 +3,7 @@ package policy
 import "testing"
 
 func TestCodeHasToken(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		code, tok string
 		want      bool

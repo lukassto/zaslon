@@ -85,7 +85,10 @@ type memTaint struct {
 
 func (m *memTaint) Get(string) (taint.State, error) { return m.st, nil }
 
-func (m *memTaint) Mark(_ string, src taint.Source) error {
+// Block has nothing to record: a replay shows no list of sessions.
+func (m *memTaint) Block(string) error { return nil }
+
+func (m *memTaint) Mark(_ string, src taint.Source, _ ...taint.MarkOption) error {
 	if src.Tier == taint.TierTrusted {
 		return nil
 	}

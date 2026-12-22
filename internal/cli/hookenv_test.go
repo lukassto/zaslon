@@ -10,6 +10,7 @@ import (
 // A repository can set variables through the env block of the host settings.
 // The hook must run as if they were not there.
 func TestHookIgnoresZaslonVariables(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.liveHookEnv = true
 	elsewhere := filepath.Join(h.root, "elsewhere")
@@ -38,6 +39,7 @@ func TestHookIgnoresZaslonVariables(t *testing.T) {
 
 // A person's own commands keep the overrides.
 func TestCommandsStillReadZaslonVariables(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	h.vars["ZASLON_PRESET"] = "strict"
 	if code := h.run("config", "get", "preset"); code != 0 {
@@ -47,6 +49,7 @@ func TestCommandsStillReadZaslonVariables(t *testing.T) {
 }
 
 func TestHookSaysNothingWithoutVariables(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	delete(h.vars, "ZASLON_STATE_DIR")
 	h.stdin(pre("ls"))
