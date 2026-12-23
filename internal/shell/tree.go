@@ -45,7 +45,7 @@ func (b *builder) stmt(s *syntax.Stmt, c ctx) {
 func (b *builder) leaf(s *syntax.Stmt, c ctx) bool {
 	switch cmd := s.Cmd.(type) {
 	case nil:
-		b.nullCommand(b.redirects(s.Redirs, c), nil, c, b.stmtSrc(s))
+		b.nullCommand(b.redirects(s.Redirs, c), assigned{}, c, b.stmtSrc(s))
 	case *syntax.CallExpr:
 		b.call(cmd, s, c)
 	case *syntax.DeclClause:
@@ -75,6 +75,6 @@ func (b *builder) copyRedirects(s *syntax.Stmt, c ctx, start int) {
 		cmd.Dynamic = cmd.Dynamic || unknownTarget(rs)
 	}
 	if len(b.a.Commands) == start {
-		b.nullCommand(rs, nil, c, b.stmtSrc(s))
+		b.nullCommand(rs, assigned{}, c, b.stmtSrc(s))
 	}
 }

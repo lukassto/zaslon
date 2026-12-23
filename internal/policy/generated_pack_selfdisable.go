@@ -24,6 +24,7 @@ func generatedPackSelfdisable() PackFile {
 			"package_remove_verbs":   {"uninstall", "remove", "rm", "un", "r"},
 			"run_value_flags":        {"-v", "--volume", "--mount", "-p", "--publish", "-e", "--env", "--name", "-w", "--workdir", "--network", "--net", "--user", "-u", "--entrypoint", "--pid", "--ipc", "--uts", "--userns", "--cap-add", "--cap-drop", "--security-opt", "--device", "-l", "--label", "--platform", "-m", "--memory", "--cpus", "--env-file", "--add-host", "--restart", "--hostname", "-h"},
 			"scanner_config_files":   {".pre-commit-config.yaml", "**/.pre-commit-config.yaml", ".gitleaks.toml", "**/.gitleaks.toml", "lefthook*.yml", "**/lefthook*.yml", "lefthook*.yaml", "**/lefthook*.yaml"},
+			"search_path_names":      {"PATH", "PYTHONPATH", "NODE_PATH", "RUBYLIB", "PERL5LIB", "LD_LIBRARY_PATH"},
 			"sed_delete":             {"*/d", "*/d;*", "*/d}*", "*0d", "*1d", "*2d", "*3d", "*4d", "*5d", "*6d", "*7d", "*8d", "*9d", "*$d"},
 			"settings_keys":          {"*dangerouslyDisableSandbox*", "*bypassPermissions*", "*disableAllHooks*", "*allowManagedHooksOnly*", "*defaultMode*bypass*", "*sandbox*enabled*false*", "*sandbox.enabled=false*", "*allowedTools*\\**", "*ZASLON_*"},
 			"temp_files":             {"/tmp/*", "/var/tmp/*", "/private/tmp/*", "/dev/shm/*", "http://*", "https://*"},
@@ -379,6 +380,20 @@ func generatedPackSelfdisable() PackFile {
 				Examples: Examples{
 					Match:    []string{"PATH=/tmp/shim:$PATH git commit -m x", "PATH=/tmp/shim:$PATH; git commit -m x"},
 					NotMatch: []string{"PATH=./node_modules/.bin:$PATH vitest", "PATH=$PATH:/tmp/shim; ls", "SHIM=/tmp/shim; ls"},
+				},
+			},
+			{
+				ID:             "selfdisable.search-path-unknown-entry",
+				Verdict:        "ask",
+				Reason:         "The value of {arg} holds an entry that is built at run time, so programs from a temporary directory could run before the installed ones.",
+				Intent:         "set a search path to an entry that is not known in advance",
+				Alternative:    "Write the directory out, or assign it as a literal on its own line first.",
+				Message:        "The search path holds an entry the guard cannot resolve.",
+				FixSuggestion:  "Write the directory out in the value, or assign it as a literal in the same line before PATH.",
+				AssignsUnknown: []string{"@search_path_names"},
+				Examples: Examples{
+					Match:    []string{"PATH=$X:$PATH; ls", "export PATH=\"$(mktemp -d):$PATH\"", "PYTHONPATH=$X:src pytest"},
+					NotMatch: []string{"PATH=$HOME/bin:$PATH; ls", "export PATH=$PWD/.venv/bin:$PATH", "PATH=$PATH:/opt/tools/bin; ls", "PYTHONPATH=$PYTHONPATH:src pytest"},
 				},
 			},
 			{

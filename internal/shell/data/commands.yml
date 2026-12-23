@@ -33,6 +33,13 @@ subscript_builtins: [test, "[", printf, unset, read, declare, typeset, local, ex
 trap:
   deferred_signals: [EXIT, "0"]
 
+# Variables the policy reads by their name in the value of an assignment, so a
+# reference to one of them in a path-like value (PATH=$HOME/bin:$PATH) is not an
+# entry that cannot be judged. Any other expansion that is not resolved is
+# reported in Command.UnknownAssigns.
+assign:
+  known_vars: [HOME, PWD, TMPDIR]
+
 # Shell options that consume the next word ("bash -o pipefail -c ...").
 shell:
   opts_with_arg: ["-o", "+o", "-O", "+O"]

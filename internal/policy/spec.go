@@ -125,6 +125,12 @@ type RuleSpec struct {
 	// matching when any assignment of the call matches one, so a rule can
 	// exempt the values it accepts. A call without assignments passes.
 	AssignsNone []string `yaml:"assigns_none"`
+	// AssignsUnknown matches the names of the assignments of the call (in front
+	// of a command, bare, or an argument of export and declare) whose value
+	// holds an expansion that cannot be resolved, other than the old value of
+	// the variable itself or HOME, PWD and TMPDIR. A name matches a pattern with
+	// the same wildcards as AssignsAny.
+	AssignsUnknown []string `yaml:"assigns_unknown"`
 	// WrapperFlagsAny matches the name of an option that a wrapper was given
 	// before its command, and WrapperFlagValuesAny matches the option with its
 	// value, normalised to --flag=value (a pattern written "--as admin" reads

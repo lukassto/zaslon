@@ -59,7 +59,7 @@ func (b *builder) runOptionValue(fc *followCall, kind valueKind, v optionValue) 
 			b.runString(fc.idx, text, c, "")
 		}
 	case valWritePath:
-		b.nullCommand([]Redirect{{Op: ">", Target: v.text, Dynamic: v.dyn}}, nil, c, b.raw(v.text))
+		b.nullCommand([]Redirect{{Op: ">", Target: v.text, Dynamic: v.dyn}}, assigned{}, c, b.raw(v.text))
 	case valSed:
 		// A sed script is read by followSed, not run as one value.
 	}

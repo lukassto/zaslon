@@ -94,6 +94,12 @@ type Command struct {
 	// assignments given to env. Values that cannot be resolved are kept as
 	// written.
 	Assigns []string
+	// UnknownAssigns are the names of the assignments of this command (prefix,
+	// bare, or an argument of export and declare) whose value holds an
+	// expansion that cannot be resolved, other than the old value of the
+	// variable itself ($PATH in PATH=$X:$PATH). The text in Assigns keeps such
+	// an expansion as written.
+	UnknownAssigns []string
 	// Dirs are the directories that wrappers moved this command to, as
 	// written (env -C DIR, sudo -D DIR), so that a caller can tell where the
 	// command runs. DirDynamic is true when one of them could not be resolved.

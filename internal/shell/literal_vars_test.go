@@ -118,3 +118,47 @@ func TestDynamicRedirectNamesItsCause(t *testing.T) {
 		t.Errorf("an unknown redirect target must be dynamic and named: %+v", a)
 	}
 }
+
+func TestAssignmentValuesAreFilledIn(t *testing.T) {
+	tests := []struct {
+		name, src, assign, unknown string
+	}{
+		{"known part is filled in", "P=/tmp/x; PATH=$P:$PATH; ls", "PATH=/tmp/x:$PATH", ""},
+		{"quoted form keeps its quotes", `P=/tmp; PATH="$P/bin:$PATH" ls`, `PATH="/tmp/bin:$PATH"`, ""},
+		{"appended entry", "P=/tmp/x; PATH=$PATH:$P ls", "PATH=$PATH:/tmp/x", ""},
+		{"unknown entry is named", "PATH=$Q:$PATH ls", "PATH=$Q:$PATH", "PATH"},
+		{"unknown entry after a literal", "P=/opt/t; PATH=$P:$X:$PATH ls", "PATH=/opt/t:$X:$PATH", "PATH"},
+		{"substitution is unknown", "PATH=$(pwd)/bin:$PATH ls", "PATH=$(pwd)/bin:$PATH", "PATH"},
+		{"home, pwd and tmpdir are read by name", "PATH=$HOME/bin:$PWD/x:$TMPDIR/y:$PATH ls", "PATH=$HOME/bin:$PWD/x:$TMPDIR/y:$PATH", ""},
+		{"own old value only", "PYTHONPATH=$PYTHONPATH:src ls", "PYTHONPATH=$PYTHONPATH:src", ""},
+		{"export argument", "export PATH=$Q:$PATH", "PATH=$Q:$PATH", "PATH"},
+		{"bare assignment", "PATH=$Q:$PATH; ls", "PATH=$Q:$PATH", "PATH"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := analyze(tt.src)
+			checkInvariants(t, tt.src, a)
+			found, unknown := false, false
+			for _, c := range a.Commands {
+				for _, as := range c.Assigns {
+					found = found || as == tt.assign
+				}
+				for _, arg := range c.Args {
+					found = found || arg == tt.assign
+				}
+				for _, n := range c.UnknownAssigns {
+					unknown = unknown || n == tt.unknown
+				}
+				if tt.unknown == "" && len(c.UnknownAssigns) > 0 {
+					t.Errorf("no unknown entry expected, got %v", c.UnknownAssigns)
+				}
+			}
+			if !found {
+				t.Errorf("%q: want the assignment %q in %+v", tt.src, tt.assign, a.Commands)
+			}
+			if tt.unknown != "" && !unknown {
+				t.Errorf("%q: want %s in UnknownAssigns", tt.src, tt.unknown)
+			}
+		})
+	}
+}

@@ -36,6 +36,9 @@ type commands struct {
 	subscript nameSet
 	// trapDeferred are the signals whose trap handler runs only at exit.
 	trapDeferred nameSet
+	// knownAssignVars are the variables whose unresolved use in the value of an
+	// assignment is not an unknown entry: the policy reads them by name.
+	knownAssignVars nameSet
 	// shellOpts and sshOpts are the options that consume a word.
 	shellOpts nameSet
 	sshOpts   nameSet

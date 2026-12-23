@@ -738,6 +738,8 @@ rule.selfdisable.path-temp-first.intent: "ein temporäres Verzeichnis an den Anf
 rule.selfdisable.path-temp-first.reason: "{cmd} setzt {arg}, daher laufen Programme in einem temporären Verzeichnis vor den installierten."
 rule.selfdisable.path-temp-first-prefix.intent: "einen Befehl mit einem temporären Verzeichnis am Anfang von PATH ausführen"
 rule.selfdisable.path-temp-first-prefix.reason: "{cmd} läuft mit {arg}, daher laufen Programme in einem temporären Verzeichnis vor den installierten."
+rule.selfdisable.search-path-unknown-entry.intent: "einen Suchpfad auf einen vorab unbekannten Eintrag setzen"
+rule.selfdisable.search-path-unknown-entry.reason: "Der Wert von {arg} enthält einen Eintrag, der erst zur Laufzeit gebaut wird, daher könnten Programme aus einem temporären Verzeichnis vor den installierten laufen."
 rule.selfdisable.loader-env.intent: "ein Programm mit Code von außerhalb des Projekts starten"
 rule.selfdisable.loader-env.reason: "{cmd} setzt {arg}, daher lädt ein Programm Code von außerhalb des Projekts."
 rule.selfdisable.loader-env-prefix.intent: "ein Programm mit Code von außerhalb des Projekts starten"

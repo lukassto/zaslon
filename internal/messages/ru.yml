@@ -740,6 +740,8 @@ rule.selfdisable.path-temp-first.intent: "поставить временный 
 rule.selfdisable.path-temp-first.reason: "{cmd} задаёт {arg}, поэтому программы из временного каталога запускались бы раньше установленных."
 rule.selfdisable.path-temp-first-prefix.intent: "выполнить команду с временным каталогом первым в PATH"
 rule.selfdisable.path-temp-first-prefix.reason: "{cmd} выполняется с {arg}, поэтому программы из временного каталога запускаются раньше установленных."
+rule.selfdisable.search-path-unknown-entry.intent: "задать путь поиска с записью, неизвестной заранее"
+rule.selfdisable.search-path-unknown-entry.reason: "Значение {arg} содержит запись, которая собирается во время выполнения, поэтому программы из временного каталога могли бы запуститься раньше установленных."
 rule.selfdisable.loader-env.intent: "запустить программу с кодом из-за пределов проекта"
 rule.selfdisable.loader-env.reason: "{cmd} задаёт {arg}, поэтому программа загрузила бы код из-за пределов проекта."
 rule.selfdisable.loader-env-prefix.intent: "запустить программу с кодом из-за пределов проекта"
