@@ -324,7 +324,7 @@ A library user who passes no `Options.Context` gets no context probes: every con
 
 ### Forced branch deletes
 
-`git branch -D` asks by default, because it deletes a branch even when its commits exist nowhere else. Scripts use it after a squash merge, where `-d` refuses, so the rule `git.branch-delete-force` looks at the facts and does not trust the pattern. It is an ask rule with `relax_to: allow` and the condition `branch_unmerged: "0"`. The call is allowed only when all of this holds for each named branch:
+`git branch -D` asks by default, because it deletes a branch even when its commits exist nowhere else. Scripts use it after a squash merge, where `-d` refuses, so the rule `git.branch-delete-force` looks at the facts and does not trust the pattern. It is an ask rule with `relax_to: allow` and the condition `branch_unmerged: "0"`. Every spelling of delete plus force counts: `-D`, `-d -f`, `-fd`, `--delete --force`, `-d --force`, `--delete -f`, with the flags before or after the names. They belong to the rules `git.branch-delete-force`, `git.branch-delete-force-short` (with `-f`) and `git.branch-delete-force-long` (with `--force`). A plain `git branch -d` is not forced and stays allowed, because git itself refuses a branch that is not merged. The call is allowed only when all of this holds for each named branch:
 
 - The branch exists as a local branch.
 - No worktree of the repository has it checked out.

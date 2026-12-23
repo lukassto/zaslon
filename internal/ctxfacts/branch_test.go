@@ -104,6 +104,13 @@ func TestBranchUnmergedMergedBranchLosesNothing(t *testing.T) {
 		{"branch", "-d", "merged"},
 		{"branch", "--delete", "--force", "merged"},
 		{"branch", "-df", "merged"},
+		{"branch", "-fd", "merged"},
+		{"branch", "-d", "-f", "merged"},
+		{"branch", "--force", "--delete", "merged"},
+		{"branch", "-d", "--force", "merged"},
+		{"branch", "--delete", "-f", "merged"},
+		{"branch", "merged", "-d", "-f"},
+		{"branch", "-fqd", "merged"},
 		{"branch", "-D", "--", "merged"},
 		{"-C", dir, "branch", "-D", "merged"},
 	} {

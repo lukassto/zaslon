@@ -418,9 +418,54 @@ rules:
     examples:
       match:
         - "git branch -D feature/old"
+        - "git branch feature/old -D"
       not_match:
         - "git branch -d feature/merged"
         - "git branch --list"
+
+  - id: git.branch-delete-force-short
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_all: [-f]
+    flags_any: [-d, --delete]
+    verdict: ask
+    reason: "{cmd} branch -d -f would delete a branch for good. Commits on no other ref: {unmerged}."
+    intent: "force-delete a branch"
+    alternative: Use `git branch -d`, which refuses to delete unmerged work.
+    context: {branch_unmerged: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch -d -f feature/old"
+        - "git branch -fd feature/old"
+        - "git branch --delete -f feature/old"
+        - "git branch feature/old -df"
+        - "git branch -fq -d feature/old"
+      not_match:
+        - "git branch -d feature/merged"
+        - "git branch -f feature/new main"
+        - "git branch --list"
+  - id: git.branch-delete-force-long
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_all: [--force]
+    flags_any: [-d, --delete]
+    verdict: ask
+    reason: "{cmd} branch --delete --force would delete a branch for good. Commits on no other ref: {unmerged}."
+    intent: "force-delete a branch"
+    alternative: Use `git branch -d`, which refuses to delete unmerged work.
+    context: {branch_unmerged: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch --delete --force feature/old"
+        - "git branch -d --force feature/old"
+        - "git branch --force --delete feature/old"
+      not_match:
+        - "git branch --delete feature/merged"
+        - "git branch --force feature/new main"
 
   - id: git.tag-delete
     commands: [git]

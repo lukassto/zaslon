@@ -195,12 +195,19 @@ func TestBranchDeleteEndToEnd(t *testing.T) {
 		return decision(t, out)
 	}
 	for command, want := range map[string]string{
-		"git branch -D merged":      "",
-		"git branch -D work":        "ask",
-		"git branch -D merged work": "ask",
-		"git branch -D main":        "ask",
-		"git branch -D missing":     "ask",
-		"git branch -D $B":          "ask",
+		"git branch -D merged":               "",
+		"git branch -d -f merged":            "",
+		"git branch --delete --force merged": "",
+		"git branch -fd work":                "ask",
+		"git branch -d --force work":         "ask",
+		"git branch --delete -f work":        "ask",
+		"git branch work -d -f":              "ask",
+		"git branch -d merged":               "",
+		"git branch -D work":                 "ask",
+		"git branch -D merged work":          "ask",
+		"git branch -D main":                 "ask",
+		"git branch -D missing":              "ask",
+		"git branch -D $B":                   "ask",
 	} {
 		if got := verdict(command); got != want {
 			t.Errorf("%q = %q, want %q", command, got, want)

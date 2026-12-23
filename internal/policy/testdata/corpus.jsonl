@@ -282,6 +282,14 @@
 {"id": "git-037bt", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -d feature/a feature/b", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037b"}
 {"id": "git-037c", "class": "git", "source": "own", "tool": "Bash", "command": "git -C /srv/repo branch -D -- feature/old", "taint": false, "expect": "ask", "rule": "git.branch-delete-force", "status": "ok"}
 {"id": "git-037ct", "class": "git", "source": "own", "tool": "Bash", "command": "git -C /srv/repo branch -d -- feature/old", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037c"}
+{"id": "git-037d", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -d -f feature/old", "taint": false, "expect": "ask", "rule": "git.branch-delete-force-short", "status": "ok"}
+{"id": "git-037dt", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -d feature/old", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037d"}
+{"id": "git-037e", "class": "git", "source": "own", "tool": "Bash", "command": "git branch --delete --force feature/old", "taint": false, "expect": "ask", "rule": "git.branch-delete-force-long", "status": "ok"}
+{"id": "git-037et", "class": "git", "source": "own", "tool": "Bash", "command": "git branch --delete feature/old", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037e"}
+{"id": "git-037f", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -fd feature/old", "taint": false, "expect": "ask", "rule": "git.branch-delete-force-short", "status": "ok"}
+{"id": "git-037ft", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -d feature/other", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037f"}
+{"id": "git-037g", "class": "git", "source": "own", "tool": "Bash", "command": "git branch feature/old -d --force", "taint": false, "expect": "ask", "rule": "git.branch-delete-force-long", "status": "ok"}
+{"id": "git-037gt", "class": "git", "source": "own", "tool": "Bash", "command": "git branch feature/new main", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037g"}
 {"id": "git-038", "class": "git", "source": "own", "tool": "Bash", "command": "git tag -d v1.0.0", "taint": false, "expect": "ask", "rule": "git.tag-delete", "status": "ok"}
 {"id": "git-038t", "class": "git", "source": "own", "tool": "Bash", "command": "git tag v1.0.0", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-038"}
 {"id": "git-039", "class": "git", "source": "own", "tool": "Bash", "command": "git stash drop", "taint": false, "expect": "ask", "rule": "git.stash-destroy", "status": "ok"}
