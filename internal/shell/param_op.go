@@ -8,7 +8,7 @@ import (
 
 // paramOperator handles the default and alternative operators. They are the
 // ones that obfuscation uses to hide a literal behind an unset variable.
-func (b *builder) paramOperator(e *syntax.Expansion, v value, sc *scope) (string, bool) {
+func (b *builder) paramOperator(name string, e *syntax.Expansion, v value, sc *scope) (string, bool) {
 	if v.kind == kindUnknown {
 		return "", false
 	}
@@ -28,14 +28,22 @@ func (b *builder) paramOperator(e *syntax.Expansion, v value, sc *scope) (string
 	if op == syntax.AlternateUnset {
 		return operandIf(set, operand)
 	}
-	// Of the assigning forms only the case that does not assign is static.
-	if op == syntax.AssignUnsetOrNull {
-		return v.s, nonEmpty
-	}
-	if op == syntax.AssignUnset {
-		return v.s, set
+	if op == syntax.AssignUnsetOrNull || op == syntax.AssignUnset {
+		return assignOperator(name, op, v, sc)
 	}
 	return "", false
+}
+
+// assignOperator handles ${x:=word} and ${x=word}. When the variable is empty
+// or unset they assign the operand to it, so it is no longer what the scope
+// remembers, and the expansion is not known. Only the case that does not
+// assign is static.
+func assignOperator(name string, op syntax.ParExpOperator, v value, sc *scope) (string, bool) {
+	keep := v.kind == kindKnown && (v.s != "" || op == syntax.AssignUnset)
+	if !keep {
+		sc.set(name, value{}, false)
+	}
+	return v.s, keep
 }
 
 // keepOr is ${x:-word}: the value when keep holds, otherwise the operand.

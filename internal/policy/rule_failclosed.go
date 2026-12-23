@@ -53,6 +53,9 @@ func (r *failClosedRule) Evaluate(u *unit) Outcome {
 		return Outcome{}
 	}
 	note := firstNote(u)
+	if r.check == "dynamic_command" && r.cause(u) == causeRedirect && u.an != nil && u.an.RedirectNote != "" {
+		note = u.an.RedirectNote
+	}
 	return r.outcome(func(name string) string {
 		switch name {
 		case "note":
@@ -75,7 +78,7 @@ func (r *failClosedRule) trigger(u *unit) bool {
 	case "oversize":
 		return u.kind == unitOversize
 	case "dynamic_command":
-		return u.kind == unitCommand && r.dynamic(u)
+		return u.kind == unitCommand && r.cause(u) != causeNone
 	default:
 		return false
 	}
@@ -88,26 +91,44 @@ func firstNote(u *unit) string {
 	return ""
 }
 
-// dynamic decides whether a dynamic command is a problem. An unknown command
-// word or an executed string always is. When only a redirect target is
+// what makes a command dynamic for this rule.
+type dynamicCause int
+
+const (
+	causeNone dynamicCause = iota
+	// causeCode is a command word or executed code that is not known.
+	causeCode
+	// causeRedirect is a redirect target that is not known and not below a
+	// known scratch location.
+	causeRedirect
+)
+
+// cause decides whether a dynamic command is a problem and why. An unknown
+// command word or an executed string always is. When only a redirect target is
 // unknown, a target below a known scratch location is fine.
-func (r *failClosedRule) dynamic(u *unit) bool {
+func (r *failClosedRule) cause(u *unit) dynamicCause {
 	c := u.cmd
 	if !c.Dynamic {
-		return false
+		return causeNone
 	}
 	if c.Name == "" || c.Interpreter != "" {
-		return true
+		return causeCode
 	}
 	if _, runs := r.codeRunners[u.commandName()]; runs {
-		return !r.safeEval(u)
+		if r.safeEval(u) {
+			return causeNone
+		}
+		return causeCode
 	}
 	for _, rd := range c.Redirects {
 		if rd.Dynamic && !r.safeTarget(rd.Target, u.env) {
-			return true
+			return causeRedirect
 		}
 	}
-	return !hasDynamicRedirect(c.Redirects)
+	if hasDynamicRedirect(c.Redirects) {
+		return causeNone
+	}
+	return causeCode
 }
 
 // safeEval reports whether the command is `eval "$(tool args)"` for one of the

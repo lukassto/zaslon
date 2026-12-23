@@ -914,7 +914,7 @@
       "expected_rule": "failclosed.dynamic-command",
       "verdict": "ask",
       "rule": "failclosed.dynamic-command",
-      "reason": "The command word or the code it runs is built at run time, so the guard cannot say what runs (a sed script cannot be read, or it runs the pattern space as a command).",
+      "reason": "The command word, the code it runs or a redirect target is built at run time, so the guard cannot say what runs or where it writes (a sed script cannot be read, or it runs the pattern space as a command).",
       "note": "GNU sed reads a dotted word as the script and BSD sed as the backup suffix; the guard takes it as the suffix, then reads the file name as a script and asks; ideal verdict is allow",
       "ok": true
     },

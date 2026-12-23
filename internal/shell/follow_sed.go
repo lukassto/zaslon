@@ -67,7 +67,7 @@ func (b *builder) sedFiles(fc *followCall, files []sedFile, op, opt string) {
 			b.markDynamic(fc.idx, noteSedScript)
 		}
 		c := child(fc.c, fc.name+" "+opt)
-		b.nullCommand([]Redirect{{Op: op, Target: f.path, Dynamic: f.dyn}}, nil, c, b.raw(f.path))
+		b.nullCommand([]Redirect{{Op: op, Target: f.path, Dynamic: f.dyn}}, assigned{}, c, b.raw(f.path))
 	}
 }
 

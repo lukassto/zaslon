@@ -64,7 +64,7 @@ func (b *builder) peel(fields []field, c ctx) unwrapped {
 func (b *builder) buildCommand(st *unwrapped, in cmdInput) Command {
 	cmd := Command{
 		Wrappers: st.chain, WrapperOpts: st.wopts, Redirects: in.redirs, StdinArgs: st.stdinArgs, Dynamic: st.dynamic, Raw: in.raw, Dirs: st.dirs, DirDynamic: st.dirDynamic,
-		Assigns: append(append([]string(nil), in.assigns...), st.assigns...),
+		Assigns: append(append([]string(nil), in.assigns.texts...), st.assigns...), UnknownAssigns: in.assigns.unknown,
 	}
 	b.nameCommand(&cmd, st.words[0])
 	for i, f := range st.words[1:] {

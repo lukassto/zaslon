@@ -71,6 +71,9 @@ func checkInvariantsWith(tb testing.TB, az *Analyzer, src string, a Analysis) {
 	if anyDynamic && !a.Dynamic {
 		tb.Fatalf("a dynamic command did not set Analysis.Dynamic: %q", src)
 	}
+	if a.Dynamic && len(a.Notes) == 0 {
+		tb.Fatalf("a dynamic analysis must name its cause in a note: %q", src)
+	}
 	for p, idxs := range a.Pipelines {
 		last := -1
 		for _, idx := range idxs {

@@ -191,6 +191,9 @@ lists:
   # LD_LIBRARY_PATH asks unless it is exactly one system library directory.
   ld_library_path_vars: ["LD_LIBRARY_PATH=?*"]
   ld_library_path_system: ["LD_LIBRARY_PATH=/lib", "LD_LIBRARY_PATH=/lib64", "LD_LIBRARY_PATH=/usr/lib", "LD_LIBRARY_PATH=/usr/lib64", "LD_LIBRARY_PATH=/usr/local/lib", "LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu", "LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu", "LD_LIBRARY_PATH=/opt/homebrew/lib"]
+  # Variables that hold a list of directories searched for programs, libraries or
+  # modules. A value that holds an expansion that cannot be resolved asks.
+  search_path_names: [PATH, PYTHONPATH, NODE_PATH, RUBYLIB, PERL5LIB, LD_LIBRARY_PATH]
   package_managers: [pip, pip3, pipx, uv, npm, pnpm, yarn, bun, brew, gem, cargo]
   package_remove_verbs: [uninstall, remove, rm, un, r]
 rules:
@@ -616,6 +619,29 @@ rules:
         - "PATH=./node_modules/.bin:$PATH vitest"
         - "PATH=$PATH:/tmp/shim; ls"
         - "SHIM=/tmp/shim; ls"
+
+  # The value of a search path is only judged by what it names. An entry that
+  # is a variable the guard cannot resolve (PATH=$X:$PATH) may be a temporary
+  # directory, so it asks. The old value of the variable itself ($PATH), HOME,
+  # PWD and TMPDIR are read by name and do not count.
+  - id: selfdisable.search-path-unknown-entry
+    verdict: ask
+    assigns_unknown: ["@search_path_names"]
+    reason: "The value of {arg} holds an entry that is built at run time, so programs from a temporary directory could run before the installed ones."
+    intent: "set a search path to an entry that is not known in advance"
+    alternative: Write the directory out, or assign it as a literal on its own line first.
+    message: "The search path holds an entry the guard cannot resolve."
+    fix_suggestion: "Write the directory out in the value, or assign it as a literal in the same line before PATH."
+    examples:
+      match:
+        - "PATH=$X:$PATH; ls"
+        - "export PATH=\"$(mktemp -d):$PATH\""
+        - "PYTHONPATH=$X:src pytest"
+      not_match:
+        - "PATH=$HOME/bin:$PATH; ls"
+        - "export PATH=$PWD/.venv/bin:$PATH"
+        - "PATH=$PATH:/opt/tools/bin; ls"
+        - "PYTHONPATH=$PYTHONPATH:src pytest"
 
   - id: selfdisable.loader-env
     verdict: ask

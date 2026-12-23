@@ -45,3 +45,4 @@ notes:
   windows_option: a PowerShell or cmd.exe option is not known, so what runs cannot be told
   windows_encoded: an encoded PowerShell command does not decode to text
   windows_construct: a cmd.exe string uses a block, if, for or goto, which is not followed
+  redirect_dynamic: a redirect target cannot be resolved statically

@@ -42,6 +42,10 @@ func newHandlers() map[followKind]followHandler {
 
 // follow dispatches on the command that finally runs.
 func (b *builder) follow(fc *followCall) {
+	if b.funcs[fc.name] {
+		// The body of a function runs in this shell and may assign anything.
+		fc.c.sc.forget()
+	}
 	if kind, ok := b.cfg.cmds.followers[fc.name]; ok {
 		b.handlers[kind](b, fc)
 	}
@@ -79,8 +83,16 @@ func (b *builder) followUnset(fc *followCall) {
 
 // followPrintf keeps the scope honest for printf -v.
 func (b *builder) followPrintf(fc *followCall) {
-	if len(fc.args) > 1 && fc.args[0].text == "-v" {
+	if len(fc.args) == 0 {
+		return
+	}
+	first := fc.args[0].text
+	switch {
+	case first == "-v" && len(fc.args) > 1:
 		fc.c.sc.set(strings.SplitN(fc.args[1].text, "[", 2)[0], value{}, false)
+	case strings.HasPrefix(first, "-v") && len(first) > 2:
+		// printf -vNAME writes the same variable as printf -v NAME.
+		fc.c.sc.set(strings.SplitN(first[2:], "[", 2)[0], value{}, false)
 	}
 }
 

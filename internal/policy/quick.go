@@ -169,5 +169,5 @@ func judgesAnyLine(spec *RuleSpec) bool {
 	if spec.Kind != "" && spec.Kind != defaultKind || spec.Verdict == Allow {
 		return false
 	}
-	return len(spec.Commands)+len(spec.Tools)+len(spec.Wrappers)+len(spec.PathsAny)+len(spec.HostsAny)+len(spec.HostsOther)+len(spec.AssignsAny) == 0 && !spec.BareHosts
+	return len(spec.Commands)+len(spec.Tools)+len(spec.Wrappers)+len(spec.PathsAny)+len(spec.HostsAny)+len(spec.HostsOther)+len(spec.AssignsAny)+len(spec.AssignsUnknown) == 0 && !spec.BareHosts
 }

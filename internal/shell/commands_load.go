@@ -57,6 +57,12 @@ func compileSimple(f *commandsFile, out *commands) error {
 	if out.subscript, err = wordSet("subscript_builtins", f.SubscriptBuiltins); err != nil {
 		return err
 	}
+	if out.trapDeferred, err = wordSet("trap deferred_signals", f.Trap.DeferredSignals); err != nil {
+		return err
+	}
+	if out.knownAssignVars, err = wordSet("assign known_vars", f.Assign.KnownVars); err != nil {
+		return err
+	}
 	if out.shellOpts, err = flagSet("shell opts_with_arg", f.Shell.OptsWithArg); err != nil {
 		return err
 	}

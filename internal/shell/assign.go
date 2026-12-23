@@ -2,15 +2,29 @@ package shell
 
 import "mvdan.cc/sh/v3/syntax"
 
-// assign resolves one assignment and returns "NAME=value" (the value as
-// written when it is unknown) and whether it was dynamic.
-func (b *builder) assign(a *syntax.Assign, c ctx, apply bool) (string, bool) {
+// assignment is the result of one NAME=value word.
+type assignment struct {
+	name string
+	// text is "NAME=value", the value as written where it is unknown, with the
+	// parts that are known filled in.
+	text string
+	// dyn is true when the value is not known.
+	dyn bool
+	// unknown is true when the value holds an expansion that stays unknown,
+	// other than the old value of the variable itself and the variables of
+	// assign.known_vars in data/commands.yml.
+	unknown bool
+}
+
+// assign resolves one assignment.
+func (b *builder) assign(a *syntax.Assign, c ctx, apply bool) assignment {
 	first := len(b.a.Commands)
 	b.scan(a, c)
 	if a.Name == nil {
-		return b.wordSrc(a), true
+		return assignment{text: b.wordSrc(a), dyn: true, unknown: true}
 	}
 	name := a.Name.Value
+	r := assignment{name: name}
 	if apply {
 		b.noteCapture(a, name, first)
 	}
@@ -19,28 +33,23 @@ func (b *builder) assign(a *syntax.Assign, c ctx, apply bool) (string, bool) {
 		b.note(noteIFSAssigned)
 	}
 	if a.Naked {
-		return name, false
+		r.text = name
+		return r
 	}
 	text, ok := b.assignValue(a, name, c)
 	if !ok {
 		if apply {
 			c.sc.set(name, value{}, false)
 		}
-		return b.unresolvedAssign(a, name), true
+		r.text, r.unknown = b.unresolvedAssign(a, name, c.sc)
+		r.dyn = true
+		return r
 	}
 	if apply {
 		c.sc.set(name, value{s: text, kind: kindKnown}, c.cond > 0 || b.namerefSeen)
 	}
-	return name + "=" + text, false
-}
-
-// unresolvedAssign is the text of an assignment whose value is unknown: the
-// assignment as written.
-func (b *builder) unresolvedAssign(a *syntax.Assign, name string) string {
-	if a.Value != nil {
-		return name + "=" + b.wordSrc(a.Value)
-	}
-	return b.wordSrc(a)
+	r.text = name + "=" + text
+	return r
 }
 
 // assignValue resolves the value of an assignment. It reports false when the
@@ -52,7 +61,14 @@ func (b *builder) assignValue(a *syntax.Assign, name string, c ctx) (string, boo
 	}
 	s, ok := b.joinWord(a.Value, c.sc)
 	if !ok {
-		return "", false
+		// A value that starts with $HOME is the path below the home directory.
+		w, home := b.homePrefixed(a.Value, c.sc)
+		if !home {
+			return "", false
+		}
+		if s, ok = b.joinWord(w, c.sc); !ok {
+			return "", false
+		}
 	}
 	if !a.Append {
 		return s, true

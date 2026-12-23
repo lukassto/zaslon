@@ -94,6 +94,12 @@ type Command struct {
 	// assignments given to env. Values that cannot be resolved are kept as
 	// written.
 	Assigns []string
+	// UnknownAssigns are the names of the assignments of this command (prefix,
+	// bare, or an argument of export and declare) whose value holds an
+	// expansion that cannot be resolved, other than the old value of the
+	// variable itself ($PATH in PATH=$X:$PATH). The text in Assigns keeps such
+	// an expansion as written.
+	UnknownAssigns []string
 	// Dirs are the directories that wrappers moved this command to, as
 	// written (env -C DIR, sudo -D DIR), so that a caller can tell where the
 	// command runs. DirDynamic is true when one of them could not be resolved.
@@ -149,6 +155,10 @@ type Analysis struct {
 	// Notes explain Dynamic, Unparseable and Obscured in one short line each,
 	// for "zaslon explain". They never contain the command text.
 	Notes []string
+	// RedirectNote is the note that explains a redirect target that cannot be
+	// resolved, or "" when no target was unknown. A caller that asks because
+	// of such a target names this cause and not the first note.
+	RedirectNote string
 }
 
 // IsDescriptor reports whether the redirect duplicates or closes a file

@@ -128,6 +128,26 @@ func (a assignsAnyMatcher) match(m *matchCtx) bool {
 	return false
 }
 
+// assignsUnknownMatcher requires an assignment of the command whose name
+// matches a pattern and whose value holds an expansion that is not known.
+type assignsUnknownMatcher struct {
+	pats []string
+	ci   bool
+}
+
+func (a assignsUnknownMatcher) match(m *matchCtx) bool {
+	if m.u.kind != unitCommand || m.u.cmd == nil {
+		return false
+	}
+	for _, name := range m.u.cmd.UnknownAssigns {
+		if anyWildCI(a.ci, a.pats, name) {
+			m.factArg = name
+			return true
+		}
+	}
+	return false
+}
+
 // operandsNoneMatcher requires that no operand matches a pattern.
 type operandsNoneMatcher struct {
 	pats []string

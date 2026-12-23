@@ -14,7 +14,7 @@ func matcherBuilders() []matcherBuilder {
 	return []matcherBuilder{
 		buildToolsMatcher, buildCommandsMatcher, buildWrappersMatcher, buildCommandsNone, buildArgsNotExact, buildWordsMatcher,
 		buildVerbMatcher, buildFlagsAny, buildFlagsAll, buildFlagsNone, buildFlagsRepeated,
-		buildOperandsAny, buildOperandsNone, buildOperandsAll, buildOperandsMax, buildOperandLast, buildOperandFirst, buildStdinAny, buildAssignsAny, buildAssignsNone, buildWrapperOpts, buildTargetMatcher, buildLastClassNone,
+		buildOperandsAny, buildOperandsNone, buildOperandsAll, buildOperandsMax, buildOperandLast, buildOperandFirst, buildStdinAny, buildAssignsAny, buildAssignsNone, buildAssignsUnknown, buildWrapperOpts, buildTargetMatcher, buildLastClassNone,
 		buildHostsAny, buildHostsOther, buildHostClass, buildURLPiece, buildPathsAny, buildPathsNone,
 		buildPathClass, buildInputPattern,
 	}
@@ -189,6 +189,14 @@ func buildAssignsAny(spec *RuleSpec, d *deps) ([]matcher, error) {
 	}
 	p, err := d.expand(spec.AssignsAny)
 	return one(assignsAnyMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
+}
+
+func buildAssignsUnknown(spec *RuleSpec, d *deps) ([]matcher, error) {
+	if len(spec.AssignsUnknown) == 0 {
+		return nil, nil
+	}
+	p, err := d.expand(spec.AssignsUnknown)
+	return one(assignsUnknownMatcher{pats: lowerIf(spec.CaseInsensitive, p), ci: spec.CaseInsensitive}, err)
 }
 
 func buildAssignsNone(spec *RuleSpec, d *deps) ([]matcher, error) {

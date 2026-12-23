@@ -34,4 +34,20 @@ func (b *builder) followTrap(fc *followCall) {
 	inner := cond(fc.c)
 	inner.sc = newScope(fc.c.sc, true)
 	b.runString(fc.idx, args[0].text, inner, "trap")
+	if !b.trapDeferred(args[1:]) {
+		fc.c.sc.forget()
+	}
+}
+
+// trapDeferred reports whether the handler is set only for signals that run it
+// when the shell ends. Any other handler may assign a variable before a later
+// command, and the analysis then no longer knows what the variables hold.
+func (b *builder) trapDeferred(signals []field) bool {
+	for _, s := range signals {
+		name := strings.TrimPrefix(strings.ToUpper(s.text), "SIG")
+		if s.dyn || !b.cfg.cmds.trapDeferred[name] {
+			return false
+		}
+	}
+	return true
 }

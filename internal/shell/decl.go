@@ -9,8 +9,9 @@ import (
 // decl analyses export, declare, local, readonly and typeset. They are
 // recorded as commands so the caller can see what is exported or protected.
 func (b *builder) decl(cl *syntax.DeclClause, s *syntax.Stmt, c ctx) {
+	pre := b.prefixAssigns(cl.Assigns, c, false)
 	cmd := Command{
-		Name: cl.Variant.Value, Path: cl.Variant.Value, Assigns: b.prefixAssigns(cl.Assigns, c, false),
+		Name: cl.Variant.Value, Path: cl.Variant.Value, Assigns: pre.texts, UnknownAssigns: pre.unknown,
 		Wrappers: chainCopy(c.chain), WrapperOpts: optsCopy(c.wopts), Raw: b.raw(b.wordSrc(cl)),
 	}
 	nameref := false
@@ -19,8 +20,11 @@ func (b *builder) decl(cl *syntax.DeclClause, s *syntax.Stmt, c ctx) {
 			nameref = b.declWord(&cmd, a, c) || nameref
 			continue
 		}
-		text, dyn := b.assign(a, c, true)
-		cmd.addArg(text, dyn)
+		r := b.assign(a, c, true)
+		cmd.addArg(r.text, r.dyn)
+		if r.unknown {
+			cmd.UnknownAssigns = append(cmd.UnknownAssigns, r.name)
+		}
 	}
 	if nameref {
 		b.namerefSeen = true

@@ -25,12 +25,12 @@ func (b *builder) addCommand(cmd Command, c ctx) int {
 // files. A bare assignment (NAME=value alone) is recorded the same way: it
 // changes the environment of every later command in the line, so rules on
 // assignments see it like a prefix assignment of the null command.
-func (b *builder) nullCommand(rs []Redirect, assigns []string, c ctx, rawSrc string) {
-	if len(rs) == 0 && len(assigns) == 0 {
+func (b *builder) nullCommand(rs []Redirect, assigns assigned, c ctx, rawSrc string) {
+	if len(rs) == 0 && len(assigns.texts) == 0 {
 		return
 	}
 	cmd := Command{
-		Name: ":", Path: ":", Redirects: rs, Assigns: assigns, Wrappers: chainCopy(c.chain), WrapperOpts: optsCopy(c.wopts), Raw: rawSrc,
+		Name: ":", Path: ":", Redirects: rs, Assigns: assigns.texts, UnknownAssigns: assigns.unknown, Wrappers: chainCopy(c.chain), WrapperOpts: optsCopy(c.wopts), Raw: rawSrc,
 		Dynamic: unknownTarget(rs),
 	}
 	b.addCommand(cmd, c)

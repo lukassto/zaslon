@@ -5,7 +5,7 @@ import "mvdan.cc/sh/v3/syntax"
 // cmdInput carries what belongs to a simple command besides its words.
 type cmdInput struct {
 	redirs  []Redirect
-	assigns []string
+	assigns assigned
 	raw     string
 }
 
@@ -26,17 +26,25 @@ func (b *builder) call(cmd *syntax.CallExpr, s *syntax.Stmt, c ctx) {
 	b.simpleCommand(fields, c, cmdInput{redirs: rs, assigns: assigns, raw: src})
 }
 
+// assigned holds the assignments of a command: their text, and the names of
+// those whose value holds an expansion that stays unknown, see
+// Command.UnknownAssigns.
+type assigned struct {
+	texts   []string
+	unknown []string
+}
+
 // prefixAssigns resolves NAME=value words. With apply they change the scope
 // (an assignment statement), otherwise they only decorate one command and do
 // not leak.
-func (b *builder) prefixAssigns(as []*syntax.Assign, c ctx, apply bool) []string {
-	out := make([]string, 0, len(as))
+func (b *builder) prefixAssigns(as []*syntax.Assign, c ctx, apply bool) assigned {
+	var out assigned
 	for _, a := range as {
-		text, _ := b.assign(a, c, apply)
-		out = append(out, text)
-	}
-	if len(out) == 0 {
-		return nil
+		r := b.assign(a, c, apply)
+		out.texts = append(out.texts, r.text)
+		if r.unknown {
+			out.unknown = append(out.unknown, r.name)
+		}
 	}
 	return out
 }

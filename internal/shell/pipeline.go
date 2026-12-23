@@ -5,6 +5,10 @@ import "mvdan.cc/sh/v3/syntax"
 // binary handles pipelines, && and ||. The right side of && and || only
 // runs on some paths, which matters for assignments.
 func (b *builder) binary(s *syntax.Stmt, cmd *syntax.BinaryCmd, c ctx) {
+	if cmd.Op == syntax.AndStmt {
+		b.andChain(cmd, c)
+		return
+	}
 	if !isPipe(cmd) {
 		b.stmt(cmd.X, c)
 		b.stmt(cmd.Y, cond(c))
