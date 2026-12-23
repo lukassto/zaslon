@@ -1072,3 +1072,6 @@ rule.selfprotect.zaslon-grant-interpreter.intent: "выполнить zaslon gra
 rule.selfprotect.zaslon-grant-interpreter.reason: "Код {interpreter} запускает `zaslon grant` с флагом, который создаёт разрешение владельца. Это должен делать человек вне сессии агента."
 rule.selfprotect.zaslon-grant-shell-string.intent: "выполнить zaslon grant с создающим флагом через строку shell"
 rule.selfprotect.zaslon-grant-shell-string.reason: "Строка shell выполняет `grant` с флагом, который создаёт разрешение владельца, через слово команды, известное только во время выполнения. Это должен делать человек вне сессии агента."
+
+# ---- повторяющиеся запросы ----
+app.ask_repeat: "Это запрос номер {n} такого рода в этой сессии."

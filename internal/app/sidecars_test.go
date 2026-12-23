@@ -29,7 +29,7 @@ func TestSidecarSuffixesAreAllCleaned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	written := []string{pcfg.Files.Suffix, fcfg.FileSuffix, deniedPathsSuffix, notifiedSuffix, held.Suffix}
+	written := []string{pcfg.Files.Suffix, fcfg.FileSuffix, deniedPathsSuffix, notifiedSuffix, held.Suffix, askCountSuffix}
 	for _, suffix := range written {
 		if !slices.Contains(tcfg.Files.SidecarSuffixes, suffix) {
 			t.Errorf("suffix %q is written but not listed in the taint sidecar_suffixes", suffix)

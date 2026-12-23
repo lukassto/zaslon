@@ -78,6 +78,8 @@ lists:
     # The calls that taint held back and the owner's one-time releases of them:
     # a release planted here would let the agent allow its own denied call.
     - "*.held.json"
+    # How often each rule asked in a session: an agent could reset the repeat notice.
+    - "*.asks.json"
   instruction_files:
     - "CLAUDE.md"
     - "CLAUDE.local.md"

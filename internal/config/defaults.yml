@@ -172,6 +172,12 @@ taint:
   # period again. 0 keeps the taint for the whole session. A secret that left
   # or tried to leave the session, a decoy credential and hidden text never decay.
   decay: 30m
+ask:
+  # When the same rule has asked this many times in one session, the next ask
+  # says so ("ask number 5 of this kind in this session"), so a loop is
+  # noticed. It only adds words to the reason and never changes a verdict.
+  # 0 switches the notice off.
+  repeat_notice_after: 3
 blast:
   # Add a line of numbers to the prompt of an ask or deny, such as how many
   # files a delete would remove. Rules that have no measurement are not touched.

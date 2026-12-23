@@ -1897,3 +1897,8 @@ doctor.zaslon.grants.none.detail: "No grants are in force."
 doctor.zaslon.grants.ok.detail: "{count} grant(s) in force, {expired} expired."
 doctor.zaslon.grants.broken.detail: "The grants file {path} cannot be trusted ({error}), so no grant applies."
 doctor.zaslon.grants.broken.fix: "Look at the file, remove it, and create the grants again with zaslon grant add."
+
+# ---- asks that repeat ----
+
+app.ask_repeat: >-
+  This is ask number {n} of this kind in this session.

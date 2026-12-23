@@ -14,6 +14,15 @@
       },
       "type": "object"
     },
+    "ask": {
+      "additionalProperties": false,
+      "properties": {
+        "repeat_notice_after": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "audit": {
       "additionalProperties": false,
       "properties": {
