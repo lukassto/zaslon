@@ -107,9 +107,9 @@ func TestTheOwnerCommandIsDeniedForTheAgent(t *testing.T) {
 	if !ok {
 		t.Fatalf("lift = %q", ask.Lift)
 	}
-	for _, c := range []string{cmd, "zaslon taint clear", "zaslon taint clear --all --yes", "env X=1 " + cmd} {
+	for _, c := range []string{cmd, "zaslon taint release 1a2b3c4d", "env X=1 zaslon taint release 1a2b3c4d5e6f", "zaslon taint clear", "zaslon taint clear --all --yes", "env X=1 " + cmd} {
 		d := r.pre(t, c)
-		if d.Verdict != hook.VerdictDeny || !strings.Contains(d.RuleID, "taint-clear") {
+		if d.Verdict != hook.VerdictDeny || !strings.Contains(d.RuleID, "taint-clear") && !strings.Contains(d.RuleID, "taint-release") {
 			t.Errorf("%q: %+v", c, d)
 		}
 	}
@@ -120,10 +120,10 @@ func TestTheOwnerCommandIsDeniedForTheAgent(t *testing.T) {
 
 func TestSessionWithAnUnsafeIDGetsThePickerCommand(t *testing.T) {
 	r := newRig(t)
-	if got := r.ev.liftText("a b;rm"); strings.Contains(got, "--session") || !strings.Contains(got, "zaslon taint clear") {
+	if got := r.ev.liftText("a b;rm", ""); strings.Contains(got, "--session") || !strings.Contains(got, "zaslon taint clear") {
 		t.Errorf("unsafe id: %q", got)
 	}
-	if got := r.ev.liftText("abc-1"); !strings.Contains(got, liftWant+"abc-1") {
+	if got := r.ev.liftText("abc-1", ""); !strings.Contains(got, liftWant+"abc-1") {
 		t.Errorf("safe id: %q", got)
 	}
 }

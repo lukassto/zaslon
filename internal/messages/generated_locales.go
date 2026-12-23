@@ -10,6 +10,8 @@ func generatedLocales() map[string]map[string]string {
 		"de": {
 			"app.lift.hint":                                          "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear --session {session}",
 			"app.lift.hint_pick":                                     "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)",
+			"app.lift.hint_release":                                  "Der Eigentümer kann nur diesen Aufruf in seinem eigenen Terminal freigeben: zaslon taint release {id}. Die ganze Session statt dessen aufheben: zaslon taint clear --session {session}",
+			"app.lift.hint_release_pick":                             "Der Eigentümer kann nur diesen Aufruf in seinem eigenen Terminal freigeben: zaslon taint release {id}. Die ganze Session statt dessen aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)",
 			"app.probation.signal.earlier_untrusted":                 "die Session hatte nicht vertrauenswürdige Inhalte gesehen.",
 			"app.probation.signal.larger_blast":                      "ein Aufruf hatte einen größeren Wirkungsradius als die vorherigen.",
 			"app.probation.signal.new_host":                          "ein Aufruf ging an einen Host, den sie vorher nicht abdeckte.",
@@ -17,6 +19,7 @@ func generatedLocales() map[string]map[string]string {
 			"app.probation.signal.other_agent":                       "ein anderer Agententyp hat einen Aufruf gemacht, den sie abdeckte.",
 			"app.probation.signal.outside_project":                   "ein Aufruf kam aus einem anderen Projekt als dem, für das sie erstellt wurde.",
 			"app.probation.signal.tight_shape":                       "ihr Muster passt gerade noch in die Größenbegrenzung.",
+			"app.taint_release.reason":                               "Der Eigentümer hat diesen einen {tool}-Aufruf einer Session mit Taint freigegeben ({rule}). Der Taint der Session bleibt bestehen.",
 			"cli.learn.json_reason":                                  "Es hat nachgefragt und wurde danach {ran}-mal an {days, plural, one {# Tag} other {# verschiedenen Tagen}} ausgeführt ({first} bis {last}) in {project}.",
 			"cli.learn.json_why":                                     "Es lief mindestens {count}-mal an mindestens {days, plural, one {# Tag} other {# verschiedenen Tagen}} innerhalb der letzten {window} Tage, in keiner Session mit nicht vertrauenswürdigen Inhalten, und seine Regel gehört nicht zum Schutz selbst.",
 			"doctor.zaslon.audit.broken.detail":                      "Das Audit-Log {path} ist in Zeile {line} beschädigt: {problem}.",
@@ -1033,6 +1036,8 @@ func generatedLocales() map[string]map[string]string {
 		"ru": {
 			"app.lift.hint":                                          "Владелец может снять блокировку этой сессии в своём терминале: zaslon taint clear --session {session}",
 			"app.lift.hint_pick":                                     "Владелец может снять это в своём терминале: zaslon taint clear (покажет последние сессии на выбор)",
+			"app.lift.hint_release":                                  "Владелец может дать допуск только этому вызову в своём терминале: zaslon taint release {id}. Снять блокировку со всей сессии: zaslon taint clear --session {session}",
+			"app.lift.hint_release_pick":                             "Владелец может дать допуск только этому вызову в своём терминале: zaslon taint release {id}. Снять блокировку со всей сессии: zaslon taint clear (покажет последние сессии на выбор)",
 			"app.probation.signal.earlier_untrusted":                 "сессия видела недоверенное содержимое.",
 			"app.probation.signal.larger_blast":                      "вызов имел больший радиус воздействия, чем предыдущие.",
 			"app.probation.signal.new_host":                          "вызов пошёл на хост, который оно раньше не покрывало.",
@@ -1040,6 +1045,7 @@ func generatedLocales() map[string]map[string]string {
 			"app.probation.signal.other_agent":                       "вызов, который оно покрывало, сделал агент другого типа.",
 			"app.probation.signal.outside_project":                   "вызов пришёл из другого проекта, не из того, для которого оно создано.",
 			"app.probation.signal.tight_shape":                       "его шаблон едва укладывается в ограничение по размеру.",
+			"app.taint_release.reason":                               "Владелец дал допуск одному вызову {tool} в сессии с taint ({rule}). Taint сессии остаётся.",
 			"cli.learn.json_reason":                                  "Был вопрос, затем вызов выполнился {ran, plural, one {# раз} few {# раза} many {# раз} other {# раза}} за {days, plural, one {# день} few {# разных дня} many {# разных дней} other {# разных дня}} (с {first} по {last}) в {project}.",
 			"cli.learn.json_why":                                     "Он выполнился не менее {count, plural, one {# раза} few {# раз} many {# раз} other {# раза}} не менее чем за {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} в течение последних {window} дней, ни в одной сессии, видевшей недоверенное содержимое, и его правило не относится к самой защите.",
 			"doctor.zaslon.audit.broken.detail":                      "Журнал аудита {path} повреждён в строке {line}: {problem}.",

@@ -35,9 +35,18 @@ func heldByTaint(d policy.Decision) bool {
 // rule `zaslon-taint-clear` denies `zaslon taint clear` inside a session. A
 // session id that could not be typed safely gives the command without an id,
 // which asks the owner on the terminal.
-func (e *Evaluator) liftText(session string) string {
+//
+// A call that the owner can release alone names that command first, with the
+// short id, and the clear command second as the broad option.
+func (e *Evaluator) liftText(session, releaseID string) string {
 	if !safeSessionID(session) {
+		if releaseID != "" {
+			return e.d.Msg.Text("app.lift.hint_release_pick", "id", releaseID)
+		}
 		return e.d.Msg.Text("app.lift.hint_pick")
+	}
+	if releaseID != "" {
+		return e.d.Msg.Text("app.lift.hint_release", "id", releaseID, "session", session)
 	}
 	return e.d.Msg.Text("app.lift.hint", "session", session)
 }

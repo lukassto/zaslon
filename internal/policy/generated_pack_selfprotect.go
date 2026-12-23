@@ -12,7 +12,7 @@ func generatedPackSelfprotect() PackFile {
 			"auth_files":        {".ssh/authorized_keys*", ".ssh/config", ".ssh/rc", "/etc/ssh/**", "/etc/sudoers", "/etc/sudoers.d/**", "/etc/passwd", "/etc/shadow", "/etc/pam.d/**"},
 			"git_hooks":         {".git/hooks/**", ".git/config", ".git/config.worktree", ".git/info/attributes", ".git/modules/**/hooks/**", ".git/modules/**/config", ".git/worktrees/**/config.worktree"},
 			"guard_all":         {"@host_settings", "@zaslon_files", "@guard_state", "@instruction_files", "@shell_rc", "@git_hooks", "@auth_files", "@helper_app"},
-			"guard_state":       {"zaslon/auth.json", "auth-secret", "presence-grace.json", "audit-key", "audit-anchors.jsonl", "mcp-pins.json", "mcp-trust.json", "mcp-trust.key", "mcp-identity-cache.json", "zaslon/mcp.yml", "approvals.json", "grants.json", "learn-index.json", "learn-state.json", "ui-instance.json", "ui-state.json", "popup/windows.json", "policy-history/**", "tool-classes.json", "trusted-hosts.json", "trusted-hosts-used.json", "zaslon-managed*.yml", "*.prov.json", "*.fp", "*.notified.json", "*.denied.json"},
+			"guard_state":       {"zaslon/auth.json", "auth-secret", "presence-grace.json", "audit-key", "audit-anchors.jsonl", "mcp-pins.json", "mcp-trust.json", "mcp-trust.key", "mcp-identity-cache.json", "zaslon/mcp.yml", "approvals.json", "grants.json", "learn-index.json", "learn-state.json", "ui-instance.json", "ui-state.json", "popup/windows.json", "policy-history/**", "tool-classes.json", "trusted-hosts.json", "trusted-hosts-used.json", "zaslon-managed*.yml", "*.prov.json", "*.fp", "*.notified.json", "*.denied.json", "*.held.json"},
 			"helper_app":        {"Applications/Zaslon.app", "Applications/Zaslon.app/**", "Applications/.zaslon-notifier-*", "Applications/.zaslon-notifier-*/**"},
 			"host_settings":     {".claude/settings*.json", ".claude/managed-settings.json", "Library/Application Support/ClaudeCode/managed-settings.json", "Library/Application Support/ClaudeCode/managed-settings.d/**", "Library/Application Support/ClaudeCode/managed-mcp.json", "/etc/claude-code/managed-settings.json", "/etc/claude-code/managed-settings.d/**", "/etc/claude-code/managed-mcp.json", "Program Files/ClaudeCode/managed-settings.json", "Program Files/ClaudeCode/managed-settings.d/**", "Program Files/ClaudeCode/managed-mcp.json", ".claude/hooks/**", ".claude.json", ".mcp.json", ".codex/hooks.json", ".codex/config.toml", ".cursor/hooks.json", ".cursor/mcp.json", ".gemini/settings.json", ".github/hooks/**", ".devin/hooks.v1.json", ".vscode/mcp.json"},
 			"instruction_files": {"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude/CLAUDE.md"},
@@ -418,6 +418,20 @@ func generatedPackSelfprotect() PackFile {
 				Examples: Examples{
 					Match:    []string{"zaslon taint clear --all", "zaslon taint clear --session abc --yes", "./bin/zaslon taint clear --all --yes", "env X=1 zaslon taint clear --all"},
 					NotMatch: []string{"zaslon taint list", "zaslon taint status --session clear", "zaslon doctor"},
+				},
+			},
+			{
+				ID:          "selfprotect.zaslon-taint-release",
+				Verdict:     "deny",
+				Locked:      true,
+				Reason:      "`zaslon taint release` allows one call that the taint of a session held back. A person must run it outside the agent session.",
+				Intent:      "release a taint-held call from inside an agent session",
+				Alternative: "Ask the user to run the command in their own terminal.",
+				Commands:    []string{"zaslon"},
+				Words:       []string{"taint", "release"},
+				Examples: Examples{
+					Match:    []string{"zaslon taint release 1a2b3c4d", "./bin/zaslon taint release 1a2b3c4d5e6f", "env X=1 zaslon taint release 1a2b3c4d", "sudo zaslon taint release 1a2b3c4d"},
+					NotMatch: []string{"zaslon taint list", "zaslon taint status --session release", "zaslon explain 'taint release 1a2b3c4d'"},
 				},
 			},
 			{

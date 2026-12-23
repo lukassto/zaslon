@@ -75,6 +75,9 @@ lists:
     - "*.fp"
     - "*.notified.json"
     - "*.denied.json"
+    # The calls that taint held back and the owner's one-time releases of them:
+    # a release planted here would let the agent allow its own denied call.
+    - "*.held.json"
   instruction_files:
     - "CLAUDE.md"
     - "CLAUDE.local.md"
@@ -744,6 +747,27 @@ rules:
         - "zaslon taint list"
         - "zaslon taint status --session clear"
         - "zaslon doctor"
+
+  # `zaslon taint release` allows one call that taint held back. It is the
+  # owner's decision, so it is as impossible for an agent as `taint clear`.
+  - id: selfprotect.zaslon-taint-release
+    verdict: deny
+    locked: true
+    commands: [zaslon]
+    words: [taint, release]
+    reason: "`zaslon taint release` allows one call that the taint of a session held back. A person must run it outside the agent session."
+    intent: "release a taint-held call from inside an agent session"
+    alternative: Ask the user to run the command in their own terminal.
+    examples:
+      match:
+        - "zaslon taint release 1a2b3c4d"
+        - "./bin/zaslon taint release 1a2b3c4d5e6f"
+        - "env X=1 zaslon taint release 1a2b3c4d"
+        - "sudo zaslon taint release 1a2b3c4d"
+      not_match:
+        - "zaslon taint list"
+        - "zaslon taint status --session release"
+        - "zaslon explain 'taint release 1a2b3c4d'"
 
   # The dashboard is started by a person in a terminal. An agent that starts
   # it gets no link (the link goes to a terminal), but a second dashboard on the

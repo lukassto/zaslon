@@ -246,6 +246,7 @@ cli.usage.canary: |
 cli.usage.taint: |
   usage: zaslon taint list [--all] [--json]
          zaslon taint status [--session ID]
+         zaslon taint release ID
          zaslon taint clear [--session ID | --all] [--yes]
 
   Shows or ends the taint of agent sessions: the mark that untrusted content
@@ -257,6 +258,13 @@ cli.usage.taint: |
                   was held back in during the last hour ("blocked") or that holds
                   a secret it read ("secret")
     status        one session, or the only one when --session is not given
+    release       allow the one call that the hook denied or asked about
+                  because of taint, once. ID is the short id the denial shows
+                  (8 or more characters). The session stays tainted, every
+                  other call is judged as before, and the release ends after
+                  one use or after taint.release_window. Only a person may run
+                  it: it refuses inside an agent session and asks on the
+                  terminal.
     clear         forget the state of one session or of all, with the secret
                   fingerprints of the session. Only a person may run it: it
                   refuses inside an agent session and asks on the terminal.
@@ -600,6 +608,16 @@ cli.taint.confirm_session: "Clear the taint of this session? Untrusted content m
 cli.taint.confirm_all: "Clear the taint of every session? Untrusted content may still be in their context. [y/N] "
 cli.taint.need_tty: "zaslon: taint clear needs a terminal to ask, or --yes outside an agent session."
 cli.taint.aborted: "Nothing cleared."
+cli.taint.release_need_id: "taint release needs the id of one held call, the 8 characters that the denial shows."
+cli.taint.release_none: "No held call starts with {id}. A call can be released for {window} after it was held, and only if taint was the reason."
+cli.taint.release_match: "  {id}  {tool}  {rule}  {age} ago  session {session}"
+cli.taint.release_ambiguous: "{count} held calls start with this id, type more characters:\n{matches}"
+cli.taint.release_question: >-
+  Release one {tool} call that taint held back ({rule}, {age} ago, session
+  {session}, id {id})? Only the next call with this exact input is allowed, once,
+  within {window}. The session stays tainted.
+cli.taint.release_audit_off: "taint release needs the audit log, which is off or cannot be written. Nothing was released."
+cli.taint.release_done: "Released call {id} once for {window}. The session stays tainted."
 cli.taint.cleared: "Cleared the taint of session {id}."
 cli.taint.cleared_all: "Cleared the taint of {count} sessions."
 
@@ -984,6 +1002,19 @@ app.fingerprint.denied_fix: >-
 app.lift.hint: >-
   The owner can lift this in their own terminal: zaslon taint clear --session
   {session}
+# The same line when the call can be released alone: the short command first,
+# the broad command as the second option.
+app.lift.hint_release: >-
+  The owner can release just this call in their own terminal: zaslon taint
+  release {id}. To lift the whole session instead: zaslon taint clear --session
+  {session}
+app.lift.hint_release_pick: >-
+  The owner can release just this call in their own terminal: zaslon taint
+  release {id}. To lift the whole session instead: zaslon taint clear (it lists
+  the recent sessions to pick from)
+app.taint_release.reason: >-
+  The owner released this one {tool} call of a tainted session ({rule}). The
+  session stays tainted.
 app.lift.hint_pick: >-
   The owner can lift this in their own terminal: zaslon taint clear (it lists
   the recent sessions to pick from)

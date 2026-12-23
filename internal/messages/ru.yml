@@ -89,6 +89,9 @@ ui.draft.refuse.program: "Программа этого вызова извес�
 
 # ---- why an approval was suspended (shown on the cards) --------------------------
 app.lift.hint: "Владелец может снять блокировку этой сессии в своём терминале: zaslon taint clear --session {session}"
+app.lift.hint_release: "Владелец может дать допуск только этому вызову в своём терминале: zaslon taint release {id}. Снять блокировку со всей сессии: zaslon taint clear --session {session}"
+app.lift.hint_release_pick: "Владелец может дать допуск только этому вызову в своём терминале: zaslon taint release {id}. Снять блокировку со всей сессии: zaslon taint clear (покажет последние сессии на выбор)"
+app.taint_release.reason: "Владелец дал допуск одному вызову {tool} в сессии с taint ({rule}). Taint сессии остаётся."
 app.lift.hint_pick: "Владелец может снять это в своём терминале: zaslon taint clear (покажет последние сессии на выбор)"
 app.probation.signal.outside_project: "вызов пришёл из другого проекта, не из того, для которого оно создано."
 app.probation.signal.new_remote: "вызов пришёл из репозитория с другим git remote, чем у первого вызова, который оно покрывало."

@@ -331,6 +331,8 @@ The hook is registered for every tool. A tool name that is neither one of the to
 
 ### Follow-up after a denial
 
+The rule id `zaslon.taint-released` is the answer of the hook for a call that the owner released once with `zaslon taint release`, see [the `taint` command](cli.md#taint). The pack rule `selfprotect.zaslon-taint-release` denies that command inside an agent session.
+
 The rule ids `zaslon.denied-path-followup` and `zaslon.denied-path-record-unavailable` are answers of the hook, not rules of a pack: a file tool call (`Read`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`) that the rules allow asks when a call denied earlier in the session touched its path within `taint.denied_path_window`. A release or approval never lowers them. They are described in [a denial is no hint to use another tool](../explanation/untrusted-content.md#a-denial-is-no-hint-to-use-another-tool).
 
 Host tools that have no file, command or network input of their own (for example `TaskStop` or `ReadMcpResourceDirTool`) are known and reach the engine, which has nothing to match. Tools that run code or send local content, such as `REPL`, `Workflow`, `CronCreate`, `Artifact`, `SendUserFile` and `RemoteTrigger`, are not listed on purpose, so they ask.

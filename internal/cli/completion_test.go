@@ -126,7 +126,7 @@ func TestCompleteCandidates(t *testing.T) {
 	}{
 		{name: "empty line lists the commands", words: []string{""}, contain: []string{"init", "taint", "completion", "scan-text"}, absent: []string{hiddenComplete}, directive: "0"},
 		{name: "command prefix", words: []string{"ta"}, want: []string{"taint"}, directive: "0"},
-		{name: "subcommands in usage order", words: []string{"taint", ""}, want: []string{"list", "status", "clear"}, directive: "0"},
+		{name: "subcommands in usage order", words: []string{"taint", ""}, want: []string{"list", "status", "release", "clear"}, directive: "0"},
 		{name: "shells", words: []string{"completion", ""}, want: []string{"zsh", "bash", "fish"}, directive: "0"},
 		{name: "shell prefix", words: []string{"completion", "f"}, want: []string{"fish"}, directive: "0"},
 		{name: "flags of one subcommand", words: []string{"taint", "clear", "--"}, want: []string{"--session", "--all", "--yes"}, directive: "0"},

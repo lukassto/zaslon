@@ -293,6 +293,12 @@
         "denied_path_window": {
           "type": "string"
         },
+        "held_call_window": {
+          "type": "string"
+        },
+        "release_window": {
+          "type": "string"
+        },
         "trusted_hosts": {
           "items": {
             "type": "string"

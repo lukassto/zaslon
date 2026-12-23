@@ -40,6 +40,9 @@ type Deps struct {
 	// DeniedPaths remembers the paths a denied call touched and asks before a
 	// file tool changes one of them. Nil means off.
 	DeniedPaths *DeniedPaths
+	// TaintRelease records the calls that taint held back and lets the owner
+	// release one of them once. Nil means off.
+	TaintRelease *TaintRelease
 	// Monitor selects verdicts that are observed only. The zero value enforces.
 	Monitor Monitor
 	// Approvals lowers an ask to an allow for a call a person approved. Nil
@@ -116,6 +119,9 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	d = e.deniedPathGuard(in.ToolName, in.SessionID, call, d)
 	// The session-secret check runs last: it denies whatever the policy, approvals and provenance said.
 	d = e.egressGuard(in, call, d)
+	// The owner may have released this one call of a tainted session. It runs
+	// after every other check and lowers only what taint held back.
+	d, rel := e.taintRelease(in, orig, call, d)
 	out := hook.Decision{
 		Verdict:     string(d.Verdict),
 		RuleID:      d.RuleID,
@@ -126,7 +132,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		Trigger: e.trigger(d, polRule, polTrigger, hits),
 	}
 	if heldByTaint(d) {
-		out.Lift = e.liftText(in.SessionID)
+		out.Lift = e.liftText(in.SessionID, releaseLift(rel))
 	}
 	blastKind := d.Blast
 	reason := provenanceReason(hits)
@@ -146,6 +152,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		Reason: reason, Preview: provenanceNote(hits),
 		ToolUse: in.ToolUseID, Project: call.ProjectDir, Shape: appr.Shape, Tainted: st.Tainted, Approval: appr.ID,
 	}
+	annotateRelease(&entry, rel)
 	if d.RuleID == ruleUnknownTool {
 		// The ask of an unlisted tool is evidence for a classification, see
 		// internal/learn. The shape holds the tool and its class word only.

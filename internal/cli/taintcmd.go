@@ -32,7 +32,7 @@ func padRight(s string, n int) string {
 	return s + strings.Repeat(" ", n-len(s))
 }
 
-// taintCmd is `zaslon taint list|status|clear`. The commands show hashed
+// taintCmd is `zaslon taint list|status|release|clear`. The commands show hashed
 // file ids, tiers and source labels, never a raw session id or content. clear
 // ends a taint, so only a person may run it: it refuses in an agent session
 // and asks on the terminal, because a taint the agent can clear protects nothing.
@@ -52,6 +52,8 @@ func (c taintCmd) Run(_ context.Context, args []string) int {
 		return c.status(args[1:])
 	case "clear":
 		return c.clear(args[1:])
+	case "release":
+		return c.release(args[1:])
 	}
 	return c.usageError("cli.usage.taint", "")
 }

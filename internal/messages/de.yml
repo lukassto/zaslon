@@ -87,6 +87,9 @@ ui.draft.refuse.program: "Das Programm dieses Aufrufs steht erst zur Laufzeit fe
 
 # ---- why an approval was suspended (shown on the cards) --------------------------
 app.lift.hint: "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear --session {session}"
+app.lift.hint_release: "Der Eigentümer kann nur diesen Aufruf in seinem eigenen Terminal freigeben: zaslon taint release {id}. Die ganze Session statt dessen aufheben: zaslon taint clear --session {session}"
+app.lift.hint_release_pick: "Der Eigentümer kann nur diesen Aufruf in seinem eigenen Terminal freigeben: zaslon taint release {id}. Die ganze Session statt dessen aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)"
+app.taint_release.reason: "Der Eigentümer hat diesen einen {tool}-Aufruf einer Session mit Taint freigegeben ({rule}). Der Taint der Session bleibt bestehen."
 app.lift.hint_pick: "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)"
 app.probation.signal.outside_project: "ein Aufruf kam aus einem anderen Projekt als dem, für das sie erstellt wurde."
 app.probation.signal.new_remote: "ein Aufruf kam aus einem Repository mit einem anderen Git-Remote als der erste Aufruf, den sie abdeckte."
