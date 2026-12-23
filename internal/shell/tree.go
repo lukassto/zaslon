@@ -24,6 +24,11 @@ func (b *builder) stmt(s *syntax.Stmt, c ctx) {
 	b.enter()
 	defer b.leave()
 	start := len(b.a.Commands)
+	if s.Background {
+		// A command in the background runs in a subshell: its assignments
+		// never reach the rest of the line.
+		c.sc = newScope(c.sc, false)
+	}
 	if b.leaf(s, c) {
 		return
 	}

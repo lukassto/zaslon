@@ -46,6 +46,7 @@ const (
 	noteWindowsOption      noteID = "windows_option"
 	noteWindowsEncoded     noteID = "windows_encoded"
 	noteWindowsConstruct   noteID = "windows_construct"
+	noteRedirectDynamic    noteID = "redirect_dynamic"
 )
 
 // requiredNotes lists every id the code can ask for. Loading fails when the
@@ -60,5 +61,6 @@ func requiredNotes() []noteID {
 		noteTreeDepth, noteUnsupported, noteTooManyCommands, noteWorkBudget, noteBraceExpansion,
 		noteTooManyFields, noteTooManyParts, noteValueTooLong,
 		noteWindowsDynamic, noteWindowsOption, noteWindowsEncoded, noteWindowsConstruct,
+		noteRedirectDynamic,
 	}
 }

@@ -367,7 +367,7 @@ rule.failclosed.unparseable.reason: "Die Shell-Zeile lässt sich nicht verlässl
 rule.failclosed.obscured.intent: "Befehl mit versteckten Zeichen"
 rule.failclosed.obscured.reason: "Der Befehl enthält unsichtbare oder die Textrichtung ändernde Zeichen, die verbergen können, was er tut ({note})."
 rule.failclosed.dynamic-command.intent: "{cmd} mit einem vorab unbekannten Befehl oder Code"
-rule.failclosed.dynamic-command.reason: "Das Befehlswort oder der ausgeführte Code wird erst zur Laufzeit gebaut, daher kann der Guard nicht sagen, was läuft ({note})."
+rule.failclosed.dynamic-command.reason: "Das Befehlswort, der ausgeführte Code oder ein Umleitungsziel wird erst zur Laufzeit gebaut, daher kann der Guard nicht sagen, was läuft oder wohin geschrieben wird ({note})."
 rule.failclosed.oversize.intent: "Eingabe über dem Größenlimit"
 rule.failclosed.oversize.reason: "Die Eingabe ist zu groß, um sie zu prüfen ({what})."
 rule.filesystem.rm-critical.intent: "{arg} löschen oder verschieben"

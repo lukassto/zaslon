@@ -369,7 +369,7 @@ rule.failclosed.unparseable.reason: "Строку оболочки нельзя 
 rule.failclosed.obscured.intent: "команда со скрытыми символами"
 rule.failclosed.obscured.reason: "Команда содержит невидимые символы или символы смены направления, которые могут скрыть её действие ({note})."
 rule.failclosed.dynamic-command.intent: "{cmd} с заранее неизвестной командой или кодом"
-rule.failclosed.dynamic-command.reason: "Слово команды или выполняемый код собираются во время выполнения, поэтому guard не может сказать, что запустится ({note})."
+rule.failclosed.dynamic-command.reason: "Слово команды, выполняемый код или цель перенаправления собираются во время выполнения, поэтому guard не может сказать, что запустится или куда пишется ({note})."
 rule.failclosed.oversize.intent: "ввод превышает лимит размера"
 rule.failclosed.oversize.reason: "Ввод слишком велик для проверки ({what})."
 rule.filesystem.rm-critical.intent: "удалить или переместить {arg}"

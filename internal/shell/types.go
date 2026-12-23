@@ -149,6 +149,10 @@ type Analysis struct {
 	// Notes explain Dynamic, Unparseable and Obscured in one short line each,
 	// for "zaslon explain". They never contain the command text.
 	Notes []string
+	// RedirectNote is the note that explains a redirect target that cannot be
+	// resolved, or "" when no target was unknown. A caller that asks because
+	// of such a target names this cause and not the first note.
+	RedirectNote string
 }
 
 // IsDescriptor reports whether the redirect duplicates or closes a file

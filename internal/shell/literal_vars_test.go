@@ -31,6 +31,10 @@ func TestLiteralVariablesResolveInCommandPosition(t *testing.T) {
 		{"newline", "S=/opt/tools\n$S/run", "/opt/tools/run"},
 		{"single quoted", "S='/opt/tools'; $S/run", "/opt/tools/run"},
 		{"double quoted with space", `S="/opt/my tools"; "$S"/run`, "/opt/my tools/run"},
+		{"chained with and", "cd x && S=/opt/tools && $S/run", "/opt/tools/run"},
+		{"chain with a redirect", "cd x && S=/opt/tools && cat a > $S/out", "cat"},
+		{"background assignment does not leak", "S=/a; S=/etc & $S/x", "/a/x"},
+		{"later assignment in the chain wins", "S=/a && S=/opt/tools && $S/run", "/opt/tools/run"},
 		{"home prefix", "S=$HOME/bin; $S/run", "~/bin/run"},
 		{"braced quoted home prefix", `S="${HOME}/bin"; $S/run`, "~/bin/run"},
 		{"tilde", "S=~/bin; $S/run", "~/bin/run"},
@@ -54,6 +58,9 @@ func TestLiteralVariablesResolveInCommandPosition(t *testing.T) {
 func TestLiteralVariablesThatStayUnknown(t *testing.T) {
 	tests := []struct{ name, src string }{
 		{"in a subshell", "(S=/a); $S/x"},
+		{"chain ends before the use", "cd x && S=/a && true; $S/x"},
+		{"or ends the certainty", "true && S=/a || S=/b; $S/x"},
+		{"chain assignment before eval of unknown text", `cd x && S=/a && eval "$Q"; $S/x`},
 		{"assigned only when the left side succeeds", "cd x && S=/a; $S/x"},
 		{"after or", "false || S=/a; $S/x"},
 
@@ -94,5 +101,20 @@ func TestExitTrapKeepsLiteralVariables(t *testing.T) {
 	a := analyze("S=/a; trap 'rm -f /tmp/x' EXIT; $S/x")
 	if a.Dynamic || !strings.HasSuffix(paths(a), "/a/x") {
 		t.Errorf("an EXIT trap runs after the line: %q dynamic=%v", paths(a), a.Dynamic)
+	}
+}
+
+func TestAssignmentAfterUnknownEvalInChainResolves(t *testing.T) {
+	a := analyze(`cd x && eval "$Q" && S=/opt/tools && $S/run`)
+	last := a.Commands[len(a.Commands)-1]
+	if last.Dynamic || last.Path != "/opt/tools/run" {
+		t.Errorf("the assignment runs after the eval, so the command is known: %+v", last)
+	}
+}
+
+func TestDynamicRedirectNamesItsCause(t *testing.T) {
+	a := analyze("cat a > $UNKNOWN/out")
+	if !a.Dynamic || a.RedirectNote == "" || len(a.Notes) == 0 {
+		t.Errorf("an unknown redirect target must be dynamic and named: %+v", a)
 	}
 }

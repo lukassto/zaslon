@@ -45,11 +45,11 @@ rules:
     commands: ["@code_runners"]
     patterns: ["@scratch_prefixes"]
     words: ["$(ssh-agent)", "$(ssh-agent -s)", "$(ssh-agent -c)", "$(pyenv init -)", "$(pyenv init --path)", "$(pyenv virtualenv-init -)", "$(rbenv init -)", "$(nodenv init -)", "$(direnv hook *)", "$(starship init *)", "$(zoxide init *)", "$(fnm env*)", "$(mise activate*)", "$(brew shellenv)", "$(/opt/homebrew/bin/brew shellenv)", "$(/usr/local/bin/brew shellenv)", "$(opam env*)", "$(minikube docker-env*)", "$(luarocks path*)", "$(gpg-agent --daemon*)"]
-    reason: "The command word or the code it runs is built at run time, so the guard cannot say what runs ({note})."
+    reason: "The command word, the code it runs or a redirect target is built at run time, so the guard cannot say what runs or where it writes ({note})."
     intent: "{cmd} with a command or code that is not known in advance"
     alternative: Write the command out literally so it can be checked.
-    message: "The command name is built at run time and cannot be checked."
-    fix_suggestion: "Write the command out in full instead of building it from variables."
+    message: "The command name, the code it runs or a redirect target is built at run time and cannot be checked."
+    fix_suggestion: "Write the command or path out in full, or chain the assignment right before the use: cd x && S=/a && $S/run, not cd x && S=/a; $S/run (cd may fail)."
     examples:
       match:
         - "$CMD --flag value"
@@ -57,8 +57,11 @@ rules:
         - "eval \"$(cat script.sh)\""
         - "eval \"$(ssh-agent -s; cat x)\""
         - "echo hi > $OUT"
+        - "cd x && S=/opt/tools; $S/run"
       not_match:
         - "echo $HOME"
+        - "S=/opt/tools && $S/run"
+        - "cd x && S=/opt/tools && $S/run"
         - "ls $DIR"
         - "bash -c 'echo hi'"
         - "eval \"$(ssh-agent -s)\""

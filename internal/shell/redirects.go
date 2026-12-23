@@ -51,8 +51,16 @@ func (b *builder) fileTarget(red *Redirect, r *syntax.Redirect, c ctx) {
 	switch {
 	case !ok:
 		text, red.Dynamic = b.wordSrc(r.Word), true
+		b.noteRedirect()
 	case hasGlob(r.Word):
 		red.Dynamic = true
+		b.noteRedirect()
 	}
 	red.Target = text
+}
+
+// noteRedirect records that a redirect target is unknown.
+func (b *builder) noteRedirect() {
+	b.note(noteRedirectDynamic)
+	b.a.RedirectNote = b.cfg.notes[noteRedirectDynamic]
 }
