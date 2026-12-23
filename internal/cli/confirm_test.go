@@ -21,12 +21,13 @@ func TestWeakeningCommandsNeedTheTerminal(t *testing.T) {
 		},
 	}
 	commands := map[string][]string{
-		"config set":   {"config", "set", "preset", "strict"},
-		"trust":        {"trust", ".zaslon/policy.yml"},
-		"update":       {"update", "--yes"},
-		"uninstall":    {"uninstall", "--yes"},
-		"taint clear":  {"taint", "clear", "--all", "--yes"},
-		"canary plant": {"canary", "plant", "--yes", "--kind", "api-key"},
+		"config set":                   {"config", "set", "preset", "strict"},
+		"config set own written files": {"config", "set", "taint.own_written_files", "true"},
+		"trust":                        {"trust", ".zaslon/policy.yml"},
+		"update":                       {"update", "--yes"},
+		"uninstall":                    {"uninstall", "--yes"},
+		"taint clear":                  {"taint", "clear", "--all", "--yes"},
+		"canary plant":                 {"canary", "plant", "--yes", "--kind", "api-key"},
 	}
 	for cmd, args := range commands {
 		for name, setup := range answers {

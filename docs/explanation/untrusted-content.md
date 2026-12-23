@@ -26,6 +26,21 @@ The guard does not need to know whether a text is an attack, only that it came f
 
 A session keeps the highest tier it ever reached until the taint decays or a person clears it, with [`zaslon taint clear`](../reference/cli.md#taint).
 
+### Reading the session's own files
+
+Most sessions are marked semi-trusted by one thing only: reading a file outside the project, often the agent's own scratch file in the system temp folder. By default every such read marks the session, because the guard treats every call as a potential threat and never loosens on its own.
+
+`taint.own_written_files` (default `false`, a loosening that only a person sets with `zaslon config set`) removes that mark for one case. A read of a file outside the project adds no `file` source when all of these hold:
+
+- The same session wrote the whole file with the `Write` tool. The hook after the call records the resolved path and the SHA-256 of the content in a small per-session file (`*.written.json`, at most 200 files of at most 4 MiB), and only when the file on disk holds exactly the content the call carried.
+- The session was below the untrusted tier at the time of that write.
+- The file is a regular file, not a link, and its resolved path is the recorded one.
+- Its content still has the recorded hash, so no other process or session has changed it since.
+
+Everything else marks the session as before: a file that another session wrote, a changed file, a file written with `Edit`, a shell redirect or another program, a file over the size limit, and a damaged or missing record. The record is guard state: the agent cannot write it, and `zaslon taint clear` and the state cleanup remove it with the session.
+
+Why this adds no trust: content that came from the network already marked the session through the network source before the write, so a session that wrote such content is untrusted at the time, nothing is recorded, and the read marks it as before. What remains is text the agent wrote itself while at most semi-trusted, and reading it back brings nothing in that the session did not already hold. One limit stays: a taint that decayed after a quiet period does not come back through a file that the session wrote before the decay with content from an untrusted source, because the decay already accepted that the session is clean. `zaslon doctor` shows a warning line while the setting is on.
+
 ### A taint decays after a quiet period
 
 In a long session almost every session meets untrusted content at some point, and the stricter rules would then apply for good. So the taint drops after `taint.decay` (default `30m`, `0` keeps it for the whole session, otherwise `5m` to `24h`) without a new untrusted source. Every new source, also one that was seen before, starts the period again. After the drop the session is clean: the normal bar applies, and the next untrusted source taints it again. The drop is written to the audit log as an event `taint_decay` with the reason `quiet-period` and the tier the session had. `zaslon taint list` shows when each session decays.

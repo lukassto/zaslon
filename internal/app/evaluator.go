@@ -40,6 +40,9 @@ type Deps struct {
 	// DeniedPaths remembers the paths a denied call touched and asks before a
 	// file tool changes one of them. Nil means off.
 	DeniedPaths *DeniedPaths
+	// OwnWritten lets a read of a file outside the project that this session
+	// wrote and that is unchanged pass without the semi taint. Nil means off.
+	OwnWritten *OwnWritten
 	// TaintRelease records the calls that taint held back and lets the owner
 	// release one of them once. Nil means off.
 	TaintRelease *TaintRelease

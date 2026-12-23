@@ -102,6 +102,7 @@ func (c doctorCmd) zaslonChecks(res config.Resolved) []doctor.Check {
 	checks = append(checks, c.managedChecks()...)
 	checks = append(checks, c.monitorChecks(res)...)
 	checks = append(checks, c.redirectChecks(cfg)...)
+	checks = append(checks, c.ownWrittenChecks(cfg)...)
 	checks = append(checks, c.canaryChecks(cfg)...)
 	return checks
 }

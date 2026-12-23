@@ -314,6 +314,9 @@
         "held_call_window": {
           "type": "string"
         },
+        "own_written_files": {
+          "type": "boolean"
+        },
         "release_window": {
           "type": "string"
         },

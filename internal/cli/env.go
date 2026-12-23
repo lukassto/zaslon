@@ -197,6 +197,9 @@ type Env struct {
 	// nil BlastFS turns the line off.
 	BlastFS  blast.FS
 	BlastGit blast.Git
+	// WrittenFS is the file system of taint.own_written_files. Nil keeps that
+	// setting off, whatever the config says.
+	WrittenFS app.WrittenFS
 	// Update is the test seam of the rules update, see [UpdateWire].
 	Update UpdateWire
 	// UI starts and removes the dashboard binary. Nil turns `zaslon ui` off.
