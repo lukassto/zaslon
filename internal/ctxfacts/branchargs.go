@@ -11,6 +11,77 @@ import (
 // where git looks, an option outside the delete set, a name that is not plain
 // text, no name at all or too many. Nothing here runs a process.
 func branchNames(args, assigns []string, s Settings) ([]string, bool) {
+	rest, ok := branchArgs(args, assigns, s)
+	if !ok {
+		return nil, false
+	}
+	w := s.Branch
+	names, deleting, ok := splitOptions(rest, w, w.Flags, w.DeleteFlags)
+	if !ok || !deleting || len(names) == 0 || len(names) > w.MaxNames {
+		return nil, false
+	}
+	return slices.Compact(sortedCopy(names)), true
+}
+
+// moveCmd is a rename or copy of a branch. Source is empty for the one-name
+// form that moves the current branch. Moving is false for a command that moves
+// nothing.
+type moveCmd struct {
+	source, target string
+	moving         bool
+}
+
+// moveNames reads a rename or copy. It says false for a command it cannot judge.
+func moveNames(args, assigns []string, s Settings) (moveCmd, bool) {
+	rest, ok := branchArgs(args, assigns, s)
+	if !ok {
+		return moveCmd{}, false
+	}
+	w := s.Branch
+	if !movesBranch(rest, w) {
+		return moveCmd{}, true
+	}
+	names, marked, ok := splitOptions(rest, w, w.MoveFlags, w.MoveOps)
+	if !ok || !marked || len(names) == 0 || len(names) > 2 {
+		return moveCmd{}, false
+	}
+	if len(names) == 1 {
+		return moveCmd{target: names[0], moving: true}, true
+	}
+	return moveCmd{source: names[0], target: names[1], moving: true}, true
+}
+
+// movesBranch reports whether the arguments after the verb carry an option
+// that moves or copies. The rule that guards a forced rename also fires on the
+// global -C of git, so a command without such an option is not its business.
+func movesBranch(rest []string, w BranchWords) bool {
+	for _, a := range rest {
+		switch {
+		case a == "--":
+			return false
+		case strings.HasPrefix(a, "--"):
+			if slices.Contains(w.MoveOps, a) {
+				return true
+			}
+		case strings.HasPrefix(a, "-") && len(a) > 1:
+			for _, r := range a[1:] {
+				if slices.Contains(w.MoveOps, "-"+string(r)) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func sortedCopy(in []string) []string {
+	out := slices.Clone(in)
+	slices.Sort(out)
+	return out
+}
+
+// branchArgs checks the command up to the verb and returns what follows it.
+func branchArgs(args, assigns []string, s Settings) ([]string, bool) {
 	for _, a := range assigns {
 		if strings.HasPrefix(a, "GIT_") {
 			return nil, false
@@ -20,47 +91,33 @@ func branchNames(args, assigns []string, s Settings) ([]string, bool) {
 	if !ok || i >= len(args) || args[i] != s.Branch.Verb {
 		return nil, false
 	}
-	names, deleting, ok := splitDelete(args[i+1:], s.Branch)
-	if !ok || !deleting || len(names) == 0 || len(names) > s.Branch.MaxNames {
-		return nil, false
-	}
-	return names, true
+	return args[i+1:], true
 }
 
-// splitDelete separates the options of the delete from its names. It says
-// whether a delete option was given, and false for an option or a name that
-// is not allowed.
-func splitDelete(args []string, w BranchWords) (names []string, deleting, ok bool) {
+// splitOptions separates the options of the command from its names. Only the
+// allowed options may appear. It says whether one of the marks was given, and
+// false for an option or a name that is not allowed. The names keep their order
+// and their repeats.
+func splitOptions(args []string, w BranchWords, allowed, marks []string) (names []string, marked, ok bool) {
 	rest := false
 	for _, a := range args {
 		switch {
 		case rest || !strings.HasPrefix(a, "-") || a == "-":
-			var named bool
-			if names, named = addName(names, a, w.NameChars); !named {
+			if !plainName(a, w.NameChars) {
 				return nil, false, false
 			}
+			names = append(names, a)
 		case a == "--":
 			rest = true
 		default:
-			d, allowed := checkOption(a, w)
-			if !allowed {
+			d, fine := checkOption(a, allowed, marks)
+			if !fine {
 				return nil, false, false
 			}
-			deleting = deleting || d
+			marked = marked || d
 		}
 	}
-	return names, deleting, true
-}
-
-// addName adds a plain branch name once, and says false for any other text.
-func addName(names []string, n, punct string) ([]string, bool) {
-	if !plainName(n, punct) {
-		return nil, false
-	}
-	if slices.Contains(names, n) {
-		return names, true
-	}
-	return append(names, n), true
+	return names, marked, true
 }
 
 // skipGlobals returns the index of the git verb. The options that name the
@@ -79,20 +136,20 @@ func skipGlobals(args []string, s Settings) (int, bool) {
 }
 
 // checkOption judges one option of the command. It says whether the option
-// deletes, and false when the option is not allowed. A short cluster such as
+// is one of the marks, and false when the option is not allowed. A short cluster such as
 // -df counts letter by letter.
-func checkOption(a string, w BranchWords) (deletes, ok bool) {
+func checkOption(a string, allowed, marks []string) (marked, ok bool) {
 	if strings.HasPrefix(a, "--") {
-		return slices.Contains(w.DeleteFlags, a), slices.Contains(w.Flags, a)
+		return slices.Contains(marks, a), slices.Contains(allowed, a)
 	}
 	for _, r := range a[1:] {
 		f := "-" + string(r)
-		if !slices.Contains(w.Flags, f) {
+		if !slices.Contains(allowed, f) {
 			return false, false
 		}
-		deletes = deletes || slices.Contains(w.DeleteFlags, f)
+		marked = marked || slices.Contains(marks, f)
 	}
-	return deletes, true
+	return marked, true
 }
 
 // plainName accepts letters, digits and the configured punctuation, and not a

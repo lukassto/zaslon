@@ -229,3 +229,79 @@ func TestBranchUnmergedTimeoutIsUnknown(t *testing.T) {
 		t.Errorf("expired context = %+v, want unknown", v)
 	}
 }
+
+func probeFact(t *testing.T, fact, dir string, args ...string) ctxfacts.Value {
+	t.Helper()
+	s := defaultSettings(t)
+	req := ctxfacts.Request{Dir: dir, Args: args}
+	req.ApplyGitGlobals(s.Git)
+	return realProbes().Probe(t.Context(), fact, req, s)
+}
+
+func TestBranchOverwriteLosesNothingWhenSafe(t *testing.T) {
+	dir := branchRepo(t)
+	for name, args := range map[string][]string{
+		"target missing":      {"branch", "-M", "merged", "fresh"},
+		"target on main":      {"branch", "-M", "work", "merged"},
+		"copy":                {"branch", "-C", "merged", "fresh"},
+		"-m -f":               {"branch", "-m", "-f", "work", "merged"},
+		"--move --force":      {"branch", "--move", "--force", "work", "merged"},
+		"-cf":                 {"branch", "-cf", "work", "merged"},
+		"-fc":                 {"branch", "-fc", "work", "merged"},
+		"--copy --force":      {"branch", "--copy", "--force", "work", "merged"},
+		"flags after names":   {"branch", "work", "merged", "-M"},
+		"not a move at all":   {"branch", "--list"},
+		"global -C, delete":   {"-C", dir, "branch", "-d", "$B"},
+		"one name, missing":   {"branch", "-M", "fresh"},
+		"same source, target": {"branch", "-M", "work", "work"},
+	} {
+		if v := probeFact(t, ctxfacts.FactBranchOverwrite, dir, args...); !v.Known || v.Num != 0 {
+			t.Errorf("%s: %v = %+v, want known 0", name, args, v)
+		}
+	}
+}
+
+func TestBranchOverwriteCountsLostCommits(t *testing.T) {
+	dir := branchRepo(t)
+	for name, args := range map[string][]string{
+		"rename onto work":   {"branch", "-M", "merged", "work"},
+		"copy onto work":     {"branch", "-C", "merged", "work"},
+		"-m -f":              {"branch", "-m", "-f", "merged", "work"},
+		"--move --force":     {"branch", "--move", "--force", "merged", "work"},
+		"current onto work":  {"branch", "-M", "work"},
+		"-C onto work":       {"-C", dir, "branch", "-C", "work"},
+		"remote ref missing": {"branch", "-M", "merged", "work"},
+	} {
+		if v := probeFact(t, ctxfacts.FactBranchOverwrite, dir, args...); !v.Known || v.Num != 2 {
+			t.Errorf("%s: %v = %+v, want known 2", name, args, v)
+		}
+	}
+	// A remote-tracking ref that holds the commits makes the overwrite safe.
+	git(t, dir, "update-ref", "refs/remotes/origin/work", "refs/heads/work")
+	if v := probeFact(t, ctxfacts.FactBranchOverwrite, dir, "branch", "-M", "merged", "work"); !v.Known || v.Num != 0 {
+		t.Errorf("pushed target = %+v, want known 0", v)
+	}
+}
+
+func TestBranchOverwriteUnknownCases(t *testing.T) {
+	dir := branchRepo(t)
+	for name, args := range map[string][]string{
+		"target checked out": {"branch", "-M", "work", "main"},
+		"variable":           {"branch", "-M", "work", "$B"},
+		"glob":               {"branch", "-M", "work", "w*"},
+		"three names":        {"branch", "-M", "a", "b", "c"},
+		"no name":            {"branch", "-M"},
+		"foreign option":     {"branch", "-M", "work", "x", "-d"},
+		"other verb":         {"tag", "-M", "work", "x"},
+		"move, bad flag":     {"branch", "-m", "-q", "work", "x"},
+		"config global":      {"-c", "core.x=1", "branch", "-M", "work", "x"},
+	} {
+		if v := probeFact(t, ctxfacts.FactBranchOverwrite, dir, args...); v.Known || v.Text != "?" {
+			t.Errorf("%s: %v = %+v, want unknown with mark", name, args, v)
+		}
+	}
+	git(t, dir, "switch", "-q", "--detach")
+	if v := probeFact(t, ctxfacts.FactBranchOverwrite, dir, "branch", "-M", "work"); v.Known {
+		t.Errorf("detached HEAD, one name = %+v, want unknown", v)
+	}
+}

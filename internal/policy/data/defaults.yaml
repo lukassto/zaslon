@@ -334,6 +334,9 @@ context:
     verb: branch
     delete_flags: [-D, -d, --delete]
     flags: [-D, -d, -f, -q, --delete, --force, --quiet]
+    # A forced rename or copy: branch_overwrite looks at the branch it would overwrite.
+    move_flags: [-m, -M, -c, -C, -f, --move, --copy, --force]
+    move_ops: [-m, -M, -c, -C, --move, --copy]
     global_flags: [-C, --git-dir, --work-tree]
     name_chars: "._-/+=@,"
     max_names: 8
@@ -341,6 +344,8 @@ context:
     unknown_mark: "?"
     ref_prefix: refs/heads/
     verify: [show-ref, --verify, --]
+    head: [symbolic-ref, -q, HEAD]
+    lookup: [for-each-ref, "--format=%(refname) %(objectname)"]
     worktrees: [worktree, list, --porcelain]
     worktree_branch: "branch "
     count: [--no-replace-objects, rev-list, --count]

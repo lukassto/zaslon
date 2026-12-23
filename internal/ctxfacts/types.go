@@ -9,11 +9,14 @@ const (
 	// FactBranchUnmerged is the number of commits that a branch delete would
 	// make unreachable. It is unknown unless every named branch was checked.
 	FactBranchUnmerged = "branch_unmerged"
-	FactSSH            = "ssh"
-	FactRoot           = "root"
-	FactKubeProd       = "kube_prod"
-	FactCloudProd      = "cloud_prod"
-	FactMonorepo       = "monorepo"
+	// FactBranchOverwrite is the number of commits that a forced rename or
+	// copy would make unreachable by overwriting its target branch.
+	FactBranchOverwrite = "branch_overwrite"
+	FactSSH             = "ssh"
+	FactRoot            = "root"
+	FactKubeProd        = "kube_prod"
+	FactCloudProd       = "cloud_prod"
+	FactMonorepo        = "monorepo"
 	// FactSubagent holds when the call comes from a subagent. The host tells
 	// the hook, so the fact is always known, see Request.Subagent.
 	FactSubagent = "subagent"
@@ -33,7 +36,7 @@ func KindOf(fact string) (Kind, bool) {
 	switch fact {
 	case FactBranchProtected, FactSSH, FactRoot, FactKubeProd, FactCloudProd, FactMonorepo, FactSubagent:
 		return KindBool, true
-	case FactDirtyFiles, FactBranchUnmerged:
+	case FactDirtyFiles, FactBranchUnmerged, FactBranchOverwrite:
 		return KindNumber, true
 	default:
 		return KindBool, false

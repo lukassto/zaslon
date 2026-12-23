@@ -106,6 +106,10 @@ report:
     - git.branch-delete-force
     - git.branch-delete-force-long
     - git.branch-delete-force-short
+    - git.branch-move-force
+    - git.branch-move-force-cluster
+    - git.branch-move-force-long
+    - git.branch-move-force-short
     - git.checkout-discard
     - git.checkout-dot
     - git.clean-force

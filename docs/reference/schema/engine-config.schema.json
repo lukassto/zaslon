@@ -365,11 +365,35 @@
               },
               "type": "array"
             },
+            "head": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "lookup": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
             "max_names": {
               "type": "integer"
             },
             "max_output": {
               "type": "integer"
+            },
+            "move_flags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "move_ops": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "name_chars": {
               "type": "string"

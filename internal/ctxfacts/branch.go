@@ -3,6 +3,7 @@ package ctxfacts
 import (
 	"bytes"
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -102,4 +103,73 @@ func hexID(s string) bool {
 		}
 	}
 	return true
+}
+
+// branchOverwrite answers branch_overwrite for a forced rename or copy: how
+// many commits of the target branch are on no other ref once the source and
+// the target are left out. A target that does not exist loses nothing. The
+// answer is unknown unless the command was fully understood and the target is
+// checked out in no worktree.
+func (p *Probes) branchOverwrite(ctx context.Context, req Request, s Settings) Value {
+	unknown := Value{Text: s.Branch.UnknownMark}
+	mv, ok := moveNames(req.Args, req.Assigns, s)
+	if !ok {
+		return unknown
+	}
+	if !mv.moving {
+		return Value{Known: true, Text: "0"}
+	}
+	if _, found := p.findRepo(req.Dir, s.Git); !found && req.GitDir == "" {
+		return unknown
+	}
+	n, ok := p.overwritten(ctx, req, s, mv)
+	if !ok {
+		return unknown
+	}
+	return Value{Known: true, Num: n, Text: strconv.Itoa(n)}
+}
+
+// overwritten counts the commits that the move or copy makes unreachable.
+func (p *Probes) overwritten(ctx context.Context, req Request, s Settings, mv moveCmd) (int, bool) {
+	source := mv.source
+	if source == "" {
+		var ok bool
+		if source, ok = p.currentBranch(ctx, req, s); !ok {
+			return 0, false
+		}
+	}
+	checkedOut, ok := p.checkedOut(ctx, req, s)
+	if !ok || checkedOut[mv.target] {
+		return 0, false
+	}
+	exists, ok := p.branchExists(ctx, req, s, mv.target)
+	if !ok {
+		return 0, false
+	}
+	if !exists || source == mv.target {
+		return 0, true
+	}
+	return p.lostCommits(ctx, req, s, mv.target, []string{source, mv.target})
+}
+
+// currentBranch is the local branch that HEAD names, false when detached.
+func (p *Probes) currentBranch(ctx context.Context, req Request, s Settings) (string, bool) {
+	out, ok := p.run(ctx, req, s, s.Branch.Head...)
+	name, found := strings.CutPrefix(strings.TrimSpace(string(out)), s.Branch.RefPrefix)
+	return name, ok && found && plainName(name, s.Branch.NameChars)
+}
+
+// branchExists says whether the local branch exists. The ref filter of git
+// matches by prefix, so the name is compared in full.
+func (p *Probes) branchExists(ctx context.Context, req Request, s Settings, name string) (exists, ok bool) {
+	out, ok := p.run(ctx, req, s, append(slices.Clone(s.Branch.Lookup), s.Branch.RefPrefix+name)...)
+	if !ok {
+		return false, false
+	}
+	for line := range strings.SplitSeq(string(out), "\n") {
+		if ref, _, _ := strings.Cut(line, " "); ref == s.Branch.RefPrefix+name {
+			return true, true
+		}
+	}
+	return false, true
 }

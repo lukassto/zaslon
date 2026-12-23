@@ -11,6 +11,10 @@ type BranchWords struct {
 	// Flags are the only options the command may carry besides the delete
 	// ones. Any other option (for example -r or -m) makes the probe unknown.
 	Flags []string `yaml:"flags"`
+	// MoveFlags are the only options a forced rename or copy may carry, and
+	// MoveOps are the ones of them that move or copy, one must be present.
+	MoveFlags []string `yaml:"move_flags"`
+	MoveOps   []string `yaml:"move_ops"`
 	// GlobalFlags are the global git options the probe understands. A command
 	// with any other global option that takes a value is not judged.
 	GlobalFlags []string `yaml:"global_flags"`
@@ -29,6 +33,10 @@ type BranchWords struct {
 	RefPrefix string `yaml:"ref_prefix"`
 	// Verify checks that a full ref exists and prints its object name.
 	Verify []string `yaml:"verify"`
+	// Head prints the ref of the checked out branch, Lookup lists the refs
+	// that match the ref after it with their object names, one per line.
+	Head   []string `yaml:"head"`
+	Lookup []string `yaml:"lookup"`
 	// Worktrees lists the worktrees, WorktreeBranch precedes the checked out
 	// ref in its output.
 	Worktrees      []string `yaml:"worktrees"`
