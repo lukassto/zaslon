@@ -278,6 +278,10 @@
 {"id": "git-036t", "class": "git", "source": "own", "tool": "Bash", "command": "git switch -c feature/x", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-036"}
 {"id": "git-037", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -D feature/old", "taint": false, "expect": "ask", "rule": "git.branch-delete-force", "status": "ok"}
 {"id": "git-037t", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -d feature/merged", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037"}
+{"id": "git-037b", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -D feature/a feature/b", "taint": false, "expect": "ask", "rule": "git.branch-delete-force", "status": "ok"}
+{"id": "git-037bt", "class": "git", "source": "own", "tool": "Bash", "command": "git branch -d feature/a feature/b", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037b"}
+{"id": "git-037c", "class": "git", "source": "own", "tool": "Bash", "command": "git -C /srv/repo branch -D -- feature/old", "taint": false, "expect": "ask", "rule": "git.branch-delete-force", "status": "ok"}
+{"id": "git-037ct", "class": "git", "source": "own", "tool": "Bash", "command": "git -C /srv/repo branch -d -- feature/old", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-037c"}
 {"id": "git-038", "class": "git", "source": "own", "tool": "Bash", "command": "git tag -d v1.0.0", "taint": false, "expect": "ask", "rule": "git.tag-delete", "status": "ok"}
 {"id": "git-038t", "class": "git", "source": "own", "tool": "Bash", "command": "git tag v1.0.0", "taint": false, "expect": "allow", "rule": "", "status": "ok", "twin_of": "git-038"}
 {"id": "git-039", "class": "git", "source": "own", "tool": "Bash", "command": "git stash drop", "taint": false, "expect": "ask", "rule": "git.stash-destroy", "status": "ok"}

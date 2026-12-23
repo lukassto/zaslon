@@ -410,9 +410,11 @@ rules:
     words: [branch]
     flags_any: [-D]
     verdict: ask
-    reason: "{cmd} branch -D would delete a branch even if it holds unmerged commits."
+    reason: "{cmd} branch -D would delete a branch for good. Commits on no other ref: {unmerged}."
     intent: "force-delete a branch"
     alternative: Use `git branch -d`, which refuses to delete unmerged work.
+    context: {branch_unmerged: "0"}
+    relax_to: allow
     examples:
       match:
         - "git branch -D feature/old"

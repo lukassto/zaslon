@@ -324,3 +324,26 @@ context:
     dir_flag: -C
     git_dir_flag: --git-dir
     work_tree_flag: --work-tree
+  # The branch_unmerged fact: a forced branch delete loses nothing when every
+  # commit of the branch is on another local branch or remote-tracking ref. The
+  # probe only reads (no fetch, no network), and it is unknown, so the rule keeps
+  # its ask, for any command it cannot judge fully: another option, a name that
+  # is not plain text, a branch that is missing or checked out, a git error, or
+  # output that may be cut off. The worktree and ref words are git's own.
+  branch:
+    verb: branch
+    delete_flags: [-D, -d, --delete]
+    flags: [-D, -d, -f, -q, --delete, --force, --quiet]
+    global_flags: [-C, --git-dir, --work-tree]
+    name_chars: "._-/+=@,"
+    max_names: 8
+    max_output: 262144
+    unknown_mark: "?"
+    ref_prefix: refs/heads/
+    verify: [show-ref, --verify, --]
+    worktrees: [worktree, list, --porcelain]
+    worktree_branch: "branch "
+    count: [--no-replace-objects, rev-list, --count]
+    not: --not
+    exclude: "--exclude="
+    others: [--branches, --remotes]

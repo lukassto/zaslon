@@ -6,11 +6,14 @@ import "context"
 const (
 	FactBranchProtected = "branch_protected"
 	FactDirtyFiles      = "dirty_files"
-	FactSSH             = "ssh"
-	FactRoot            = "root"
-	FactKubeProd        = "kube_prod"
-	FactCloudProd       = "cloud_prod"
-	FactMonorepo        = "monorepo"
+	// FactBranchUnmerged is the number of commits that a branch delete would
+	// make unreachable. It is unknown unless every named branch was checked.
+	FactBranchUnmerged = "branch_unmerged"
+	FactSSH            = "ssh"
+	FactRoot           = "root"
+	FactKubeProd       = "kube_prod"
+	FactCloudProd      = "cloud_prod"
+	FactMonorepo       = "monorepo"
 	// FactSubagent holds when the call comes from a subagent. The host tells
 	// the hook, so the fact is always known, see Request.Subagent.
 	FactSubagent = "subagent"
@@ -30,7 +33,7 @@ func KindOf(fact string) (Kind, bool) {
 	switch fact {
 	case FactBranchProtected, FactSSH, FactRoot, FactKubeProd, FactCloudProd, FactMonorepo, FactSubagent:
 		return KindBool, true
-	case FactDirtyFiles:
+	case FactDirtyFiles, FactBranchUnmerged:
 		return KindNumber, true
 	default:
 		return KindBool, false
@@ -109,6 +112,8 @@ type Settings struct {
 	RelaxForbidden []string `yaml:"relax_forbidden"`
 	// Git holds the words of the git probes.
 	Git GitWords `yaml:"git"`
+	// Branch holds the limits and words of the branch delete probe.
+	Branch BranchWords `yaml:"branch"`
 	// FileFacts declare facts that are read from JSON files, see [FileFact].
 	FileFacts []FileFact `yaml:"file_facts"`
 	// MaxFileFacts bounds how many facts are declared.

@@ -445,7 +445,7 @@ rule.git.restore-worktree.reason: "{cmd} restore перезапишет файл
 rule.git.switch-discard.intent: "переключить ветку с отбрасыванием изменений"
 rule.git.switch-discard.reason: "{cmd} switch с {arg} отбросит незафиксированные изменения или перезапишет ветку."
 rule.git.branch-delete-force.intent: "принудительно удалить ветку"
-rule.git.branch-delete-force.reason: "{cmd} branch -D удалит ветку, даже если в ней есть неслитые коммиты."
+rule.git.branch-delete-force.reason: "{cmd} branch -D удалит ветку безвозвратно. Коммитов, которых нет ни в одной другой ссылке: {unmerged}."
 rule.git.tag-delete.intent: "удалить тег"
 rule.git.tag-delete.reason: "{cmd} tag удалит тег."
 rule.git.stash-destroy.intent: "удалить отложенную работу"

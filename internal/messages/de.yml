@@ -443,7 +443,7 @@ rule.git.restore-worktree.reason: "{cmd} restore würde Dateien im Arbeitsbaum �
 rule.git.switch-discard.intent: "Branches wechseln und dabei Änderungen verwerfen"
 rule.git.switch-discard.reason: "{cmd} switch mit {arg} würde nicht committete Änderungen verwerfen oder einen Branch überschreiben."
 rule.git.branch-delete-force.intent: "einen Branch erzwungen löschen"
-rule.git.branch-delete-force.reason: "{cmd} branch -D würde einen Branch löschen, selbst wenn er ungemergte Commits enthält."
+rule.git.branch-delete-force.reason: "{cmd} branch -D würde einen Branch endgültig löschen. Commits auf keiner anderen Ref: {unmerged}."
 rule.git.tag-delete.intent: "einen Tag löschen"
 rule.git.tag-delete.reason: "{cmd} tag würde einen Tag löschen."
 rule.git.stash-destroy.intent: "gestashte Arbeit löschen"

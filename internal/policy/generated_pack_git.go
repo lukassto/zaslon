@@ -369,13 +369,17 @@ func generatedPackGit() PackFile {
 			{
 				ID:          "git.branch-delete-force",
 				Verdict:     "ask",
-				Reason:      "{cmd} branch -D would delete a branch even if it holds unmerged commits.",
+				Reason:      "{cmd} branch -D would delete a branch for good. Commits on no other ref: {unmerged}.",
 				Intent:      "force-delete a branch",
 				Alternative: "Use `git branch -d`, which refuses to delete unmerged work.",
 				Commands:    []string{"git"},
 				Words:       []string{"branch"},
 				ValueFlags:  []string{"@global_value_flags"},
 				FlagsAny:    []string{"-D"},
+				Context: map[string]CondValue{
+					"branch_unmerged": "0",
+				},
+				RelaxTo: "allow",
 				Examples: Examples{
 					Match:    []string{"git branch -D feature/old"},
 					NotMatch: []string{"git branch -d feature/merged", "git branch --list"},

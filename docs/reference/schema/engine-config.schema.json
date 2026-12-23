@@ -335,6 +335,81 @@
     "context": {
       "additionalProperties": false,
       "properties": {
+        "branch": {
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "delete_flags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "exclude": {
+              "type": "string"
+            },
+            "flags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "global_flags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "max_names": {
+              "type": "integer"
+            },
+            "max_output": {
+              "type": "integer"
+            },
+            "name_chars": {
+              "type": "string"
+            },
+            "not": {
+              "type": "string"
+            },
+            "others": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "ref_prefix": {
+              "type": "string"
+            },
+            "unknown_mark": {
+              "type": "string"
+            },
+            "verb": {
+              "type": "string"
+            },
+            "verify": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "worktree_branch": {
+              "type": "string"
+            },
+            "worktrees": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
         "cap_mark": {
           "type": "string"
         },
