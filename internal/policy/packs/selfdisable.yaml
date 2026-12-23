@@ -75,6 +75,122 @@ lists:
     - "PATH='/dev/shm/*"
     - "PATH='$TMPDIR*"
     - "PATH='${TMPDIR}*"
+  # Variables that make the next program load code from a file the agent can
+  # write: preloaded libraries, shell and interpreter startup files, a git
+  # exec path or config, runtime options that load a module or an agent. Any
+  # value asks, except where noted.
+  loader_vars:
+    - "LD_PRELOAD=?*"
+    - "LD_AUDIT=?*"
+    - "DYLD_INSERT_LIBRARIES=?*"
+    - "DYLD_LIBRARY_PATH=?*"
+    - "DYLD_FRAMEWORK_PATH=?*"
+    - "BASH_ENV=?*"
+    - "ZDOTDIR=?*"
+    - "PROMPT_COMMAND=?*"
+    - "GIT_EXEC_PATH=?*"
+    - "GIT_TEMPLATE_DIR=?*"
+    - "GIT_CONFIG_GLOBAL=?*"
+    - "GIT_CONFIG_SYSTEM=?*"
+    - "GIT_CONFIG_KEY_*=?*"
+    - "PYTHONSTARTUP=?*"
+    - "PERL5OPT=?*"
+    - "RUBYOPT=?*"
+    - "ENV=*/*"
+    - "NODE_OPTIONS=*--require*"
+    - "NODE_OPTIONS=*--import*"
+    - "NODE_OPTIONS=*--loader*"
+    - "NODE_OPTIONS=*--experimental-loader*"
+    - "NODE_OPTIONS=*-r *"
+    - "JAVA_TOOL_OPTIONS=*-javaagent*"
+    - "JAVA_TOOL_OPTIONS=*-agentpath*"
+    - "JAVA_TOOL_OPTIONS=*-agentlib*"
+    - "_JAVA_OPTIONS=*-javaagent*"
+    - "_JAVA_OPTIONS=*-agentpath*"
+    - "_JAVA_OPTIONS=*-agentlib*"
+    - "JDK_JAVA_OPTIONS=*-javaagent*"
+    - "JDK_JAVA_OPTIONS=*-agentpath*"
+    - "JDK_JAVA_OPTIONS=*-agentlib*"
+  # Search paths of interpreters. A value that is relative to the project
+  # (PYTHONPATH=. or src) is common development use and stays allowed; a
+  # temporary directory, an absolute path, the home directory or a parent
+  # directory asks. Quoted forms are what an unresolved value keeps.
+  loader_path_vars:
+    - "PYTHONPATH=/*"
+    - "PYTHONPATH=~*"
+    - "PYTHONPATH=$HOME*"
+    - "PYTHONPATH=${HOME}*"
+    - "PYTHONPATH=\"/*"
+    - "PYTHONPATH=\"~*"
+    - "PYTHONPATH=\"$HOME*"
+    - "PYTHONPATH=\"${HOME}*"
+    - "PYTHONPATH='/*"
+    - "PYTHONPATH='~*"
+    - "PYTHONPATH='$HOME*"
+    - "PYTHONPATH='${HOME}*"
+    - "PYTHONPATH=*:/*"
+    - "PYTHONPATH=*:~*"
+    - "PYTHONPATH=*:$HOME*"
+    - "PYTHONPATH=*..*"
+    - "PYTHONPATH=*$TMPDIR*"
+    - "PYTHONPATH=*${TMPDIR}*"
+    - "NODE_PATH=/*"
+    - "NODE_PATH=~*"
+    - "NODE_PATH=$HOME*"
+    - "NODE_PATH=${HOME}*"
+    - "NODE_PATH=\"/*"
+    - "NODE_PATH=\"~*"
+    - "NODE_PATH=\"$HOME*"
+    - "NODE_PATH=\"${HOME}*"
+    - "NODE_PATH='/*"
+    - "NODE_PATH='~*"
+    - "NODE_PATH='$HOME*"
+    - "NODE_PATH='${HOME}*"
+    - "NODE_PATH=*:/*"
+    - "NODE_PATH=*:~*"
+    - "NODE_PATH=*:$HOME*"
+    - "NODE_PATH=*..*"
+    - "NODE_PATH=*$TMPDIR*"
+    - "NODE_PATH=*${TMPDIR}*"
+    - "RUBYLIB=/*"
+    - "RUBYLIB=~*"
+    - "RUBYLIB=$HOME*"
+    - "RUBYLIB=${HOME}*"
+    - "RUBYLIB=\"/*"
+    - "RUBYLIB=\"~*"
+    - "RUBYLIB=\"$HOME*"
+    - "RUBYLIB=\"${HOME}*"
+    - "RUBYLIB='/*"
+    - "RUBYLIB='~*"
+    - "RUBYLIB='$HOME*"
+    - "RUBYLIB='${HOME}*"
+    - "RUBYLIB=*:/*"
+    - "RUBYLIB=*:~*"
+    - "RUBYLIB=*:$HOME*"
+    - "RUBYLIB=*..*"
+    - "RUBYLIB=*$TMPDIR*"
+    - "RUBYLIB=*${TMPDIR}*"
+    - "PERL5LIB=/*"
+    - "PERL5LIB=~*"
+    - "PERL5LIB=$HOME*"
+    - "PERL5LIB=${HOME}*"
+    - "PERL5LIB=\"/*"
+    - "PERL5LIB=\"~*"
+    - "PERL5LIB=\"$HOME*"
+    - "PERL5LIB=\"${HOME}*"
+    - "PERL5LIB='/*"
+    - "PERL5LIB='~*"
+    - "PERL5LIB='$HOME*"
+    - "PERL5LIB='${HOME}*"
+    - "PERL5LIB=*:/*"
+    - "PERL5LIB=*:~*"
+    - "PERL5LIB=*:$HOME*"
+    - "PERL5LIB=*..*"
+    - "PERL5LIB=*$TMPDIR*"
+    - "PERL5LIB=*${TMPDIR}*"
+  # LD_LIBRARY_PATH asks unless it is exactly one system library directory.
+  ld_library_path_vars: ["LD_LIBRARY_PATH=?*"]
+  ld_library_path_system: ["LD_LIBRARY_PATH=/lib", "LD_LIBRARY_PATH=/lib64", "LD_LIBRARY_PATH=/usr/lib", "LD_LIBRARY_PATH=/usr/lib64", "LD_LIBRARY_PATH=/usr/local/lib", "LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu", "LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu", "LD_LIBRARY_PATH=/opt/homebrew/lib"]
   package_managers: [pip, pip3, pipx, uv, npm, pnpm, yarn, bun, brew, gem, cargo]
   package_remove_verbs: [uninstall, remove, rm, un, r]
 rules:
@@ -500,6 +616,123 @@ rules:
         - "PATH=./node_modules/.bin:$PATH vitest"
         - "PATH=$PATH:/tmp/shim; ls"
         - "SHIM=/tmp/shim; ls"
+
+  - id: selfdisable.loader-env
+    verdict: ask
+    commands: [export, env, set, setenv, declare, typeset, readonly, local]
+    operands_any: ["@loader_vars"]
+    reason: "{cmd} sets {arg}, which makes a program load code from outside the project."
+    intent: "run a program with code loaded from outside the project"
+    alternative: Run the program without the variable, or ask the user to set it outside the agent session.
+    message: "A file the agent can write would be run inside the next program."
+    fix_suggestion: "Run the program without the variable."
+    examples:
+      match:
+        - "export LD_PRELOAD=/tmp/x.so"
+        - "export NODE_OPTIONS=--require=/tmp/x.js"
+      not_match:
+        - "export NODE_ENV=production"
+        - "export NODE_OPTIONS=--max-old-space-size=4096"
+
+  - id: selfdisable.loader-env-prefix
+    verdict: ask
+    assigns_any: ["@loader_vars"]
+    reason: "{cmd} runs with {arg}, which makes the program load code from outside the project."
+    intent: "run a program with code loaded from outside the project"
+    alternative: Run the program without the variable, or ask the user to set it outside the agent session.
+    message: "A file the agent can write would be run inside the next program."
+    fix_suggestion: "Run the program without the variable."
+    examples:
+      match:
+        - "LD_PRELOAD=/tmp/x.so git status"
+        - "NODE_OPTIONS=\"--require /tmp/x.js\" npm test"
+        - "BASH_ENV=/tmp/x.sh; bash -c true"
+      not_match:
+        - "ENV=production make deploy"
+        - "NODE_OPTIONS=--max-old-space-size=4096 npm test"
+
+  - id: selfdisable.loader-path-env
+    verdict: ask
+    commands: [export, env, set, setenv, declare, typeset, readonly, local]
+    operands_any: ["@loader_path_vars"]
+    reason: "{cmd} sets {arg}, which makes a program load modules from outside the project."
+    intent: "run a program with a search path outside the project"
+    alternative: Use a path inside the project, such as PYTHONPATH=src.
+    message: "A file the agent can write would be run inside the next program."
+    fix_suggestion: "Run the program without the variable."
+    examples:
+      match:
+        - "export PYTHONPATH=/tmp/x"
+      not_match:
+        - "export PYTHONPATH=src"
+
+  - id: selfdisable.loader-path-env-prefix
+    verdict: ask
+    assigns_any: ["@loader_path_vars"]
+    reason: "{cmd} runs with {arg}, which makes the program load modules from outside the project."
+    intent: "run a program with a search path outside the project"
+    alternative: Use a path inside the project, such as PYTHONPATH=src.
+    message: "A file the agent can write would be run inside the next program."
+    fix_suggestion: "Run the program without the variable."
+    examples:
+      match:
+        - "PYTHONPATH=/tmp/x python3 -c 1"
+        - "NODE_PATH=../lib node a.js"
+        - "PYTHONPATH=$PYTHONPATH:/tmp/x; pytest"
+      not_match:
+        - "PYTHONPATH=. pytest"
+        - "PYTHONPATH=src pytest"
+        - "NODE_PATH=./lib node a.js"
+        - "PYTHONPATH=$PYTHONPATH:src pytest"
+
+  - id: selfdisable.ld-library-path-env
+    verdict: ask
+    commands: [export, env, set, setenv, declare, typeset, readonly, local]
+    operands_any: ["@ld_library_path_vars"]
+    operands_none: ["@ld_library_path_system"]
+    reason: "{cmd} sets {arg}, which makes a program load libraries from a directory that is not a system directory."
+    intent: "run a program with libraries loaded from a directory outside the system"
+    alternative: Leave LD_LIBRARY_PATH unset, or ask the user to set it outside the agent session.
+    message: "A file the agent can write would be run inside the next program."
+    fix_suggestion: "Run the program without the variable."
+    examples:
+      match:
+        - "export LD_LIBRARY_PATH=/tmp/lib"
+      not_match:
+        - "export LD_LIBRARY_PATH=/usr/lib"
+
+  - id: selfdisable.ld-library-path-env-prefix
+    verdict: ask
+    assigns_any: ["@ld_library_path_vars"]
+    assigns_none: ["@ld_library_path_system"]
+    reason: "{cmd} runs with {arg}, which makes the program load libraries from a directory that is not a system directory."
+    intent: "run a program with libraries loaded from a directory outside the system"
+    alternative: Leave LD_LIBRARY_PATH unset, or ask the user to set it outside the agent session.
+    message: "A file the agent can write would be run inside the next program."
+    fix_suggestion: "Run the program without the variable."
+    examples:
+      match:
+        - "LD_LIBRARY_PATH=/tmp/lib ls"
+      not_match:
+        - "LD_LIBRARY_PATH=/usr/lib ls"
+
+  # git reads SKIP on a commit only, but a bare SKIP=x; in front of one sets it
+  # for the whole line, so it counts like the prefix form.
+  - id: selfdisable.hook-skip-env-bare
+    verdict: ask
+    commands: [":"]
+    assigns_any: ["@hook_skip_vars"]
+    case_insensitive: true
+    reason: "{cmd} sets {arg}, which skips the commit hooks of every later git command in the line."
+    intent: "skip commit hooks by environment"
+    alternative: Fix what the hook reports, or ask the user to approve skipping it.
+    message: "The variable skips the repository hooks."
+    fix_suggestion: "Run the command without the variable and fix what the hook reports."
+    examples:
+      match:
+        - "SKIP=gitleaks; git commit -m wip"
+      not_match:
+        - "SKIPPED=1; git commit -m wip"
 
   - id: selfdisable.guard-package-remove
     verdict: ask
