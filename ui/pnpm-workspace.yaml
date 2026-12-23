@@ -1,0 +1,5 @@
+# Settings of the standalone dashboard UI project.
+packages: []
+# Security fixes for transitive build-time dependencies (style-dictionary pulls glob 13).
+overrides:
+  "glob@>=13.0.5 <14.0.6": "14.0.6"
