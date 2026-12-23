@@ -167,6 +167,7 @@ func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 	deps.DeniedPaths = &app.DeniedPaths{Window: c.DeniedPathWindow(), Now: s.Now}
 	deps.TaintRelease = &app.TaintRelease{HeldWindow: c.HeldCallWindow(), Now: s.Now}
 	deps.TrustedUse = s.trustedUse(store)
+	deps.OwnWritten = s.ownWritten(c)
 	deps.AskRepeat = s.askRepeat(c, store)
 	if deps.MCP, err = s.openMCP(c); err != nil {
 		return nil, err
@@ -292,4 +293,13 @@ func (s shared) askRepeat(c config.Config, store app.TaintStore) *app.AskRepeat 
 		return nil
 	}
 	return &app.AskRepeat{After: c.Ask.RepeatNoticeAfter, Counter: app.NewSessionAskCounter(files)}
+}
+
+// ownWritten builds the own written file setting. It is nil, which is off, unless
+// taint.own_written_files is true and the composition root gave a file system.
+func (s shared) ownWritten(c config.Config) *app.OwnWritten {
+	if !c.Taint.OwnWrittenFiles || s.WrittenFS == nil {
+		return nil
+	}
+	return &app.OwnWritten{FS: s.WrittenFS}
 }

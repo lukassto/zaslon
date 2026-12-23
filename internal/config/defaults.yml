@@ -172,6 +172,12 @@ taint:
   # period again. 0 keeps the taint for the whole session. A secret that left
   # or tried to leave the session, a decoy credential and hidden text never decay.
   decay: 30m
+  # Off: reading any file outside the project marks the session semi trusted.
+  # On: that read marks nothing when this session wrote the whole file with the
+  # Write tool while it was not untrusted, and the file is still byte for byte
+  # what it wrote (same hash, a regular file, no link). A loosening: only a
+  # person sets it, `zaslon config` refuses inside an agent session.
+  own_written_files: false
 ask:
   # When the same rule has asked this many times in one session, the next ask
   # says so ("ask number 5 of this kind in this session"), so a loop is

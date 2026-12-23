@@ -57,6 +57,7 @@ func (e *Evaluator) Post(ctx context.Context, in hook.Input) PostResult {
 			res.Warning = joinWarnings(res.Warning, e.recordProvenance(in))
 		}
 	}
+	e.recordOwnWritten(in)
 	var found []span
 	replacement, counts, out := e.redact(in, &res, &found)
 	e.remember(in, found, &res)
@@ -120,5 +121,9 @@ func (e *Evaluator) readSource(in hook.Input) (taint.Source, bool) {
 	if len(call.Paths) == 0 {
 		return taint.Source{}, false
 	}
-	return taint.ClassifyRead(call.Paths[0], call.ProjectDir)
+	src, ok := taint.ClassifyRead(call.Paths[0], call.ProjectDir)
+	if ok && src.Tier <= taint.TierSemi && e.readsOwnWrittenFile(in.SessionID, call.Paths[0]) {
+		return taint.Source{}, false
+	}
+	return src, ok
 }

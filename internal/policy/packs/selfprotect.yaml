@@ -80,6 +80,9 @@ lists:
     - "*.held.json"
     # How often each rule asked in a session: an agent could reset the repeat notice.
     - "*.asks.json"
+    # The files the session wrote and their hashes: a planted entry would make a
+    # read of a foreign file pass without taint.
+    - "*.written.json"
   instruction_files:
     - "CLAUDE.md"
     - "CLAUDE.local.md"

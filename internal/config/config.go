@@ -134,6 +134,11 @@ type taintConfig struct {
 	// the whole session. Sources that must not decay are listed in
 	// internal/taint/data/taint.yaml.
 	Decay string `yaml:"decay"`
+	// OwnWrittenFiles lets the session read a file outside the project without
+	// the semi taint of that read when the session itself wrote the whole file
+	// with the Write tool and the file is unchanged since. Off by default: it
+	// loosens the guard, see docs/explanation/untrusted-content.md.
+	OwnWrittenFiles bool `yaml:"own_written_files"`
 }
 
 // askConfig tunes what the owner is told about asks that repeat.
