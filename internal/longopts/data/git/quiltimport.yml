@@ -1,0 +1,3 @@
+version: 1
+options: [--author, --dry-run, --keep-non-patch, --no-author, --no-dry-run, --no-keep-non-patch,
+    --no-patches, --no-series, --patches, --series]

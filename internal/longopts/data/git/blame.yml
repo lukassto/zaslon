@@ -1,0 +1,8 @@
+version: 1
+options: [--abbrev, --color-by-age, --color-lines, --contents, --diff-algorithm, --ignore-rev,
+    --ignore-revs-file, --incremental, --line-porcelain, --minimal, --no-abbrev,
+    --no-color-by-age, --no-color-lines, --no-contents, --no-ignore-rev, --no-ignore-revs-file,
+    --no-incremental, --no-line-porcelain, --no-minimal, --no-porcelain, --no-progress,
+    --no-root, --no-score-debug, --no-show-email, --no-show-name, --no-show-number,
+    --no-show-stats, --porcelain, --progress, --root, --score-debug, --show-email, --show-name,
+    --show-number, --show-stats]

@@ -1,0 +1,10 @@
+version: 1
+options: [--abbrev, --all, --color, --column, --contains, --copy, --create-reflog, --delete,
+    --edit-description, --force, --format, --ignore-case, --list, --merged, --move, --no-abbrev,
+    --no-color, --no-column, --no-contains, --no-copy, --no-create-reflog, --no-delete,
+    --no-edit-description, --no-force, --no-format, --no-ignore-case, --no-list, --no-merged,
+    --no-move, --no-omit-empty, --no-points-at, --no-quiet, --no-recurse-submodules,
+    --no-set-upstream, --no-set-upstream-to, --no-show-current, --no-sort, --no-track,
+    --no-unset-upstream, --no-verbose, --omit-empty, --points-at, --quiet, --recurse-submodules,
+    --remotes, --set-upstream, --set-upstream-to, --show-current, --sort, --track,
+    --unset-upstream, --verbose, --with, --without]

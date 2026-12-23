@@ -1,0 +1,6 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU shred, from
+# the GNU coreutils manual (shred invocation).
+version: 1
+common: [--exact, --force, --help, --iterations, --random-source, --remove, --size, --verbose,
+    --version, --zero]

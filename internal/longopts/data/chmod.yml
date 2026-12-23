@@ -1,0 +1,6 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU chmod, from
+# the GNU coreutils manual (chmod invocation).
+version: 1
+common: [--changes, --help, --no-preserve-root, --preserve-root, --quiet, --recursive, --reference,
+    --silent, --verbose, --version]

@@ -1,0 +1,6 @@
+version: 1
+options: [--all, --auto-advance, --include-untracked, --index, --inter-hunk-context, --keep-index,
+    --message, --no-all, --no-auto-advance, --no-include-untracked, --no-index, --no-keep-index,
+    --no-message, --no-patch, --no-pathspec-file-nul, --no-pathspec-from-file, --no-quiet,
+    --no-staged, --no-to-ref, --only-untracked, --patch, --pathspec-file-nul,
+    --pathspec-from-file, --print, --quiet, --staged, --to-ref, --unified]

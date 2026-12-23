@@ -1,0 +1,20 @@
+# Long options of pnpm, read from pnpm help and pnpm help <command> of pnpm 11.29.1. pnpm accepts
+# an unambiguous abbreviation (checked: pnpm ls --jso prints the JSON listing).
+version: 1
+common: [--access, --aggregate-output, --allow-build, --audit-level, --bare, --batch,
+    --changed-files-ignore-pattern, --changeset, --color, --compatible, --config, --depth,
+    --dev, --dir, --dry-run, --exclude-peers, --fail-if-no-match, --filter, --filter-prod,
+    --fix, --force, --format, --global, --global-dir, --help, --if-present, --ignore,
+    --ignore-pnpmfile, --ignore-registry-errors, --ignore-scripts, --ignore-unfixable,
+    --include-github-actions, --init-package-manager, --init-type, --interactive, --json,
+    --latest, --lockfile-only, --loglevel, --long, --minimum-release-age,
+    --minimum-release-age-exclude, --no-bail, --no-color, --no-git-checks, --no-optional,
+    --no-reporter-hide-prefix, --no-save, --no-save-exact, --no-save-workspace-protocol,
+    --no-table, --offline, --only-projects, --otp, --package, --parallel, --parseable, --peer,
+    --prefer-offline, --prod, --publish-branch, --recursive, --registry, --report-summary,
+    --reporter, --reporter-hide-prefix, --resume-from, --save-catalog, --save-catalog-name,
+    --save-dev, --save-exact, --save-optional, --save-peer, --save-prod,
+    --save-workspace-protocol, --sequential, --shell-mode, --silent,
+    --skip-manifest-obfuscation, --sort-by, --store-dir, --stream, --tag, --test-pattern,
+    --trust-lockfile, --use-stderr, --version, --virtual-store-dir, --workspace,
+    --workspace-concurrency, --workspace-root, --yes]

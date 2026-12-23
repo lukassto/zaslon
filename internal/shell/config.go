@@ -3,6 +3,8 @@ package shell
 import (
 	"fmt"
 	"io/fs"
+
+	"github.com/lukassto/zaslon/internal/longopts"
 )
 
 // config is everything the analysis reads but never changes: the effective
@@ -15,6 +17,8 @@ type config struct {
 	interps  *interpreters
 	cmds     *commands
 	win      *winTables
+	// abbrev expands abbreviated long options of the option_exec table.
+	abbrev *longopts.Resolver
 }
 
 // loadConfig reads all data files from fsys, applies the limit overrides and
@@ -28,7 +32,7 @@ func loadConfig(fsys fs.FS, over Limits, overlay []byte) (*config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", fileLimits, err)
 	}
-	cfg := &config{limits: lim}
+	cfg := &config{limits: lim, abbrev: longopts.NewDefault()}
 	if cfg.notes, err = loadNotes(fsys, lim); err != nil {
 		return nil, err
 	}

@@ -1,0 +1,4 @@
+version: 1
+options: [--allow-unrelated-histories, --merge-base, --messages, --name-only, --no-merge-base,
+    --no-messages, --no-strategy-option, --quiet, --stdin, --strategy-option, --trivial-merge,
+    --write-tree]

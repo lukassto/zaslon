@@ -1,0 +1,5 @@
+version: 1
+options: [--abbrev, --all, --always, --broken, --candidates, --contains, --debug, --dirty,
+    --exact-match, --exclude, --first-parent, --long, --match, --no-abbrev, --no-all,
+    --no-always, --no-broken, --no-candidates, --no-contains, --no-debug, --no-dirty,
+    --no-exact-match, --no-exclude, --no-first-parent, --no-long, --no-match, --no-tags, --tags]

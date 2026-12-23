@@ -1,0 +1,10 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of mount from util-
+# linux, which parses with getopt_long (mount(8), Options).
+version: 1
+common: [--all, --bind, --fake, --fork, --help, --internal-only, --label, --make-private,
+    --make-rprivate, --make-rshared, --make-rslave, --make-runbindable, --make-shared,
+    --make-slave, --make-unbindable, --move, --no-canonicalize, --no-mtab, --options,
+    --options-mode, --options-source, --options-source-force, --rbind, --read-only,
+    --read-write, --show-labels, --source, --target, --target-prefix, --test-opts, --types,
+    --uuid, --verbose, --version]

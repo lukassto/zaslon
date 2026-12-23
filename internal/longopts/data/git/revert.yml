@@ -1,0 +1,5 @@
+version: 1
+options: [--abort, --cleanup, --commit, --continue, --edit, --gpg-sign, --mainline, --no-cleanup,
+    --no-commit, --no-edit, --no-gpg-sign, --no-mainline, --no-reference,
+    --no-rerere-autoupdate, --no-signoff, --no-strategy, --no-strategy-option, --quit,
+    --reference, --rerere-autoupdate, --signoff, --skip, --strategy, --strategy-option]

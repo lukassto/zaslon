@@ -1,0 +1,3 @@
+version: 1
+options: [--batch-updates, --create-reflog, --deref, --no-batch-updates, --no-create-reflog,
+    --no-deref, --no-stdin, --stdin]

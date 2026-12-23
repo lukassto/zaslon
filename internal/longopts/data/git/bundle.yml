@@ -1,0 +1,3 @@
+version: 1
+options: [--all-progress, --all-progress-implied, --no-all-progress, --no-all-progress-implied,
+    --no-progress, --no-quiet, --no-version, --progress, --quiet, --version]

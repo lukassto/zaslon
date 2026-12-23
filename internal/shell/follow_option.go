@@ -1,6 +1,10 @@
 package shell
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lukassto/zaslon/internal/longopts"
+)
 
 // operandName stands for the argument that a tool appends to the program it
 // starts (the test binary of "go test -exec", the file of "rg --pre"). It is
@@ -18,13 +22,14 @@ type optionValue struct {
 // followOptions follows every option and variable of the command that runs a
 // program, as the option_exec table lists them for its name.
 func (b *builder) followOptions(fc *followCall) {
+	sess := b.cfg.abbrev.Session(fc.name, fieldTexts(fc.args))
 	for i := range b.cfg.cmds.optionExec[fc.name] {
 		spec := &b.cfg.cmds.optionExec[fc.name][i]
 		if spec.kind == valSed {
 			b.followSed(fc)
 			continue
 		}
-		vals, unknown := spec.values(fc)
+		vals, unknown := spec.values(fc, sess)
 		if unknown {
 			b.markDynamic(fc.idx, noteOptionDynamic)
 		}
@@ -84,14 +89,14 @@ func optionLabel(kind valueKind, cmd, opt string) string {
 
 // values finds the values of the entry in the call. unknown is set when an
 // option could carry a program but its key cannot be read.
-func (s *optionSpec) values(fc *followCall) (out []optionValue, unknown bool) {
+func (s *optionSpec) values(fc *followCall, sess *longopts.Session) (out []optionValue, unknown bool) {
 	for _, a := range fc.assigns {
 		if v, ok := s.envValue(a); ok {
 			out = append(out, v)
 		}
 	}
 	for i := 0; i < len(fc.args); i++ {
-		opt, val, used := s.optionAt(fc.args, i)
+		opt, val, used := s.optionOrAbbreviation(fc.args, i, sess)
 		if opt == "" {
 			continue
 		}
@@ -103,6 +108,42 @@ func (s *optionSpec) values(fc *followCall) (out []optionValue, unknown bool) {
 		}
 	}
 	return out, unknown
+}
+
+// fieldTexts returns the text of each field.
+func fieldTexts(fs []field) []string {
+	out := make([]string, len(fs))
+	for i, f := range fs {
+		out[i] = f.text
+	}
+	return out
+}
+
+// optionOrAbbreviation is optionAt for a word that may also be an abbreviated
+// long option of the tool, such as --rs for --rsh. The abbreviation is read
+// as the first option of the entry it may stand for.
+func (s *optionSpec) optionOrAbbreviation(args []field, i int, sess *longopts.Session) (opt string, val optionValue, used int) {
+	opt, val, used = s.optionAt(args, i)
+	text := args[i].text
+	if opt != "" || sess == nil || !strings.HasPrefix(text, "--") {
+		return opt, val, used
+	}
+	name, rest, hasVal := strings.Cut(text, "=")
+	names, _ := sess.Expand(i, name)
+	for _, n := range names {
+		if n == name || !s.options[n] {
+			continue
+		}
+		alt := append([]field(nil), args...)
+		alt[i].text = n
+		if hasVal {
+			alt[i].text = n + "=" + rest
+		}
+		if opt, val, used = s.optionAt(alt, i); opt != "" {
+			return opt, val, used
+		}
+	}
+	return "", val, 0
 }
 
 // optionAt reads the option at index i with its value, which is in the same

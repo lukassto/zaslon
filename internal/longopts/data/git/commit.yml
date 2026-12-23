@@ -1,0 +1,14 @@
+version: 1
+options: [--ahead-behind, --all, --allow-empty, --allow-empty-message, --amend, --author, --branch,
+    --cleanup, --date, --dry-run, --edit, --file, --fixup, --gpg-sign, --include,
+    --inter-hunk-context, --interactive, --long, --message, --no-ahead-behind, --no-all,
+    --no-allow-empty, --no-allow-empty-message, --no-amend, --no-author, --no-branch,
+    --no-cleanup, --no-date, --no-dry-run, --no-edit, --no-file, --no-fixup, --no-gpg-sign,
+    --no-include, --no-interactive, --no-long, --no-message, --no-null, --no-only, --no-patch,
+    --no-pathspec-file-nul, --no-pathspec-from-file, --no-porcelain, --no-post-rewrite,
+    --no-quiet, --no-reedit-message, --no-reset-author, --no-reuse-message, --no-short,
+    --no-signoff, --no-squash, --no-status, --no-template, --no-trailer, --no-untracked-files,
+    --no-verbose, --no-verify, --null, --only, --patch, --pathspec-file-nul,
+    --pathspec-from-file, --porcelain, --post-rewrite, --quiet, --reedit-message,
+    --reset-author, --reuse-message, --short, --signoff, --squash, --status, --template,
+    --trailer, --unified, --untracked-files, --verbose, --verify]

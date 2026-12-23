@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/lukassto/zaslon/internal/decode"
+	"github.com/lukassto/zaslon/internal/longopts"
 )
 
 // deps is what rule factories need to build a rule: the config, the lists in
@@ -20,6 +21,8 @@ type deps struct {
 	now     func() time.Time
 	// decoder is built on first use: only a command with non-ASCII text needs it.
 	decoder *lazyDecoder
+	// abbrev expands abbreviated long options, shared by all rules.
+	abbrev *longopts.Resolver
 }
 
 // scoped returns deps whose lists are the shared ones overlaid with local.

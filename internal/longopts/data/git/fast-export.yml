@@ -1,0 +1,9 @@
+version: 1
+options: [--anonymize, --anonymize-map, --data, --export-marks, --fake-missing-tagger, --full-tree,
+    --import-marks, --import-marks-if-exists, --mark-tags, --no-anonymize, --no-data,
+    --no-export-marks, --no-fake-missing-tagger, --no-full-tree, --no-import-marks,
+    --no-import-marks-if-exists, --no-mark-tags, --no-progress, --no-reencode,
+    --no-reference-excluded-parents, --no-refspec, --no-show-original-ids, --no-signed-commits,
+    --no-signed-tags, --no-tag-of-filtered-object, --no-use-done-feature, --progress,
+    --reencode, --reference-excluded-parents, --refspec, --show-original-ids, --signed-commits,
+    --signed-tags, --tag-of-filtered-object, --use-done-feature]

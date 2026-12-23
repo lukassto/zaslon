@@ -1,0 +1,8 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of unshare from
+# util-linux (unshare(1)).
+version: 1
+common: [--boottime, --cgroup, --fork, --help, --ipc, --keep-caps, --kill-child, --load-interp,
+    --map-auto, --map-current-user, --map-group, --map-root-user, --map-user, --monotonic,
+    --mount, --mount-proc, --net, --pid, --propagation, --root, --setgroups, --time, --user,
+    --uts, --version, --wd]

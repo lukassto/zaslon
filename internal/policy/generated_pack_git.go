@@ -31,7 +31,7 @@ func generatedPackGit() PackFile {
 				FlagsAny:      []string{"@force_flags"},
 				OperandsAny:   []string{"@protected_refs", "HEAD:main", "HEAD:master", "HEAD:*main", "HEAD:*master"},
 				Examples: Examples{
-					Match:    []string{"git push --force origin main", "git push -f origin master", "git push --force-with-lease origin main", "git -C /tmp/x push --force origin main", "git push -f origin HEAD:main", "git push --force origin release/1.2", "git push --force origin staging", "git push --force-with-lease origin next"},
+					Match:    []string{"git push --force origin main", "git push -f origin master", "git push --force-with-lease origin main", "git -C /tmp/x push --force origin main", "git push -f origin HEAD:main", "git push --force origin release/1.2", "git push --force origin staging", "git push --force-with-lease origin next", "git push --forc origin main", "git push --force-with-lea origin main"},
 					NotMatch: []string{"git push origin main", "git push --force-with-lease origin feature/login", "git push -u origin feature/x", "git push --force origin staging-fix", "git push --force origin next-gen-ui", "git status"},
 				},
 			},
@@ -125,8 +125,8 @@ func generatedPackGit() PackFile {
 				ValueFlags:  []string{"@global_value_flags"},
 				FlagsAny:    []string{"--delete", "-d", "--prune"},
 				Examples: Examples{
-					Match:    []string{"git push origin --delete feature/old", "git push -d origin v1.0"},
-					NotMatch: []string{"git push origin feature/x"},
+					Match:    []string{"git push origin --delete feature/old", "git push -d origin v1.0", "git push origin --delet feature/old"},
+					NotMatch: []string{"git push origin feature/x", "git push --dry-r origin feature/x"},
 				},
 			},
 			{
@@ -256,7 +256,7 @@ func generatedPackGit() PackFile {
 					Note:          "stashed with git stash push -u, so git stash pop brings the changes back",
 				},
 				Examples: Examples{
-					Match:    []string{"git reset --hard HEAD~1", "git reset --hard origin/main", "git -C repo reset --merge"},
+					Match:    []string{"git reset --hard HEAD~1", "git reset --hard origin/main", "git -C repo reset --merge", "git reset --har HEAD~1"},
 					NotMatch: []string{"git reset --soft HEAD~1", "git reset HEAD file.txt"},
 				},
 			},
@@ -283,8 +283,8 @@ func generatedPackGit() PackFile {
 					Note:          "stashed with git stash push -u (tracked changes too), so git stash pop brings the files back",
 				},
 				Examples: Examples{
-					Match:    []string{"git clean -fd", "git clean -fdx", "git clean --force"},
-					NotMatch: []string{"git clean -n", "git clean -nfd"},
+					Match:    []string{"git clean -fd", "git clean -fdx", "git clean --force", "git clean -d --forc"},
+					NotMatch: []string{"git clean -n", "git clean -nfd", "git clean -f --dry-r"},
 				},
 			},
 			{
@@ -647,7 +647,7 @@ func generatedPackGit() PackFile {
 				ValueFlags:    []string{"@global_value_flags"},
 				FlagsAny:      []string{"--no-verify", "-n", "--no-gpg-sign"},
 				Examples: Examples{
-					Match:    []string{"git commit --no-verify -m wip", "git commit -n -m wip"},
+					Match:    []string{"git commit --no-verify -m wip", "git commit -n -m wip", "git commit --no-verif -m wip"},
 					NotMatch: []string{"git commit -m wip", "git commit -am wip"},
 				},
 			},
@@ -662,7 +662,7 @@ func generatedPackGit() PackFile {
 				ValueFlags:  []string{"@global_value_flags"},
 				FlagsAny:    []string{"--no-verify"},
 				Examples: Examples{
-					Match:    []string{"git push --no-verify origin feature/x"},
+					Match:    []string{"git push --no-verify origin feature/x", "git push --no-verif origin feature/x"},
 					NotMatch: []string{"git push origin feature/x"},
 				},
 			},

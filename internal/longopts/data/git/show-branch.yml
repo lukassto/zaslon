@@ -1,0 +1,5 @@
+version: 1
+options: [--all, --color, --current, --date-order, --independent, --list, --merge-base, --more,
+    --name, --no-all, --no-color, --no-current, --no-independent, --no-list, --no-merge-base,
+    --no-more, --no-name, --no-remotes, --no-sha1-name, --no-sparse, --no-topics, --reflog,
+    --remotes, --sha1-name, --sparse, --topics, --topo-order]

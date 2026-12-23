@@ -1,0 +1,10 @@
+version: 1
+options: [--add, --all, --append, --blob, --bool, --bool-or-int, --bool-or-str, --comment, --default,
+    --edit, --expiry-date, --file, --fixed-value, --get, --get-all, --get-color,
+    --get-colorbool, --get-regexp, --get-urlmatch, --global, --includes, --int, --list, --local,
+    --name-only, --no-all, --no-append, --no-blob, --no-comment, --no-default, --no-file,
+    --no-fixed-value, --no-global, --no-includes, --no-local, --no-name-only, --no-null,
+    --no-regexp, --no-show-names, --no-show-origin, --no-show-scope, --no-system, --no-type,
+    --no-url, --no-value, --no-worktree, --null, --path, --regexp, --remove-section,
+    --rename-section, --replace-all, --show-names, --show-origin, --show-scope, --system,
+    --type, --unset, --unset-all, --url, --value, --worktree]

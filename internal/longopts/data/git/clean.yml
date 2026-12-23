@@ -1,0 +1,3 @@
+version: 1
+options: [--dry-run, --exclude, --force, --interactive, --no-dry-run, --no-force, --no-interactive,
+    --no-quiet, --quiet]

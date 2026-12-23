@@ -1,0 +1,2 @@
+version: 1
+options: [--mailmap-blob, --mailmap-file, --no-mailmap-blob, --no-mailmap-file, --no-stdin, --stdin]

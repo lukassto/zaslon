@@ -1,0 +1,5 @@
+version: 1
+options: [--access-hook, --base-path, --base-path-relaxed, --detach, --export-all, --group, --inetd,
+    --init-timeout, --interpolated-path, --listen, --log-destination, --max-connections,
+    --pid-file, --port, --reuseaddr, --strict-paths, --syslog, --timeout, --user, --user-path,
+    --verbose]

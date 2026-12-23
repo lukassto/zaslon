@@ -1,0 +1,4 @@
+version: 1
+options: [--annotate, --branch, --debug, --gpg-sign, --help, --ignore-joins, --message, --no-annotate,
+    --no-gpg-sign, --no-ignore-joins, --no-onto, --no-prefix, --no-rejoin, --no-squash, --onto,
+    --prefix, --quiet, --rejoin, --squash]

@@ -1,0 +1,2 @@
+version: 1
+options: [--max-depth, --no-recursive, --no-show-trees, --recursive, --show-trees]

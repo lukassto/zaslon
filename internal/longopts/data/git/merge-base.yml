@@ -1,0 +1,2 @@
+version: 1
+options: [--all, --fork-point, --independent, --is-ancestor, --no-all, --octopus]

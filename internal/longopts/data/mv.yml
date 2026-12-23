@@ -1,0 +1,7 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU mv, from the
+# GNU coreutils manual (mv invocation).
+version: 1
+common: [--backup, --context, --debug, --exchange, --force, --help, --interactive, --no-clobber,
+    --no-copy, --no-target-directory, --strip-trailing-slashes, --suffix, --target-directory,
+    --update, --verbose, --version]

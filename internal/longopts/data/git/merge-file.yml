@@ -1,0 +1,4 @@
+version: 1
+options: [--diff-algorithm, --diff3, --marker-size, --no-diff3, --no-marker-size, --no-object-id,
+    --no-ours, --no-quiet, --no-stdout, --no-theirs, --no-union, --no-zdiff3, --object-id,
+    --ours, --quiet, --stdout, --theirs, --union, --zdiff3]

@@ -1,0 +1,3 @@
+version: 1
+options: [--allow-unknown-hook-name, --ignore-missing, --no-allow-unknown-hook-name,
+    --no-ignore-missing, --no-show-scope, --no-to-stdin, --show-scope, --to-stdin]

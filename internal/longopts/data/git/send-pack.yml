@@ -1,0 +1,7 @@
+version: 1
+options: [--all, --atomic, --dry-run, --exec, --force, --force-if-includes, --force-with-lease,
+    --helper-status, --mirror, --no-all, --no-atomic, --no-dry-run, --no-exec, --no-force,
+    --no-force-if-includes, --no-force-with-lease, --no-helper-status, --no-mirror,
+    --no-progress, --no-push-option, --no-quiet, --no-receive-pack, --no-remote, --no-signed,
+    --no-stateless-rpc, --no-stdin, --no-thin, --no-verbose, --progress, --push-option, --quiet,
+    --receive-pack, --remote, --signed, --stateless-rpc, --stdin, --thin, --verbose]

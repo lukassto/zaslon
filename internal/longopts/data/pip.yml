@@ -1,0 +1,20 @@
+# Long options of pip, read from pip --help and pip <command> --help of pip 26.0.1. pip parses
+# options with optparse, which accepts an unambiguous abbreviation and refuses an ambiguous one
+# (checked: pip list --form json works, pip install --no-d is 'ambiguous option').
+version: 1
+common: [--abi, --algorithm, --all, --all-releases, --bash, --break-system-packages,
+    --build-constraint, --cache-dir, --cert, --check-build-dependencies, --client-cert,
+    --compile, --config-settings, --constraint, --debug, --dest, --disable-pip-version-check,
+    --dry-run, --editable, --editor, --exclude, --exclude-editable, --exists-action,
+    --extra-index-url, --files, --find-links, --fish, --force-reinstall, --format, --global,
+    --group, --hash, --help, --ignore-installed, --ignore-requires-python, --implementation,
+    --include-editable, --index, --index-url, --isolated, --json, --keyring-provider, --local,
+    --log, --no-binary, --no-build-isolation, --no-cache-dir, --no-clean, --no-color,
+    --no-compile, --no-deps, --no-index, --no-input, --no-verify, --no-warn-conflicts,
+    --no-warn-script-location, --not-required, --only-binary, --only-final, --outdated,
+    --output, --path, --platform, --powershell, --pre, --prefer-binary, --prefix,
+    --progress-bar, --proxy, --python, --python-version, --quiet, --report, --require-hashes,
+    --require-virtualenv, --requirement, --requirements-from-script, --resume-retries,
+    --retries, --root, --root-user-action, --site, --src, --target, --timeout, --trusted-host,
+    --upgrade, --upgrade-strategy, --uploaded-prior-to, --uptodate, --use-deprecated,
+    --use-feature, --user, --verbose, --version, --wheel-dir, --yes, --zsh]

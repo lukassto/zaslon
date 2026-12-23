@@ -1,0 +1,3 @@
+version: 1
+options: [--curl, --folder, --list, --no-curl, --no-folder, --no-list, --no-quiet, --no-verbose,
+    --quiet, --verbose]

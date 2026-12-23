@@ -1,0 +1,7 @@
+version: 1
+options: [--conflict, --create, --detach, --discard-changes, --force, --force-create, --guess,
+    --ignore-other-worktrees, --merge, --no-conflict, --no-create, --no-detach,
+    --no-discard-changes, --no-force, --no-force-create, --no-guess,
+    --no-ignore-other-worktrees, --no-merge, --no-orphan, --no-overwrite-ignore, --no-progress,
+    --no-quiet, --no-recurse-submodules, --no-track, --orphan, --overwrite-ignore, --progress,
+    --quiet, --recurse-submodules, --track]

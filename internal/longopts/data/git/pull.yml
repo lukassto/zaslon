@@ -1,0 +1,16 @@
+version: 1
+options: [--all, --allow-unrelated-histories, --append, --autostash, --cleanup, --commit,
+    --compact-summary, --deepen, --depth, --dry-run, --edit, --ff, --ff-only, --force,
+    --gpg-sign, --ipv4, --ipv6, --jobs, --keep, --log, --negotiation-tip, --no-all,
+    --no-allow-unrelated-histories, --no-append, --no-autostash, --no-cleanup, --no-commit,
+    --no-compact-summary, --no-deepen, --no-depth, --no-dry-run, --no-edit, --no-ff, --no-force,
+    --no-gpg-sign, --no-ipv4, --no-ipv6, --no-jobs, --no-keep, --no-log, --no-negotiation-tip,
+    --no-progress, --no-prune, --no-quiet, --no-rebase, --no-recurse-submodules,
+    --no-server-option, --no-set-upstream, --no-shallow-exclude, --no-shallow-since,
+    --no-show-forced-updates, --no-signoff, --no-squash, --no-stat, --no-strategy,
+    --no-strategy-option, --no-summary, --no-tags, --no-update-shallow, --no-upload-pack,
+    --no-verbose, --no-verify, --no-verify-signatures, --progress, --prune, --quiet, --rebase,
+    --recurse-submodules, --refmap, --server-option, --set-upstream, --shallow-exclude,
+    --shallow-since, --show-forced-updates, --signoff, --squash, --stat, --strategy,
+    --strategy-option, --summary, --tags, --unshallow, --update-shallow, --upload-pack,
+    --verbose, --verify, --verify-signatures]

@@ -1,0 +1,7 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU chown and
+# chgrp, from the GNU coreutils manual (chown invocation, chgrp invocation). --from belongs to
+# chown only, it is kept for both to stay on the strict side.
+version: 1
+common: [--changes, --dereference, --from, --help, --no-dereference, --no-preserve-root,
+    --preserve-root, --quiet, --recursive, --reference, --silent, --verbose, --version]

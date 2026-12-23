@@ -1,0 +1,6 @@
+version: 1
+options: [--aliases, --aliases-for-completion, --all, --config, --config-for-completion,
+    --config-sections-for-completion, --developer-interfaces, --exclude-guides,
+    --external-commands, --guides, --info, --man, --no-aliases, --no-exclude-guides,
+    --no-external-commands, --no-info, --no-man, --no-verbose, --no-web, --user-interfaces,
+    --verbose, --web]

@@ -1,0 +1,2 @@
+version: 1
+options: [--delete, --no-delete, --no-quiet, --no-recurse, --no-short, --quiet, --recurse, --short]

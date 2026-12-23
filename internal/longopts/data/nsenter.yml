@@ -1,0 +1,7 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of nsenter from
+# util-linux (nsenter(1)).
+version: 1
+common: [--all, --cgroup, --env, --follow-context, --help, --ipc, --join-cgroup, --keep-caps,
+    --mount, --net, --no-fork, --pid, --preserve-credentials, --root, --setgid, --setuid,
+    --target, --time, --user, --user-parent, --uts, --version, --wd]

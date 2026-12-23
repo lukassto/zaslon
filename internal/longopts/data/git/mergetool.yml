@@ -1,0 +1,2 @@
+version: 1
+options: [--gui, --no-gui, --no-prompt, --prompt, --tool, --tool-help]

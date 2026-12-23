@@ -1,0 +1,5 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU truncate,
+# from the GNU coreutils manual (truncate invocation).
+version: 1
+common: [--help, --io-blocks, --no-create, --reference, --size, --version]

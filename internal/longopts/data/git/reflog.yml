@@ -1,0 +1,4 @@
+version: 1
+options: [--all, --dry-run, --expire, --expire-unreachable, --no-all, --no-dry-run, --no-rewrite,
+    --no-single-worktree, --no-stale-fix, --no-updateref, --no-verbose, --rewrite,
+    --single-worktree, --stale-fix, --updateref, --verbose]

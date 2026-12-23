@@ -1,0 +1,9 @@
+version: 1
+options: [--all, --atomic, --branches, --delete, --dry-run, --exec, --follow-tags, --force,
+    --force-if-includes, --force-with-lease, --ipv4, --ipv6, --mirror, --no-all, --no-atomic,
+    --no-branches, --no-delete, --no-dry-run, --no-exec, --no-follow-tags, --no-force,
+    --no-force-if-includes, --no-force-with-lease, --no-mirror, --no-porcelain, --no-progress,
+    --no-prune, --no-push-option, --no-quiet, --no-receive-pack, --no-recurse-submodules,
+    --no-repo, --no-set-upstream, --no-signed, --no-tags, --no-thin, --no-verbose, --no-verify,
+    --porcelain, --progress, --prune, --push-option, --quiet, --receive-pack,
+    --recurse-submodules, --repo, --set-upstream, --signed, --tags, --thin, --verbose, --verify]

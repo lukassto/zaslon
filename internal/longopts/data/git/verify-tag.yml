@@ -1,0 +1,2 @@
+version: 1
+options: [--format, --no-format, --no-raw, --no-verbose, --raw, --verbose]

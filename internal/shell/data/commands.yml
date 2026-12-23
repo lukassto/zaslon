@@ -119,6 +119,14 @@ option_exec:
   - commands: [git]
     options: [--output]
     value: write_path
+  # The programs that fetch, clone, ls-remote and archive start on the other
+  # end (--upload-pack), that push starts there (--receive-pack, --exec) and that
+  # rebase runs after each commit (--exec), written from git-fetch(1),
+  # git-push(1) and git-rebase(1). Abbreviations are read through the table of
+  # internal/longopts.
+  - commands: [git]
+    options: [--upload-pack, --receive-pack, --exec]
+    value: shell
   - commands: [curl]
     options: [-o, --output]
     value: write_path

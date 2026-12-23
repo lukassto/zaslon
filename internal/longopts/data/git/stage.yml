@@ -1,0 +1,9 @@
+version: 1
+options: [--all, --auto-advance, --chmod, --dry-run, --edit, --force, --ignore-errors,
+    --ignore-missing, --ignore-removal, --intent-to-add, --inter-hunk-context, --interactive,
+    --no-all, --no-auto-advance, --no-chmod, --no-dry-run, --no-edit, --no-force,
+    --no-ignore-errors, --no-ignore-missing, --no-ignore-removal, --no-intent-to-add,
+    --no-interactive, --no-patch, --no-pathspec-file-nul, --no-pathspec-from-file, --no-refresh,
+    --no-renormalize, --no-sparse, --no-update, --no-verbose, --no-warn-embedded-repo, --patch,
+    --pathspec-file-nul, --pathspec-from-file, --refresh, --renormalize, --sparse, --unified,
+    --update, --verbose, --warn-embedded-repo]

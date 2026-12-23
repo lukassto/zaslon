@@ -40,8 +40,9 @@ packages:
   internal/auth:      {layer: leaf, may_import: []}
   internal/grant:     {layer: leaf, may_import: [internal/migrate, internal/slashpath]}
   internal/presence:  {layer: leaf, may_import: []}
-  internal/shell:     {layer: leaf, may_import: []}
+  internal/shell:     {layer: leaf, may_import: [internal/longopts]}
   internal/decode:    {layer: base, may_import: []}
+  internal/longopts:  {layer: base, may_import: []}
   internal/secrets:   {layer: leaf, may_import: [internal/decode]}
   internal/fingerprint: {layer: leaf, may_import: [internal/decode]}
   internal/taint:     {layer: leaf, may_import: [internal/slashpath]}
@@ -63,7 +64,7 @@ packages:
   internal/toolclass: {layer: domain, may_import: [internal/migrate]}
   internal/audit:     {layer: domain, may_import: [internal/taint]}
   internal/messages:  {layer: domain, may_import: [internal/hook]}
-  internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/fakesecret, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
+  internal/policy:    {layer: policy, may_import: [internal/blast, internal/ctxfacts, internal/decode, internal/fakesecret, internal/longopts, internal/migrate, internal/secrets, internal/semver, internal/shell, internal/slashpath, internal/taint]}
   internal/app:
     layer: app
     may_import: [internal/approval, internal/audit, internal/blast, internal/canary, internal/decode, internal/fingerprint, internal/grant, internal/hook, internal/mcp, internal/mcphost, internal/messages, internal/policy, internal/secrets, internal/shell, internal/slashpath, internal/taint, internal/toolclass, internal/untrusted]

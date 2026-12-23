@@ -1,0 +1,14 @@
+# Long options of git. The table of each command is the file git/<command>.yml, read when the
+# command is met. Generated with git 2.54.0 from the option tables git itself builds for each
+# command (git <cmd> --git-completion-helper-all) and from the usage of git <cmd> -h and git <cmd>
+# <subcommand> -h, which also lists the options of the shell-script commands and of the nested
+# subcommands (config, stash, worktree, ...). Negations are listed as git prints them. git matches
+# an abbreviation against the names of the command (parse_long_opt in parse-options.c); global
+# options before the command name are compared in full, so they are not listed here. A command
+# that git does not list (an alias) is not expanded. Regenerate: run the two git commands above
+# for every name of git --list-cmds=main,nohelpers and keep the long options.
+version: 1
+# git answers --help for every command before it reads the options of the command.
+common: [--help]
+global_value_options: [-C, -c, --git-dir, --work-tree, --namespace, --exec-path, --super-prefix, --config-env]
+commands_dir: git

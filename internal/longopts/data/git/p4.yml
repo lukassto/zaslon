@@ -1,0 +1,2 @@
+version: 1
+options: [--git-completion-helper-all, --git-dir, --help, --origin, --verbose]

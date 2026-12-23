@@ -1,0 +1,3 @@
+version: 1
+options: [--cone, --no-cone, --no-rules-file, --no-sparse-index, --rules-file, --skip-checks,
+    --sparse-index, --stdin]

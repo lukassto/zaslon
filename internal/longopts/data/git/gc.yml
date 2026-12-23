@@ -1,0 +1,5 @@
+version: 1
+options: [--aggressive, --auto, --cruft, --detach, --expire-to, --force, --keep-largest-pack,
+    --max-cruft-size, --no-aggressive, --no-auto, --no-cruft, --no-detach, --no-expire-to,
+    --no-force, --no-keep-largest-pack, --no-prune, --no-quiet, --no-skip-foreground-tasks,
+    --prune, --quiet, --skip-foreground-tasks]

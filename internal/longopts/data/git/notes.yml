@@ -1,0 +1,6 @@
+version: 1
+options: [--abort, --allow-empty, --commit, --dry-run, --edit, --file, --for-rewrite, --force,
+    --ignore-missing, --message, --no-allow-empty, --no-dry-run, --no-edit, --no-for-rewrite,
+    --no-force, --no-ignore-missing, --no-quiet, --no-ref, --no-separator, --no-stdin,
+    --no-strategy, --no-stripspace, --no-verbose, --quiet, --reedit-message, --ref,
+    --reuse-message, --separator, --stdin, --strategy, --stripspace, --verbose]

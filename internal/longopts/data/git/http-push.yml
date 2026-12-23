@@ -1,0 +1,2 @@
+version: 1
+options: [--all, --dry-run, --force, --verbose]

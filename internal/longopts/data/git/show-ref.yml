@@ -1,0 +1,4 @@
+version: 1
+options: [--abbrev, --branches, --dereference, --exclude-existing, --exists, --hash, --head, --heads,
+    --no-abbrev, --no-branches, --no-dereference, --no-exists, --no-hash, --no-head, --no-heads,
+    --no-quiet, --no-tags, --no-verify, --quiet, --tags, --verify]

@@ -1,0 +1,3 @@
+version: 1
+options: [--encoding, --inbody-headers, --message-id, --no-inbody-headers, --no-message-id,
+    --no-scissors, --quoted-cr, --scissors]

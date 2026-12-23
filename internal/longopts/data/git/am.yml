@@ -1,0 +1,12 @@
+version: 1
+options: [--3way, --abort, --allow-empty, --binary, --committer-date-is-author-date, --continue,
+    --directory, --empty, --exclude, --gpg-sign, --ignore-date, --ignore-space-change,
+    --ignore-whitespace, --include, --interactive, --keep, --keep-cr, --keep-non-patch,
+    --message-id, --no-3way, --no-binary, --no-committer-date-is-author-date, --no-directory,
+    --no-exclude, --no-gpg-sign, --no-ignore-date, --no-ignore-space-change,
+    --no-ignore-whitespace, --no-include, --no-interactive, --no-keep, --no-keep-cr,
+    --no-keep-non-patch, --no-message-id, --no-patch-format, --no-quiet, --no-rebasing,
+    --no-reject, --no-rerere-autoupdate, --no-resolvemsg, --no-scissors, --no-signoff,
+    --no-utf8, --no-verify, --no-whitespace, --patch-format, --quiet, --quit, --quoted-cr,
+    --rebasing, --reject, --rerere-autoupdate, --resolved, --resolvemsg, --retry, --scissors,
+    --show-current-patch, --signoff, --skip, --utf8, --verify, --whitespace]

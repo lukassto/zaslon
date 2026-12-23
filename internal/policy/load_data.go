@@ -3,6 +3,8 @@ package policy
 import (
 	"fmt"
 	"time"
+
+	"github.com/lukassto/zaslon/internal/longopts"
 )
 
 // newDeps loads the shared lists and the access data and builds the models
@@ -13,7 +15,7 @@ func newDeps(cfg *Config, tb *Tables, fs FileSystem, now func() time.Time) (*dep
 	if err != nil {
 		return nil, err
 	}
-	d := &deps{cfg: cfg, lists: lf.Lists, access: ad, fold: fs.CaseInsensitive(), now: now, decoder: &lazyDecoder{}}
+	d := &deps{cfg: cfg, lists: lf.Lists, access: ad, fold: fs.CaseInsensitive(), now: now, decoder: &lazyDecoder{}, abbrev: longopts.NewDefault()}
 	sys, err := d.expand([]string{"@system_dirs"})
 	if err != nil {
 		return nil, err

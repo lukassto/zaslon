@@ -1,0 +1,16 @@
+version: 1
+options: [--all, --append, --atomic, --auto, --auto-gc, --auto-maintenance, --deepen, --depth,
+    --dry-run, --filter, --force, --ipv4, --ipv6, --jobs, --keep, --multiple, --negotiate-only,
+    --negotiation-tip, --no-all, --no-append, --no-atomic, --no-auto-gc, --no-auto-maintenance,
+    --no-deepen, --no-depth, --no-dry-run, --no-filter, --no-force, --no-jobs, --no-keep,
+    --no-multiple, --no-negotiate-only, --no-negotiation-tip, --no-porcelain, --no-prefetch,
+    --no-progress, --no-prune, --no-prune-tags, --no-quiet, --no-recurse-submodules,
+    --no-recurse-submodules-default, --no-server-option, --no-set-upstream,
+    --no-shallow-exclude, --no-shallow-since, --no-show-forced-updates, --no-stdin,
+    --no-submodule-prefix, --no-tags, --no-update-head-ok, --no-update-shallow,
+    --no-upload-pack, --no-verbose, --no-write-commit-graph, --no-write-fetch-head, --porcelain,
+    --prefetch, --progress, --prune, --prune-tags, --quiet, --recurse-submodules,
+    --recurse-submodules-default, --refetch, --refmap, --server-option, --set-upstream,
+    --shallow-exclude, --shallow-since, --show-forced-updates, --stdin, --submodule-prefix,
+    --tags, --unshallow, --update-head-ok, --update-shallow, --upload-pack, --verbose,
+    --write-commit-graph, --write-fetch-head]

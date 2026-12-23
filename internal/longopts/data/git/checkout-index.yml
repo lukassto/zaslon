@@ -1,0 +1,4 @@
+version: 1
+options: [--all, --create, --force, --ignore-skip-worktree-bits, --index, --no-all, --no-create,
+    --no-force, --no-ignore-skip-worktree-bits, --no-index, --no-prefix, --no-quiet, --no-stdin,
+    --no-temp, --prefix, --quiet, --stage, --stdin, --temp]

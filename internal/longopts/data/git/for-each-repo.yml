@@ -1,0 +1,2 @@
+version: 1
+options: [--config, --keep-going, --no-config, --no-keep-going]

@@ -1,0 +1,3 @@
+version: 1
+options: [--index, --no-index, --no-non-matching, --no-quiet, --no-stdin, --no-verbose,
+    --non-matching, --quiet, --stdin, --verbose]

@@ -91,6 +91,32 @@ An `argv` rule judges one command after the parser resolved it. Fields that a ru
 | `case_insensitive` | Ignore case in word, flag value and operand patterns. |
 | `categories_any` | Only for a `credential` rule with `check: path`: the rule fires only for catalogue hits of these categories or catalogue rule ids, and never for weak evidence. Built-in packs use it to deny private keys and cloud credentials while a project `.env` stays an ask. Policy files cannot use the kind. |
 
+### Abbreviated long options
+
+Many tools accept an unambiguous abbreviation of a long option: `git push --forc` is read as a force option, `git reset --har` as `--hard`, `rm --recurs` as `--recursive`. A flag in a rule would miss these spellings, so the parser expands an abbreviation before the rule is matched. It looks the spelling up in the long options of the tool, and for git of the sub-command, and replaces it by every option the spelling is a prefix of:
+
+- A spelling that is a prefix of one option is read as that option, with or without `=value`: `--no-verif` is `--no-verify`, `--receive=x` is `--receive-pack=x`.
+- An exact name is never expanded, as the tools do: `--force` stays `--force` although `--force-with-lease` also starts with it.
+- A spelling that is a prefix of several options is read as if the command carried all of them, so a rule for any of them fires: `git push --forc origin main` counts as `--force`, `--force-with-lease` and `--force-if-includes`. A real tool refuses such a spelling as ambiguous, the guard reads it on the strict side. A flag that exists only through an ambiguous spelling never satisfies `flags_none`, so it cannot exempt a command.
+- If the next word is the value of every candidate, it is the value. If a candidate takes no value, the word also stays an operand, so no operand rule loses sight of it.
+- `--` ends the options. Options before the sub-command of git (`git --no-pager push`) and short options are not expanded, because the tools compare them in full.
+- A spelling that is a prefix of no known option is left as written.
+
+The shell analysis uses the same table for the options that start a program (see [options that run programs](#options-that-run-programs)), so `rsync --rs=./wrap`, `tar --to-comm=...` and `git push --receive=...` are followed like their full spellings.
+
+Which tools abbreviate, and their long options, are data in `internal/longopts/data`. `tools.yml` has one entry per tool, with the evidence for it: a run of the tool or the documentation of its parser. The options are one file per tool. For git, `git.yml` names the directory `git/` with one file per git command, generated from git's own option tables (the file says how), and a command file is read only when that command is met. Accepted today:
+
+| Tool | Parser | Evidence |
+|---|---|---|
+| `git` (long options after the command) | parse-options | Checked with git 2.54. |
+| `npm`, `pnpm` | nopt | `pnpm ls --jso` prints JSON. npm up to version 10 expands abbreviations, npm 11 and later answer `Invalid abbreviated flag`, which the guard reads on the strict side. |
+| `pip`, `pip3` | optparse | `pip list --form json` works, `pip install --no-d` is ambiguous. |
+| `rm`, `mv`, `cp`, `ln`, `chmod`, `chown`, `chgrp`, `shred`, `truncate`, `sed`, `wget`, `mount`, `unshare`, `nsenter` | GNU `getopt_long` | The GNU and util-linux tools on Linux. macOS ships BSD tools without long options, which read the spelling as an error. |
+| `tar`, `gtar`, `bsdtar` | argp, libarchive | `tar --ver` is ambiguous with bsdtar 3.5.3. |
+| `rsync` | popt, `getopt_long` | openrsync accepts abbreviations. rsync 3 with popt could not be checked, it is read as accepting. |
+
+These read the spelling as written and need no expansion: `curl`, `docker`, `podman`, `nerdctl`, `kubectl`, `oc`, `helm`, `gh`, `glab`, `uv`, `cargo`, `yarn` and the Go tools. Each is checked or documented in `tools.yml`. A tool that is in neither group (`bun`, `pipx`, `poetry` and others) is read as written, see [what Zaslon does not stop](../explanation/what-we-do-not-stop.md#gaps-by-design). A table needs to list every long option a rule reads, and a test checks this for git. An option the table does not list can only matter if a real tool maps the spelling to it, and then the real tool also sees any listed option with the same prefix as ambiguous and refuses it.
+
 A value `"@name"` refers to a list. Lists come from a pack's `lists:` section or from the shared lists file, and a pack list hides a shared list of the same name. Patterns use `*` as a wildcard.
 
 ## Content analysis
@@ -239,6 +265,7 @@ Some options start a program of their own: a proxy, a preprocessor, a remote she
 | `rsync` | `-e`, `--rsh` | shell text |
 | `git` | `-c core.sshCommand`, `GIT_SSH_COMMAND` | shell text |
 | `git` | `--output` | a file that is written |
+| `git` | `--upload-pack`, `--receive-pack`, `--exec` (`fetch`, `clone`, `ls-remote`, `push`, `rebase`) | shell text |
 | `zip` | `-TT` | shell text |
 | `tar` | `--to-command` | shell text |
 | `tar` | `--rsh-command`, `-F`, `--info-script`, `--new-volume-script` | a program |

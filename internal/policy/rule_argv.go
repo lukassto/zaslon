@@ -56,7 +56,7 @@ func styleOf(spec *RuleSpec, d *deps) (argvStyle, error) {
 	if err != nil {
 		return argvStyle{}, err
 	}
-	return argvStyle{valueFlags: vf, singleDashLong: spec.SingleDashLong}, nil
+	return argvStyle{valueFlags: vf, singleDashLong: spec.SingleDashLong, abbrev: d.abbrev}, nil
 }
 
 // Evaluate implements [Rule].

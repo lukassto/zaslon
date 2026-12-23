@@ -1,0 +1,3 @@
+version: 1
+options: [--committer, --email, --group, --no-committer, --no-email, --no-group, --no-numbered,
+    --no-summary, --numbered, --pretty, --summary]

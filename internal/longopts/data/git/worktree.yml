@@ -1,0 +1,5 @@
+version: 1
+options: [--checkout, --detach, --dry-run, --expire, --force, --guess-remote, --lock, --no-checkout,
+    --no-detach, --no-dry-run, --no-expire, --no-force, --no-guess-remote, --no-lock,
+    --no-orphan, --no-porcelain, --no-quiet, --no-reason, --no-relative-paths, --no-track,
+    --no-verbose, --orphan, --porcelain, --quiet, --reason, --relative-paths, --track, --verbose]

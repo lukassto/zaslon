@@ -1,0 +1,5 @@
+version: 1
+options: [--clear-decorations, --decorate, --decorate-refs, --decorate-refs-exclude,
+    --i-still-use-this, --mailmap, --no-decorate, --no-decorate-refs,
+    --no-decorate-refs-exclude, --no-i-still-use-this, --no-mailmap, --no-quiet, --no-source,
+    --no-use-mailmap, --quiet, --source, --use-mailmap]
