@@ -164,3 +164,57 @@ func TestContextIgnoredDirIsNotDirty(t *testing.T) {
 		t.Errorf("rm -rf of an untracked, not ignored directory = %q, want ask", got)
 	}
 }
+
+// TestBranchDeleteEndToEnd runs the real hook against a repository: a forced
+// delete passes only when every commit of the branch is on another ref.
+func TestBranchDeleteEndToEnd(t *testing.T) {
+	s := contextRepo(t)
+	commit := func(name string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(s.project, name), []byte(name), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, s.project, "add", name)
+		gitIn(t, s.project, "commit", "-q", "-m", name)
+	}
+	gitIn(t, s.project, "switch", "-q", "-c", "merged")
+	commit("m")
+	gitIn(t, s.project, "switch", "-q", "main")
+	gitIn(t, s.project, "merge", "-q", "--ff-only", "merged")
+	gitIn(t, s.project, "switch", "-q", "-c", "work")
+	commit("w1")
+	commit("w2")
+	gitIn(t, s.project, "switch", "-q", "main")
+
+	verdict := func(command string) string {
+		t.Helper()
+		out, _, _ := s.run(t, s.bash(command), "hook", "pre")
+		if strings.TrimSpace(out) == "" {
+			return ""
+		}
+		return decision(t, out)
+	}
+	for command, want := range map[string]string{
+		"git branch -D merged":               "",
+		"git branch -d -f merged":            "",
+		"git branch --delete --force merged": "",
+		"git branch -fd work":                "ask",
+		"git branch -d --force work":         "ask",
+		"git branch --delete -f work":        "ask",
+		"git branch work -d -f":              "ask",
+		"git branch -d merged":               "",
+		"git branch -D work":                 "ask",
+		"git branch -D merged work":          "ask",
+		"git branch -D main":                 "ask",
+		"git branch -D missing":              "ask",
+		"git branch -D $B":                   "ask",
+	} {
+		if got := verdict(command); got != want {
+			t.Errorf("%q = %q, want %q", command, got, want)
+		}
+	}
+	out, _, _ := s.run(t, "", "explain", "git branch -D work")
+	if !strings.Contains(out, "Commits on no other ref: 2") {
+		t.Errorf("explain does not show the lost commits:\n%s", out)
+	}
+}

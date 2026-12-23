@@ -16,7 +16,7 @@ type argvRule struct {
 }
 
 func argvPlaceholders() []string {
-	return []string{"cmd", "path", "host", "arg", "verb", "tool", "count", "branch", "kube", "profile"}
+	return []string{"cmd", "path", "host", "arg", "verb", "tool", "count", "branch", "kube", "profile", "unmerged", "overwritten"}
 }
 
 func buildArgvRule(spec *RuleSpec, d *deps) (Rule, error) {

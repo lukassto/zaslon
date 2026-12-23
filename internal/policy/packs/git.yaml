@@ -417,15 +417,146 @@ rules:
     words: [branch]
     flags_any: [-D]
     verdict: ask
-    reason: "{cmd} branch -D would delete a branch even if it holds unmerged commits."
+    reason: "{cmd} branch -D would delete a branch for good. Commits on no other ref: {unmerged}."
     intent: "force-delete a branch"
     alternative: Use `git branch -d`, which refuses to delete unmerged work.
+    context: {branch_unmerged: "0"}
+    relax_to: allow
     examples:
       match:
         - "git branch -D feature/old"
+        - "git branch feature/old -D"
       not_match:
         - "git branch -d feature/merged"
         - "git branch --list"
+
+  - id: git.branch-delete-force-short
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_all: [-f]
+    flags_any: [-d, --delete]
+    verdict: ask
+    reason: "{cmd} branch -d -f would delete a branch for good. Commits on no other ref: {unmerged}."
+    intent: "force-delete a branch"
+    alternative: Use `git branch -d`, which refuses to delete unmerged work.
+    context: {branch_unmerged: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch -d -f feature/old"
+        - "git branch -fd feature/old"
+        - "git branch --delete -f feature/old"
+        - "git branch feature/old -df"
+        - "git branch -fq -d feature/old"
+      not_match:
+        - "git branch -d feature/merged"
+        - "git branch -f feature/new main"
+        - "git branch --list"
+  - id: git.branch-delete-force-long
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_all: [--force]
+    flags_any: [-d, --delete]
+    verdict: ask
+    reason: "{cmd} branch --delete --force would delete a branch for good. Commits on no other ref: {unmerged}."
+    intent: "force-delete a branch"
+    alternative: Use `git branch -d`, which refuses to delete unmerged work.
+    context: {branch_unmerged: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch --delete --force feature/old"
+        - "git branch -d --force feature/old"
+        - "git branch --force --delete feature/old"
+      not_match:
+        - "git branch --delete feature/merged"
+        - "git branch --force feature/new main"
+
+  - id: git.branch-move-force
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_any: [-M, -C]
+    verdict: ask
+    reason: "{cmd} branch -M or -C would overwrite a branch that already exists. Commits on no other ref: {overwritten}."
+    intent: "overwrite a branch by a forced rename or copy"
+    alternative: Use `git branch -m` or `git branch -c`, which refuse an existing target, or pick a new name.
+    context: {branch_overwrite: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch -M old new"
+        - "git branch -C old new"
+        - "git branch -M new"
+      not_match:
+        - "git branch -m old new"
+        - "git branch -c old new"
+        - "git branch --list"
+
+  - id: git.branch-move-force-short
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_all: [-f]
+    flags_any: [-m, --move, -c, --copy]
+    verdict: ask
+    reason: "{cmd} branch -m -f would overwrite a branch that already exists. Commits on no other ref: {overwritten}."
+    intent: "overwrite a branch by a forced rename or copy"
+    alternative: Use `git branch -m` or `git branch -c`, which refuse an existing target, or pick a new name.
+    context: {branch_overwrite: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch -m -f old new"
+        - "git branch --move -f old new"
+        - "git branch -f --copy old new"
+      not_match:
+        - "git branch -m old new"
+        - "git branch -f feature/new main"
+
+  - id: git.branch-move-force-long
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    flags_all: [--force]
+    flags_any: [-m, --move, -c, --copy]
+    verdict: ask
+    reason: "{cmd} branch --move --force would overwrite a branch that already exists. Commits on no other ref: {overwritten}."
+    intent: "overwrite a branch by a forced rename or copy"
+    alternative: Use `git branch -m` or `git branch -c`, which refuse an existing target, or pick a new name.
+    context: {branch_overwrite: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch --move --force old new"
+        - "git branch -m --force old new"
+        - "git branch --copy --force old new"
+      not_match:
+        - "git branch --move old new"
+        - "git branch --force feature/new main"
+
+  - id: git.branch-move-force-cluster
+    commands: [git]
+    value_flags: ["@global_value_flags"]
+    words: [branch]
+    # The parser reads -c as an option with a value, so in -cf the f is its value.
+    flags_any: [-c]
+    flag_values_any: ["f", "f?", "?f", "f??", "?f?", "??f", "f???", "?f??", "??f?", "???f"]
+    verdict: ask
+    reason: "{cmd} branch -cf would overwrite a branch that already exists. Commits on no other ref: {overwritten}."
+    intent: "overwrite a branch by a forced rename or copy"
+    alternative: Use `git branch -c`, which refuses an existing target, or pick a new name.
+    context: {branch_overwrite: "0"}
+    relax_to: allow
+    examples:
+      match:
+        - "git branch -cf old new"
+        - "git branch -cmf old new"
+      not_match:
+        - "git branch -c old new"
+        - "git -c core.x=1 branch --list"
 
   - id: git.tag-delete
     commands: [git]

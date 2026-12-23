@@ -68,6 +68,10 @@ func ctxFactOf(placeholder string) string {
 		return ctxfacts.FactDirtyFiles
 	case "branch":
 		return ctxfacts.FactBranchProtected
+	case "unmerged":
+		return ctxfacts.FactBranchUnmerged
+	case "overwritten":
+		return ctxfacts.FactBranchOverwrite
 	case "kube":
 		return ctxfacts.FactKubeProd
 	case "profile":

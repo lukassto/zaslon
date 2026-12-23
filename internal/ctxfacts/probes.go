@@ -38,6 +38,10 @@ func (p *Probes) Probe(ctx context.Context, fact string, req Request, s Settings
 		return p.branch(req, s)
 	case FactDirtyFiles:
 		return p.dirty(ctx, req, s)
+	case FactBranchUnmerged:
+		return p.branchUnmerged(ctx, req, s)
+	case FactBranchOverwrite:
+		return p.branchOverwrite(ctx, req, s)
 	case FactSSH:
 		return Value{Known: true, Bool: p.anySet(s.SSHVars)}
 	case FactRoot:
