@@ -5,3 +5,6 @@ trustPolicy: no-downgrade
 blockExoticSubdeps: true
 strictDepBuilds: true
 saveExact: true
+# Security fix for a transitive build-time dependency (svgo, through css-select, pulls css-what 7).
+overrides:
+  "css-what@<8.1.0": "8.1.0"
