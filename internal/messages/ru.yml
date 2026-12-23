@@ -794,6 +794,8 @@ rule.selfprotect.zaslon-canary-check.intent: "выполнить zaslon canary c
 rule.selfprotect.zaslon-canary-check.reason: "`zaslon canary check` показывает, где размещены приманки с ложными учётными данными, и агент мог бы их обойти. Выполнять её должен человек вне сессии агента."
 rule.selfprotect.zaslon-taint-clear.intent: "сбросить состояние taint из сессии агента"
 rule.selfprotect.zaslon-taint-clear.reason: "`zaslon taint clear` снимает с сессии отметку о недоверенном содержимом и отменила бы дополнительные проверки, которые защита применяет после внешнего содержимого. Выполнять её должен человек вне сессии агента."
+rule.selfprotect.zaslon-taint-release.intent: "выдать из сессии агента допуск для вызова, задержанного из-за taint"
+rule.selfprotect.zaslon-taint-release.reason: "`zaslon taint release` даёт разовый допуск одному вызову, который taint сессии задержал. Выполнять её должен человек вне сессии агента."
 rule.selfprotect.ui-instance-file.intent: "прочитать или изменить запись об экземпляре дашборда {path}"
 rule.selfprotect.ui-instance-file.reason: "{cmd} обратилась бы к {path}, где хранится секрет работающего дашборда. Дашбордом пользуется человек, агент нет."
 rule.selfprotect.ui-launch-file.intent: "прочитать или изменить ссылку запуска дашборда {path}"
