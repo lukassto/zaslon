@@ -32,6 +32,7 @@ const (
 type GrantStore interface {
 	GrantSource
 	Add(n grant.New, now time.Time) (grant.Grant, error)
+	AddCommand(n grant.NewCommand, now time.Time) (grant.Grant, error)
 	Revoke(id string) (grant.Grant, error)
 	Prune(now time.Time) (int, error)
 }
@@ -59,6 +60,9 @@ type GrantService struct {
 	Audit AuditSink
 	Msg   messages.Messages
 	Now   func() time.Time
+	// RuleOK says whether a command grant may lower the ask of a rule. Nil
+	// refuses every rule, so a service without it creates no command grant.
+	RuleOK func(rule string) bool
 }
 
 // PathGrantRequest is what a person asks for.
@@ -79,6 +83,13 @@ type GrantPlan struct {
 	Forever bool
 	// Rules are the rules the grant will relax.
 	Rules []string
+	// Kind is empty for a path grant and [grant.KindCommand] for a command
+	// grant. Such a plan has the project in Scope, no Globs, and the Pattern
+	// (a shape, or with Exact one command) and the one Rule it lowers.
+	Kind    string
+	Pattern string
+	Exact   bool
+	Rule    string
 
 	confirmed bool
 }
@@ -116,7 +127,7 @@ func (s GrantService) ConfirmForever(plan GrantPlan, p Prompter) (GrantPlan, err
 		return plan, ErrGrantNeedsTerminal
 	}
 	scope := plan.Scope.Dir
-	first, ok := p.Ask(s.Msg.Text("app.grant.forever_first", "scope", scope, "globs", strings.Join(plan.Globs, " ")))
+	first, ok := p.Ask(s.foreverQuestion(plan))
 	if !ok || !slices.Contains([]string{"y", "yes"}, strings.ToLower(strings.TrimSpace(first))) {
 		return plan, ErrGrantNotConfirmed
 	}
@@ -134,12 +145,28 @@ func (s GrantService) Commit(plan GrantPlan) (grant.Grant, error) {
 	if plan.Forever && !plan.confirmed {
 		return grant.Grant{}, ErrGrantNotConfirmed
 	}
-	g, err := s.Store.Add(grant.New{Scope: plan.Scope, Globs: plan.Globs, TTL: plan.TTL, Forever: plan.Forever}, s.Now())
+	g, err := s.store(plan)
 	if err != nil {
 		return grant.Grant{}, err
 	}
 	s.record(grantMade+g.ID, strings.Join(g.Rules, ","), grantDigest(g))
 	return g, nil
+}
+
+// store writes the grant of a plan, a path grant or a command grant.
+func (s GrantService) store(plan GrantPlan) (grant.Grant, error) {
+	if plan.Kind == grant.KindCommand {
+		return s.Store.AddCommand(grant.NewCommand{Project: plan.Scope, Pattern: plan.Pattern, Exact: plan.Exact, Rule: plan.Rule, TTL: plan.TTL, Forever: plan.Forever}, s.Now())
+	}
+	return s.Store.Add(grant.New{Scope: plan.Scope, Globs: plan.Globs, TTL: plan.TTL, Forever: plan.Forever}, s.Now())
+}
+
+// foreverQuestion is the first question of a forever grant.
+func (s GrantService) foreverQuestion(plan GrantPlan) string {
+	if plan.Kind == grant.KindCommand {
+		return s.Msg.Text("app.grant.forever_first_command", "pattern", plan.Pattern, "rule", plan.Rule, "scope", plan.Scope.Dir)
+	}
+	return s.Msg.Text("app.grant.forever_first", "scope", plan.Scope.Dir, "globs", strings.Join(plan.Globs, " "))
 }
 
 // Revoke removes one grant and records it.
@@ -182,5 +209,8 @@ func (s GrantService) record(reason, rule, digest string) {
 
 // grantDigest is the hash of the scope and the globs of a grant.
 func grantDigest(g grant.Grant) string {
+	if g.IsCommand() {
+		return audit.HashInput([]byte(g.Scope.Dir + "\x00" + g.Pattern))
+	}
 	return audit.HashInput([]byte(g.Scope.Dir + "\x00" + strings.Join(g.Globs, "\x01")))
 }

@@ -337,11 +337,20 @@ func (c doctorCmd) grantsResult(cfg config.Config) doctor.Result {
 	if len(list) == 0 {
 		return c.result(doctor.OK, "zaslon.grants.none")
 	}
-	active := 0
+	active, commands := 0, 0
 	for _, g := range list {
 		if g.Active(c.Now()) {
 			active++
+			if g.IsCommand() {
+				commands++
+			}
 		}
+	}
+	switch {
+	case commands > 0 && cfg.Grant.CommandsEnabled:
+		return c.result(doctor.OK, "zaslon.grants.commands_on", "count", itoa(active), "expired", itoa(len(list)-active), "commands", itoa(commands))
+	case commands > 0:
+		return c.result(doctor.OK, "zaslon.grants.commands_ignored", "count", itoa(active), "expired", itoa(len(list)-active), "commands", itoa(commands))
 	}
 	return c.result(doctor.OK, "zaslon.grants.ok", "count", itoa(active), "expired", itoa(len(list)-active))
 }

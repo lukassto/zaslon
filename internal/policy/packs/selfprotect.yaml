@@ -612,7 +612,8 @@ rules:
         - "sh -c 'echo allow --dir in the docs'"
         - "sh -c \"$X allow list\""
 
-  # `--under` and `--forever` belong to `zaslon grant` only. The rule reads the
+  # `--under` and `--forever` belong to `zaslon grant` only, `--command` and
+  # `--sample` to `zaslon grant` and `zaslon allow`. The rule reads the
   # flags and not the verb, like the release flags above, so a verb that is
   # built at run time (`zaslon $(echo grant) add x --under /work`) is still
   # caught. A grant lets the agent write files that steer later sessions, so
@@ -622,7 +623,7 @@ rules:
     locked: true
     commands: [zaslon]
     single_dash_long: true
-    flags_any: [--under, -under, --forever, -forever]
+    flags_any: [--under, -under, --forever, -forever, --command, -command, --sample, -sample]
     reason: "`zaslon` with {arg} can create an owner grant, which lets the agent write files that steer later sessions without asking. A person must do that outside the agent session."
     intent: "run zaslon with a grant flag from inside an agent session"
     alternative: Ask the user to run the command in their own terminal.
@@ -633,6 +634,7 @@ rules:
         - "zaslon $(echo grant) add docs/*.md --under /work/x --for 2h"
         - "zaslon \"$V\" add .husky/* --under=/work/x --forever"
         - "bash -c 'zaslon grant add docs/*.md --under /work/x'"
+        - "zaslon \"$V\" add --command 'Bash journalctl -u <arg>' --rule network.x"
       not_match:
         - "zaslon grant list"
         - "zaslon explain 'ls'"

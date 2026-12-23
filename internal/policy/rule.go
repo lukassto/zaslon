@@ -30,6 +30,9 @@ type Outcome struct {
 	Caps []string
 	// Locked outcomes cannot be lowered by a user allow.
 	Locked bool
+	// LockedAsk is set by the reduction of a unit when any matched rule that is
+	// locked asks or denies, whichever rule won.
+	LockedAsk bool
 	// Override marks an explicit allow of a user policy.
 	Override bool
 	// RuleID is filled in by the engine.

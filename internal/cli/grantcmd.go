@@ -45,6 +45,8 @@ type grantFlags struct {
 	under   string
 	ttl     time.Duration
 	forever bool
+	// command, sample, rule and project belong to `grant add --command`.
+	command, sample, rule, project string
 }
 
 // parseAdd reads the flags and the globs in any order, so the globs may come
@@ -54,6 +56,10 @@ func (c grantCmd) parseAdd(args []string) (f grantFlags, done bool, code int) {
 	fs.StringVar(&f.under, "under", "", "")
 	fs.DurationVar(&f.ttl, "for", 0, "")
 	fs.BoolVar(&f.forever, "forever", false, "")
+	fs.StringVar(&f.command, "command", "", "")
+	fs.StringVar(&f.sample, "sample", "", "")
+	fs.StringVar(&f.rule, "rule", "", "")
+	fs.StringVar(&f.project, "project", "", "")
 	for {
 		if d, code := c.parse(fs, args, "cli.usage.grant"); d {
 			return f, true, code
@@ -64,7 +70,11 @@ func (c grantCmd) parseAdd(args []string) (f grantFlags, done bool, code int) {
 		f.globs = append(f.globs, fs.Arg(0))
 		args = fs.Args()[1:]
 	}
-	if f.under == "" || len(f.globs) == 0 {
+	if f.command != "" {
+		if f.under != "" || len(f.globs) > 0 {
+			return f, true, c.usageError("cli.usage.grant", "")
+		}
+	} else if f.under == "" || len(f.globs) == 0 || f.sample != "" || f.rule != "" || f.project != "" {
 		return f, true, c.usageError("cli.usage.grant", "")
 	}
 	if f.forever && f.ttl != 0 {
@@ -77,6 +87,9 @@ func (c grantCmd) add(args []string) int {
 	f, done, code := c.parseAdd(args)
 	if done {
 		return code
+	}
+	if f.command != "" {
+		return c.addCommand(f)
 	}
 	cfg := c.guardConfig()
 	if c.refuseAgent("grant", cfg) {
@@ -108,8 +121,13 @@ func (c grantCmd) add(args []string) int {
 // other grant gets the usual yes and the same proof.
 func (c grantCmd) confirmGrant(svc app.GrantService, plan *app.GrantPlan, pr *ttyPrompter) bool {
 	detail := c.Msg.Text("cli.presence.text.grant", "globs", strings.Join(plan.Globs, " "), "scope", c.tilde(plan.Scope.Dir), "ttl", grantTTLText(*plan))
+	confirm := "cli.grant.confirm"
+	if plan.Kind == grant.KindCommand {
+		detail = c.Msg.Text("cli.presence.text.grant_command", "pattern", plan.Pattern, "rule", plan.Rule, "scope", c.tilde(plan.Scope.Dir), "ttl", grantTTLText(*plan))
+		confirm = "cli.grant.confirm_command"
+	}
 	if !plan.Forever {
-		return c.ttyWeakenFor("grant", detail, "cli.grant.confirm")
+		return c.ttyWeakenFor("grant", detail, confirm)
 	}
 	confirmed, err := svc.ConfirmForever(*plan, pr)
 	switch {
@@ -237,8 +255,20 @@ func (c grantCmd) grantRows(sv *steps.View, g grant.Grant, width int) {
 	if !g.Forever {
 		expires = c.Msg.Text("cli.grant.expires_at", "at", g.Expires)
 	}
-	c.line(c.Out, sv.Row(steps.OK, g.ID, c.tilde(g.Scope.Dir), width))
-	c.line(c.Out, sv.Tail(c.Msg.Text("cli.grant.row_globs", "globs", strings.Join(g.Globs, ", ")), ""))
+	kind := c.Msg.Text("cli.grant.kind_path")
+	detail := c.Msg.Text("cli.grant.row_globs", "globs", strings.Join(g.Globs, ", "))
+	if g.IsCommand() {
+		kind = c.Msg.Text("cli.grant.kind_command")
+		detail = c.Msg.Text("cli.grant.row_pattern", "pattern", g.Pattern)
+		if g.Exact {
+			detail = c.Msg.Text("cli.grant.row_exact", "command", g.Pattern)
+		}
+		if !c.commandGrantsOn() {
+			expires += c.Msg.Text("cli.grant.ignored_off", "setting", commandSetting)
+		}
+	}
+	c.line(c.Out, sv.Row(steps.OK, g.ID, c.Msg.Text("cli.grant.row_kind", "kind", kind, "scope", c.tilde(g.Scope.Dir)), width))
+	c.line(c.Out, sv.Tail(detail, ""))
 	c.line(c.Out, sv.Tail(c.Msg.Text("cli.grant.row_meta", "rules", strings.Join(g.Rules, ", "), "expires", expires, "created", g.Created), ""))
 }
 
@@ -271,6 +301,9 @@ func (c grantCmd) failGrant(err error, cfg config.Config, gc grant.Config) int {
 	var se *grant.ScopeError
 	var ge *grant.GlobError
 	var ee *grant.ExpiryError
+	if c.failCommandGrant(err) {
+		return ExitFail
+	}
 	switch {
 	case errors.As(err, &se):
 		c.printf(c.Err, "cli.grant.err.scope."+se.Reason, "path", c.tilde(se.Path))

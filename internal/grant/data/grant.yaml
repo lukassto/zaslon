@@ -30,6 +30,39 @@ rules:
       - AGENTS.md
       - .claude/CLAUDE.md
 
+# Command grants lower an ask about a shell command to an allow. They are off
+# until the owner sets grant.commands_enabled, and they never cover a deny, a
+# locked rule, a rule that guards the guard or a secret, or a session that saw
+# untrusted content. Which rules are eligible is decided by the approval limits
+# (internal/approval, "release.never_prefixes" and "never_prefixes").
+command:
+  expiry:
+    default: 2h
+    min: 1m
+    max: 72h              # a longer grant needs --forever and two confirmations
+  max_pattern_bytes: 240
+  shape_tool: Bash        # a shape pattern starts with this word
+  word_pattern: '^[a-z][a-z0-9_-]*$'
+  flag_pattern: '^--?[A-Za-z0-9][A-Za-z0-9-]*$'
+  # Placeholders of the shape language. A pattern holds literal words, flags and
+  # these, never anything else. The value is the example word shown to the owner.
+  placeholders:
+    "<arg>": name
+    "<path>": some/path
+    "<flag>": --flag
+    "<value>": value
+  # A literal host of a fetch, as the shape of a call writes it: <url:host>.
+  url_pattern: '^<url:[a-z0-9]([a-z0-9.-]*[a-z0-9])?>$'
+  url_example: https://
+  # A pattern may not hold one of these characters outside a placeholder.
+  metachars: ";&|<>$`()*?[]{}!\\\"'#~\n\r\t"
+  # Commands that run another command from their arguments. A shape pattern for
+  # one of them would allow any command behind it, so only an exact command is
+  # accepted for them.
+  carriers: [ssh, mosh, sudo, doas, su, env, xargs, nohup, timeout, watch, nice, ionice, time, command, exec, eval, sh, bash, zsh, fish, dash, ksh, find, busybox, chroot, script, parallel, setsid, stdbuf, unshare, nsenter, flock, strace, ltrace, gdb, lldb]
+  # A literal word of a shape pattern that makes the rest run as code.
+  carrier_words: [exec, run, eval, shell, sh, bash, zsh, -c, --command, -e, --exec, -exec, -execdir, --eval, --run, --shell, --rcfile, --init-file]
+
 # A rule with one of these prefixes can never be listed above. Any other
 # selfprotect rule needs only_paths, so the guard's own files stay out of reach.
 never_prefixes:

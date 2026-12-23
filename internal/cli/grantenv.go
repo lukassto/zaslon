@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lukassto/zaslon/internal/app"
+	"github.com/lukassto/zaslon/internal/approval"
 	"github.com/lukassto/zaslon/internal/config"
 	"github.com/lukassto/zaslon/internal/grant"
 	"github.com/lukassto/zaslon/internal/policy"
@@ -69,7 +70,7 @@ func (s shared) grantService(c config.Config) (app.GrantService, error) {
 	if err != nil {
 		return app.GrantService{}, err
 	}
-	svc := app.GrantService{Config: gc, Store: store, Scope: s.grantScopeEnv(c), Msg: s.Msg, Now: s.Now}
+	svc := app.GrantService{Config: gc, Store: store, Scope: s.grantScopeEnv(c), Msg: s.Msg, Now: s.Now, RuleOK: s.commandRuleOK(c)}
 	if c.Audit.Enabled {
 		svc.Audit = &lazyAudit{open: func() app.AuditSink { return s.openAudit(c) }}
 	}
@@ -136,5 +137,56 @@ func (p *ttyPrompter) Ask(question string) (string, bool) {
 func (p *ttyPrompter) close() {
 	if p.r != nil {
 		_ = p.r.Close()
+	}
+}
+
+// commandRuleOK says which rules a command grant may lower: the ones that
+// approvals and releases may lower, and no locked rule of the packs in effect.
+// A nil answer refuses every rule.
+func (s shared) commandRuleOK(c config.Config) func(string) bool {
+	ac, err := s.approvalConfig()
+	if err != nil {
+		return nil
+	}
+	bundle, _ := s.installedRules(c)
+	rules, err := policy.ListRules(bundle)
+	if err != nil {
+		return nil
+	}
+	known := map[string]bool{}
+	for _, r := range rules {
+		known[r.ID] = !r.Locked
+	}
+	return func(rule string) bool { return known[rule] && ac.ReleaseEligible(rule) }
+}
+
+// hookCommandGrants is the lowering of command grants for the hook. It is nil
+// while the owner's switch is off, read from the files like the rest of the
+// hook configuration, so no command grant in the file is even read. onUse
+// records a use in the audit log.
+func (s shared) hookCommandGrants(c config.Config, onUse func(app.GrantUse)) *app.CommandGrants {
+	if !c.Grant.CommandsEnabled {
+		return nil
+	}
+	gc, err := s.grantConfig()
+	if err != nil {
+		return nil
+	}
+	store, err := s.grantStore(c, gc)
+	if err != nil {
+		return nil
+	}
+	ac, err := s.approvalConfig()
+	if err != nil {
+		return nil
+	}
+	wrappers, err := s.wrappers(c)
+	if err != nil {
+		return nil
+	}
+	return &app.CommandGrants{
+		Enabled: true, Config: gc, Rules: ac, Source: store, Shaper: approval.NewShaperWith(ac, wrappers),
+		Now: s.Now, OnUse: onUse,
+		OnError: func(err error) { s.printf(s.Err, "cli.hook.warning", "error", s.errText(err)) },
 	}
 }

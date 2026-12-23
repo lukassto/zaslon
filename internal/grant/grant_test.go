@@ -55,6 +55,18 @@ max_active: 5
 expiry: {default: 1h, min: 1m, max: 24h}
 globs: {max: 4, max_bytes: 50}
 never_prefixes: [secrets., network.]
+command:
+  expiry: {default: 1h, min: 1m, max: 24h}
+  max_pattern_bytes: 100
+  shape_tool: Bash
+  word_pattern: '^[a-z][a-z0-9_-]*$'
+  flag_pattern: '^--?[A-Za-z0-9][A-Za-z0-9-]*$'
+  url_pattern: '^<url:[a-z.]+>$'
+  url_example: https://
+  placeholders: {"<arg>": name}
+  metachars: ";|&"
+  carriers: [ssh]
+  carrier_words: [exec]
 rules:
 ` + rules
 	}

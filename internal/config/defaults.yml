@@ -147,6 +147,12 @@ redirect:
   auto_run: false
   # Directory below the project root that receives files moved instead of deleted.
   trash_dir: .zaslon-trash
+grant:
+  # Allow `zaslon grant add --command` and honour command grants: an ask about a
+  # shell command that matches a grant of yours is allowed for its lifetime.
+  # Off by default. While off, command grants in the grants file are ignored.
+  # Only a person sets this: `zaslon config` refuses inside an agent session.
+  commands_enabled: false
 provenance:
   # A WebFetch of a URL that this session's own WebSearch returned passes once
   # per origin. A link that only stood inside a fetched page still asks.

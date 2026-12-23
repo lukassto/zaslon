@@ -94,14 +94,17 @@ func (e *Engine) decide(c *Call, st taint.State, explain bool) (d Decision) {
 		tr.add(Step{RuleID: idPolicy, Why: n})
 	}
 	best := Outcome{}
+	lockedAsk := false
 	units := e.units(c)
 	defer releaseProbes(units)
 	for _, u := range units {
 		res := e.judge(u, st, tr)
+		lockedAsk = lockedAsk || res.LockedAsk
 		if rank(res.Verdict) > rank(best.Verdict) {
 			best = res
 		}
 	}
+	best.LockedAsk = lockedAsk
 	return e.finish(best, tr)
 }
 
@@ -118,6 +121,7 @@ func (e *Engine) finish(best Outcome, tr *tracer) Decision {
 	d := Decision{
 		RedirectRule: redirectRule,
 		Verdict:      best.Verdict, RuleID: best.RuleID, Reason: best.Why,
+		Locked: best.LockedAsk,
 		Intent: best.Intent, Alternative: best.Alternative, Message: best.Message, FixSuggestion: best.FixSuggestion, Refs: best.Refs, Blast: best.Blast, Facts: best.Facts, Trigger: best.Trigger,
 	}
 	if d.Verdict == "" {

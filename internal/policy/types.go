@@ -86,6 +86,9 @@ type Decision struct {
 	Verdict Verdict
 	// RuleID names the rule that decided, for example "git.force-push".
 	RuleID string
+	// Locked is true when a locked rule asks or denies on the call, whichever
+	// rule decided. Nothing a person grants or approves may lower such a call.
+	Locked bool
 	// Reason is one sentence for the human and the agent, without secret text.
 	Reason string
 	// Intent is the parsed meaning of the call, for example "force-push to origin/main".

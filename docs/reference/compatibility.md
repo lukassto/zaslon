@@ -70,4 +70,6 @@ Existing approvals and releases stay valid, and no flag or exit code changes. Wh
 
 `zaslon update` keeps the previous binary next to the new one as `zaslon.bak`. When the new binary's doctor reports a failure the old one did not have, the update puts the old binary back by itself.
 
+Command grants add the config key `grant.commands_enabled` (default `false`) and the fields `kind`, `pattern` and `exact` to a grant, see [command grants](approvals.md#command-grants). The format number stays 1 and older files load. A binary from before them rejects a `config.yml` with the key as an unknown key, and counts a grants file with a command grant as no grants, which is the strict direction. Remove the `grant:` block and the command grants before going back.
+
 Formats move forward only. To go back to an older binary after `zaslon migrate`, restore the file from the backup `migrate` wrote (`config.yml.bak-<timestamp>`) and put the old binary back. An older binary refuses a file of a newer format, so the two must match.

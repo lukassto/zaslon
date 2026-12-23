@@ -92,6 +92,15 @@
       },
       "type": "object"
     },
+    "grant": {
+      "additionalProperties": false,
+      "properties": {
+        "commands_enabled": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "hook": {
       "additionalProperties": false,
       "properties": {
