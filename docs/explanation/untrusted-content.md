@@ -50,7 +50,9 @@ While a session is tainted, a rule that observes a gated capability gets one ste
 
 ## Find and lift a blocked session
 
-The agent does not know its own session id, so a denial that taint caused names the command for it: `zaslon taint clear --session ID`, with the full id from the hook input. The owner copies it into a terminal outside the agent. The agent cannot run it: the `selfprotect` rule `zaslon-taint-clear` denies the command, whatever the id.
+A denial that taint caused names two commands, narrow one first. `zaslon taint release ID` lets exactly that one call through once: the next call of the session with the same input, within `taint.release_window`, is judged as a clean session would judge it, and the session stays tainted. Use it when you checked the call and want it, and keep the protection for everything else.
+
+The broad option clears the whole session. The agent does not know its own session id, so the denial names the command for it: `zaslon taint clear --session ID`, with the full id from the hook input. The owner copies it into a terminal outside the agent. The agent cannot run either command: the `selfprotect` rules `zaslon-taint-release` and `zaslon-taint-clear` deny them, whatever the id.
 
 Without the message, `zaslon taint list` shows the sessions that were active in the last 24 hours, newest first, with the project and a `blocked` or `secret` flag, see [the command](../reference/cli.md#taint). `zaslon taint clear` without `--session` lists the recent untrusted or blocked sessions and lets the owner pick one. Clearing a session also removes the secret fingerprints that blocked its outbound calls.
 
