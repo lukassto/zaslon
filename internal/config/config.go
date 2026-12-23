@@ -121,6 +121,13 @@ type taintConfig struct {
 	// as 30m. It closes the way around a denial through another tool, see
 	// docs/explanation/untrusted-content.md.
 	DeniedPathWindow string `yaml:"denied_path_window"`
+	// HeldCallWindow is how long a call that taint held back can be released
+	// by the owner with `zaslon taint release`, as a duration such as 1h.
+	HeldCallWindow string `yaml:"held_call_window"`
+	// ReleaseWindow is how long a release by the owner waits for the one call
+	// it names, as a duration such as 5m. The call that uses it up, or the end
+	// of the window, ends it.
+	ReleaseWindow string `yaml:"release_window"`
 	// Decay is how long a session must stay without new untrusted content
 	// before its taint drops, as a duration such as 30m. 0 keeps the taint for
 	// the whole session. Sources that must not decay are listed in
@@ -264,6 +271,12 @@ type blastConfig struct {
 // DeniedPathWindow returns taint.denied_path_window. It is valid after a
 // successful load.
 func (c Config) DeniedPathWindow() time.Duration { return mustDuration(c.Taint.DeniedPathWindow) }
+
+// HeldCallWindow returns taint.held_call_window. It is valid after a successful load.
+func (c Config) HeldCallWindow() time.Duration { return mustDuration(c.Taint.HeldCallWindow) }
+
+// ReleaseWindow returns taint.release_window. It is valid after a successful load.
+func (c Config) ReleaseWindow() time.Duration { return mustDuration(c.Taint.ReleaseWindow) }
 
 // TaintDecay returns taint.decay, where 0 means a taint never decays. It is
 // valid after a successful load, and an unreadable value counts as 0.

@@ -161,6 +161,12 @@ taint:
   # asks for this long, so the same change through another tool is no way
   # around the denial.
   denied_path_window: 30m
+  # How long a call that taint held back can still be released by the owner with
+  # `zaslon taint release ID`. Older calls are forgotten.
+  held_call_window: 1h
+  # How long a release waits for the call it names. The first call of that
+  # session with the same input uses it up, and it ends with this time.
+  release_window: 5m
   # How long a session must stay without new untrusted content before its
   # taint drops and the normal bar applies again. A new source starts the
   # period again. 0 keeps the taint for the whole session. A secret that left

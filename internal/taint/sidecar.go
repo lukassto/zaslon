@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
 // sidecarPath is the file of one sidecar of a session.
@@ -72,12 +73,29 @@ func (s *Store) UpdateSidecar(session, suffix string, fn func(old []byte) ([]byt
 	if err := s.checkSuffix(suffix); err != nil {
 		return err
 	}
+	return s.updateSidecar(s.sidecarPath(session, suffix), fn)
+}
+
+// UpdateSidecarByID is [Store.UpdateSidecar] for the session whose hashed file
+// id is id, which is how a command of the owner names a session it found by
+// listing. An id that is not a file id is refused.
+func (s *Store) UpdateSidecarByID(id, suffix string, fn func(old []byte) ([]byte, error)) error {
+	if !isFileID(id) {
+		return fail("bad_session_id")
+	}
+	if err := s.checkSuffix(suffix); err != nil {
+		return err
+	}
+	return s.updateSidecar(s.sidecarPathByID(id, suffix), fn)
+}
+
+// updateSidecar is the locked read, change and write of one sidecar file.
+func (s *Store) updateSidecar(path string, fn func(old []byte) ([]byte, error)) error {
 	unlock, err := s.lock()
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	path := s.sidecarPath(session, suffix)
 	old, err := s.readSidecar(path)
 	if err != nil {
 		return err
@@ -90,4 +108,44 @@ func (s *Store) UpdateSidecar(session, suffix string, fn func(old []byte) ([]byt
 		return wrap("sidecar", err)
 	}
 	return nil
+}
+
+// Sidecar is the content of one session's sidecar file, with the hashed file
+// id of the session.
+type Sidecar struct {
+	// ID is the hashed file id of the session, see [SessionID].
+	ID string
+	// Data is the content of the file.
+	Data []byte
+}
+
+// Sidecars returns every session's sidecar file with this suffix, in the order
+// of the directory. A file that cannot be read is skipped: a caller that wants
+// to know about damage reads that session's file itself.
+func (s *Store) Sidecars(suffix string) ([]Sidecar, error) {
+	if err := s.checkSuffix(suffix); err != nil {
+		return nil, err
+	}
+	unlock, err := s.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	names, err := s.deps.FS.ReadDir(s.dir)
+	if err != nil {
+		return nil, wrap("sidecar", err)
+	}
+	var out []Sidecar
+	for _, n := range names {
+		id, ok := strings.CutSuffix(n.Name(), suffix)
+		if !ok || !isFileID(id) {
+			continue
+		}
+		data, err := s.readSidecar(s.sidecarPathByID(id, suffix))
+		if err != nil || data == nil {
+			continue
+		}
+		out = append(out, Sidecar{ID: id, Data: data})
+	}
+	return out, nil
 }

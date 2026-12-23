@@ -87,6 +87,9 @@ ui.draft.refuse.program: "Das Programm dieses Aufrufs steht erst zur Laufzeit fe
 
 # ---- why an approval was suspended (shown on the cards) --------------------------
 app.lift.hint: "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear --session {session}"
+app.lift.hint_release: "Der Eigentümer kann nur diesen Aufruf in seinem eigenen Terminal freigeben: zaslon taint release {id}. Die ganze Session statt dessen aufheben: zaslon taint clear --session {session}"
+app.lift.hint_release_pick: "Der Eigentümer kann nur diesen Aufruf in seinem eigenen Terminal freigeben: zaslon taint release {id}. Die ganze Session statt dessen aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)"
+app.taint_release.reason: "Der Eigentümer hat diesen einen {tool}-Aufruf einer Session mit Taint freigegeben ({rule}). Der Taint der Session bleibt bestehen."
 app.lift.hint_pick: "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)"
 app.probation.signal.outside_project: "ein Aufruf kam aus einem anderen Projekt als dem, für das sie erstellt wurde."
 app.probation.signal.new_remote: "ein Aufruf kam aus einem Repository mit einem anderen Git-Remote als der erste Aufruf, den sie abdeckte."
@@ -789,6 +792,8 @@ rule.selfprotect.zaslon-canary-check.intent: "zaslon canary check aus einer Agen
 rule.selfprotect.zaslon-canary-check.reason: "`zaslon canary check` verrät, wo die Köder-Credentials liegen, wodurch ein Agent sie umgehen könnte. Das muss ein Mensch außerhalb der Agent-Session ausführen."
 rule.selfprotect.zaslon-taint-clear.intent: "den Taint-Zustand aus einer Agent-Session löschen"
 rule.selfprotect.zaslon-taint-clear.reason: "`zaslon taint clear` beendet die Markierung einer Session als nicht vertrauenswürdiger Inhalt und hebt damit die zusätzlichen Prüfungen auf, die der Guard nach externen Inhalten anwendet. Das muss ein Mensch außerhalb der Agent-Session ausführen."
+rule.selfprotect.zaslon-taint-release.intent: "einen vom Taint zurückgehaltenen Aufruf aus einer Agent-Session freigeben"
+rule.selfprotect.zaslon-taint-release.reason: "`zaslon taint release` kann einen Aufruf einmal freigeben, den der Taint einer Session zurückgehalten hat. Das muss ein Mensch außerhalb der Agent-Session ausführen."
 rule.selfprotect.ui-instance-file.intent: "den Instanzeintrag {path} des Dashboards lesen oder ändern"
 rule.selfprotect.ui-instance-file.reason: "{cmd} würde {path} erreichen, das das Secret des laufenden Dashboards enthält. Ein Mensch nutzt das Dashboard, ein Agent nicht."
 rule.selfprotect.ui-launch-file.intent: "den Link {path} lesen oder ändern, der das Dashboard öffnet"
