@@ -1,0 +1,6 @@
+version: 1
+options: [--append, --changed-paths, --expire-time, --max-commits, --max-new-filters, --no-append,
+    --no-changed-paths, --no-expire-time, --no-max-commits, --no-max-new-filters,
+    --no-object-dir, --no-progress, --no-reachable, --no-shallow, --no-size-multiple,
+    --no-stdin-commits, --no-stdin-packs, --object-dir, --progress, --reachable, --shallow,
+    --size-multiple, --split, --stdin-commits, --stdin-packs]

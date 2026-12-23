@@ -1,0 +1,2 @@
+version: 1
+options: [--no-object-format, --no-stat-only, --no-verbose, --object-format, --stat-only, --verbose]

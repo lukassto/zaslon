@@ -1,0 +1,15 @@
+version: 1
+options: [--also-filter-submodules, --bare, --branch, --bundle-uri, --checkout, --config, --depth,
+    --dissociate, --filter, --hardlinks, --ipv4, --ipv6, --jobs, --local, --mirror, --naked,
+    --no-also-filter-submodules, --no-bare, --no-branch, --no-bundle-uri, --no-checkout,
+    --no-config, --no-depth, --no-dissociate, --no-filter, --no-hardlinks, --no-jobs,
+    --no-local, --no-mirror, --no-naked, --no-origin, --no-progress, --no-quiet,
+    --no-recurse-submodules, --no-recursive, --no-ref-format, --no-reference,
+    --no-reference-if-able, --no-reject-shallow, --no-remote-submodules, --no-revision,
+    --no-separate-git-dir, --no-server-option, --no-shallow-exclude, --no-shallow-since,
+    --no-shallow-submodules, --no-shared, --no-single-branch, --no-sparse, --no-tags,
+    --no-template, --no-upload-pack, --no-verbose, --origin, --progress, --quiet,
+    --recurse-submodules, --recursive, --ref-format, --reference, --reference-if-able,
+    --reject-shallow, --remote-submodules, --revision, --separate-git-dir, --server-option,
+    --shallow-exclude, --shallow-since, --shallow-submodules, --shared, --single-branch,
+    --sparse, --tags, --template, --upload-pack, --verbose]

@@ -1,0 +1,2 @@
+version: 1
+options: [--fix-thin, --fsck-objects, --keep, --no-rev-index, --rev-index, --stdin, --strict, --verify]

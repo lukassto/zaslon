@@ -1,0 +1,7 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU sed, from the
+# GNU sed manual (Command-Line Options).
+version: 1
+common: [--binary, --debug, --expression, --file, --follow-symlinks, --help, --in-place,
+    --line-length, --null-data, --posix, --quiet, --regexp-extended, --sandbox, --separate,
+    --silent, --unbuffered, --version, --zero-terminated]

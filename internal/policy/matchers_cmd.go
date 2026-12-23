@@ -167,7 +167,9 @@ func (f flagsRepeatedMatcher) match(m *matchCtx) bool {
 // repeatedFlagMin is how often a flag must appear to count as repeated.
 const repeatedFlagMin = 2
 
-// flagsNoneMatcher requires that none of the flags is present.
+// flagsNoneMatcher requires that none of the flags is present. A flag that
+// is only one of several things an abbreviation may stand for does not count
+// as present, so it cannot exempt a command.
 type flagsNoneMatcher struct{ flags []string }
 
 func (f flagsNoneMatcher) match(m *matchCtx) bool {
@@ -176,7 +178,7 @@ func (f flagsNoneMatcher) match(m *matchCtx) bool {
 		return false
 	}
 	for _, fl := range f.flags {
-		if _, ok := av.flags[fl]; ok {
+		if av.has(fl) {
 			return false
 		}
 	}

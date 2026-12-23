@@ -1,0 +1,3 @@
+version: 1
+options: [--file, --into-name, --log, --message, --no-file, --no-into-name, --no-log, --no-message,
+    --no-summary, --summary]

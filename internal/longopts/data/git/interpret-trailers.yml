@@ -1,0 +1,5 @@
+version: 1
+options: [--divider, --if-exists, --if-missing, --in-place, --no-divider, --no-if-exists,
+    --no-if-missing, --no-in-place, --no-only-input, --no-only-trailers, --no-trailer,
+    --no-trim-empty, --no-unfold, --no-where, --only-input, --only-trailers, --parse, --trailer,
+    --trim-empty, --unfold, --where]

@@ -1,0 +1,6 @@
+version: 1
+options: [--aggressive, --debug-unpack, --dry-run, --empty, --exclude-per-directory, --index-output,
+    --no-aggressive, --no-debug-unpack, --no-dry-run, --no-empty, --no-quiet,
+    --no-recurse-submodules, --no-reset, --no-sparse-checkout, --no-super-prefix, --no-trivial,
+    --no-verbose, --prefix, --quiet, --recurse-submodules, --reset, --sparse-checkout,
+    --super-prefix, --trivial, --verbose]

@@ -1,0 +1,4 @@
+version: 1
+options: [--bare, --initial-branch, --no-bare, --no-initial-branch, --no-object-format, --no-quiet,
+    --no-ref-format, --no-separate-git-dir, --no-template, --object-format, --quiet,
+    --ref-format, --separate-git-dir, --shared, --template]

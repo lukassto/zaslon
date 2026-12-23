@@ -1,0 +1,4 @@
+version: 1
+options: [--cached, --dry-run, --force, --ignore-unmatch, --no-cached, --no-dry-run, --no-force,
+    --no-ignore-unmatch, --no-pathspec-file-nul, --no-pathspec-from-file, --no-quiet,
+    --no-sparse, --pathspec-file-nul, --pathspec-from-file, --quiet, --sparse]

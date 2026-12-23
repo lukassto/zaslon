@@ -1,0 +1,2 @@
+version: 1
+options: [--diagnose, --no-diagnose, --no-output-directory, --no-suffix, --output-directory, --suffix]

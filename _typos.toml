@@ -42,6 +42,11 @@ extend-ignore-re = [
 ]
 
 [default.extend-words]
+# Abbreviated long options (git branch --delet, --versio, --hel) in the option
+# tables, rule examples and tests of abbreviation matching.
+delet = "delet"
+versio = "versio"
+hel = "hel"
 # The ordinal ending of 2nd, written in internal/hook/trigger.go.
 nd = "nd"
 # A deliberately misspelled key in a loader test.

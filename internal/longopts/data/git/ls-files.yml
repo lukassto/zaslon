@@ -1,0 +1,9 @@
+version: 1
+options: [--abbrev, --cached, --debug, --deduplicate, --deleted, --directory, --empty-directory,
+    --eol, --error-unmatch, --exclude, --exclude-from, --exclude-per-directory,
+    --exclude-standard, --format, --full-name, --ignored, --killed, --modified, --no-abbrev,
+    --no-cached, --no-debug, --no-deduplicate, --no-deleted, --no-directory,
+    --no-empty-directory, --no-eol, --no-error-unmatch, --no-exclude-per-directory,
+    --no-ignored, --no-killed, --no-modified, --no-others, --no-recurse-submodules,
+    --no-resolve-undo, --no-sparse, --no-stage, --no-unmerged, --no-with-tree, --others,
+    --recurse-submodules, --resolve-undo, --sparse, --stage, --unmerged, --with-tree]

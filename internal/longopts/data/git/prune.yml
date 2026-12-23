@@ -1,0 +1,4 @@
+version: 1
+options: [--dry-run, --exclude-promisor-objects, --expire, --no-dry-run,
+    --no-exclude-promisor-objects, --no-expire, --no-progress, --no-verbose, --progress,
+    --verbose]

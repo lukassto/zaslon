@@ -1,0 +1,27 @@
+# Options of rsync 3.x, from its manual (rsync(1), Options Summary). openrsync, the rsync of
+# macOS, accepts abbreviations through getopt_long (checked: rsync --delet answers 'option is
+# ambiguous'). rsync 3 parses options with popt; whether popt abbreviates could not be checked
+# here, so abbreviations are read as accepted, which is the strict side.
+version: 1
+common: [--8-bit-output, --acls, --address, --append, --append-verify, --archive, --atimes, --backup,
+    --backup-dir, --block-size, --blocking-io, --bwlimit, --checksum, --checksum-choice,
+    --checksum-seed, --chmod, --chown, --compare-dest, --compress, --compress-choice,
+    --compress-level, --contimeout, --copy-dest, --copy-devices, --copy-dirlinks, --copy-links,
+    --copy-unsafe-links, --crtimes, --cvs-exclude, --debug, --delay-updates, --delete,
+    --delete-after, --delete-before, --delete-delay, --delete-during, --delete-excluded,
+    --delete-missing-args, --devices, --dirs, --dry-run, --early-input, --exclude,
+    --exclude-from, --executability, --existing, --fake-super, --files-from, --filter, --force,
+    --from0, --fsync, --fuzzy, --group, --groupmap, --hard-links, --help, --human-readable,
+    --iconv, --ignore-errors, --ignore-existing, --ignore-missing-args, --ignore-times,
+    --include, --include-from, --info, --inplace, --ipv4, --ipv6, --itemize-changes,
+    --keep-dirlinks, --link-dest, --links, --list-only, --log-file, --log-file-format,
+    --max-alloc, --max-delete, --max-size, --min-size, --mkpath, --modify-window, --munge-links,
+    --no-implied-dirs, --no-motd, --numeric-ids, --old-args, --old-dirs, --omit-dir-times,
+    --omit-link-times, --one-file-system, --only-write-batch, --open-noatime, --out-format,
+    --outbuf, --owner, --partial, --partial-dir, --password-file, --perms, --preallocate,
+    --progress, --protect-args, --protocol, --prune-empty-dirs, --quiet, --read-batch,
+    --recursive, --relative, --remote-option, --remove-source-files, --rsh, --rsync-path,
+    --safe-links, --secluded-args, --size-only, --skip-compress, --sockopts, --sparse,
+    --specials, --stats, --stderr, --stop-after, --stop-at, --suffix, --super, --temp-dir,
+    --timeout, --times, --update, --usermap, --verbose, --version, --whole-file, --write-batch,
+    --write-devices, --xattrs]

@@ -1,0 +1,6 @@
+version: 1
+options: [--ahead-behind, --branch, --column, --find-renames, --ignore-submodules, --ignored, --long,
+    --no-ahead-behind, --no-branch, --no-column, --no-ignore-submodules, --no-ignored,
+    --no-long, --no-null, --no-porcelain, --no-renames, --no-short, --no-show-stash,
+    --no-untracked-files, --no-verbose, --null, --porcelain, --renames, --short, --show-stash,
+    --untracked-files, --verbose]

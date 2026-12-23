@@ -1,0 +1,5 @@
+version: 1
+options: [--add-file, --add-virtual-file, --exec, --format, --list, --mtime, --no-add-file,
+    --no-add-virtual-file, --no-exec, --no-format, --no-list, --no-output, --no-prefix,
+    --no-remote, --no-verbose, --no-worktree-attributes, --output, --prefix, --remote,
+    --verbose, --worktree-attributes]

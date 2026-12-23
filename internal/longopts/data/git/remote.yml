@@ -1,0 +1,5 @@
+version: 1
+options: [--add, --all, --auto, --delete, --dry-run, --fetch, --master, --mirror, --no-add, --no-all,
+    --no-auto, --no-delete, --no-dry-run, --no-fetch, --no-master, --no-mirror, --no-progress,
+    --no-prune, --no-push, --no-tags, --no-track, --no-verbose, --progress, --prune, --push,
+    --tags, --track, --verbose]

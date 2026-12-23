@@ -1,0 +1,2 @@
+version: 1
+options: [--all, --format, --keys, --no-all, --no-keys, --no-progress, --progress]

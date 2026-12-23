@@ -1,0 +1,112 @@
+# Which command line tools accept an unambiguous abbreviation of a long option
+# (--forc for --force), and where the long options of those that do are listed.
+#
+# A tool with abbreviates: true names a table file in this directory. Every
+# entry names the evidence: a run of the tool or the documentation of its
+# parser. A tool that is not listed here is read as written, which is what
+# its manual says for the tools below with abbreviates: false.
+version: 1
+tools:
+  # Accepted: parse-options of git.
+  - names: [git]
+    abbreviates: true
+    table: git.yml
+    evidence: "git 2.54.0 checked: git push --mirr, git push --no-verif and git clean --forc are read as the full option, git push --forc is refused as ambiguous. Documented in Documentation/technical/api-parse-options.adoc of git."
+  - names: [npm]
+    abbreviates: true
+    table: npm.yml
+    evidence: "nopt, the parser of npm up to version 10, expands abbreviations (nopt README, Abbreviations). npm 12.2.3 checked: npm ls --jso is refused with 'Invalid abbreviated flag', so the table is strict for newer versions."
+  - names: [pnpm]
+    abbreviates: true
+    table: pnpm.yml
+    evidence: "pnpm 11.29.1 checked: pnpm ls --jso prints JSON. pnpm install --ignore-scr was not observable because pnpm 11 skips lifecycle scripts without the option."
+  - names: [pip, pip3]
+    abbreviates: true
+    table: pip.yml
+    evidence: "pip 26.0.1 checked: pip3 list --form json prints JSON, pip3 install --no-d answers 'ambiguous option'. pip parses with optparse."
+  # Accepted: GNU getopt_long. The tools on Linux are the GNU ones.
+  - names: [rm]
+    abbreviates: true
+    table: rm.yml
+    evidence: "GNU coreutils rm parses with getopt_long (GNU libc manual, getopt_long)."
+  - names: [mv]
+    abbreviates: true
+    table: mv.yml
+    evidence: "GNU coreutils mv parses with getopt_long."
+  - names: [cp]
+    abbreviates: true
+    table: cp.yml
+    evidence: "GNU coreutils cp parses with getopt_long."
+  - names: [ln]
+    abbreviates: true
+    table: ln.yml
+    evidence: "GNU coreutils ln parses with getopt_long."
+  - names: [chmod]
+    abbreviates: true
+    table: chmod.yml
+    evidence: "GNU coreutils chmod parses with getopt_long."
+  - names: [chown, chgrp]
+    abbreviates: true
+    table: chown.yml
+    evidence: "GNU coreutils chown and chgrp parse with getopt_long."
+  - names: [shred]
+    abbreviates: true
+    table: shred.yml
+    evidence: "GNU coreutils shred parses with getopt_long."
+  - names: [truncate]
+    abbreviates: true
+    table: truncate.yml
+    evidence: "GNU coreutils truncate parses with getopt_long."
+  - names: [sed, gsed]
+    abbreviates: true
+    table: sed.yml
+    evidence: "GNU sed parses with getopt_long."
+  - names: [tar, gtar, bsdtar]
+    abbreviates: true
+    table: tar.yml
+    evidence: "GNU tar parses with argp, which accepts abbreviations. bsdtar 3.5.3 checked: tar --ver answers 'Ambiguous option --ver (matches --version and --verbose)'."
+  - names: [rsync]
+    abbreviates: true
+    table: rsync.yml
+    evidence: "openrsync on macOS checked: rsync --delet answers 'option is ambiguous'. rsync 3 with popt was not available, read as accepting."
+  - names: [wget]
+    abbreviates: true
+    table: wget.yml
+    evidence: "GNU Wget parses with getopt_long."
+  - names: [mount]
+    abbreviates: true
+    table: mount.yml
+    evidence: "util-linux mount parses with getopt_long."
+  - names: [unshare]
+    abbreviates: true
+    table: unshare.yml
+    evidence: "util-linux unshare parses with getopt_long."
+  - names: [nsenter]
+    abbreviates: true
+    table: nsenter.yml
+    evidence: "util-linux nsenter parses with getopt_long."
+  # Refused: the tool reads the spelling as written.
+  - names: [curl]
+    abbreviates: false
+    evidence: "curl 8 checked: curl --insec is answered with 'option --insec: is unknown'."
+  - names: [docker, podman, nerdctl, finch, lima]
+    abbreviates: false
+    evidence: "docker checked: docker --versio is answered with 'unknown flag'. The others use cobra and pflag, which match whole names."
+  - names: [kubectl, oc, helm]
+    abbreviates: false
+    evidence: "kubectl checked: kubectl --clie is answered with 'unknown flag'. cobra and pflag match whole names."
+  - names: [gh, glab]
+    abbreviates: false
+    evidence: "gh checked: gh --vers is answered with 'unknown flag'. cobra and pflag match whole names."
+  - names: [uv]
+    abbreviates: false
+    evidence: "uv 0.12.22 checked: uv pip install --no-dep is answered with 'unexpected argument' and a hint, clap does not infer long options."
+  - names: [cargo]
+    abbreviates: false
+    evidence: "cargo checked: cargo --vers is answered with 'unexpected argument'."
+  - names: [yarn]
+    abbreviates: false
+    evidence: "yarn 1.22.22 checked: yarn install --ignore-scr is ignored, the lifecycle scripts still run."
+  - names: [go, terraform, zaslon]
+    abbreviates: false
+    evidence: "Programs on the Go flag package read whole names (flag package documentation)."

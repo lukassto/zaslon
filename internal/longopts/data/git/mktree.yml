@@ -1,0 +1,2 @@
+version: 1
+options: [--batch, --missing, --no-batch, --no-missing]

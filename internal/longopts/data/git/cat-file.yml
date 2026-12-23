@@ -1,0 +1,5 @@
+version: 1
+options: [--allow-unknown-type, --batch, --batch-all-objects, --batch-check, --batch-command,
+    --buffer, --filter, --filters, --follow-symlinks, --mailmap, --no-allow-unknown-type,
+    --no-buffer, --no-filter, --no-follow-symlinks, --no-mailmap, --no-path, --no-unordered,
+    --no-use-mailmap, --path, --textconv, --unordered, --use-mailmap]

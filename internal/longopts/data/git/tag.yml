@@ -1,0 +1,7 @@
+version: 1
+options: [--annotate, --cleanup, --color, --column, --contains, --create-reflog, --delete, --edit,
+    --file, --force, --format, --ignore-case, --list, --local-user, --merged, --message,
+    --no-annotate, --no-cleanup, --no-color, --no-column, --no-contains, --no-create-reflog,
+    --no-edit, --no-file, --no-force, --no-format, --no-ignore-case, --no-local-user,
+    --no-merged, --no-omit-empty, --no-points-at, --no-sign, --no-sort, --no-trailer,
+    --omit-empty, --points-at, --sign, --sort, --trailer, --verify, --with, --without]

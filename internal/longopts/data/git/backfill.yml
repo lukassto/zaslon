@@ -1,0 +1,2 @@
+version: 1
+options: [--min-batch-size, --no-sparse, --sparse]

@@ -1,0 +1,12 @@
+version: 1
+options: [--add, --again, --assume-unchanged, --cacheinfo, --chmod, --clear-resolve-undo,
+    --force-remove, --force-untracked-cache, --force-write-index, --fsmonitor,
+    --fsmonitor-valid, --ignore-missing, --ignore-skip-worktree-entries, --ignore-submodules,
+    --index-info, --index-version, --info-only, --no-add, --no-assume-unchanged,
+    --no-force-remove, --no-force-untracked-cache, --no-force-write-index, --no-fsmonitor,
+    --no-fsmonitor-valid, --no-ignore-missing, --no-ignore-skip-worktree-entries,
+    --no-ignore-submodules, --no-index-version, --no-info-only, --no-remove, --no-replace,
+    --no-show-index-version, --no-skip-worktree, --no-split-index, --no-test-untracked-cache,
+    --no-unmerged, --no-untracked-cache, --no-verbose, --really-refresh, --refresh, --remove,
+    --replace, --show-index-version, --skip-worktree, --split-index, --stdin,
+    --test-untracked-cache, --unmerged, --unresolve, --untracked-cache, --verbose]

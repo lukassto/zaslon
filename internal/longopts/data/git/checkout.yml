@@ -1,0 +1,9 @@
+version: 1
+options: [--auto-advance, --conflict, --detach, --force, --guess, --ignore-other-worktrees,
+    --ignore-skip-worktree-bits, --inter-hunk-context, --merge, --no-auto-advance,
+    --no-conflict, --no-detach, --no-force, --no-guess, --no-ignore-other-worktrees,
+    --no-ignore-skip-worktree-bits, --no-merge, --no-orphan, --no-overlay,
+    --no-overwrite-ignore, --no-patch, --no-pathspec-file-nul, --no-pathspec-from-file,
+    --no-progress, --no-quiet, --no-recurse-submodules, --no-track, --orphan, --ours, --overlay,
+    --overwrite-ignore, --patch, --pathspec-file-nul, --pathspec-from-file, --progress, --quiet,
+    --recurse-submodules, --theirs, --track, --unified]

@@ -1,0 +1,4 @@
+version: 1
+options: [--all, --always, --annotate-stdin, --exclude, --name-only, --no-all, --no-always,
+    --no-annotate-stdin, --no-exclude, --no-name-only, --no-peel-tag, --no-refs, --no-stdin,
+    --no-tags, --no-undefined, --peel-tag, --refs, --stdin, --tags, --undefined]

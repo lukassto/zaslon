@@ -1,0 +1,3 @@
+version: 1
+options: [--auto, --config-file, --detach, --force, --no-auto, --no-config-file, --no-detach,
+    --no-force, --no-quiet, --no-schedule, --quiet, --schedule, --scheduler, --task]

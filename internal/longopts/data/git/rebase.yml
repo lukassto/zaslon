@@ -1,0 +1,15 @@
+version: 1
+options: [--abort, --allow-empty-message, --apply, --autosquash, --autostash,
+    --committer-date-is-author-date, --continue, --edit-todo, --empty, --exec, --ff,
+    --force-rebase, --fork-point, --gpg-sign, --ignore-date, --ignore-whitespace, --interactive,
+    --keep-base, --keep-empty, --merge, --no-allow-empty-message, --no-autosquash,
+    --no-autostash, --no-committer-date-is-author-date, --no-exec, --no-ff, --no-force-rebase,
+    --no-fork-point, --no-gpg-sign, --no-ignore-date, --no-ignore-whitespace, --no-keep-base,
+    --no-keep-empty, --no-onto, --no-preserve-merges, --no-quiet, --no-reapply-cherry-picks,
+    --no-rebase-merges, --no-rerere-autoupdate, --no-reschedule-failed-exec,
+    --no-reset-author-date, --no-root, --no-signoff, --no-stat, --no-strategy,
+    --no-strategy-option, --no-trailer, --no-update-refs, --no-verbose, --no-verify,
+    --no-whitespace, --onto, --preserve-merges, --quiet, --quit, --reapply-cherry-picks,
+    --rebase-merges, --rerere-autoupdate, --reschedule-failed-exec, --reset-author-date, --root,
+    --show-current-patch, --signoff, --skip, --stat, --strategy, --strategy-option, --trailer,
+    --update-refs, --verbose, --verify, --whitespace]

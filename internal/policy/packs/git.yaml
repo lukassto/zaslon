@@ -47,6 +47,8 @@ rules:
         - "git push --force origin release/1.2"
         - "git push --force origin staging"
         - "git push --force-with-lease origin next"
+        - "git push --forc origin main"
+        - "git push --force-with-lea origin main"
       not_match:
         - "git push origin main"
         - "git push --force-with-lease origin feature/login"
@@ -156,8 +158,10 @@ rules:
       match:
         - "git push origin --delete feature/old"
         - "git push -d origin v1.0"
+        - "git push origin --delet feature/old"
       not_match:
         - "git push origin feature/x"
+        - "git push --dry-r origin feature/x"
 
   - id: git.push-delete-refspec
     commands: [git]
@@ -285,6 +289,7 @@ rules:
         - "git reset --hard HEAD~1"
         - "git reset --hard origin/main"
         - "git -C repo reset --merge"
+        - "git reset --har HEAD~1"
       not_match:
         - "git reset --soft HEAD~1"
         - "git reset HEAD file.txt"
@@ -315,9 +320,11 @@ rules:
         - "git clean -fd"
         - "git clean -fdx"
         - "git clean --force"
+        - "git clean -d --forc"
       not_match:
         - "git clean -n"
         - "git clean -nfd"
+        - "git clean -f --dry-r"
 
   - id: git.checkout-discard
     commands: [git]
@@ -720,6 +727,7 @@ rules:
       match:
         - "git commit --no-verify -m wip"
         - "git commit -n -m wip"
+        - "git commit --no-verif -m wip"
       not_match:
         - "git commit -m wip"
         - "git commit -am wip"
@@ -736,6 +744,7 @@ rules:
     examples:
       match:
         - "git push --no-verify origin feature/x"
+        - "git push --no-verif origin feature/x"
       not_match:
         - "git push origin feature/x"
 

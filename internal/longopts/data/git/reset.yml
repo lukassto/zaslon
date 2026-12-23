@@ -1,0 +1,6 @@
+version: 1
+options: [--auto-advance, --hard, --intent-to-add, --inter-hunk-context, --keep, --merge, --mixed,
+    --no-auto-advance, --no-intent-to-add, --no-patch, --no-pathspec-file-nul,
+    --no-pathspec-from-file, --no-quiet, --no-recurse-submodules, --no-refresh, --patch,
+    --pathspec-file-nul, --pathspec-from-file, --quiet, --recurse-submodules, --refresh, --soft,
+    --unified]

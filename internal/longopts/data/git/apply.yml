@@ -1,0 +1,12 @@
+version: 1
+options: [--3way, --add, --allow-binary-replacement, --allow-empty, --allow-overlap, --apply,
+    --binary, --build-fake-ancestor, --cached, --check, --directory, --exclude,
+    --ignore-space-change, --ignore-whitespace, --inaccurate-eof, --include, --index,
+    --intent-to-add, --no-3way, --no-add, --no-allow-binary-replacement, --no-allow-empty,
+    --no-allow-overlap, --no-apply, --no-binary, --no-build-fake-ancestor, --no-cached,
+    --no-check, --no-directory, --no-ignore-space-change, --no-ignore-whitespace,
+    --no-inaccurate-eof, --no-index, --no-intent-to-add, --no-numstat, --no-quiet, --no-recount,
+    --no-reject, --no-reverse, --no-stat, --no-summary, --no-unidiff-zero, --no-unsafe-paths,
+    --no-verbose, --no-whitespace, --numstat, --ours, --quiet, --recount, --reject, --reverse,
+    --stat, --summary, --theirs, --unidiff-zero, --union, --unsafe-paths, --verbose,
+    --whitespace]

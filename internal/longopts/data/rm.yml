@@ -1,0 +1,7 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU rm, from the
+# GNU coreutils manual (rm invocation). BSD rm has no long options. The list holds every
+# documented long option.
+version: 1
+common: [--dir, --force, --help, --interactive, --no-preserve-root, --one-file-system,
+    --preserve-root, --recursive, --verbose, --version]

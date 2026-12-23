@@ -1,0 +1,5 @@
+version: 1
+options: [--branches, --exec, --exit-code, --get-url, --heads, --no-branches, --no-exec,
+    --no-exit-code, --no-get-url, --no-heads, --no-quiet, --no-refs, --no-server-option,
+    --no-sort, --no-symref, --no-tags, --no-upload-pack, --quiet, --refs, --server-option,
+    --sort, --symref, --tags, --upload-pack]

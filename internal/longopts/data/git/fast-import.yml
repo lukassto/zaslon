@@ -1,0 +1,3 @@
+version: 1
+options: [--active-branches, --big-file-threshold, --date-format, --depth, --export-marks,
+    --max-pack-size]

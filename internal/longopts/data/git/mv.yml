@@ -1,0 +1,2 @@
+version: 1
+options: [--dry-run, --force, --no-dry-run, --no-force, --no-sparse, --no-verbose, --sparse, --verbose]

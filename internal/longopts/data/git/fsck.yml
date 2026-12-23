@@ -1,0 +1,6 @@
+version: 1
+options: [--cache, --connectivity-only, --dangling, --full, --lost-found, --name-objects, --no-cache,
+    --no-connectivity-only, --no-dangling, --no-full, --no-lost-found, --no-name-objects,
+    --no-progress, --no-references, --no-reflogs, --no-root, --no-strict, --no-tags,
+    --no-unreachable, --no-verbose, --progress, --references, --reflogs, --root, --strict,
+    --tags, --unreachable, --verbose]

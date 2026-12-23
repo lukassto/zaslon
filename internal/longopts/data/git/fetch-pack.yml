@@ -1,0 +1,3 @@
+version: 1
+options: [--all, --depth, --diag-url, --include-tag, --keep, --no-progress, --quiet, --stdin, --thin,
+    --upload-pack]

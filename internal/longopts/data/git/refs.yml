@@ -1,0 +1,8 @@
+version: 1
+options: [--all, --auto, --color, --contains, --count, --dry-run, --exclude, --format, --ignore-case,
+    --include, --include-root-refs, --merged, --no-all, --no-auto, --no-color, --no-contains,
+    --no-count, --no-dry-run, --no-exclude, --no-format, --no-ignore-case, --no-include,
+    --no-include-root-refs, --no-merged, --no-omit-empty, --no-perl, --no-points-at, --no-prune,
+    --no-python, --no-reflog, --no-shell, --no-sort, --no-start-after, --no-stdin, --no-strict,
+    --no-tcl, --no-verbose, --omit-empty, --perl, --points-at, --prune, --python, --ref-format,
+    --reflog, --shell, --sort, --start-after, --stdin, --strict, --tcl, --verbose]

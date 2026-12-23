@@ -1,0 +1,38 @@
+# Long options of npm: every configuration key is a command line option, a boolean one is also
+# accepted as --no-<key>. Taken from npm 12.2.3 (npm config ls -l), plus --help and --version.
+# nopt, the parser of npm up to version 10, expands unambiguous abbreviations of these names; npm
+# 11 and later refuse an abbreviation with the error 'Invalid abbreviated flag', so the table errs
+# on the strict side for them.
+version: 1
+common: [--access, --all, --allow-directory, --allow-file, --allow-git, --allow-remote,
+    --allow-same-version, --allow-scripts, --allow-scripts-pending, --allow-scripts-pin,
+    --allow-unused-patches, --also, --audit, --audit-level, --auth-type, --before, --bin-links,
+    --browser, --bypass-2fa, --ca, --cache, --cache-max, --cache-min, --cafile, --call, --cert,
+    --cidr, --color, --commit-hooks, --cpu, --dangerously-allow-all-scripts, --depth,
+    --description, --dev, --diff, --diff-dst-prefix, --diff-ignore-all-space, --diff-name-only,
+    --diff-no-prefix, --diff-src-prefix, --diff-text, --diff-unified, --dry-run, --edit-dir,
+    --editor, --engine-strict, --expect-result-count, --expect-results, --expires,
+    --extension-file, --fetch-retries, --fetch-retry-factor, --fetch-retry-maxtimeout,
+    --fetch-retry-mintimeout, --fetch-timeout, --force, --foreground-scripts,
+    --format-package-lock, --fund, --git, --git-tag-version, --global, --global-ignore-file,
+    --global-style, --globalconfig, --heading, --help, --https-proxy, --if-present,
+    --ignore-existing, --ignore-extension, --ignore-patch-failures, --ignore-scripts, --include,
+    --include-attestations, --include-staged, --include-workspace-root, --init-author-email,
+    --init-author-name, --init-author-url, --init-license, --init-module, --init-private,
+    --init-type, --init-version, --install-links, --install-strategy, --json, --keep-edit-dir,
+    --key, --legacy-bundling, --legacy-peer-deps, --libc, --link, --local-address, --location,
+    --lockfile-version, --loglevel, --logs-dir, --logs-max, --long, --maxsockets, --message,
+    --min-release-age, --min-release-age-exclude, --name, --node-gyp, --node-options, --noproxy,
+    --npm-version, --offline, --omit, --omit-lockfile-registry-resolved, --only, --optional,
+    --orgs, --orgs-permission, --os, --otp, --pack-destination, --package, --package-lock,
+    --package-lock-only, --packages, --packages-all, --packages-and-scopes-permission,
+    --parseable, --password, --patches-dir, --prefer-dedupe, --prefer-offline, --prefer-online,
+    --prefix, --preid, --production, --progress, --provenance, --provenance-file, --proxy,
+    --read-only, --rebuild-bundle, --registry, --replace-registry-host, --save, --save-bundle,
+    --save-dev, --save-exact, --save-optional, --save-peer, --save-prefix, --save-prod,
+    --sbom-format, --sbom-type, --scope, --scopes, --script-shell, --searchexclude,
+    --searchlimit, --searchopts, --searchstaleness, --shell, --sign-git-commit, --sign-git-tag,
+    --strict-allow-scripts, --strict-npmrc, --strict-peer-deps, --strict-ssl, --tag,
+    --tag-version-prefix, --timing, --to, --token-description, --umask, --unicode,
+    --update-notifier, --usage, --user-agent, --userconfig, --version, --versions, --viewer,
+    --which, --workspace, --workspaces, --workspaces-update, --yes]

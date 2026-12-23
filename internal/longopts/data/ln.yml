@@ -1,0 +1,7 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU ln, from the
+# GNU coreutils manual (ln invocation).
+version: 1
+common: [--backup, --directory, --force, --help, --interactive, --logical, --no-dereference,
+    --no-target-directory, --physical, --relative, --suffix, --symbolic, --target-directory,
+    --verbose, --version]

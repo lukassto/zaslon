@@ -1,0 +1,6 @@
+version: 1
+options: [--color, --contains, --count, --exclude, --format, --ignore-case, --include-root-refs,
+    --merged, --no-color, --no-contains, --no-count, --no-exclude, --no-format,
+    --no-ignore-case, --no-include-root-refs, --no-merged, --no-omit-empty, --no-perl,
+    --no-points-at, --no-python, --no-shell, --no-sort, --no-start-after, --no-stdin, --no-tcl,
+    --omit-empty, --perl, --points-at, --python, --shell, --sort, --start-after, --stdin, --tcl]

@@ -1,0 +1,7 @@
+version: 1
+options: [--conflict, --ignore-skip-worktree-bits, --ignore-unmerged, --inter-hunk-context, --merge,
+    --no-conflict, --no-ignore-skip-worktree-bits, --no-ignore-unmerged, --no-merge,
+    --no-overlay, --no-patch, --no-pathspec-file-nul, --no-pathspec-from-file, --no-progress,
+    --no-quiet, --no-recurse-submodules, --no-source, --no-staged, --no-worktree, --ours,
+    --overlay, --patch, --pathspec-file-nul, --pathspec-from-file, --progress, --quiet,
+    --recurse-submodules, --source, --staged, --theirs, --unified, --worktree]

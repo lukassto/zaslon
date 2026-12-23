@@ -1,0 +1,2 @@
+version: 1
+options: [--mode, --no-output-directory, --no-suffix, --output-directory, --suffix]

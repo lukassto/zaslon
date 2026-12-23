@@ -1,0 +1,14 @@
+version: 1
+options: [--add-header, --attach, --base, --binary, --cc, --commit-list-format,
+    --cover-from-description, --cover-letter, --creation-factor, --description-file,
+    --filename-max-length, --force-in-body-from, --from, --ignore-if-in-upstream, --in-reply-to,
+    --inline, --interdiff, --keep-subject, --no-add-header, --no-attach, --no-base, --no-binary,
+    --no-cc, --no-commit-list-format, --no-cover-from-description, --no-cover-letter,
+    --no-creation-factor, --no-description-file, --no-filename-max-length,
+    --no-force-in-body-from, --no-from, --no-ignore-if-in-upstream, --no-in-reply-to,
+    --no-interdiff, --no-numbered, --no-numbered-files, --no-progress, --no-quiet,
+    --no-range-diff, --no-reroll-count, --no-rfc, --no-signature, --no-signature-file,
+    --no-signoff, --no-start-number, --no-stat, --no-stdout, --no-suffix, --no-thread, --no-to,
+    --no-zero-commit, --numbered, --numbered-files, --output-directory, --progress, --quiet,
+    --range-diff, --reroll-count, --rfc, --signature, --signature-file, --signoff,
+    --start-number, --stdout, --subject-prefix, --suffix, --thread, --to, --zero-commit]

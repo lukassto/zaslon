@@ -1,0 +1,2 @@
+version: 1
+options: [--no-rerere-autoupdate, --rerere-autoupdate]

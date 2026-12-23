@@ -1,0 +1,3 @@
+version: 1
+options: [--ignore-cache-tree, --missing-ok, --no-ignore-cache-tree, --no-missing-ok, --no-prefix,
+    --prefix]

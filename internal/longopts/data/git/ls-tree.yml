@@ -1,0 +1,3 @@
+version: 1
+options: [--abbrev, --format, --full-name, --full-tree, --long, --name-only, --name-status,
+    --no-abbrev, --no-full-name, --no-full-tree, --object-only]

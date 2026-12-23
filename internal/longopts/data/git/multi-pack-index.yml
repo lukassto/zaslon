@@ -1,0 +1,4 @@
+version: 1
+options: [--batch-size, --bitmap, --incremental, --no-bitmap, --no-incremental, --no-object-dir,
+    --no-preferred-pack, --no-progress, --no-refs-snapshot, --no-stdin-packs, --object-dir,
+    --preferred-pack, --progress, --refs-snapshot, --stdin-packs]

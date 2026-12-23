@@ -1,0 +1,10 @@
+version: 1
+options: [--abort, --allow-unrelated-histories, --autostash, --cleanup, --commit, --compact-summary,
+    --continue, --edit, --ff, --ff-only, --file, --gpg-sign, --into-name, --log, --message,
+    --no-abort, --no-allow-unrelated-histories, --no-autostash, --no-cleanup, --no-commit,
+    --no-compact-summary, --no-continue, --no-edit, --no-ff, --no-gpg-sign, --no-into-name,
+    --no-log, --no-message, --no-overwrite-ignore, --no-progress, --no-quiet, --no-quit,
+    --no-rerere-autoupdate, --no-signoff, --no-squash, --no-stat, --no-strategy,
+    --no-strategy-option, --no-summary, --no-verbose, --no-verify, --no-verify-signatures,
+    --overwrite-ignore, --progress, --quiet, --quit, --rerere-autoupdate, --signoff, --squash,
+    --stat, --strategy, --strategy-option, --summary, --verbose, --verify, --verify-signatures]

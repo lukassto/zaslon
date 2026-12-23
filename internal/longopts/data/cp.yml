@@ -1,0 +1,10 @@
+# GNU getopt_long accepts an unambiguous abbreviation of a long option and an exact name wins over
+# longer names (GNU libc manual, section Using Getopt / getopt_long). Options of GNU cp, from the
+# GNU coreutils manual (cp invocation).
+version: 1
+common: [--archive, --attributes-only, --backup, --context, --copy-contents, --debug, --dereference,
+    --force, --help, --interactive, --keep-directory-symlink, --link, --no-clobber,
+    --no-dereference, --no-preserve, --no-target-directory, --one-file-system, --parents,
+    --preserve, --recursive, --reflink, --remove-destination, --sparse,
+    --strip-trailing-slashes, --suffix, --symbolic-link, --target-directory, --update,
+    --verbose, --version]

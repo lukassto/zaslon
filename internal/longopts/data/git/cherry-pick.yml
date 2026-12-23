@@ -1,0 +1,7 @@
+version: 1
+options: [--abort, --allow-empty, --allow-empty-message, --cleanup, --commit, --continue, --edit,
+    --empty, --ff, --gpg-sign, --keep-redundant-commits, --mainline, --no-allow-empty,
+    --no-allow-empty-message, --no-cleanup, --no-commit, --no-edit, --no-ff, --no-gpg-sign,
+    --no-keep-redundant-commits, --no-mainline, --no-rerere-autoupdate, --no-signoff,
+    --no-strategy, --no-strategy-option, --quit, --rerere-autoupdate, --signoff, --skip,
+    --strategy, --strategy-option]

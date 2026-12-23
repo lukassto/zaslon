@@ -1,0 +1,4 @@
+version: 1
+options: [--dir-diff, --extcmd, --gui, --index, --no-dir-diff, --no-extcmd, --no-gui, --no-index,
+    --no-prompt, --no-symlinks, --no-tool, --no-tool-help, --no-trust-exit-code, --prompt,
+    --symlinks, --tool, --tool-help, --trust-exit-code]

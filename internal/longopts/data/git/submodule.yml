@@ -1,0 +1,4 @@
+version: 1
+options: [--all, --branch, --cached, --checkout, --default, --files, --filter, --force, --init,
+    --merge, --name, --no-fetch, --no-recommend-shallow, --no-single-branch, --quiet, --rebase,
+    --recommend-shallow, --recursive, --reference, --remote, --single-branch, --summary-limit]

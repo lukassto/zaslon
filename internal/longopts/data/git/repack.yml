@@ -1,0 +1,11 @@
+version: 1
+options: [--combine-cruft-below-size, --cruft, --cruft-expiration, --delta-islands, --depth,
+    --expire-to, --filter, --filter-to, --geometric, --keep-pack, --keep-unreachable, --local,
+    --max-cruft-size, --max-pack-size, --name-hash-version, --no-cruft, --no-cruft-expiration,
+    --no-delta-islands, --no-depth, --no-expire-to, --no-filter, --no-filter-to, --no-geometric,
+    --no-keep-pack, --no-keep-unreachable, --no-local, --no-name-hash-version,
+    --no-pack-kept-objects, --no-path-walk, --no-quiet, --no-reuse-delta, --no-reuse-object,
+    --no-threads, --no-unpack-unreachable, --no-window, --no-window-memory,
+    --no-write-bitmap-index, --no-write-midx, --pack-kept-objects, --path-walk, --quiet,
+    --threads, --unpack-unreachable, --window, --window-memory, --write-bitmap-index,
+    --write-midx]
