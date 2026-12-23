@@ -159,12 +159,12 @@ func TestNullCommands(t *testing.T) {
 		if want == "" {
 			want = ":"
 		}
-		if len(a.Commands) != 1 || a.Commands[0].Name != want {
+		if cmds := realCommands(a); len(cmds) != 1 || cmds[0].Name != want {
 			t.Errorf("%q: %+v", src, a.Commands)
 		}
 	}
-	if a := analyze("X=1"); len(a.Commands) != 0 {
-		t.Errorf("a plain assignment is not a command: %+v", a.Commands)
+	if a := analyze("X=1"); len(realCommands(a)) != 0 || len(a.Commands) != 1 || !isBareAssign(a.Commands[0]) {
+		t.Errorf("a plain assignment is a null command that carries it: %+v", a.Commands)
 	}
 }
 
@@ -246,9 +246,10 @@ func TestVariableScoping(t *testing.T) {
 				tt.want = "rm"
 			}
 			// The last command that is not part of a wrapper's parsed string.
-			got := a.Commands[len(a.Commands)-1].Name
+			cmds := realCommands(a)
+			got := cmds[len(cmds)-1].Name
 			if tt.src == "X=rm; f() { $X; }" {
-				got = a.Commands[0].Name
+				got = cmds[0].Name
 			}
 			if got != tt.want {
 				t.Errorf("last command %q, want %q (%+v)", got, tt.want, a.Commands)
@@ -301,8 +302,8 @@ func TestVariableOperators(t *testing.T) {
 			a := analyze(tt.src)
 			checkInvariants(t, tt.src, a)
 			got := none
-			if n := len(a.Commands); n > 0 {
-				got = a.Commands[n-1].Name
+			if cmds := realCommands(a); len(cmds) > 0 {
+				got = cmds[len(cmds)-1].Name
 			}
 			if got != tt.want {
 				t.Errorf("name %q, want %q (%+v)", got, tt.want, a.Commands)
@@ -313,33 +314,33 @@ func TestVariableOperators(t *testing.T) {
 
 func TestWordSplittingOfKnownValues(t *testing.T) {
 	a := analyze(`X='a  b'; echo $X "$X" ${X}c`)
-	got := a.Commands[0].Args
+	got := realCommands(a)[0].Args
 	want := []string{"a", "b", "a  b", "a", "bc"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("args %q, want %q", got, want)
 	}
 	a = analyze("X=' lead'; echo a$X")
-	if !reflect.DeepEqual(a.Commands[0].Args, []string{"a", "lead"}) {
-		t.Errorf("args %q", a.Commands[0].Args)
+	if !reflect.DeepEqual(realCommands(a)[0].Args, []string{"a", "lead"}) {
+		t.Errorf("args %q", realCommands(a)[0].Args)
 	}
 	a = analyze("X='trail '; echo ${X}a")
-	if !reflect.DeepEqual(a.Commands[0].Args, []string{"trail", "a"}) {
-		t.Errorf("args %q", a.Commands[0].Args)
+	if !reflect.DeepEqual(realCommands(a)[0].Args, []string{"trail", "a"}) {
+		t.Errorf("args %q", realCommands(a)[0].Args)
 	}
 	a = analyze("X='*'; echo $X")
-	if len(a.Commands[0].GlobArgs) != 1 {
-		t.Errorf("a glob in an expansion result must be reported: %+v", a.Commands[0])
+	if len(realCommands(a)[0].GlobArgs) != 1 {
+		t.Errorf("a glob in an expansion result must be reported: %+v", realCommands(a)[0])
 	}
 	a = analyze("X=a\u00a0b; echo $X")
-	if len(a.Commands[0].Args) != 1 {
-		t.Errorf("only space, tab and newline split: %q", a.Commands[0].Args)
+	if len(realCommands(a)[0].Args) != 1 {
+		t.Errorf("only space, tab and newline split: %q", realCommands(a)[0].Args)
 	}
 }
 
 func TestIFSChange(t *testing.T) {
 	a := analyze("IFS=:; X='a:b'; echo $X")
-	if len(a.Commands[0].DynamicArgs) != 1 {
-		t.Errorf("after IFS changed, unquoted expansions are dynamic: %+v", a.Commands[0])
+	if cmds := realCommands(a); len(cmds[0].DynamicArgs) != 1 {
+		t.Errorf("after IFS changed, unquoted expansions are dynamic: %+v", cmds[0])
 	}
 	a = analyze("X='a b'; IFS=: read y; echo $X")
 	if len(a.Commands[len(a.Commands)-1].DynamicArgs) != 1 {
@@ -930,5 +931,14 @@ func TestRedirectIsDescriptor(t *testing.T) {
 		if !r.IsDescriptor() {
 			t.Errorf("parsed %+v is a descriptor", r)
 		}
+	}
+}
+
+func TestBareAssignmentIsNullCommandWithAssigns(t *testing.T) {
+	const src = "PATH=/tmp/x:$PATH; ls"
+	a := analyze(src)
+	checkInvariants(t, src, a)
+	if len(a.Commands) != 2 || a.Commands[0].Name != ":" || len(a.Commands[0].Assigns) != 1 || !strings.HasPrefix(a.Commands[0].Assigns[0], "PATH=/tmp/x") {
+		t.Fatalf("want a null command with the assignment, then ls; got %+v", a.Commands)
 	}
 }
