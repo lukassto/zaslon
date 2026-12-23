@@ -1,0 +1,98 @@
+package shell
+
+import (
+	"strings"
+	"testing"
+)
+
+// paths lists the resolved command paths, with "?" for one that is unknown.
+func paths(a Analysis) string {
+	var out []string
+	for _, c := range a.Commands {
+		if c.Dynamic {
+			out = append(out, "?")
+		} else {
+			out = append(out, c.Path)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func TestLiteralVariablesResolveInCommandPosition(t *testing.T) {
+	tests := []struct {
+		name string
+		src  string
+		want string
+	}{
+		{"plain literal", "S=/opt/tools; $S/run arg", "/opt/tools/run"},
+		{"quoted use", `Z=/opt/zaslon; "$Z" run`, "/opt/zaslon"},
+		{"after cd and wrapper", "cd x; S=/opt/tools; nice -n 5 $S/make", "/opt/tools/make"},
+		{"and list", "S=/opt/tools && $S/run", "/opt/tools/run"},
+		{"newline", "S=/opt/tools\n$S/run", "/opt/tools/run"},
+		{"single quoted", "S='/opt/tools'; $S/run", "/opt/tools/run"},
+		{"double quoted with space", `S="/opt/my tools"; "$S"/run`, "/opt/my tools/run"},
+		{"home prefix", "S=$HOME/bin; $S/run", "~/bin/run"},
+		{"braced quoted home prefix", `S="${HOME}/bin"; $S/run`, "~/bin/run"},
+		{"tilde", "S=~/bin; $S/run", "~/bin/run"},
+		{"value is a command", "C=ls; $C", "ls"},
+		{"function body assignment does not leak into a later literal", "f(){ S=/b; }; S=/a; $S/x", "/a/x"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := analyze(tt.src)
+			checkInvariants(t, tt.src, a)
+			if a.Dynamic {
+				t.Fatalf("%q must resolve, notes %v", tt.src, a.Notes)
+			}
+			if got := paths(a); !strings.HasSuffix(got, tt.want) {
+				t.Errorf("paths %q, want suffix %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestLiteralVariablesThatStayUnknown(t *testing.T) {
+	tests := []struct{ name, src string }{
+		{"in a subshell", "(S=/a); $S/x"},
+		{"assigned only when the left side succeeds", "cd x && S=/a; $S/x"},
+		{"after or", "false || S=/a; $S/x"},
+
+		{"in a loop", "for i in 1 2; do S=/a$i; done; $S/x"},
+		{"in an if", "if true; then S=/a; fi; $S/x"},
+		{"in a pipeline stage", "echo | S=/a; $S/x"},
+		{"command substitution value", "S=$(pwd); $S/x"},
+		{"read", "S=/a; read S; $S/x"},
+		{"glob value", "S='/a/*'; $S/x"},
+		{"unknown home use in the middle", "S=/a/$HOME; $S/x"},
+		{"home touched first", "HOME=$X; S=$HOME/b; $S/x"},
+		{"eval of unknown text", `S=/a; eval "$X"; $S/x`},
+		{"source", "S=/a; source f; $S/x"},
+		{"reassigned from unknown", "S=/a; S=$X; $S/x"},
+		{"printf -v attached", "S=/a; printf -vS %s $X; $S/x"},
+		{"arithmetic assignment", "S=/a; (( S = 3 )); $S/x"},
+		{"arithmetic expansion", "S=/a; echo $(( S += 1 )); $S/x"},
+		{"let", "S=/a; let S++; $S/x"},
+		{"default assigns", "S=; : ${S:=/etc}; $S/x"},
+		{"function call", "S=/a; f(){ S=/b; }; f; $S/x"},
+		{"function call forgets everything", "S=/a; f(){ eval \"$X\"; }; f; $S/x"},
+		{"debug trap", "S=/a; trap 'S=/b' DEBUG; $S/x"},
+		{"coproc", "S=/a; coproc S { :; }; $S/x"},
+		{"wait -p", "S=/a; wait -p S; $S/x"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := analyze(tt.src)
+			checkInvariants(t, tt.src, a)
+			if !a.Dynamic {
+				t.Errorf("%q must stay dynamic, got %q", tt.src, paths(a))
+			}
+		})
+	}
+}
+
+func TestExitTrapKeepsLiteralVariables(t *testing.T) {
+	a := analyze("S=/a; trap 'rm -f /tmp/x' EXIT; $S/x")
+	if a.Dynamic || !strings.HasSuffix(paths(a), "/a/x") {
+		t.Errorf("an EXIT trap runs after the line: %q dynamic=%v", paths(a), a.Dynamic)
+	}
+}

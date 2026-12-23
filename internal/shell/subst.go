@@ -9,6 +9,7 @@ func (b *builder) scan(n syntax.Node, c ctx) {
 		return
 	}
 	syntax.Walk(n, func(node syntax.Node) bool {
+		b.arithWrites(node, c)
 		stmts, kind, ok := substitution(node)
 		if !ok {
 			return true

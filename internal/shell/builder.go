@@ -43,6 +43,9 @@ type state struct {
 	// hold the output of one command, see Capture.
 	log      *writeLog
 	captures []pendingCapture
+	// funcs holds the names of the functions the line defines. A call runs
+	// the body in the current shell, which may assign any variable.
+	funcs map[string]bool
 }
 
 // ctx is the position of the code being analysed.
@@ -64,7 +67,7 @@ type ctx struct {
 
 func newBuilder(az *Analyzer, an *Analysis, src string) *builder {
 	return &builder{
-		state:    &state{notes: newNotebook(az.cfg.limits.MaxNotes), log: newWriteLog()},
+		state:    &state{notes: newNotebook(az.cfg.limits.MaxNotes), log: newWriteLog(), funcs: map[string]bool{}},
 		cfg:      az.cfg,
 		lim:      &az.cfg.limits,
 		handlers: az.handlers,

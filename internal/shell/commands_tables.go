@@ -34,6 +34,8 @@ type commands struct {
 	followers map[string]followKind
 	// subscript are the builtins that evaluate array subscripts.
 	subscript nameSet
+	// trapDeferred are the signals whose trap handler runs only at exit.
+	trapDeferred nameSet
 	// shellOpts and sshOpts are the options that consume a word.
 	shellOpts nameSet
 	sshOpts   nameSet

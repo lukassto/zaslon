@@ -52,7 +52,14 @@ func (b *builder) assignValue(a *syntax.Assign, name string, c ctx) (string, boo
 	}
 	s, ok := b.joinWord(a.Value, c.sc)
 	if !ok {
-		return "", false
+		// A value that starts with $HOME is the path below the home directory.
+		w, home := b.homePrefixed(a.Value, c.sc)
+		if !home {
+			return "", false
+		}
+		if s, ok = b.joinWord(w, c.sc); !ok {
+			return "", false
+		}
 	}
 	if !a.Append {
 		return s, true

@@ -6,6 +6,7 @@ const fileCommands = "commands.yml"
 type commandsFile struct {
 	Followers         map[string][]string `yaml:"followers"`
 	SubscriptBuiltins []string            `yaml:"subscript_builtins"`
+	Trap              trapEntry           `yaml:"trap"`
 	Shell             optsEntry           `yaml:"shell"`
 	SSH               optsEntry           `yaml:"ssh"`
 	Container         containerEntry      `yaml:"container"`
@@ -15,6 +16,10 @@ type commandsFile struct {
 	Watch             watchEntry          `yaml:"watch"`
 	Su                suEntry             `yaml:"su"`
 	OptionExec        []optionExecEntry   `yaml:"option_exec"`
+}
+
+type trapEntry struct {
+	DeferredSignals []string `yaml:"deferred_signals"`
 }
 
 type optsEntry struct {

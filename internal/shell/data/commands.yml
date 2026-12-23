@@ -17,7 +17,7 @@ followers:
   su: [su]
   unset: [unset]
   printf: [printf]
-  read: [read, mapfile, readarray, getopts]
+  read: [read, mapfile, readarray, getopts, wait]
 
 # Builtins that evaluate array subscripts in their arguments as arithmetic,
 # and arithmetic evaluation runs command substitutions. That makes
@@ -25,6 +25,13 @@ followers:
 # quotes.
 subscript_builtins: [test, "[", printf, unset, read, declare, typeset, local, export, readonly,
   let, mapfile, readarray, getopts]
+
+# Signals whose trap handler runs only when the shell ends, so it cannot change
+# a variable that a later command of the line uses. A handler for any other
+# signal (DEBUG, ERR, RETURN, INT, ...) can run before any later command, so the
+# analysis forgets every variable it knows.
+trap:
+  deferred_signals: [EXIT, "0"]
 
 # Shell options that consume the next word ("bash -o pipefail -c ...").
 shell:

@@ -37,7 +37,7 @@ func (b *builder) param(p *syntax.ParamExp, sc *scope) (string, bool) {
 	case p.Repl != nil:
 		return b.paramReplace(p.Repl, v, sc)
 	case p.Exp != nil:
-		return b.paramOperator(p.Exp, v, sc)
+		return b.paramOperator(name, p.Exp, v, sc)
 	}
 	return v.s, v.kind != kindUnknown
 }

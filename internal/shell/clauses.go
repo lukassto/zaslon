@@ -124,6 +124,9 @@ func (b *builder) caseClause(cl *syntax.CaseClause, c ctx) {
 // funcDecl walks a function body. The body runs when the function is called,
 // with whatever the variables hold by then, so it sees an opaque scope.
 func (b *builder) funcDecl(fn *syntax.FuncDecl, c ctx) {
+	if fn.Name != nil {
+		b.funcs[fn.Name.Value] = true
+	}
 	inner := cond(c)
 	inner.sc = newScope(c.sc, true)
 	if fn.Body != nil {
@@ -145,6 +148,14 @@ func (b *builder) timeClause(cl *syntax.TimeClause, c ctx) {
 func (b *builder) coproc(cl *syntax.CoprocClause, c ctx) {
 	if cl.Name != nil {
 		b.scan(cl.Name, c)
+		// The coprocess name becomes an array holding its descriptors.
+		if name := cl.Name.Lit(); validName(name) {
+			c.sc.set(name, value{}, false)
+		} else {
+			c.sc.forget()
+		}
+	} else {
+		c.sc.set("COPROC", value{}, false)
 	}
 	if cl.Stmt != nil {
 		b.stmt(cl.Stmt, c)
