@@ -325,9 +325,9 @@ func generatedPackSelfprotect() PackFile {
 				Alternative:    "Ask the user to run the command in their own terminal.",
 				Commands:       []string{"zaslon"},
 				SingleDashLong: true,
-				FlagsAny:       []string{"--under", "-under", "--forever", "-forever"},
+				FlagsAny:       []string{"--under", "-under", "--forever", "-forever", "--command", "-command", "--sample", "-sample"},
 				Examples: Examples{
-					Match:    []string{"zaslon grant add docs/*.md --under /work/x", "zaslon -under /work/x grant add docs/*.md", "zaslon $(echo grant) add docs/*.md --under /work/x --for 2h", "zaslon \"$V\" add .husky/* --under=/work/x --forever", "bash -c 'zaslon grant add docs/*.md --under /work/x'"},
+					Match:    []string{"zaslon grant add docs/*.md --under /work/x", "zaslon -under /work/x grant add docs/*.md", "zaslon $(echo grant) add docs/*.md --under /work/x --for 2h", "zaslon \"$V\" add .husky/* --under=/work/x --forever", "bash -c 'zaslon grant add docs/*.md --under /work/x'", "zaslon \"$V\" add --command 'Bash journalctl -u <arg>' --rule network.x"},
 					NotMatch: []string{"zaslon grant list", "zaslon explain 'ls'", "zaslon doctor"},
 				},
 			},

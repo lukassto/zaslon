@@ -104,6 +104,7 @@ type Config struct {
 	Scan         scanConfig       `yaml:"scan"`
 	Blast        blastConfig      `yaml:"blast"`
 	Redirect     redirectConfig   `yaml:"redirect"`
+	Grant        grantConfig      `yaml:"grant"`
 	Provenance   provenanceConfig `yaml:"provenance"`
 	Taint        taintConfig      `yaml:"taint"`
 	Ask          askConfig        `yaml:"ask"`
@@ -162,6 +163,15 @@ type provenanceConfig struct {
 	// ResearchFetch lets a WebFetch of a URL that the session's own WebSearch
 	// returned pass once per origin. Off, every such fetch of a new value asks.
 	ResearchFetch bool `yaml:"research_fetch"`
+}
+
+// grantConfig holds the owner's switches of grants, see docs/reference/cli.md.
+type grantConfig struct {
+	// CommandsEnabled lets `zaslon grant add --command` create grants that
+	// lower an ask about a shell command, and lets the hook honour them. It is
+	// off by default and only the owner sets it: `zaslon config` refuses inside
+	// an agent session. While it is off, command grants in the file are ignored.
+	CommandsEnabled bool `yaml:"commands_enabled"`
 }
 
 // redirectConfig tunes the redirect verdict: a risky command is rewritten into

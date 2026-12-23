@@ -1076,6 +1076,8 @@ health.sandbox.missing.fix: "Installiere sie, zum Beispiel mit `sudo apt-get ins
 doctor.zaslon.grants.title: "Grants"
 doctor.zaslon.grants.none.detail: "Keine Freigaben gelten."
 doctor.zaslon.grants.ok.detail: "{count} Freigabe(n) gelten, {expired} abgelaufen."
+doctor.zaslon.grants.commands_on.detail: "{count} Freigabe(n) gelten, {expired} abgelaufen. Befehls-Freigaben sind an (grant.commands_enabled), {commands} davon entschärfen Rückfragen zu Befehlen."
+doctor.zaslon.grants.commands_ignored.detail: "{count} Freigabe(n) gelten, {expired} abgelaufen. {commands} Befehls-Freigabe(n) werden ignoriert, weil grant.commands_enabled aus ist."
 doctor.zaslon.grants.broken.detail: "Die Freigaben-Datei {path} ist nicht vertrauenswürdig ({error}), daher gilt keine Freigabe."
 doctor.zaslon.grants.broken.fix: "Sieh dir die Datei an, entferne sie und lege die Freigaben mit zaslon grant add neu an."
 rule.selfprotect.zaslon-grant-flags.intent: "zaslon mit einem Freigabe-Flag für Dateien aus einer Agent-Session ausführen"

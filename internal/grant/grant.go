@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,7 +32,21 @@ type Grant struct {
 	Created string `json:"created"`
 	Expires string `json:"expires,omitempty"`
 	Forever bool   `json:"forever,omitempty"`
+	// Kind is empty for a path grant and [KindCommand] for a command grant.
+	// The three fields below belong to a command grant only. A command grant
+	// has no globs, its Scope is the project it holds in and Rules names the
+	// one rule whose ask it lowers.
+	Kind string `json:"kind,omitempty"`
+	// Pattern is a shape (see internal/approval) or, with Exact, one command.
+	Pattern string `json:"pattern,omitempty"`
+	Exact   bool   `json:"exact,omitempty"`
 }
+
+// KindCommand is the [Grant.Kind] of a command grant.
+const KindCommand = "command"
+
+// IsCommand says whether the grant is a command grant.
+func (g Grant) IsCommand() bool { return g.Kind == KindCommand }
 
 // ExpiresAt parses Expires. The second result is false for a forever grant and
 // for a value that does not parse.
@@ -56,6 +71,9 @@ func makeID(g Grant, n int) string {
 	parts := []string{g.Scope.Dir, g.Scope.Real, strings.Join(g.Globs, "\x01"), strings.Join(g.Rules, "\x01"), g.Created, g.Expires}
 	if g.Forever {
 		parts = append(parts, "forever")
+	}
+	if g.IsCommand() { // a path grant keeps the id it always had
+		parts = append(parts, g.Kind, g.Pattern, strconv.FormatBool(g.Exact))
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:])[:n]

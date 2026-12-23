@@ -30,6 +30,8 @@ type Config struct {
 	MaxActive int    `yaml:"max_active"`
 	Expiry    Expiry `yaml:"expiry"`
 	Globs     Globs  `yaml:"globs"`
+	// Command bounds the grants of commands, see [CommandConfig].
+	Command CommandConfig `yaml:"command"`
 	// Rules are the rules a grant may relax.
 	Rules []Rule `yaml:"rules"`
 	// NeverPrefixes name the rules that can never be on the list.
@@ -75,6 +77,9 @@ func ParseConfig(data []byte) (Config, error) {
 
 // Validate checks every value.
 func (c Config) Validate() error {
+	if err := c.Command.validate(); err != nil {
+		return errors.New("grant config: " + err.Error())
+	}
 	for _, bad := range []string{c.badNames(), c.badLimits(), c.badRules()} {
 		if bad != "" {
 			return errors.New("grant config: " + bad)

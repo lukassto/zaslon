@@ -196,6 +196,12 @@ func dynamicKeys(t *testing.T) []string {
 		"cli.grant.err.scope.root", "cli.grant.err.scope.home", "cli.grant.err.scope.protected",
 		"cli.grant.err.glob.empty", "cli.grant.err.glob.too_long", "cli.grant.err.glob.relative", "cli.grant.err.glob.escape",
 		"cli.grant.err.glob.syntax", "cli.grant.err.glob.count", "cli.grant.err.glob.none",
+		// Command grants: the refusal is chosen by the reason code of the pattern or of the exact command, or named by the error.
+		"cli.grant.confirm_command", "cli.grant.err.pattern.empty", "cli.grant.err.pattern.too_long", "cli.grant.err.pattern.shape",
+		"cli.grant.err.pattern.metachar", "cli.grant.err.pattern.carrier", "cli.grant.err.pattern.control",
+		"cli.grant.err.exact.dynamic", "cli.grant.err.exact.several", "cli.grant.err.exact.redirect", "cli.grant.err.exact.assign",
+		"cli.grant.err.exact.code", "cli.grant.err.exact.path",
+		"cli.grant.err.sample_shape", "cli.grant.err.sample_verdict", "cli.grant.err.sample_rule",
 		"cli.auth.confirm_enable", "cli.auth.confirm_disable", "cli.auth.prompt_first", "cli.auth.prompt_passphrase", "cli.auth.prompt_totp",
 	}
 	src, err := os.ReadFile("../config/config.go")

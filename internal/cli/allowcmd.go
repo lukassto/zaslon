@@ -214,13 +214,10 @@ func (c allowCmd) askingRule(cfg config.Config, ac approval.Config, command, dir
 	if !ok {
 		return "", "", errors.New("the command is not one plain command, so it has no shape to approve")
 	}
-	judge, err := c.engine(cfg, false)
+	d, err := c.sampleDecision(cfg, command, dir)
 	if err != nil {
 		return "", "", err
 	}
-	call := app.BuildCall(hook.Input{HookEventName: hook.EventPreToolUse, ToolName: "Bash", ToolInput: map[string]any{"command": command}, Cwd: dir, SessionID: "allow"},
-		app.CallContext{Home: c.Platform.Home, ProjectDir: dir})
-	d := judge.Evaluate(call, taint.State{})
 	if d.Verdict != policy.Ask {
 		return "", "", errors.New("the command gets the verdict " + string(d.Verdict) + " (" + d.RuleID + "), an approval only lowers an ask")
 	}
@@ -228,6 +225,18 @@ func (c allowCmd) askingRule(cfg config.Config, ac approval.Config, command, dir
 		return "", "", errors.New(d.RuleID + " is a guard rule and cannot be approved")
 	}
 	return d.RuleID, shape, nil
+}
+
+// sampleDecision is the verdict the engine gives a command as an untainted Bash
+// call in a project directory.
+func (s shared) sampleDecision(cfg config.Config, command, dir string) (policy.Decision, error) {
+	judge, err := s.engine(cfg, false)
+	if err != nil {
+		return policy.Decision{}, err
+	}
+	call := app.BuildCall(hook.Input{HookEventName: hook.EventPreToolUse, ToolName: "Bash", ToolInput: map[string]any{"command": command}, Cwd: dir, SessionID: "allow"},
+		app.CallContext{Home: s.Platform.Home, ProjectDir: dir})
+	return judge.Evaluate(call, taint.State{}), nil
 }
 
 func (c allowCmd) list(args []string) int {

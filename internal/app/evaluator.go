@@ -48,6 +48,9 @@ type Deps struct {
 	// Approvals lowers an ask to an allow for a call a person approved. Nil
 	// means no approvals.
 	Approvals *Approvals
+	// CommandGrants lowers an ask about a shell command for a command grant of
+	// the owner. Nil means none, which is what the default setting gives.
+	CommandGrants *CommandGrants
 	// Redirect rewrites a risky command into its reversible form. The zero
 	// value is off.
 	Redirect Redirect
@@ -117,6 +120,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	}
 	d = e.mcpGuard(in, call, st, d)
 	d, appr := e.applyApproval(call, d, st)
+	d, cgrant := e.applyCommandGrant(call, d, st, appr.ID != "")
 	d, hits := e.ApplyProvenance(in, call, st, d)
 	// A path that a denied call touched asks, whatever an approval or release said.
 	d = e.deniedPathGuard(in.ToolName, in.SessionID, call, d)
@@ -142,6 +146,9 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	if reason == "" && appr.Release != "" {
 		reason = approval.ReleaseReason(appr.Release)
 	}
+	if reason == "" && cgrant.ID != "" {
+		reason = grantUsed + cgrant.ID
+	}
 	observed := e.d.Monitor.Observes(d)
 	if !observed {
 		e.recordDenied(in.SessionID, call, d)
@@ -161,7 +168,7 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 		// internal/learn. The shape holds the tool and its class word only.
 		entry.Shape = unk.Shape
 	}
-	if rd, ok := e.redirect(in, call, d, gate{st: st, approved: appr.ID != "", hits: len(hits), observed: observed}); ok {
+	if rd, ok := e.redirect(in, call, d, gate{st: st, approved: appr.ID != "" || cgrant.ID != "", hits: len(hits), observed: observed}); ok {
 		out = e.redirectDecision(out, rd)
 		entry.Verdict, entry.Shape, entry.Rewrite = out.Verdict, rd.original, rd.rewritten
 	}

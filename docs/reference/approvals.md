@@ -105,6 +105,24 @@ What a grant lowers is a list in the binary: the rule `persistence.config-file-w
 
 A grant expires after at most seven days unless it is `--forever`, which needs two confirmations on a terminal. The grants file is read as a whole: a file that does not parse, has an unknown field or holds a grant that does not match its id counts as no grants, and `zaslon doctor` warns. A grant runs only through `zaslon grant`, which refuses to run in an agent session and is denied by the guard when an agent tries it.
 
+## Command grants
+
+A command grant is the owner's longer-lived version of an approval, behind a switch. `grant.commands_enabled` is `false` by default and only a person sets it (`zaslon config set` refuses in an agent session and asks on the terminal). While it is off, `zaslon grant add --command` refuses, the hook never reads a command grant, and one that is already in the file does nothing.
+
+When it is on, an ask about a shell command passes if an active command grant has the same rule, the same project directory, and a pattern equal to the shape of the call (or, for an exact grant, the same text). The call is checked in this order and any doubt leaves the ask:
+
+- the verdict is `ask`: a deny and an allow are never touched
+- no locked rule asks or denies on the call, whichever rule decided
+- the rule is one that approvals and releases may lower: not `selfprotect.*`, `selfdisable.*`, `canary.*`, `failclosed.*`, `zaslon.*`, `engine.*`, `policy.*`, and not a secret or credential rule
+- the session is not tainted, taint did not escalate the call, no provenance or egress rule decided it, and the call is not from a subagent
+- the call is a shell command, and its working directory lies inside the project
+- the call cannot reach the guard: the same footprint test as for approvals (commands that name `zaslon`, interpreter code, a command word that is only known at run time). A judge that cannot report a footprint lowers nothing
+- an approval or release that already lowered the ask comes first, and the grant is then not used
+
+The checks that run after approvals still apply to a granted call: the denied-path check, the session-secret egress check, provenance and taint release. A grant never changes a rule.
+
+The grants file is shared with path grants. Its format number stays 1: a command grant adds the fields `kind`, `pattern` and `exact`, and a path grant has none of them, so earlier files load unchanged. A binary from before command grants refuses a file that holds one (an unknown field), which counts as no grants at all, path grants included, until the binary is updated or the file is repaired. That is the strict direction.
+
 ## Classifying a tool
 
 A tool that `internal/app/tools.yml` does not list asks with the rule `zaslon.unknown-tool`, because the engine has no rule for its input. When you let the same tool run again and again, `zaslon learn` suggests a classification instead of an approval. It never suggests a plain allow. A classification says what kind of calls the tool makes, and from then on the guard judges its calls as a listed tool of that class, by the same rules, so a rule can still ask or deny.

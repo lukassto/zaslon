@@ -47,5 +47,6 @@ func reduce(matched []Outcome) Outcome {
 		best = override
 	}
 	best.Caps = caps
+	best.LockedAsk = lockedAsk
 	return best
 }

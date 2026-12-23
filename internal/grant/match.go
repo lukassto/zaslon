@@ -14,7 +14,7 @@ func (c Config) Match(list []Grant, rule string, forms []string, fold bool, now 
 		return Grant{}, false
 	}
 	for _, g := range list {
-		if g.Active(now) && slices.Contains(g.Rules, rule) && g.Covers(forms, r.OnlyPaths, fold) {
+		if !g.IsCommand() && g.Active(now) && slices.Contains(g.Rules, rule) && g.Covers(forms, r.OnlyPaths, fold) {
 			return g, true
 		}
 	}

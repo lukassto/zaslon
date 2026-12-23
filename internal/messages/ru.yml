@@ -1078,6 +1078,8 @@ health.sandbox.missing.fix: "Установите их, например `sudo a
 doctor.zaslon.grants.title: "Разрешения"
 doctor.zaslon.grants.none.detail: "Действующих разрешений нет."
 doctor.zaslon.grants.ok.detail: "Действует разрешений: {count}, истекло: {expired}."
+doctor.zaslon.grants.commands_on.detail: "Действует разрешений: {count}, истекло: {expired}. Разрешения для команд включены (grant.commands_enabled), из них {commands} снимают запросы о командах."
+doctor.zaslon.grants.commands_ignored.detail: "Действует разрешений: {count}, истекло: {expired}. Разрешения для команд в количестве {commands} игнорируются, потому что grant.commands_enabled выключен."
 doctor.zaslon.grants.broken.detail: "Файлу разрешений {path} нельзя доверять ({error}), поэтому ни одно разрешение не действует."
 doctor.zaslon.grants.broken.fix: "Посмотрите файл, удалите его и создайте разрешения заново через zaslon grant add."
 rule.selfprotect.zaslon-grant-flags.intent: "выполнить zaslon с флагом разрешения для файлов из сессии агента"

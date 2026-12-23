@@ -270,7 +270,7 @@ zaslon config path
 
 `hook.command_view` sets how the message of an ask shows the command: `summary` (default) is one short line of what it does, `full` repeats the whole command after `Command:`, and `off` leaves the command out. `hook.summary_max_chars` (default 160, from 40 to 1000) is the length the summary aims for, see [denial messages](../agents/denials.md). Neither changes a verdict.
 
-`zaslon config set mode monitor` switches on [monitor mode](policy.md#monitor-mode). `list` shows every key with its effective value and where the value comes from (default, file, env or flag). Lists are written with commas. `path` prints the location of `config.yml`. Settings are read in this order, later wins: built-in defaults, `config.yml`, `ZASLON_*` environment variables, flags, and last the [managed config file](policy.md#managed-config-file). The hook is the exception: it reads the defaults, the `config.yml` at its default place (below [`ZASLON_HOME`](#locations-and-zaslon_home) when that is set) and the managed file, and no other `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
+`zaslon config set grant.commands_enabled true` lets [command grants](#command-grants) work. `zaslon config set mode monitor` switches on [monitor mode](policy.md#monitor-mode). `list` shows every key with its effective value and where the value comes from (default, file, env or flag). Lists are written with commas. `path` prints the location of `config.yml`. Settings are read in this order, later wins: built-in defaults, `config.yml`, `ZASLON_*` environment variables, flags, and last the [managed config file](policy.md#managed-config-file). The hook is the exception: it reads the defaults, the `config.yml` at its default place (below [`ZASLON_HOME`](#locations-and-zaslon_home) when that is set) and the managed file, and no other `ZASLON_*` variable, see [environment variables and the hook](../explanation/threat-model.md#environment-variables-and-the-hook).
 
 ## audit
 
@@ -361,6 +361,7 @@ With `--ui-confirmed` the command prints one JSON document with `"schema": 1`. O
 
 ```sh
 zaslon grant add GLOB... --under DIR [--for DURATION | --forever]
+zaslon grant add --command PATTERN [--sample COMMAND] [--rule RULE] [--project DIR] [--for DURATION | --forever]
 zaslon grant list
 zaslon grant revoke ID
 ```
@@ -375,7 +376,24 @@ Creates a scoped owner grant, see [scoped grants](approvals.md#scoped-grants). N
 
 A glob is a path relative to the scope. `*` and `?` match inside one segment and `**` matches any number of segments. It is matched against the end of the path of a write, so `AGENTS.md` covers the file in every project below the scope. A glob never starts with `/` or `~` and never holds `..`.
 
-`list` prints the scope, the globs, the rules each grant relaxes, the expiry and the creation time, and removes expired grants from the file. `revoke` removes one grant. Creating a grant shows what it allows and asks on the terminal, then needs a [proof of human presence](#proof-of-human-presence). An agent session is refused. Creation, revocation and every use are audit entries with the event `grant` and a reason of the form `created:ID`, `revoked:ID` or `used:ID`. They hold rule ids and hashes, never a path or a glob.
+### Command grants
+
+`grant add --command` creates a grant of the second kind: it lowers an ask about a shell command to an allow, in one project, for a limited time. It works only after you turned it on yourself with `zaslon config set grant.commands_enabled true` (default `false`). While the setting is off, the command refuses and names the setting, and command grants that are already in the file are ignored by the hook, marked by `list` and counted as ignored by `doctor`. The setting is read from the config files and never from an environment variable, like the rest of the hook configuration.
+
+| Flag | Meaning |
+|---|---|
+| `--command P` | An exact command, or a shape that starts with `Bash`, for example `Bash journalctl -u <arg>`. A shape is what [`allow`](#allow) and [`learn`](#learn) use: one plain command word, then literal words, flags and the placeholders `<arg>`, `<path>`, `<flag>`, `<value>` (after `--flag=`) and `<url:host>`. There is no wildcard and no regular expression: a call matches when its shape equals the pattern. A shell character, a second command word, and a command that runs other commands (`ssh`, `sudo`, `env`, `xargs`, `find`, `sh`, `bash` and similar, or a word such as `-c`, `exec` or `eval`) are refused in a shape. For those only an exact command is accepted. |
+| `--sample C` | A command that the pattern covers. The engine judges it, as `zaslon explain` does: it must be an ask under a rule that a grant may lower, and the pattern must have its shape. The rule is taken from it. |
+| `--rule R` | The rule whose ask the grant lowers. Needed for a shape without a sample. With a sample it must be the rule that asks. |
+| `--project D` | The project the grant holds in. Default: the current project. The same refusals as `--under` apply. |
+| `--for D` | Lifetime. Default `2h`, at most `72h` (limits of the grants configuration). |
+| `--forever` | As above: a terminal, a yes, and the project typed out. |
+
+An exact command must be one plain command: no list, pipeline, redirect, assignment, substitution, variable, glob or code string, and the command word is not a path. The one thing allowed behind it is what a wrapper such as `ssh` or `sudo` runs, as one command. It is matched as a whole text, so `ssh host 'sudo journalctl -u nginx'` grants exactly that line. A trailing `# reason:` comment of the agent is part of the text and breaks the match, which only keeps the ask.
+
+Before the question, `grant add --command` shows the pattern, what it allows in words, an example command, the rule it lowers and the lifetime. The grant lowers an `ask` and nothing else, see [command grants](approvals.md#command-grants) for the checks. Every use is an audit entry `grant` with the reason `used:ID`, the rule and a hash of the command.
+
+`list` prints the id, the kind (`path` or `command`) and the scope, the globs or the pattern, the rules each grant relaxes, the expiry and the creation time, and removes expired grants from the file. `revoke` removes one grant. Creating a grant shows what it allows and asks on the terminal, then needs a [proof of human presence](#proof-of-human-presence). An agent session is refused. Creation, revocation and every use are audit entries with the event `grant` and a reason of the form `created:ID`, `revoked:ID` or `used:ID`. They hold rule ids and hashes, never a path or a glob.
 
 ## learn
 
