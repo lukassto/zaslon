@@ -7,6 +7,7 @@ package messages
 // generatedTemplates returns the English catalog compiled from en.yml.
 func generatedTemplates() map[string]string {
 	return map[string]string{
+		"app.ask_repeat":                                   "This is ask number {n} of this kind in this session.",
 		"app.denied_path.followup":                         "zaslon asks before this {tool} call: a call that was denied earlier in this session touched this path.",
 		"app.denied_path.followup_fix":                     "Tell the person what you want to change and why, then wait for the answer. The question stays for {window} after the denial.",
 		"app.denied_path.followup_message":                 "A call that Zaslon denied earlier in this session touched this path. Making the same change with {tool} is no way around that denial, so the person decides.",

@@ -67,3 +67,12 @@ type AuditSink interface {
 type Notifier interface {
 	Notify(ctx context.Context, d hook.Decision)
 }
+
+// AskCounter counts the asks of a rule within a session. [SessionAskCounter]
+// satisfies it, tests pass fakes.
+type AskCounter interface {
+	// Bump counts one more ask of the rule in the session and returns the new
+	// total. On an error the total is unknown, and the caller must not change
+	// anything because of it.
+	Bump(session, rule string) (int, error)
+}

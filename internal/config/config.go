@@ -106,6 +106,7 @@ type Config struct {
 	Redirect     redirectConfig   `yaml:"redirect"`
 	Provenance   provenanceConfig `yaml:"provenance"`
 	Taint        taintConfig      `yaml:"taint"`
+	Ask          askConfig        `yaml:"ask"`
 	MCP          mcpConfig        `yaml:"mcp"`
 }
 
@@ -133,6 +134,14 @@ type taintConfig struct {
 	// the whole session. Sources that must not decay are listed in
 	// internal/taint/data/taint.yaml.
 	Decay string `yaml:"decay"`
+}
+
+// askConfig tunes what the owner is told about asks that repeat.
+type askConfig struct {
+	// RepeatNoticeAfter is how many times the same rule must have asked in one
+	// session before the next ask says how often it has asked. 0 switches the
+	// notice off. It only adds words to the reason: no verdict changes.
+	RepeatNoticeAfter int `yaml:"repeat_notice_after"`
 }
 
 // mcpConfig holds the switches of the MCP servers that Zaslon itself offers,

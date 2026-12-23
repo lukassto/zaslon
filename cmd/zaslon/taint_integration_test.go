@@ -155,9 +155,17 @@ func TestTaintCorruptStateFailsClosed(t *testing.T) {
 	s := newSandbox(t)
 	clean, _ := s.verdict(t, "corrupt", credRead)
 	s.postWebFetch(t, "corrupt") // creates the state directory and the file
-	files, _ := filepath.Glob(filepath.Join(s.stateDir(), "*.json"))
+	// Sidecars such as the ask counter share the session hash; only the taint
+	// state file itself has no second extension.
+	all, _ := filepath.Glob(filepath.Join(s.stateDir(), "*.json"))
+	var files []string
+	for _, f := range all {
+		if !strings.Contains(strings.TrimSuffix(filepath.Base(f), ".json"), ".") {
+			files = append(files, f)
+		}
+	}
 	if len(files) != 1 {
-		t.Fatalf("state files: %v", files)
+		t.Fatalf("state files: %v", all)
 	}
 	if err := os.WriteFile(files[0], []byte("{this is not json"), 0o600); err != nil {
 		t.Fatal(err)

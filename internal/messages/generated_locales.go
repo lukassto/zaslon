@@ -8,6 +8,7 @@ package messages
 func generatedLocales() map[string]map[string]string {
 	return map[string]map[string]string{
 		"de": {
+			"app.ask_repeat":                                         "Das ist Rückfrage Nummer {n} dieser Art in dieser Session.",
 			"app.lift.hint":                                          "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear --session {session}",
 			"app.lift.hint_pick":                                     "Der Eigentümer kann das in seinem eigenen Terminal aufheben: zaslon taint clear (zeigt die letzten Sessions zur Auswahl)",
 			"app.lift.hint_release":                                  "Der Eigentümer kann nur diesen Aufruf in seinem eigenen Terminal freigeben: zaslon taint release {id}. Die ganze Session statt dessen aufheben: zaslon taint clear --session {session}",
@@ -1050,6 +1051,7 @@ func generatedLocales() map[string]map[string]string {
 			"ui.time.now":                                            "gerade eben",
 		},
 		"ru": {
+			"app.ask_repeat":                                         "Это запрос номер {n} такого рода в этой сессии.",
 			"app.lift.hint":                                          "Владелец может снять блокировку этой сессии в своём терминале: zaslon taint clear --session {session}",
 			"app.lift.hint_pick":                                     "Владелец может снять это в своём терминале: zaslon taint clear (покажет последние сессии на выбор)",
 			"app.lift.hint_release":                                  "Владелец может дать допуск только этому вызову в своём терминале: zaslon taint release {id}. Снять блокировку со всей сессии: zaslon taint clear --session {session}",

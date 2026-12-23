@@ -54,6 +54,9 @@ type Deps struct {
 	// Blast adds a line of numbers to the reason of an ask or deny. Nil means
 	// no measurement.
 	Blast *Blast
+	// AskRepeat adds a note to the reason of an ask that the same rule has
+	// raised often in the session. Nil means off.
+	AskRepeat *AskRepeat
 	// MCP is the MCP and agent tool hygiene. Nil means off.
 	MCP *MCP
 	// ToolClasses judges a tool that tools.yml does not list by the class a
@@ -161,6 +164,9 @@ func (e *Evaluator) PreToolUse(ctx context.Context, in hook.Input) hook.Decision
 	if rd, ok := e.redirect(in, call, d, gate{st: st, approved: appr.ID != "", hits: len(hits), observed: observed}); ok {
 		out = e.redirectDecision(out, rd)
 		entry.Verdict, entry.Shape, entry.Rewrite = out.Verdict, rd.original, rd.rewritten
+	}
+	if out.Verdict == hook.VerdictAsk && !observed {
+		out.Reason = e.repeatReason(in.SessionID, out.RuleID, out.Reason)
 	}
 	e.record(entry)
 	e.recordCanaryPre(in, d)

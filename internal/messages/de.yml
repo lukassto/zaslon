@@ -1070,3 +1070,6 @@ rule.selfprotect.zaslon-grant-interpreter.intent: "zaslon grant mit erstellendem
 rule.selfprotect.zaslon-grant-interpreter.reason: "Der {interpreter}-Code startet `zaslon grant` mit einem Flag, das eine Eigentümer-Freigabe erstellt. Das muss ein Mensch außerhalb der Agent-Session tun."
 rule.selfprotect.zaslon-grant-shell-string.intent: "zaslon grant mit erstellendem Flag über einen Shell-String ausführen"
 rule.selfprotect.zaslon-grant-shell-string.reason: "Der Shell-String führt `grant` mit einem Flag aus, das eine Eigentümer-Freigabe erstellt, über ein Befehlswort, das erst zur Laufzeit bekannt ist. Das muss ein Mensch außerhalb der Agent-Session tun."
+
+# ---- Rückfragen, die sich wiederholen ----
+app.ask_repeat: "Das ist Rückfrage Nummer {n} dieser Art in dieser Session."

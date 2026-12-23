@@ -25,6 +25,8 @@ const (
 	maxBlastGitCap   = 1_000_000
 	maxRetention     = 3650
 	maxHostTime      = 600
+	// maxRepeatNotice bounds ask.repeat_notice_after.
+	maxRepeatNotice = 10_000
 )
 
 var (
@@ -79,6 +81,7 @@ func validators() map[string]checker {
 		"taint.held_call_window":    duration(time.Minute, 24*time.Hour),
 		"taint.release_window":      duration(10*time.Second, time.Hour),
 		"taint.decay":               zeroOr(duration(5*time.Minute, 24*time.Hour)),
+		"ask.repeat_notice_after":   zeroOr(intRange(1, maxRepeatNotice)),
 		"blast.budget":              duration(time.Millisecond, time.Second),
 		"blast.max_entries":         intRange(1, maxBlastEntries),
 		"blast.max_depth":           intRange(1, maxBlastDepth),

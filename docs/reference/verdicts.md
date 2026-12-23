@@ -17,6 +17,20 @@ A redirect is not a fourth verdict. It is an `ask` or an `allow` that carries a 
 
 A reason names the matched rule, shows the parsed intent and never contains the secret it is about. How an agent should read a reason: [denials](../agents/denials.md).
 
+## Asks that repeat
+
+The same rule can ask again and again in one session, and an owner who has approved it twenty times tends to approve the twenty-first without reading. To make a loop visible, Zaslon counts the asks of each rule per session. Once a rule has asked `ask.repeat_notice_after` times (default `3`) in a session, the reason of the next asks ends with a sentence such as:
+
+```text
+This is ask number 5 of this kind in this session.
+```
+
+The dashboard shows it in German or Russian when its language is set to one of them. The popup, the dashboard and the notification show the reason as it is.
+
+The notice only adds words. It approves nothing and changes no verdict, and a deny never gets it. Only an ask that reaches the owner is counted: an ask that an approval or a release lowers to allow does not count, and neither does a call that `monitor` observes only. Set `ask.repeat_notice_after` to `0` to switch it off.
+
+The counts are kept per session in a small file next to the taint state (`*.asks.json`, at most 200 rules per session), so `zaslon taint clear` and the state cleanup remove it with the session. The agent cannot change it: the file counts as guard state. If the file cannot be read or written, the ask keeps its normal reason and the hook reports the problem on stderr.
+
 ## Mapping to hosts
 
 The adapter for Claude Code maps each verdict to the strictest equivalent its hook protocol offers. A verdict a host cannot express must not become allow.

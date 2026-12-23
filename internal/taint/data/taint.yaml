@@ -40,10 +40,10 @@ files:
   # fingerprints, ".prov.json" the argument provenance, ".notified.json" the
   # announced redaction labels, ".denied.json" the paths that denied calls
   # touched, ".held.json" the calls that taint held back and the owner's
-  # one-time releases of them. They share the session
-  # hash, so Prune, Clear and ClearAll remove them with the state file. A test
-  # in package app keeps this list equal to the suffixes those packages write.
-  sidecar_suffixes: [".fp", ".prov.json", ".notified.json", ".denied.json", ".held.json"]
+  # one-time releases of them, ".asks.json" how often each rule asked. They share
+  # the session hash, so Prune, Clear and ClearAll remove them with the state file.
+  # A test in package app keeps this list equal to the suffixes those packages write.
+  sidecar_suffixes: [".fp", ".prov.json", ".notified.json", ".denied.json", ".held.json", ".asks.json"]
   dir_mode: 0o700
   lock_mode: 0o600
 

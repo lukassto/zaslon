@@ -167,6 +167,7 @@ func (s shared) newEvaluator(res config.Resolved) (*app.Evaluator, error) {
 	deps.DeniedPaths = &app.DeniedPaths{Window: c.DeniedPathWindow(), Now: s.Now}
 	deps.TaintRelease = &app.TaintRelease{HeldWindow: c.HeldCallWindow(), Now: s.Now}
 	deps.TrustedUse = s.trustedUse(store)
+	deps.AskRepeat = s.askRepeat(c, store)
 	if deps.MCP, err = s.openMCP(c); err != nil {
 		return nil, err
 	}
@@ -281,4 +282,14 @@ func (s shared) newBlast(c config.Config) *app.Blast {
 		},
 	}
 	return app.NewBlast(m, c.BlastBudget(), s.Msg)
+}
+
+// askRepeat builds the repeat notice of asks on top of the taint store.
+// Without a usable store, or with ask.repeat_notice_after at 0, there is none.
+func (s shared) askRepeat(c config.Config, store app.TaintStore) *app.AskRepeat {
+	files, ok := store.(app.SessionFiles)
+	if !ok || c.Ask.RepeatNoticeAfter <= 0 {
+		return nil
+	}
+	return &app.AskRepeat{After: c.Ask.RepeatNoticeAfter, Counter: app.NewSessionAskCounter(files)}
 }
