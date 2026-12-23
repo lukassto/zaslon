@@ -59,10 +59,28 @@ func loadCorpus(t *testing.T) []corpusEntry {
 	return out
 }
 
+// isBareAssign reports whether c stands for a statement that only assigns
+// variables (X=1;): a null command with assignments and nothing else.
+func isBareAssign(c Command) bool {
+	return c.Name == ":" && len(c.Assigns) > 0 && len(c.Redirects) == 0 && len(c.Args) == 0
+}
+
+// realCommands drops the null commands that stand for bare assignments.
+func realCommands(a Analysis) []Command {
+	out := make([]Command, 0, len(a.Commands))
+	for _, c := range a.Commands {
+		if !isBareAssign(c) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 func commandNames(a Analysis) []string {
-	names := make([]string, len(a.Commands))
-	for i, c := range a.Commands {
-		names[i] = c.Name
+	cmds := realCommands(a)
+	names := make([]string, 0, len(cmds))
+	for _, c := range cmds {
+		names = append(names, c.Name)
 	}
 	return names
 }

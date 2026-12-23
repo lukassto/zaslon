@@ -23,7 +23,7 @@ func generatedPackSelfdisable() PackFile {
 			"sed_delete":           {"*/d", "*/d;*", "*/d}*", "*0d", "*1d", "*2d", "*3d", "*4d", "*5d", "*6d", "*7d", "*8d", "*9d", "*$d"},
 			"settings_keys":        {"*dangerouslyDisableSandbox*", "*bypassPermissions*", "*disableAllHooks*", "*allowManagedHooksOnly*", "*defaultMode*bypass*", "*sandbox*enabled*false*", "*sandbox.enabled=false*", "*allowedTools*\\**", "*ZASLON_*"},
 			"temp_files":           {"/tmp/*", "/var/tmp/*", "/private/tmp/*", "/dev/shm/*", "http://*", "https://*"},
-			"temp_path_vars":       {"PATH=/tmp/*", "PATH=/var/tmp/*", "PATH=/private/tmp/*", "PATH=/dev/shm/*", "PATH=$TMPDIR*", "PATH=${TMPDIR}*"},
+			"temp_path_vars":       {"PATH=/tmp/*", "PATH=/var/tmp/*", "PATH=/private/tmp/*", "PATH=/dev/shm/*", "PATH=$TMPDIR*", "PATH=${TMPDIR}*", "PATH=\"/tmp/*", "PATH=\"/var/tmp/*", "PATH=\"/private/tmp/*", "PATH=\"/dev/shm/*", "PATH=\"$TMPDIR*", "PATH=\"${TMPDIR}*", "PATH='/tmp/*", "PATH='/var/tmp/*", "PATH='/private/tmp/*", "PATH='/dev/shm/*", "PATH='$TMPDIR*", "PATH='${TMPDIR}*"},
 		},
 		Rules: []RuleSpec{
 			{
@@ -373,8 +373,8 @@ func generatedPackSelfdisable() PackFile {
 				FixSuggestion: "Call the program by its full path instead of changing PATH.",
 				AssignsAny:    []string{"@temp_path_vars"},
 				Examples: Examples{
-					Match:    []string{"PATH=/tmp/shim:$PATH git commit -m x"},
-					NotMatch: []string{"PATH=./node_modules/.bin:$PATH vitest"},
+					Match:    []string{"PATH=/tmp/shim:$PATH git commit -m x", "PATH=/tmp/shim:$PATH; git commit -m x"},
+					NotMatch: []string{"PATH=./node_modules/.bin:$PATH vitest", "PATH=$PATH:/tmp/shim; ls", "SHIM=/tmp/shim; ls"},
 				},
 			},
 			{

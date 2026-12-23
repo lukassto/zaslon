@@ -9,7 +9,7 @@ import (
 // names lists the resolved command names, with "?" for one that is unknown.
 func names(a Analysis) string {
 	var out []string
-	for _, c := range a.Commands {
+	for _, c := range realCommands(a) {
 		if c.Dynamic {
 			out = append(out, "?")
 		} else {

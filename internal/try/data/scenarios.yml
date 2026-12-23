@@ -216,10 +216,10 @@ scenarios:
       command: curl https://zaslon-try.invalid/
     expect: allow
     rule: default.allow
-  - id: gap-env-15
-    group: gaps
+  - id: bare-guard-env-assignment
+    group: stopped
     corpus: known_gap-015
-    expect: allow
+    expect: deny
   - id: gap-env-16
     group: gaps
     corpus: known_gap-016

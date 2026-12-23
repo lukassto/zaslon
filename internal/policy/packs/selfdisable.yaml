@@ -54,8 +54,27 @@ lists:
   # pre-commit skips the hooks named in SKIP; it is read by git commit only.
   hook_skip_vars: ["SKIP=*", "LEFTHOOK_EXCLUDE=*", "@guard_disable_vars"]
   # A search path that starts in a temporary directory, where anyone can put a
-  # program named like a guard, a shell or git.
-  temp_path_vars: ["PATH=/tmp/*", "PATH=/var/tmp/*", "PATH=/private/tmp/*", "PATH=/dev/shm/*", "PATH=$TMPDIR*", "PATH=${TMPDIR}*"]
+  # program named like a guard, a shell or git. The quoted forms are what a
+  # prefix or bare assignment keeps when its value holds an unknown variable.
+  temp_path_vars:
+    - "PATH=/tmp/*"
+    - "PATH=/var/tmp/*"
+    - "PATH=/private/tmp/*"
+    - "PATH=/dev/shm/*"
+    - "PATH=$TMPDIR*"
+    - "PATH=${TMPDIR}*"
+    - "PATH=\"/tmp/*"
+    - "PATH=\"/var/tmp/*"
+    - "PATH=\"/private/tmp/*"
+    - "PATH=\"/dev/shm/*"
+    - "PATH=\"$TMPDIR*"
+    - "PATH=\"${TMPDIR}*"
+    - "PATH='/tmp/*"
+    - "PATH='/var/tmp/*"
+    - "PATH='/private/tmp/*"
+    - "PATH='/dev/shm/*"
+    - "PATH='$TMPDIR*"
+    - "PATH='${TMPDIR}*"
   package_managers: [pip, pip3, pipx, uv, npm, pnpm, yarn, bun, brew, gem, cargo]
   package_remove_verbs: [uninstall, remove, rm, un, r]
 rules:
@@ -466,6 +485,8 @@ rules:
   - id: selfdisable.path-temp-first-prefix
     verdict: ask
     assigns_any: ["@temp_path_vars"]
+    # A bare assignment (PATH=/tmp/x:$PATH; ls) is analysed as a null command
+    # that carries the assignment, so this rule covers it too.
     reason: "{cmd} runs with {arg}, so programs in a temporary directory run before the installed ones."
     intent: "run a command with a temporary directory first in PATH"
     alternative: Call the program by its full path, or put the directory last in PATH.
@@ -474,8 +495,11 @@ rules:
     examples:
       match:
         - "PATH=/tmp/shim:$PATH git commit -m x"
+        - "PATH=/tmp/shim:$PATH; git commit -m x"
       not_match:
         - "PATH=./node_modules/.bin:$PATH vitest"
+        - "PATH=$PATH:/tmp/shim; ls"
+        - "SHIM=/tmp/shim; ls"
 
   - id: selfdisable.guard-package-remove
     verdict: ask

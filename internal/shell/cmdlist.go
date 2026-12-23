@@ -22,9 +22,11 @@ func (b *builder) addCommand(cmd Command, c ctx) int {
 
 // nullCommand records a statement that has redirections or assignments but no
 // command word. Bash runs the null command ":" for it, which still opens the
-// files.
+// files. A bare assignment (NAME=value alone) is recorded the same way: it
+// changes the environment of every later command in the line, so rules on
+// assignments see it like a prefix assignment of the null command.
 func (b *builder) nullCommand(rs []Redirect, assigns []string, c ctx, rawSrc string) {
-	if len(rs) == 0 {
+	if len(rs) == 0 && len(assigns) == 0 {
 		return
 	}
 	cmd := Command{
